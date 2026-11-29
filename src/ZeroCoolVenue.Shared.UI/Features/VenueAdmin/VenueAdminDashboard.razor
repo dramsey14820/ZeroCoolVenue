@@ -1,0 +1,413 @@
+@page "/admin"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVenueAdminService VenueAdminService
+
+<section class="venue-admin-page" aria-labelledby="venue-admin-heading">
+    <header class="venue-admin-header">
+        <div>
+            <h1 id="venue-admin-heading">@(_settings?.Name ?? "Venue Administration")</h1>
+            <p class="venue-admin-subtitle">Customize storefront branding, booking rules, payment policies, and admin team seats.</p>
+        </div>
+        @if (_team is not null)
+        {
+            <div class="seat-pill" aria-label="Admin seat quota">
+                <span>Admin Seats</span>
+                <strong>@_team.UsedAdminSeats / @_team.MaxAdminSeats</strong>
+            </div>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="admin-banner admin-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="admin-banner admin-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (SettingsInput is not null && _settings is not null)
+    {
+        <section class="panel" aria-labelledby="branding-heading">
+            <h2 id="branding-heading">Venue Profile, Branding &amp; Policies</h2>
+
+            <EditForm Model="SettingsInput" FormName="venue-settings" OnValidSubmit="HandleSaveSettingsAsync" method="post" class="admin-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="venue-name">Venue Name</label>
+                        <InputText id="venue-name" @bind-Value="SettingsInput.Name" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-tz">IANA Timezone</label>
+                        <InputText id="venue-tz" @bind-Value="SettingsInput.TimeZoneId" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-tagline">Storefront Tagline</label>
+                        <InputText id="venue-tagline" @bind-Value="SettingsInput.Tagline" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-email">Contact Email</label>
+                        <InputText id="venue-email" @bind-Value="SettingsInput.ContactEmail" type="email" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-phone">Contact Phone</label>
+                        <InputText id="venue-phone" @bind-Value="SettingsInput.ContactPhone" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-address">Address Line</label>
+                        <InputText id="venue-address" @bind-Value="SettingsInput.AddressLine" />
+                    </div>
+                    <div class="form-field">
+                        <label for="venue-city">City, State, ZIP</label>
+                        <InputText id="venue-city" @bind-Value="SettingsInput.CityStateZip" />
+                    </div>
+                    <div class="form-field">
+                        <label for="color-primary">Primary Color (Hex)</label>
+                        <InputText id="color-primary" @bind-Value="SettingsInput.PrimaryColor" />
+                    </div>
+                    <div class="form-field">
+                        <label for="color-secondary">Secondary Color (Hex)</label>
+                        <InputText id="color-secondary" @bind-Value="SettingsInput.SecondaryColor" />
+                    </div>
+                    <div class="form-field">
+                        <label for="color-accent">Accent Color (Hex)</label>
+                        <InputText id="color-accent" @bind-Value="SettingsInput.AccentColor" />
+                    </div>
+                    <div class="form-field">
+                        <label for="color-text">Text Color (Hex)</label>
+                        <InputText id="color-text" @bind-Value="SettingsInput.TextColor" />
+                    </div>
+                    <div class="form-field">
+                        <label for="font-heading">Heading Font</label>
+                        <InputText id="font-heading" @bind-Value="SettingsInput.HeadingFont" />
+                    </div>
+                    <div class="form-field">
+                        <label for="font-body">Body Font</label>
+                        <InputText id="font-body" @bind-Value="SettingsInput.BodyFont" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tour-start">Tour Start Hour (0–23)</label>
+                        <InputNumber id="tour-start" @bind-Value="SettingsInput.StartHourLocal" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tour-end">Tour End Hour (1–24)</label>
+                        <InputNumber id="tour-end" @bind-Value="SettingsInput.EndHourLocal" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tour-duration">Slot Duration (Minutes)</label>
+                        <InputNumber id="tour-duration" @bind-Value="SettingsInput.SlotDurationMinutes" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tour-lead">Min Lead Notice (Hours)</label>
+                        <InputNumber id="tour-lead" @bind-Value="SettingsInput.MinLeadHours" />
+                    </div>
+                    <div class="form-field">
+                        <label for="deposit-cents">Deposit Amount (Cents)</label>
+                        <InputNumber id="deposit-cents" @bind-Value="SettingsInput.DepositAmountCents" />
+                    </div>
+                    <div class="form-field">
+                        <label for="balance-days">Balance Due (Days Before Event)</label>
+                        <InputNumber id="balance-days" @bind-Value="SettingsInput.BalanceDueDaysBeforeEvent" />
+                    </div>
+                </div>
+
+                <label class="checkbox-field">
+                    <InputCheckbox @bind-Value="SettingsInput.DepositNonRefundable" />
+                    <span>Deposit is non-refundable</span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Save Settings</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_team is not null)
+    {
+        <section class="panel" aria-labelledby="team-heading">
+            <div class="panel-header">
+                <h2 id="team-heading">Venue Admin Team</h2>
+                <span class="quota-caption">Using @_team.UsedAdminSeats / @_team.MaxAdminSeats seats</span>
+            </div>
+
+            <ul class="team-list">
+                @foreach (var member in _team.Members)
+                {
+                    <li class="team-item">
+                        <div class="team-info">
+                            <strong>@member.FullName</strong>
+                            <span class="team-email">@member.Email</span>
+                        </div>
+                        <div class="team-actions">
+                            <span class="status-badge @(member.IsActive ? "status-badge--active" : "status-badge--inactive")">
+                                @(member.IsActive ? "Active" : "Inactive")
+                            </span>
+                            <form method="post" @formname="@($"toggle-member-{member.UserId}")" @onsubmit="@(() => HandleToggleMemberAsync(member.UserId, !member.IsActive))">
+                                <AntiforgeryToken />
+                                <button type="submit" class="btn-secondary">@(member.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            @if (AddMemberInput is not null)
+            {
+                <EditForm Model="AddMemberInput" FormName="add-venue-admin" OnValidSubmit="HandleAddMemberAsync" method="post" class="admin-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="member-name">Full Name</label>
+                            <InputText id="member-name" @bind-Value="AddMemberInput.FullName" />
+                        </div>
+                        <div class="form-field">
+                            <label for="member-email">Email</label>
+                            <InputText id="member-email" @bind-Value="AddMemberInput.Email" type="email" />
+                        </div>
+                        <div class="form-field">
+                            <label for="member-password">Temporary Password</label>
+                            <InputText id="member-password" @bind-Value="AddMemberInput.Password" type="password" />
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Add Venue Admin</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "venue-settings")]
+    private VenueSettingsFormModel? SettingsInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-venue-admin")]
+    private AddMemberFormModel? AddMemberInput { get; set; }
+
+    private VenueSettingsResponse? _settings;
+    private VenueTeamResponse? _team;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        SettingsInput ??= new VenueSettingsFormModel();
+        AddMemberInput ??= new AddMemberFormModel();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync(populateSettingsForm: string.IsNullOrWhiteSpace(SettingsInput?.Name));
+    }
+
+    private async Task LoadDataAsync(bool populateSettingsForm)
+    {
+        var settingsResult = await VenueAdminService.GetSettingsAsync(CancellationToken.None);
+        if (settingsResult.Succeeded && settingsResult.Value is not null)
+        {
+            _settings = settingsResult.Value;
+            if (populateSettingsForm)
+            {
+                SettingsInput = new VenueSettingsFormModel
+                {
+                    Name = _settings.Name,
+                    TimeZoneId = _settings.TimeZoneId,
+                    ContactPhone = _settings.ContactPhone,
+                    ContactEmail = _settings.ContactEmail,
+                    AddressLine = _settings.AddressLine,
+                    CityStateZip = _settings.CityStateZip,
+                    Tagline = _settings.Branding.Tagline,
+                    PrimaryColor = _settings.Branding.PrimaryColor,
+                    SecondaryColor = _settings.Branding.SecondaryColor,
+                    AccentColor = _settings.Branding.AccentColor,
+                    TextColor = _settings.Branding.TextColor,
+                    HeadingFont = _settings.Branding.HeadingFont,
+                    BodyFont = _settings.Branding.BodyFont,
+                    LogoUrl = _settings.Branding.LogoUrl,
+                    FaviconUrl = _settings.Branding.FaviconUrl,
+                    StartHourLocal = _settings.BookingRules.StartHourLocal,
+                    EndHourLocal = _settings.BookingRules.EndHourLocal,
+                    SlotDurationMinutes = _settings.BookingRules.SlotDurationMinutes,
+                    MinLeadHours = _settings.BookingRules.MinLeadHours,
+                    DepositAmountCents = _settings.PaymentRules.DepositAmountCents,
+                    DepositNonRefundable = _settings.PaymentRules.DepositNonRefundable,
+                    BalanceDueDaysBeforeEvent = _settings.PaymentRules.BalanceDueDaysBeforeEvent
+                };
+            }
+        }
+
+        var teamResult = await VenueAdminService.GetTeamAsync(CancellationToken.None);
+        if (teamResult.Succeeded && teamResult.Value is not null)
+        {
+            _team = teamResult.Value;
+        }
+    }
+
+    private async Task HandleSaveSettingsAsync()
+    {
+        SettingsInput ??= new VenueSettingsFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var allowedDays = _settings?.BookingRules.AllowedDaysOfWeek ?? [1, 2, 3, 4, 5, 6];
+        var result = await VenueAdminService.UpdateSettingsAsync(
+            new UpdateVenueSettingsRequest(
+                Name: SettingsInput.Name,
+                TimeZoneId: SettingsInput.TimeZoneId,
+                ContactPhone: SettingsInput.ContactPhone,
+                ContactEmail: SettingsInput.ContactEmail,
+                AddressLine: SettingsInput.AddressLine,
+                CityStateZip: SettingsInput.CityStateZip,
+                Branding: new VenueBrandingDto(
+                    SettingsInput.Tagline,
+                    SettingsInput.PrimaryColor,
+                    SettingsInput.SecondaryColor,
+                    SettingsInput.AccentColor,
+                    SettingsInput.TextColor,
+                    SettingsInput.HeadingFont,
+                    SettingsInput.BodyFont,
+                    SettingsInput.LogoUrl,
+                    SettingsInput.FaviconUrl),
+                BookingRules: new VenueBookingRulesDto(
+                    allowedDays,
+                    SettingsInput.StartHourLocal,
+                    SettingsInput.EndHourLocal,
+                    SettingsInput.SlotDurationMinutes,
+                    SettingsInput.MinLeadHours),
+                PaymentRules: new VenuePaymentRulesDto(
+                    SettingsInput.DepositAmountCents,
+                    SettingsInput.DepositNonRefundable,
+                    SettingsInput.BalanceDueDaysBeforeEvent)),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save venue settings.";
+        }
+        else
+        {
+            _statusMessage = "Venue settings and branding updated.";
+        }
+
+        await LoadDataAsync(populateSettingsForm: result.Succeeded);
+    }
+
+    private async Task HandleAddMemberAsync()
+    {
+        AddMemberInput ??= new AddMemberFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VenueAdminService.AddTeamMemberAsync(
+            new AddVenueAdminRequest(AddMemberInput.FullName, AddMemberInput.Email, AddMemberInput.Password),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to add team member.";
+        }
+        else
+        {
+            _statusMessage = $"Added '{result.Value?.FullName}' to the venue admin team.";
+            AddMemberInput = new AddMemberFormModel();
+        }
+
+        await LoadDataAsync(populateSettingsForm: false);
+    }
+
+    private async Task HandleToggleMemberAsync(Guid userId, bool isActive)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VenueAdminService.SetTeamMemberStatusAsync(
+            userId,
+            new SetVenueAdminStatusRequest(isActive),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update team member status.";
+        }
+        else
+        {
+            _statusMessage = isActive ? "Team member activated." : "Team member deactivated.";
+        }
+
+        await LoadDataAsync(populateSettingsForm: false);
+    }
+
+    private sealed class VenueSettingsFormModel
+    {
+        [Required]
+        [StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100)]
+        public string TimeZoneId { get; set; } = "America/Chicago";
+
+        public string? ContactPhone { get; set; }
+
+        [EmailAddress]
+        public string? ContactEmail { get; set; }
+
+        public string? AddressLine { get; set; }
+        public string? CityStateZip { get; set; }
+
+        [StringLength(200)]
+        public string Tagline { get; set; } = string.Empty;
+
+        [Required]
+        public string PrimaryColor { get; set; } = "#1B365D";
+
+        [Required]
+        public string SecondaryColor { get; set; } = "#F8F5F0";
+
+        [Required]
+        public string AccentColor { get; set; } = "#C5A059";
+
+        [Required]
+        public string TextColor { get; set; } = "#222222";
+
+        [Required]
+        public string HeadingFont { get; set; } = "'Cormorant Garamond', serif";
+
+        [Required]
+        public string BodyFont { get; set; } = "'Plus Jakarta Sans', sans-serif";
+
+        public string? LogoUrl { get; set; }
+        public string? FaviconUrl { get; set; }
+        public int StartHourLocal { get; set; } = 11;
+        public int EndHourLocal { get; set; } = 19;
+        public int SlotDurationMinutes { get; set; } = 60;
+        public int MinLeadHours { get; set; } = 48;
+        public int DepositAmountCents { get; set; } = 50000;
+        public bool DepositNonRefundable { get; set; } = true;
+        public int BalanceDueDaysBeforeEvent { get; set; } = 30;
+    }
+
+    private sealed class AddMemberFormModel
+    {
+        [Required]
+        [StringLength(150)]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [MinLength(8)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

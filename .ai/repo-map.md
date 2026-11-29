@@ -8,6 +8,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformAdminModels.cs`: public sealed record TenantDomainResponse(Guid Id, string HostName, bool IsPrimary, bool SslVerified);; public sealed record TenantSummaryResponse(; public sealed record TenantDetailResponse(; public sealed record PlatformOverviewResponse(; public sealed record ProvisionTenantRequest(; public sealed record UpdateTenantRequest(; public sealed record SetTenantStatusRequest(bool IsActive);; public sealed record AddTenantDomainRequest(string HostName, bool IsPrimary = false, bool SslVerified = false);; public sealed record PlatformResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PlatformResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/ITenantThemeService.cs`: public interface ITenantThemeService
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/TenantThemeSnapshot.cs`: public sealed record TenantThemeSnapshot(
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminModels.cs`: public sealed record VenueBrandingDto(; public sealed record VenueBookingRulesDto(; public sealed record VenuePaymentRulesDto(; public sealed record VenueSettingsResponse(; public sealed record UpdateVenueSettingsRequest(; public sealed record VenueTeamMemberResponse(; public sealed record VenueTeamResponse(; public sealed record AddVenueAdminRequest(; public sealed record SetVenueAdminStatusRequest(bool IsActive);; public sealed record VenueAdminResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record VenueAdminResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IVenueAdminService
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthEndpoints.cs`: public static class AuthEndpoints
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthService.cs`: public sealed class AuthService : IAuthService
 - `src/ZeroCoolVenue.Web/Features/Auth/HttpCurrentUserService.cs`: public sealed class HttpCurrentUserService : ICurrentUserService
@@ -16,6 +17,8 @@
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminService.cs`: public sealed partial class PlatformAdminService : IPlatformAdminService
 - `src/ZeroCoolVenue.Web/Features/Theming/DefaultTenantThemeService.cs`: public sealed class DefaultTenantThemeService : ITenantThemeService
 - `src/ZeroCoolVenue.Web/Features/Theming/TenantContextThemeService.cs`: public sealed class TenantContextThemeService : ITenantThemeService
+- `src/ZeroCoolVenue.Web/Features/VenueAdmin/VenueAdminEndpoints.cs`: public static class VenueAdminEndpoints
+- `src/ZeroCoolVenue.Web/Features/VenueAdmin/VenueAdminService.cs`: public sealed partial class VenueAdminService : IVenueAdminService
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/ApplicationUserClaimsPrincipalFactory.cs`: public sealed class ApplicationUserClaimsPrincipalFactory(
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/IdentitySeeder.cs`: public static class IdentitySeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/SameTenantGuard.cs`: public sealed class SameTenantRequirement : IAuthorizationRequirement;; public sealed class SameTenantAuthorizationHandler : AuthorizationHandler<SameTenantRequirement>
@@ -37,6 +40,8 @@
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/Home/HomeTests.cs`: public sealed class HomeTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminDashboardTests.cs`: public sealed class VenueAdminDashboardTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminEndpointsTests.cs`: public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Identity/AuthorizationGuardTests.cs`: public sealed class AuthorizationGuardTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/TenantIsolationAndSeedTests.cs`: public sealed class TenantIsolationAndSeedTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/TenantResolutionTests.cs`: public sealed class TenantResolutionTests : IAsyncLifetime, IAsyncDisposable
@@ -50,6 +55,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject ITenantThemeService TenantThemeService
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService
 - `src/ZeroCoolVenue.Web/Components/_Imports.razor`
 - `src/ZeroCoolVenue.Web/Components/App.razor`

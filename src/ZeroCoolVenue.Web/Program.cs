@@ -4,12 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
+using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Theming;
+using ZeroCoolVenue.Web.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -111,6 +113,7 @@ public class Program
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -131,6 +134,7 @@ public class Program
         app.MapHealthEndpoint();
         app.MapAuthEndpoints();
         app.MapPlatformAdminEndpoints();
+        app.MapVenueAdminEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
