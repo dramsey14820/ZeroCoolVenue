@@ -1,0 +1,21 @@
+using ZeroCoolVenue.Shared.UI.Features.Theming;
+
+namespace ZeroCoolVenue.Web.Infrastructure.Tenancy;
+
+public sealed class TenantContext : ITenantContext
+{
+    private ResolvedTenant? _current;
+
+    public Guid? TenantId => _current?.TenantId;
+    public string? Slug => _current?.Slug;
+    public string? Name => _current?.Name;
+    public string TimeZoneId => _current?.TimeZoneId ?? "America/Chicago";
+    public TenantThemeSnapshot? Theme => _current?.Theme;
+    public bool IsResolved => _current is not null;
+
+    public void SetTenant(ResolvedTenant tenant)
+    {
+        ArgumentNullException.ThrowIfNull(tenant);
+        _current = tenant;
+    }
+}
