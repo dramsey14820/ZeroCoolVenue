@@ -2,12 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
+using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Theming;
@@ -15,6 +17,7 @@ using ZeroCoolVenue.Web.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
 namespace ZeroCoolVenue.Web;
@@ -28,9 +31,12 @@ public class Program
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddMemoryCache();
+        builder.Services.AddDataProtection();
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.Configure<TenancyOptions>(
             builder.Configuration.GetSection(TenancyOptions.SectionName));
+        builder.Services.Configure<MediaStorageOptions>(
+            builder.Configuration.GetSection(MediaStorageOptions.SectionName));
 
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
@@ -114,6 +120,8 @@ public class Program
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+        builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
+        builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -135,6 +143,7 @@ public class Program
         app.MapAuthEndpoints();
         app.MapPlatformAdminEndpoints();
         app.MapVenueAdminEndpoints();
+        app.MapGalleryEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);

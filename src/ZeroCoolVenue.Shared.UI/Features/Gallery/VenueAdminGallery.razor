@@ -1,0 +1,209 @@
+@page "/admin/gallery"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IGalleryMediaService GalleryMediaService
+
+<section class="gallery-admin-page" aria-labelledby="gallery-admin-heading">
+    <header class="gallery-admin-header">
+        <div>
+            <h1 id="gallery-admin-heading">Gallery &amp; Media Storage</h1>
+            <p class="gallery-admin-subtitle">Manage venue photos, videos, publishing state, and tenant object storage configuration.</p>
+        </div>
+        @if (_storageConfig is not null)
+        {
+            <div class="provider-badge" aria-label="Active storage provider">
+                <span>Storage Provider</span>
+                <strong>@_storageConfig.Provider</strong>
+            </div>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="gallery-banner gallery-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="gallery-banner gallery-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (StorageInput is not null)
+    {
+        <section class="panel" aria-labelledby="storage-config-heading">
+            <h2 id="storage-config-heading">Storage Provider Settings</h2>
+            <EditForm Model="StorageInput" FormName="storage-provider-config" OnValidSubmit="HandleSaveStorageConfigAsync" method="post" class="gallery-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="storage-provider">Provider</label>
+                        <InputSelect id="storage-provider" @bind-Value="StorageInput.Provider">
+                            <option value="@MediaStorageProviders.LocalDisk">LocalDisk</option>
+                            <option value="@MediaStorageProviders.AzureBlob">AzureBlob</option>
+                            <option value="@MediaStorageProviders.AwsS3">AwsS3</option>
+                            <option value="@MediaStorageProviders.CloudflareR2">CloudflareR2</option>
+                        </InputSelect>
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-bucket">Bucket / Container Name</label>
+                        <InputText id="storage-bucket" @bind-Value="StorageInput.BucketOrContainerName" />
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-endpoint">Endpoint / Account ID</label>
+                        <InputText id="storage-endpoint" @bind-Value="StorageInput.EndpointOrAccountId" />
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-region">Region</label>
+                        <InputText id="storage-region" @bind-Value="StorageInput.Region" />
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-public-url">Public Base URL</label>
+                        <InputText id="storage-public-url" @bind-Value="StorageInput.PublicBaseUrl" />
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-access-key">Access Key / Connection String</label>
+                        <InputText id="storage-access-key" @bind-Value="StorageInput.AccessKeyOrConnectionString" type="password" />
+                    </div>
+                    <div class="form-field">
+                        <label for="storage-secret-key">Secret Access Key</label>
+                        <InputText id="storage-secret-key" @bind-Value="StorageInput.SecretAccessKey" type="password" />
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Save Storage Settings</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    <section class="panel" aria-labelledby="gallery-items-heading">
+        <h2 id="gallery-items-heading">Gallery Media (@_items.Count)</h2>
+
+        @if (_items.Count == 0)
+        {
+            <p class="empty-state">No gallery media uploaded yet. Upload photos or videos via the venue media API to populate your gallery.</p>
+        }
+        else
+        {
+            <div class="media-grid">
+                @foreach (var item in _items)
+                {
+                    <article class="media-card">
+                        <div class="media-card__preview">
+                            @if (string.Equals(item.MediaType, "Video", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <span class="media-type-chip">Video</span>
+                            }
+                            else
+                            {
+                                <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" />
+                            }
+                        </div>
+                        <div class="media-card__body">
+                            <div class="media-card__meta">
+                                <span class="category-chip">@item.Category</span>
+                                <span class="status-badge @(item.IsPublished ? "status-badge--published" : "status-badge--draft")">
+                                    @(item.IsPublished ? "Published" : "Draft")
+                                </span>
+                            </div>
+                            <h3>@item.Title</h3>
+                            <p class="media-card__details">Order: @item.SortOrder &middot; @item.StorageProvider</p>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private StorageProviderConfigResponse? _storageConfig;
+    private IReadOnlyList<GalleryMediaItemResponse> _items = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    [SupplyParameterFromForm(FormName = "storage-provider-config")]
+    private StorageConfigFormModel? StorageInput { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGalleryStateAsync();
+    }
+
+    private async Task LoadGalleryStateAsync()
+    {
+        var configResult = await GalleryMediaService.GetStorageConfigAsync();
+        if (configResult.Succeeded && configResult.Value is not null)
+        {
+            _storageConfig = configResult.Value;
+            StorageInput ??= new StorageConfigFormModel
+            {
+                Provider = _storageConfig.Provider,
+                BucketOrContainerName = _storageConfig.BucketOrContainerName,
+                EndpointOrAccountId = _storageConfig.EndpointOrAccountId,
+                Region = _storageConfig.Region,
+                PublicBaseUrl = _storageConfig.PublicBaseUrl
+            };
+        }
+        else
+        {
+            _errorMessage = configResult.ErrorMessage ?? "Unable to load storage configuration.";
+        }
+
+        var galleryResult = await GalleryMediaService.GetAdminGalleryAsync();
+        if (galleryResult.Succeeded && galleryResult.Value is not null)
+        {
+            _items = galleryResult.Value;
+        }
+        else if (string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            _errorMessage = galleryResult.ErrorMessage ?? "Unable to load gallery items.";
+        }
+    }
+
+    private async Task HandleSaveStorageConfigAsync()
+    {
+        if (StorageInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var request = new UpdateStorageProviderConfigRequest(
+            Provider: StorageInput.Provider,
+            BucketOrContainerName: StorageInput.BucketOrContainerName,
+            EndpointOrAccountId: StorageInput.EndpointOrAccountId,
+            Region: StorageInput.Region,
+            PublicBaseUrl: StorageInput.PublicBaseUrl,
+            AccessKeyOrConnectionString: StorageInput.AccessKeyOrConnectionString,
+            SecretAccessKey: StorageInput.SecretAccessKey);
+
+        var result = await GalleryMediaService.UpdateStorageConfigAsync(request);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to update storage configuration.";
+            return;
+        }
+
+        _storageConfig = result.Value;
+        StorageInput.AccessKeyOrConnectionString = null;
+        StorageInput.SecretAccessKey = null;
+        _statusMessage = "Storage provider settings saved.";
+    }
+
+    private sealed class StorageConfigFormModel
+    {
+        [Required]
+        public string Provider { get; set; } = MediaStorageProviders.LocalDisk;
+        public string? BucketOrContainerName { get; set; }
+        public string? EndpointOrAccountId { get; set; }
+        public string? Region { get; set; }
+        public string? PublicBaseUrl { get; set; }
+        public string? AccessKeyOrConnectionString { get; set; }
+        public string? SecretAccessKey { get; set; }
+    }
+}

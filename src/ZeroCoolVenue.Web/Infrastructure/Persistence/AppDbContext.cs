@@ -23,6 +23,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
+    public DbSet<GalleryMedia> GalleryMedia => Set<GalleryMedia>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -103,6 +104,33 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         builder.Entity<IdentityUserLogin<Guid>>(entity => entity.ToTable("user_logins"));
         builder.Entity<IdentityUserToken<Guid>>(entity => entity.ToTable("user_tokens"));
         builder.Entity<IdentityRoleClaim<Guid>>(entity => entity.ToTable("role_claims"));
+
+        builder.Entity<GalleryMedia>(entity =>
+        {
+            entity.ToTable("gallery_media");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Category).HasColumnName("category").HasMaxLength(60).IsRequired();
+            entity.Property(e => e.MediaType).HasColumnName("media_type").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.StorageProvider).HasColumnName("storage_provider").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.StorageKey).HasColumnName("storage_key").HasMaxLength(500).IsRequired();
+            entity.Property(e => e.PublicUrl).HasColumnName("public_url").HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.ThumbnailUrl).HasColumnName("thumbnail_url").HasMaxLength(1000);
+            entity.Property(e => e.AltText).HasColumnName("alt_text").HasMaxLength(250).IsRequired();
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.IsPublished).HasColumnName("is_published").HasDefaultValue(true);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.IsPublished, e.SortOrder });
+            entity.HasIndex(e => new { e.TenantId, e.StorageKey }).IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         ApplyTenantQueryFilters(builder);
     }
