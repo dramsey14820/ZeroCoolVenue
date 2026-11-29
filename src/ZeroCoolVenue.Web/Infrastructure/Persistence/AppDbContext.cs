@@ -1,11 +1,13 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     private static readonly MethodInfo SetTenantFilterMethod = typeof(AppDbContext)
         .GetMethod(nameof(SetTenantFilter), BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -24,15 +26,15 @@ public class AppDbContext : DbContext
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(modelBuilder);
+        ArgumentNullException.ThrowIfNull(builder);
 
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
         var isNpgsql = Database.IsNpgsql();
 
-        modelBuilder.Entity<Tenant>(entity =>
+        builder.Entity<Tenant>(entity =>
         {
             entity.ToTable("tenants");
             entity.HasKey(e => e.Id);
@@ -64,7 +66,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
         });
 
-        modelBuilder.Entity<TenantDomain>(entity =>
+        builder.Entity<TenantDomain>(entity =>
         {
             entity.ToTable("tenant_domains");
             entity.HasKey(e => e.Id);
@@ -81,7 +83,28 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        ApplyTenantQueryFilters(modelBuilder);
+        builder.Entity<ApplicationUser>(entity =>
+        {
+            entity.ToTable("users");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id");
+            entity.Property(e => e.FullName).HasColumnName("full_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasIndex(e => e.TenantId);
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<IdentityRole<Guid>>(entity => entity.ToTable("roles"));
+        builder.Entity<IdentityUserRole<Guid>>(entity => entity.ToTable("user_roles"));
+        builder.Entity<IdentityUserClaim<Guid>>(entity => entity.ToTable("user_claims"));
+        builder.Entity<IdentityUserLogin<Guid>>(entity => entity.ToTable("user_logins"));
+        builder.Entity<IdentityUserToken<Guid>>(entity => entity.ToTable("user_tokens"));
+        builder.Entity<IdentityRoleClaim<Guid>>(entity => entity.ToTable("role_claims"));
+
+        ApplyTenantQueryFilters(builder);
     }
 
     protected virtual void ApplyTenantQueryFilters(ModelBuilder modelBuilder)

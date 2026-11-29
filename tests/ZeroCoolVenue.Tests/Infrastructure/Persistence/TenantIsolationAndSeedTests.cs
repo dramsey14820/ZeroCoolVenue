@@ -125,15 +125,15 @@ public sealed class TenantIsolationAndSeedTests
     {
         public DbSet<TestTenantRecord> TestItems => Set<TestTenantRecord>();
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            modelBuilder.Entity<TestTenantRecord>(entity =>
+            builder.Entity<TestTenantRecord>(entity =>
             {
                 entity.ToTable("test_tenant_records");
                 entity.HasKey(e => e.Id);
             });
 
-            base.OnModelCreating(modelBuilder);
+            base.OnModelCreating(builder);
         }
     }
 }

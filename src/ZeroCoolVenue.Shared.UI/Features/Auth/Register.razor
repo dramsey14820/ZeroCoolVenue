@@ -1,0 +1,86 @@
+@page "/register"
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
+<section class="auth-page" aria-labelledby="register-heading">
+    <div class="auth-card">
+        <h1 id="register-heading">Create Account</h1>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="auth-error" role="alert">@_errorMessage</p>
+        }
+
+        @if (Input is not null)
+        {
+            <EditForm Model="Input" FormName="register" OnValidSubmit="HandleRegisterAsync" method="post" class="auth-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="auth-field">
+                    <label for="register-fullname">Full Name</label>
+                    <InputText id="register-fullname" @bind-Value="Input.FullName" autocomplete="name" />
+                </div>
+
+                <div class="auth-field">
+                    <label for="register-email">Email</label>
+                    <InputText id="register-email" @bind-Value="Input.Email" type="email" autocomplete="email" />
+                </div>
+
+                <div class="auth-field">
+                    <label for="register-password">Password</label>
+                    <InputText id="register-password" @bind-Value="Input.Password" type="password" autocomplete="new-password" />
+                </div>
+
+                <button type="submit" class="auth-submit">Create Account</button>
+            </EditForm>
+        }
+
+        <p class="auth-footer">
+            Already have an account? <a href="/login">Sign in</a>
+        </p>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "register")]
+    private RegisterInput? Input { get; set; }
+
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new RegisterInput();
+    }
+
+    private async Task HandleRegisterAsync()
+    {
+        Input ??= new RegisterInput();
+        var result = await AuthService.RegisterCustomerAsync(
+            new RegisterCustomerRequest(Input.FullName, Input.Email, Input.Password),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Registration failed.";
+            return;
+        }
+
+        NavigationManager.NavigateTo("/");
+    }
+
+    private sealed class RegisterInput
+    {
+        [Required]
+        [StringLength(150)]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [MinLength(8)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

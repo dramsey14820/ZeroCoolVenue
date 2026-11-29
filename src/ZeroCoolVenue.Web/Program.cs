@@ -1,10 +1,16 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
+using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Theming;
+using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
+using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
 namespace ZeroCoolVenue.Web;
@@ -16,7 +22,9 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddHttpContextAccessor();
         builder.Services.AddMemoryCache();
+        builder.Services.AddCascadingAuthenticationState();
         builder.Services.Configure<TenancyOptions>(
             builder.Configuration.GetSection(TenancyOptions.SectionName));
 
@@ -27,6 +35,74 @@ public class Program
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
+
+        builder.Services
+            .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.SignIn.RequireConfirmedAccount = false;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
+            .AddDefaultTokenProviders();
+
+        builder.Services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = "ZeroCoolVenue.Auth";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.LoginPath = "/login";
+            options.AccessDeniedPath = "/access-denied";
+            options.Events.OnRedirectToLogin = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            };
+        });
+
+        builder.Services.AddScoped<IAuthorizationHandler, SameTenantAuthorizationHandler>();
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy(AppPolicies.RequireAdministrator, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AppRoles.Administrator)
+                    .AddRequirements(new SameTenantRequirement()))
+            .AddPolicy(AppPolicies.RequireVenueAdmin, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AppRoles.VenueAdmin, AppRoles.Administrator)
+                    .AddRequirements(new SameTenantRequirement()))
+            .AddPolicy(AppPolicies.RequireVenueCustomer, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AppRoles.VenueCustomer)
+                    .AddRequirements(new SameTenantRequirement()))
+            .AddPolicy(AppPolicies.RequireTenantAccess, policy =>
+                policy.RequireAuthenticatedUser()
+                    .AddRequirements(new SameTenantRequirement()));
+
+        builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
+        builder.Services.AddScoped<IAuthService, AuthService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -40,9 +116,12 @@ public class Program
 
         app.UseStaticFiles();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseAntiforgery();
 
         app.MapHealthEndpoint();
+        app.MapAuthEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
