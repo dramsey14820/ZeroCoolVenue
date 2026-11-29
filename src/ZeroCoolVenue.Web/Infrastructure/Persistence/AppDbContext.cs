@@ -27,6 +27,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<VenueSpace> VenueSpaces => Set<VenueSpace>();
     public DbSet<EventPackage> EventPackages => Set<EventPackage>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+    public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<TourBooking> TourBookings => Set<TourBooking>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -217,6 +219,73 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Lead>(entity =>
+        {
+            entity.ToTable("leads");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id");
+            entity.Property(e => e.FullName).HasColumnName("full_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Email).HasColumnName("email").HasMaxLength(254).IsRequired();
+            entity.Property(e => e.Phone).HasColumnName("phone").HasMaxLength(40);
+            entity.Property(e => e.EventType).HasColumnName("event_type").HasMaxLength(80);
+            entity.Property(e => e.PreferredEventDate).HasColumnName("preferred_event_date");
+            entity.Property(e => e.GuestCountRange).HasColumnName("guest_count_range").HasMaxLength(60);
+            entity.Property(e => e.Notes).HasColumnName("notes").HasMaxLength(2000);
+            entity.Property(e => e.Source).HasColumnName("source").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc });
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.CustomerUser)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<TourBooking>(entity =>
+        {
+            entity.ToTable("tour_bookings");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.LeadId).HasColumnName("lead_id").IsRequired();
+            entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id");
+            entity.Property(e => e.TourStartUtc).HasColumnName("tour_start_utc").IsRequired();
+            entity.Property(e => e.TourEndUtc).HasColumnName("tour_end_utc").IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.ExternalCalendarEventId).HasColumnName("external_calendar_event_id").HasMaxLength(200);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.TourStartUtc }, "ux_tour_bookings_tenant_start_confirmed")
+                .IsUnique()
+                .HasFilter("status = 'Confirmed'");
+
+            entity.HasIndex(e => new { e.TenantId, e.TourStartUtc }, "ix_tour_bookings_tenant_start");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Lead)
+                .WithMany()
+                .HasForeignKey(e => e.LeadId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.CustomerUser)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         ApplyTenantQueryFilters(builder);

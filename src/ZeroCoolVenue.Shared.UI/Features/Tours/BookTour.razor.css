@@ -1,0 +1,224 @@
+.tour-page {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.tour-hero {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.75rem;
+    border-radius: 12px;
+    background: var(--brand-secondary, #f8f5f0);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.eyebrow {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-accent, #c5a059);
+}
+
+.tour-hero h1 {
+    margin: 0;
+    font-family: var(--font-heading, Georgia, serif);
+    color: var(--brand-primary, #1b365d);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.lead {
+    margin: 0;
+    color: var(--brand-text, #222222);
+    max-width: 65ch;
+}
+
+.tour-layout {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: 1fr;
+}
+
+.panel {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    padding: 1.5rem;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+}
+
+.panel h2 {
+    margin: 0;
+    font-family: var(--font-heading, Georgia, serif);
+    color: var(--brand-primary, #1b365d);
+    font-size: 1.35rem;
+}
+
+.date-picker-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+}
+
+.rules-note,
+.closed-notice,
+.empty-slots {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--brand-text, #222222);
+}
+
+.closed-notice {
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.slot-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.slot-chip--available {
+    background: #f0fdf4;
+    border-color: #86efac;
+}
+
+.slot-chip--unavailable {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.slot-time {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.slot-state {
+    font-size: 0.8rem;
+}
+
+.booking-form,
+.form-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.form-grid {
+    grid-template-columns: 1fr;
+}
+
+.form-field {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.form-field label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    color: inherit;
+    background: #ffffff;
+}
+
+.btn-primary,
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.65rem 1.25rem;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.btn-primary {
+    background: var(--brand-primary, #1b365d);
+    color: #ffffff;
+}
+
+.btn-secondary {
+    background: var(--brand-secondary, #f8f5f0);
+    color: var(--brand-primary, #1b365d);
+    border-color: var(--brand-primary, #1b365d);
+}
+
+.banner {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.banner--error {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.confirmation-card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+}
+
+.confirmation-card h2,
+.confirmation-card p {
+    margin: 0;
+}
+
+.confirmation-meta {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+}
+
+@media (min-width: 768px) {
+    .tour-layout {
+        grid-template-columns: 1fr 1.15fr;
+    }
+
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .form-field--full {
+        grid-column: 1 / -1;
+    }
+}

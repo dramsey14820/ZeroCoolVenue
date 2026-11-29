@@ -1,0 +1,122 @@
+@page "/admin/tours"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject ITourBookingService TourBookingService
+
+<section class="tours-admin" aria-labelledby="admin-tours-heading">
+    <header class="tours-admin-header">
+        <div>
+            <h1 id="admin-tours-heading">Private Tour Bookings</h1>
+            <p class="tours-admin-subtitle">
+                Review upcoming private walkthroughs and cancel bookings to release slots immediately.
+            </p>
+        </div>
+        <a class="btn-secondary" href="/admin">Back to Admin</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_bookings.Count == 0)
+    {
+        <p class="empty-state">No private tour bookings have been scheduled yet.</p>
+    }
+    else
+    {
+        <div class="bookings-list">
+            @foreach (var booking in _bookings)
+            {
+                <article class="booking-card">
+                    <div class="booking-card-top">
+                        <div>
+                            <h2>@booking.FullName</h2>
+                            <p class="booking-time">@booking.LocalTourLabel</p>
+                        </div>
+                        <span class="status-badge status-badge--@booking.Status.ToLowerInvariant()">@booking.Status</span>
+                    </div>
+
+                    <dl class="booking-details">
+                        <div>
+                            <dt>Email</dt>
+                            <dd>@booking.Email</dd>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(booking.Phone))
+                        {
+                            <div>
+                                <dt>Phone</dt>
+                                <dd>@booking.Phone</dd>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(booking.EventType))
+                        {
+                            <div>
+                                <dt>Event Type</dt>
+                                <dd>@booking.EventType</dd>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(booking.GuestCountRange))
+                        {
+                            <div>
+                                <dt>Guests</dt>
+                                <dd>@booking.GuestCountRange</dd>
+                            </div>
+                        }
+                    </dl>
+
+                    @if (string.Equals(booking.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
+                    {
+                        <form method="post" @formname="@($"cancel-tour-{booking.BookingId:N}")" @onsubmit="@(() => HandleCancelAsync(booking.BookingId))">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn-danger">Cancel Tour</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<AdminTourBookingResponse> _bookings = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBookingsAsync();
+    }
+
+    private async Task LoadBookingsAsync()
+    {
+        var result = await TourBookingService.GetAdminToursAsync(null, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load tour bookings.";
+            return;
+        }
+
+        _bookings = result.Value;
+    }
+
+    private async Task HandleCancelAsync(Guid bookingId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await TourBookingService.CancelTourAsync(bookingId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to cancel tour booking.";
+            return;
+        }
+
+        _statusMessage = "Tour booking cancelled and slot released.";
+        await LoadBookingsAsync();
+    }
+}

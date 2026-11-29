@@ -7,6 +7,7 @@ using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
+using ZeroCoolVenue.Shared.UI.Features.Tours;
 using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
@@ -17,6 +18,7 @@ using ZeroCoolVenue.Web.Features.Notifications;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
+using ZeroCoolVenue.Web.Features.Tours;
 using ZeroCoolVenue.Web.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
@@ -133,6 +135,8 @@ public class Program
         builder.Services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
+        builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
+        builder.Services.AddScoped<ITourBookingService, TourBookingService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -157,6 +161,7 @@ public class Program
         app.MapGalleryEndpoints();
         app.MapNotificationEndpoints();
         app.MapStorefrontEndpoints();
+        app.MapTourEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
