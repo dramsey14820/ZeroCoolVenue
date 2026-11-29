@@ -1,0 +1,234 @@
+@page "/superadmin"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@inject IPlatformAdminService PlatformAdminService
+
+<section class="superadmin-page" aria-labelledby="superadmin-heading">
+    <header class="superadmin-header">
+        <div>
+            <h1 id="superadmin-heading">Platform Administration</h1>
+            <p class="superadmin-subtitle">Manage venue tenants, domains, seat quotas, and platform health.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="superadmin-banner superadmin-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="superadmin-banner superadmin-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_overview is not null)
+    {
+        <section class="metrics-grid" aria-label="Platform metrics">
+            <article class="metric-card">
+                <span class="metric-label">Total Tenants</span>
+                <strong class="metric-value">@_overview.TotalTenants</strong>
+            </article>
+            <article class="metric-card">
+                <span class="metric-label">Active Tenants</span>
+                <strong class="metric-value">@_overview.ActiveTenants</strong>
+            </article>
+            <article class="metric-card">
+                <span class="metric-label">Suspended Tenants</span>
+                <strong class="metric-value">@_overview.SuspendedTenants</strong>
+            </article>
+            <article class="metric-card">
+                <span class="metric-label">Venue Admins</span>
+                <strong class="metric-value">@_overview.TotalVenueAdmins</strong>
+            </article>
+            <article class="metric-card">
+                <span class="metric-label">Venue Customers</span>
+                <strong class="metric-value">@_overview.TotalVenueCustomers</strong>
+            </article>
+        </section>
+
+        <section class="panel" aria-labelledby="tenants-heading">
+            <h2 id="tenants-heading">Venue Tenants</h2>
+
+            @if (_overview.Tenants.Count == 0)
+            {
+                <p class="empty-state">No venue tenants have been provisioned yet.</p>
+            }
+            else
+            {
+                <div class="tenant-list">
+                    @foreach (var tenant in _overview.Tenants)
+                    {
+                        <article class="tenant-card">
+                            <div class="tenant-card__header">
+                                <div>
+                                    <h3>@tenant.Name</h3>
+                                    <p class="tenant-meta">@tenant.Slug &middot; @(tenant.PrimaryHostName ?? "No primary domain")</p>
+                                </div>
+                                <span class="status-badge @(tenant.IsActive ? "status-badge--active" : "status-badge--suspended")">
+                                    @(tenant.IsActive ? "Active" : "Suspended")
+                                </span>
+                            </div>
+
+                            <dl class="tenant-stats">
+                                <div>
+                                    <dt>Admin Seats</dt>
+                                    <dd>@tenant.UsedAdminSeats / @tenant.MaxAdminSeats</dd>
+                                </div>
+                                <div>
+                                    <dt>Timezone</dt>
+                                    <dd>@tenant.TimeZoneId</dd>
+                                </div>
+                            </dl>
+
+                            <div class="tenant-card__actions">
+                                <a class="btn-secondary" href="/superadmin/tenants/@tenant.Id">Manage Tenant</a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <section class="panel" aria-labelledby="provision-heading">
+        <h2 id="provision-heading">Provision New Venue Tenant</h2>
+
+        @if (ProvisionInput is not null)
+        {
+            <EditForm Model="ProvisionInput" FormName="provision-tenant" OnValidSubmit="HandleProvisionAsync" method="post" class="provision-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="tenant-name">Venue Name</label>
+                        <InputText id="tenant-name" @bind-Value="ProvisionInput.Name" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tenant-slug">Slug</label>
+                        <InputText id="tenant-slug" @bind-Value="ProvisionInput.Slug" placeholder="grandview-manor" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tenant-host">Primary Hostname</label>
+                        <InputText id="tenant-host" @bind-Value="ProvisionInput.PrimaryHostName" placeholder="grandview.zerocoolvenue.com" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tenant-tz">IANA Timezone</label>
+                        <InputText id="tenant-tz" @bind-Value="ProvisionInput.TimeZoneId" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tenant-seats">Max Admin Seats</label>
+                        <InputNumber id="tenant-seats" @bind-Value="ProvisionInput.MaxAdminSeats" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tenant-email">Contact Email</label>
+                        <InputText id="tenant-email" @bind-Value="ProvisionInput.ContactEmail" type="email" />
+                    </div>
+                    <div class="form-field">
+                        <label for="admin-name">Initial VenueAdmin Name</label>
+                        <InputText id="admin-name" @bind-Value="ProvisionInput.InitialAdminFullName" />
+                    </div>
+                    <div class="form-field">
+                        <label for="admin-email">Initial VenueAdmin Email</label>
+                        <InputText id="admin-email" @bind-Value="ProvisionInput.InitialAdminEmail" type="email" />
+                    </div>
+                    <div class="form-field">
+                        <label for="admin-password">Initial VenueAdmin Password</label>
+                        <InputText id="admin-password" @bind-Value="ProvisionInput.InitialAdminPassword" type="password" />
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Provision Tenant</button>
+                </div>
+            </EditForm>
+        }
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "provision-tenant")]
+    private ProvisionTenantInput? ProvisionInput { get; set; }
+
+    private PlatformOverviewResponse? _overview;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        ProvisionInput ??= new ProvisionTenantInput();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _overview = await PlatformAdminService.GetOverviewAsync(CancellationToken.None);
+    }
+
+    private async Task HandleProvisionAsync()
+    {
+        ProvisionInput ??= new ProvisionTenantInput();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.ProvisionTenantAsync(
+            new ProvisionTenantRequest(
+                Name: ProvisionInput.Name,
+                Slug: ProvisionInput.Slug,
+                PrimaryHostName: ProvisionInput.PrimaryHostName,
+                TimeZoneId: ProvisionInput.TimeZoneId,
+                MaxAdminSeats: ProvisionInput.MaxAdminSeats,
+                InitialAdminFullName: ProvisionInput.InitialAdminFullName,
+                InitialAdminEmail: ProvisionInput.InitialAdminEmail,
+                InitialAdminPassword: ProvisionInput.InitialAdminPassword,
+                ContactEmail: ProvisionInput.ContactEmail),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to provision tenant.";
+        }
+        else
+        {
+            _statusMessage = $"Provisioned '{result.Value.Name}' ({result.Value.Slug}).";
+            ProvisionInput = new ProvisionTenantInput();
+        }
+
+        _overview = await PlatformAdminService.GetOverviewAsync(CancellationToken.None);
+    }
+
+    private sealed class ProvisionTenantInput
+    {
+        [Required]
+        [StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100)]
+        public string Slug { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(255)]
+        public string PrimaryHostName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100)]
+        public string TimeZoneId { get; set; } = "America/Chicago";
+
+        [Range(1, 50)]
+        public int MaxAdminSeats { get; set; } = 5;
+
+        [EmailAddress]
+        public string? ContactEmail { get; set; }
+
+        [Required]
+        [StringLength(150)]
+        public string InitialAdminFullName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string InitialAdminEmail { get; set; } = string.Empty;
+
+        [Required]
+        [MinLength(8)]
+        public string InitialAdminPassword { get; set; } = string.Empty;
+    }
+}

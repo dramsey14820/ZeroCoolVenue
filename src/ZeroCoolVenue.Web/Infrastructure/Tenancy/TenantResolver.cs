@@ -66,7 +66,7 @@ public sealed class TenantResolver : ITenantResolver
         }
 
         var normalizedSlug = NormalizeKey(slug);
-        var cacheKey = $"tenant:slug:{normalizedSlug}";
+        var cacheKey = GetSlugCacheKey(normalizedSlug);
 
         if (_cache.TryGetValue<ResolvedTenant>(cacheKey, out var cached))
         {
@@ -97,7 +97,19 @@ public sealed class TenantResolver : ITenantResolver
         _cache.Remove(GetHostCacheKey(NormalizeKey(host)));
     }
 
+    public void EvictSlug(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            return;
+        }
+
+        _cache.Remove(GetSlugCacheKey(NormalizeKey(slug)));
+    }
+
     private static string GetHostCacheKey(string normalizedHost) => $"tenant:host:{normalizedHost}";
+
+    private static string GetSlugCacheKey(string normalizedSlug) => $"tenant:slug:{normalizedSlug}";
 
     private static string NormalizeKey(string value) =>
         string.Create(value.Trim().Length, value.Trim(), static (span, input) =>

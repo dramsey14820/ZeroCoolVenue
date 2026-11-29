@@ -1,0 +1,337 @@
+@page "/superadmin/tenants/{TenantId:guid}"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@inject IPlatformAdminService PlatformAdminService
+
+<section class="tenant-detail-page" aria-labelledby="tenant-detail-heading">
+    <nav class="breadcrumb">
+        <a href="/superadmin">&larr; Back to Platform Administration</a>
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="detail-banner detail-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="detail-banner detail-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_tenant is null)
+    {
+        <section class="panel">
+            <h1 id="tenant-detail-heading">Tenant Not Found</h1>
+            <p>The requested venue tenant could not be found.</p>
+        </section>
+    }
+    else
+    {
+        <header class="detail-header">
+            <div>
+                <h1 id="tenant-detail-heading">@_tenant.Name</h1>
+                <p class="detail-subtitle">Slug: @_tenant.Slug &middot; Active Admin Seats: @_tenant.UsedAdminSeats / @_tenant.MaxAdminSeats</p>
+            </div>
+            <span class="status-badge @(_tenant.IsActive ? "status-badge--active" : "status-badge--suspended")">
+                @(_tenant.IsActive ? "Active" : "Suspended")
+            </span>
+        </header>
+
+        <section class="panel" aria-labelledby="status-heading">
+            <h2 id="status-heading">Tenant Status</h2>
+            @if (StatusInput is not null)
+            {
+                <EditForm Model="StatusInput" FormName="toggle-tenant-status" OnValidSubmit="HandleToggleStatusAsync" method="post" class="inline-form">
+                    <InputCheckbox @bind-Value="StatusInput.IsActive" id="tenant-active-toggle" />
+                    <label for="tenant-active-toggle">Tenant Active (uncheck to suspend immediately)</label>
+                    <button type="submit" class="btn-secondary">Update Status</button>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="settings-heading">
+            <h2 id="settings-heading">Tenant Settings</h2>
+            @if (UpdateInput is not null)
+            {
+                <EditForm Model="UpdateInput" FormName="update-tenant" OnValidSubmit="HandleUpdateTenantAsync" method="post" class="settings-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="edit-name">Venue Name</label>
+                            <InputText id="edit-name" @bind-Value="UpdateInput.Name" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-tz">IANA Timezone</label>
+                            <InputText id="edit-tz" @bind-Value="UpdateInput.TimeZoneId" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-seats">Max Admin Seats</label>
+                            <InputNumber id="edit-seats" @bind-Value="UpdateInput.MaxAdminSeats" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-email">Contact Email</label>
+                            <InputText id="edit-email" @bind-Value="UpdateInput.ContactEmail" type="email" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-phone">Contact Phone</label>
+                            <InputText id="edit-phone" @bind-Value="UpdateInput.ContactPhone" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-address">Address Line</label>
+                            <InputText id="edit-address" @bind-Value="UpdateInput.AddressLine" />
+                        </div>
+                        <div class="form-field">
+                            <label for="edit-city">City, State, ZIP</label>
+                            <InputText id="edit-city" @bind-Value="UpdateInput.CityStateZip" />
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Save Settings</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="domains-heading">
+            <h2 id="domains-heading">Mapped Domains</h2>
+
+            <ul class="domain-list">
+                @foreach (var domain in _tenant.Domains)
+                {
+                    <li class="domain-item">
+                        <div class="domain-info">
+                            <strong>@domain.HostName</strong>
+                            <span class="domain-tags">
+                                @(domain.IsPrimary ? "Primary" : "Secondary") &middot; @(domain.SslVerified ? "SSL Verified" : "SSL Pending")
+                            </span>
+                        </div>
+                        @if (_tenant.Domains.Count > 1)
+                        {
+                            <form method="post" @formname="@($"remove-domain-{domain.Id}")" @onsubmit="@(() => HandleRemoveDomainAsync(domain.Id))">
+                                <AntiforgeryToken />
+                                <button type="submit" class="btn-danger">Remove</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (AddDomainInput is not null)
+            {
+                <EditForm Model="AddDomainInput" FormName="add-tenant-domain" OnValidSubmit="HandleAddDomainAsync" method="post" class="add-domain-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="new-host">Hostname</label>
+                            <InputText id="new-host" @bind-Value="AddDomainInput.HostName" placeholder="custom.example.com" />
+                        </div>
+                        <label class="checkbox-field">
+                            <InputCheckbox @bind-Value="AddDomainInput.IsPrimary" />
+                            <span>Set as primary domain</span>
+                        </label>
+                        <label class="checkbox-field">
+                            <InputCheckbox @bind-Value="AddDomainInput.SslVerified" />
+                            <span>SSL verified</span>
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Add Domain</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "update-tenant")]
+    private UpdateTenantInput? UpdateInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "toggle-tenant-status")]
+    private ToggleStatusInput? StatusInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-tenant-domain")]
+    private AddDomainFormModel? AddDomainInput { get; set; }
+
+    private TenantDetailResponse? _tenant;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        UpdateInput ??= new UpdateTenantInput();
+        StatusInput ??= new ToggleStatusInput();
+        AddDomainInput ??= new AddDomainFormModel();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTenantAsync(populateForms: string.IsNullOrWhiteSpace(UpdateInput?.Name));
+    }
+
+    private async Task LoadTenantAsync(bool populateForms)
+    {
+        var result = await PlatformAdminService.GetTenantByIdAsync(TenantId, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _tenant = null;
+            return;
+        }
+
+        _tenant = result.Value;
+        if (populateForms)
+        {
+            UpdateInput = new UpdateTenantInput
+            {
+                Name = _tenant.Name,
+                TimeZoneId = _tenant.TimeZoneId,
+                MaxAdminSeats = _tenant.MaxAdminSeats,
+                ContactPhone = _tenant.ContactPhone,
+                ContactEmail = _tenant.ContactEmail,
+                AddressLine = _tenant.AddressLine,
+                CityStateZip = _tenant.CityStateZip
+            };
+            StatusInput = new ToggleStatusInput { IsActive = _tenant.IsActive };
+        }
+    }
+
+    private async Task HandleUpdateTenantAsync()
+    {
+        UpdateInput ??= new UpdateTenantInput();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.UpdateTenantAsync(
+            TenantId,
+            new UpdateTenantRequest(
+                Name: UpdateInput.Name,
+                TimeZoneId: UpdateInput.TimeZoneId,
+                MaxAdminSeats: UpdateInput.MaxAdminSeats,
+                ContactPhone: UpdateInput.ContactPhone,
+                ContactEmail: UpdateInput.ContactEmail,
+                AddressLine: UpdateInput.AddressLine,
+                CityStateZip: UpdateInput.CityStateZip),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to update tenant settings.";
+        }
+        else
+        {
+            _statusMessage = "Tenant settings updated.";
+        }
+
+        await LoadTenantAsync(populateForms: result.Succeeded);
+    }
+
+    private async Task HandleToggleStatusAsync()
+    {
+        StatusInput ??= new ToggleStatusInput();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.SetTenantStatusAsync(
+            TenantId,
+            new SetTenantStatusRequest(StatusInput.IsActive),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to update tenant status.";
+        }
+        else
+        {
+            _statusMessage = StatusInput.IsActive ? "Tenant activated." : "Tenant suspended.";
+        }
+
+        await LoadTenantAsync(populateForms: true);
+    }
+
+    private async Task HandleAddDomainAsync()
+    {
+        AddDomainInput ??= new AddDomainFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.AddTenantDomainAsync(
+            TenantId,
+            new AddTenantDomainRequest(AddDomainInput.HostName, AddDomainInput.IsPrimary, AddDomainInput.SslVerified),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to add domain.";
+        }
+        else
+        {
+            _statusMessage = $"Added domain '{result.Value?.HostName}'.";
+            AddDomainInput = new AddDomainFormModel();
+        }
+
+        await LoadTenantAsync(populateForms: false);
+    }
+
+    private async Task HandleRemoveDomainAsync(Guid domainId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.RemoveTenantDomainAsync(TenantId, domainId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to remove domain.";
+        }
+        else
+        {
+            _statusMessage = "Domain removed.";
+        }
+
+        await LoadTenantAsync(populateForms: false);
+    }
+
+    private sealed class UpdateTenantInput
+    {
+        [Required]
+        [StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100)]
+        public string TimeZoneId { get; set; } = "America/Chicago";
+
+        [Range(1, 50)]
+        public int MaxAdminSeats { get; set; } = 5;
+
+        public string? ContactPhone { get; set; }
+
+        [EmailAddress]
+        public string? ContactEmail { get; set; }
+
+        public string? AddressLine { get; set; }
+        public string? CityStateZip { get; set; }
+    }
+
+    private sealed class ToggleStatusInput
+    {
+        public bool IsActive { get; set; } = true;
+    }
+
+    private sealed class AddDomainFormModel
+    {
+        [Required]
+        [StringLength(255)]
+        public string HostName { get; set; } = string.Empty;
+
+        public bool IsPrimary { get; set; }
+        public bool SslVerified { get; set; }
+    }
+}

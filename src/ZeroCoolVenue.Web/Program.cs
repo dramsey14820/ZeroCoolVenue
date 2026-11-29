@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
+using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Theming;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
@@ -108,6 +110,7 @@ public class Program
 
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
+        builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -127,6 +130,7 @@ public class Program
 
         app.MapHealthEndpoint();
         app.MapAuthEndpoints();
+        app.MapPlatformAdminEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
