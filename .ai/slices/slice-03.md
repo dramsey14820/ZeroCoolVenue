@@ -1,6 +1,6 @@
 # Slice 03: ASP.NET Core Identity, Roles & Cross-Tenant Guards
 
-- **Status**: `In Review`
+- **Status**: `Done`
 - **Risk**: `High` *(Adds Identity schema, `tenant_id` claims, cross-tenant authorization handlers, cookie rules, and auth endpoints -> requires Stage 6 Pass-2 Gemini audit)*
 - **Owner / Stage**: Stage 2 (Gemini Mini-Spec) -> Stages 3-5 (Local Ollama) -> Stage 6 (Two-Tier Review)
 
@@ -160,5 +160,5 @@ Feature: ASP.NET Core Identity, Roles, and Cross-Tenant Guards
 - [x] **Red**: Add `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (`10.0.*`) and generate failing xUnit + FluentAssertions tests covering all 6 Gherkin scenarios (`qwen2.5-coder:7b` + Gemini test-harness alignment)
 - [x] **Green**: Implement `ApplicationUser`, `AppDbContext` Identity mapping, `AuthConstants`, `AuthModels`, `ApplicationUserClaimsPrincipalFactory`, `SameTenantGuard`, `IdentitySeeder`, `HttpCurrentUserService`, `AuthService`, `AuthEndpoints`, `Login`/`Register`/`AccessDenied`, `Routes.razor`, and `Program.cs` (`qwen2.5-coder:7b` timed out >240s -> Gemini escalation)
 - [x] **Verify**: Pass `dotnet build -warnaserror` and `dotnet test` via `.\.ai\verify-slice.ps1`
-- [ ] **Pass-1 Review**: Run local `qwen3.5:9b` review on `git diff --staged`
-- [ ] **Pass-2 Audit**: Submit `git diff --staged` for Gemini architectural & security sign-off
+- [x] **Pass-1 Review**: Run local `qwen3.5:9b` review on Slice 03 diff (Batch 1A + Batch 1B; valid lockout & prod `CookieSecurePolicy.Always` hardenings applied)
+- [x] **Pass-2 Audit**: Full Slice 03 diff passed Gemini architectural & security sign-off
