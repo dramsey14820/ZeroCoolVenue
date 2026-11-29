@@ -1,0 +1,37 @@
+@inherits LayoutComponentBase
+@inject ITenantThemeService TenantThemeService
+
+<div class="venue-shell" style="@GetBrandStyles()">
+    <header class="venue-header">
+        <a class="venue-brand" href="/">@_theme?.VenueName</a>
+        <nav class="venue-nav" aria-label="Primary navigation">
+            <a href="/">Home</a>
+            <a href="/book-a-tour">Book a Tour</a>
+        </nav>
+    </header>
+    <main class="venue-main">
+        @Body
+    </main>
+    <footer class="venue-footer">
+        <p>&copy; @_theme?.VenueName</p>
+    </footer>
+</div>
+
+@code {
+    private TenantThemeSnapshot? _theme;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+    }
+
+    private string GetBrandStyles()
+    {
+        if (_theme is null)
+        {
+            return string.Empty;
+        }
+
+        return $"--brand-primary: {_theme.PrimaryColor}; --brand-secondary: {_theme.SecondaryColor}; --brand-accent: {_theme.AccentColor}; --brand-text: {_theme.TextColor}; --font-heading: {_theme.HeadingFont}; --font-body: {_theme.BodyFont};";
+    }
+}

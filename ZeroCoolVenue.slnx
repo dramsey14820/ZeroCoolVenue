@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZeroCoolVenue.Shared.UI/ZeroCoolVenue.Shared.UI.csproj" />
+    <Project Path="src/ZeroCoolVenue.Web/ZeroCoolVenue.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZeroCoolVenue.Tests/ZeroCoolVenue.Tests.csproj" />
+  </Folder>
+</Solution>

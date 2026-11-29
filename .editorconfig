@@ -26,3 +26,10 @@ dotnet_style_qualification_for_method = false:suggestion
 # Treat security analyzer diagnostics as build errors
 dotnet_analyzer_diagnostic.category-Security.severity = error
 
+# Allow *.Shared.UI project/namespace convention defined in .ai/constitution.md
+dotnet_diagnostic.CA1716.severity = none
+
+[tests/**/*.cs]
+# Allow Method_StateUnderTest_ExpectedBehavior test naming per .agents/rules/csharp-standards.md
+dotnet_diagnostic.CA1707.severity = none
+

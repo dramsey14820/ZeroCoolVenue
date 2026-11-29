@@ -1,6 +1,6 @@
 # ZeroCoolVenue — Business Requirements & Architecture Brief (Stage 1)
 
-- **Status**: `Draft — Awaiting Approval`
+- **Status**: `Approved`
 - **Project**: `ZeroCoolVenue` — Multi-Tenant Event Venue SaaS Platform
 - **Reference / Seed Tenant**: **Oasis Grand Hall** (`oasisgrandhall.com` — 6009 Northwest Expy, Oklahoma City, OK 73132)
 - **Target Stack**: .NET 10 (LTS), C#, Blazor Web App (SSR + Interactive), ASP.NET Core Web API, ASP.NET Core Identity, EF Core 10 + PostgreSQL (`Npgsql`), Android wrapper app serving the web application
@@ -100,7 +100,7 @@ All external integrations are isolated behind vertical-slice-friendly interfaces
 | **Payments** | `IPaymentProvider` / `IPaymentProviderFactory` | **Stripe** (supports **both** Stripe Connect *and* per-tenant encrypted Stripe API keys) | Per-tenant mode selection (`StripeConnect` vs `StripeApiKeys`); encrypted secret storage via ASP.NET Core Data Protection. |
 | **Calendar Sync** | `ICalendarProvider` / `ICalendarProviderFactory` | **Google Calendar** & **Microsoft 365 / Graph API** (+ NoOp/Stub) | Per-tenant calendar selection for busy-slot queries and confirmed tour/event sync. |
 | **Media Storage** | `IMediaStorageProvider` / `IMediaStorageProviderFactory` | **Azure Blob Storage**, **AWS S3**, **Cloudflare R2** (+ Local Dev Disk) | Enforces tenant storage prefix (`tenants/{tenantSlug}/...`) for logos, hero assets, and gallery media. |
-| **Email & SMS** | `IEmailProvider` & `ISmsProvider` (with provider factories) | **Azure Communication Services (ACS) Email & SMS** (+ Console/Stub) | Structured notification templates for account activation, tour confirmations, reservation updates, and payment receipts. |
+| **Email & SMS** | `IEmailProvider` & `ISmsProvider` (with provider factories) | **MailDev (SMTP `localhost:1025`, Web UI `localhost:1080`)** for local dev email; **Azure Communication Services (ACS) Email & SMS** for production (+ Console/In-Memory Stub for local SMS & automated tests) | Structured notification templates for account activation, tour confirmations, reservation updates, and payment receipts; `npm` MailDev captures all local dev emails without requiring an Azure subscription. |
 
 ---
 
@@ -140,3 +140,23 @@ The following capabilities are **explicitly deferred past v1** and tracked in th
 3. **Digital Contracts & E-Signatures**: Generating venue rental agreements and capturing legally binding electronic signatures in the `VenueCustomer` portal.
 4. **Automated Recurring Payment Plans**: Scheduled installment billing, saved payment methods, and automated reminder/dunning workflows.
 5. **Additional Future Providers**: Non-v1 payment gateways (e.g., Square, PayPal), notification providers (e.g., SendGrid, Resend, Twilio, SMTP), and calendar/CRM integrations.
+
+---
+
+## 9. Approved v1 Vertical-Slice Roadmap
+
+1. **Slice 01** — Walking Skeleton (`.NET 10` solution, Blazor SSR/Interactive shell, `ITenantThemeService`, `/api/health`, smoke/bUnit tests)
+2. **Slice 02** — PostgreSQL Persistence, Multi-Tenant Resolution & Oasis Grand Hall Seed
+3. **Slice 03** — ASP.NET Core Identity, Roles (`Administrator`, `VenueAdmin`, `VenueCustomer`) & Cross-Tenant Guards
+4. **Slice 04** — Platform Administrator Portal & Tenant Provisioning
+5. **Slice 05** — Venue Admin Branding, Settings & Team Quota Management
+6. **Slice 06** — Pluggable Media Storage (Azure Blob, AWS S3, Cloudflare R2, Local Dev) & Gallery Management
+7. **Slice 07** — Spaces, Packages & Public SSR/SEO Storefront (Oasis Grand Hall Parity)
+8. **Slice 08** — Pluggable Email & SMS Notifications (**MailDev npm SMTP** for local dev email + **ACS Email & SMS** + local SMS stub)
+9. **Slice 09** — Private Tour Slot Engine & Atomic Booking (`409 Conflict` race protection)
+10. **Slice 10** — Pluggable Calendar Sync Providers (Google Calendar & Microsoft 365 / Graph + Stub)
+11. **Slice 11** — Event Date Availability Checker, Inquiries & Venue Admin Pipeline
+12. **Slice 12** — Pluggable Stripe Payments (Stripe Connect & Per-Tenant Encrypted API Keys) & Webhooks
+13. **Slice 13** — VenueCustomer Self-Service Portal (`/portal`)
+14. **Slice 14** — Android Companion Web-Wrapper App (`ZeroCoolVenue.Android`)
+

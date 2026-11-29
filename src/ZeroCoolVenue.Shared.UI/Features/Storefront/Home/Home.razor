@@ -1,0 +1,19 @@
+@page "/"
+@inject ITenantThemeService TenantThemeService
+
+<section class="venue-hero">
+    <h1>@_theme?.VenueName</h1>
+    <p class="hero-tagline">@_theme?.Tagline</p>
+    <div class="hero-actions">
+        <a href="/book-a-tour" class="hero-cta">Book a Tour</a>
+    </div>
+</section>
+
+@code {
+    private TenantThemeSnapshot? _theme;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+    }
+}
