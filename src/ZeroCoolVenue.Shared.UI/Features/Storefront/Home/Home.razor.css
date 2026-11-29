@@ -40,3 +40,76 @@
   text-decoration: none;
   border-radius: 4px;
 }
+
+.hero-cta--secondary {
+  background-color: transparent;
+  color: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+}
+
+.home-section {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 1120px;
+  margin: 0 auto 2.5rem;
+  padding: 0 1rem;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.preview-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.preview-card h3,
+.preview-card p {
+  margin: 0;
+}
+
+.preview-meta {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-accent);
+}
+
+.preview-price {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.gallery-thumb {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}

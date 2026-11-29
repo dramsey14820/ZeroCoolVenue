@@ -1,0 +1,286 @@
+@page "/admin/catalog"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+<section class="catalog-admin-page" aria-labelledby="catalog-admin-heading">
+    <header class="catalog-admin-header">
+        <div>
+            <h1 id="catalog-admin-heading">Spaces &amp; Packages Catalog</h1>
+            <p class="subtitle">Manage venue spaces, capacities, event packages, and storefront visibility.</p>
+        </div>
+        <a class="btn-secondary" href="/weddings-events">View Public Storefront</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="panel" aria-labelledby="admin-spaces-heading">
+        <h2 id="admin-spaces-heading">Venue Spaces (@_spaces.Count)</h2>
+        @if (SpaceInput is not null)
+        {
+            <EditForm Model="SpaceInput" FormName="create-venue-space" OnValidSubmit="HandleCreateSpaceAsync" method="post" class="admin-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="space-name">Name</label>
+                        <InputText id="space-name" @bind-Value="SpaceInput.Name" />
+                    </div>
+                    <div class="form-field">
+                        <label for="space-slug">Slug</label>
+                        <InputText id="space-slug" @bind-Value="SpaceInput.Slug" />
+                    </div>
+                    <div class="form-field">
+                        <label for="space-cap-min">Min Capacity</label>
+                        <InputNumber id="space-cap-min" @bind-Value="SpaceInput.CapacityMin" />
+                    </div>
+                    <div class="form-field">
+                        <label for="space-cap-max">Max Capacity</label>
+                        <InputNumber id="space-cap-max" @bind-Value="SpaceInput.CapacityMax" />
+                    </div>
+                    <div class="form-field form-field--wide">
+                        <label for="space-desc">Description</label>
+                        <InputTextArea id="space-desc" @bind-Value="SpaceInput.Description" rows="3" />
+                    </div>
+                    <div class="form-field form-field--wide">
+                        <label for="space-amenities">Amenities (comma-separated)</label>
+                        <InputText id="space-amenities" @bind-Value="SpaceInput.AmenitiesCsv" />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Add Space</button>
+                </div>
+            </EditForm>
+        }
+
+        <div class="item-grid">
+            @foreach (var space in _spaces)
+            {
+                <article class="item-card">
+                    <div class="item-header">
+                        <h3>@space.Name</h3>
+                        <span class="status-badge @(space.IsActive ? "status-badge--active" : "status-badge--inactive")">
+                            @(space.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+                    <p class="item-meta"><code>@space.Slug</code> &middot; @space.CapacityMin–@space.CapacityMax Guests</p>
+                    <p>@space.Description</p>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-packages-heading">
+        <h2 id="admin-packages-heading">Event Packages (@_packages.Count)</h2>
+        @if (PackageInput is not null)
+        {
+            <EditForm Model="PackageInput" FormName="create-event-package" OnValidSubmit="HandleCreatePackageAsync" method="post" class="admin-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="pkg-name">Name</label>
+                        <InputText id="pkg-name" @bind-Value="PackageInput.Name" />
+                    </div>
+                    <div class="form-field">
+                        <label for="pkg-slug">Slug</label>
+                        <InputText id="pkg-slug" @bind-Value="PackageInput.Slug" />
+                    </div>
+                    <div class="form-field">
+                        <label for="pkg-tier">Guest Tier</label>
+                        <InputText id="pkg-tier" @bind-Value="PackageInput.GuestTierLabel" />
+                    </div>
+                    <div class="form-field">
+                        <label for="pkg-price">Price Display</label>
+                        <InputText id="pkg-price" @bind-Value="PackageInput.PriceDisplay" />
+                    </div>
+                    <div class="form-field form-field--wide">
+                        <label for="pkg-spaces">Included Spaces (comma-separated)</label>
+                        <InputText id="pkg-spaces" @bind-Value="PackageInput.IncludedSpacesCsv" />
+                    </div>
+                    <div class="form-field form-field--wide">
+                        <label for="pkg-features">Features (comma-separated)</label>
+                        <InputText id="pkg-features" @bind-Value="PackageInput.FeaturesCsv" />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Add Package</button>
+                </div>
+            </EditForm>
+        }
+
+        <div class="item-grid">
+            @foreach (var pkg in _packages)
+            {
+                <article class="item-card">
+                    <div class="item-header">
+                        <h3>@pkg.Name</h3>
+                        <span class="status-badge @(pkg.IsActive ? "status-badge--active" : "status-badge--inactive")">
+                            @(pkg.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+                    <p class="item-meta"><code>@pkg.Slug</code> &middot; @pkg.GuestTierLabel &middot; @pkg.PriceDisplay</p>
+                </article>
+            }
+        </div>
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "create-venue-space")]
+    private SpaceFormModel? SpaceInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "create-event-package")]
+    private PackageFormModel? PackageInput { get; set; }
+
+    private IReadOnlyList<VenueSpaceResponse> _spaces = [];
+    private IReadOnlyList<EventPackageResponse> _packages = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SpaceInput ??= new SpaceFormModel();
+        PackageInput ??= new PackageFormModel();
+        await LoadCatalogAsync();
+    }
+
+    private async Task LoadCatalogAsync()
+    {
+        var spacesResult = await StorefrontCatalogService.GetAdminSpacesAsync(CancellationToken.None);
+        if (spacesResult.Succeeded && spacesResult.Value is not null)
+        {
+            _spaces = spacesResult.Value;
+        }
+        else
+        {
+            _errorMessage = spacesResult.ErrorMessage ?? "Unable to load venue spaces.";
+        }
+
+        var packagesResult = await StorefrontCatalogService.GetAdminPackagesAsync(CancellationToken.None);
+        if (packagesResult.Succeeded && packagesResult.Value is not null)
+        {
+            _packages = packagesResult.Value;
+        }
+        else
+        {
+            _errorMessage ??= packagesResult.ErrorMessage ?? "Unable to load event packages.";
+        }
+    }
+
+    private async Task HandleCreateSpaceAsync()
+    {
+        if (SpaceInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var request = new UpsertVenueSpaceRequest(
+            Slug: SpaceInput.Slug,
+            Name: SpaceInput.Name,
+            CapacityMin: SpaceInput.CapacityMin,
+            CapacityMax: SpaceInput.CapacityMax,
+            Description: SpaceInput.Description,
+            Amenities: SplitCsv(SpaceInput.AmenitiesCsv),
+            SortOrder: _spaces.Count + 1,
+            IsActive: true);
+
+        var result = await StorefrontCatalogService.CreateSpaceAsync(request, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to create space.";
+            return;
+        }
+
+        _statusMessage = $"Added space '{result.Value!.Name}'.";
+        SpaceInput = new SpaceFormModel();
+        await LoadCatalogAsync();
+    }
+
+    private async Task HandleCreatePackageAsync()
+    {
+        if (PackageInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var request = new UpsertEventPackageRequest(
+            Slug: PackageInput.Slug,
+            Name: PackageInput.Name,
+            GuestTierLabel: PackageInput.GuestTierLabel,
+            IncludedSpaces: SplitCsv(PackageInput.IncludedSpacesCsv),
+            Features: SplitCsv(PackageInput.FeaturesCsv),
+            PriceDisplay: PackageInput.PriceDisplay,
+            PriceCents: null,
+            SortOrder: _packages.Count + 1,
+            IsActive: true);
+
+        var result = await StorefrontCatalogService.CreatePackageAsync(request, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to create package.";
+            return;
+        }
+
+        _statusMessage = $"Added package '{result.Value!.Name}'.";
+        PackageInput = new PackageFormModel();
+        await LoadCatalogAsync();
+    }
+
+    private static IReadOnlyList<string> SplitCsv(string? csv) =>
+        string.IsNullOrWhiteSpace(csv)
+            ? []
+            : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private sealed class SpaceFormModel
+    {
+        [Required, StringLength(150)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        public string Slug { get; set; } = string.Empty;
+
+        [Range(1, 10000)]
+        public int CapacityMin { get; set; } = 20;
+
+        [Range(1, 10000)]
+        public int CapacityMax { get; set; } = 150;
+
+        [Required, StringLength(2000)]
+        public string Description { get; set; } = string.Empty;
+
+        public string AmenitiesCsv { get; set; } = string.Empty;
+    }
+
+    private sealed class PackageFormModel
+    {
+        [Required, StringLength(150)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        public string Slug { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        public string GuestTierLabel { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        public string PriceDisplay { get; set; } = string.Empty;
+
+        public string IncludedSpacesCsv { get; set; } = string.Empty;
+
+        public string FeaturesCsv { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,87 @@
+.about-page {
+    display: grid;
+    gap: 2rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.about-hero {
+    display: grid;
+    gap: 0.5rem;
+    padding: 2rem 1.5rem;
+    border-radius: 0.75rem;
+    background: var(--brand-secondary, #F8F5F0);
+}
+
+.eyebrow {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-accent, #C5A059);
+}
+
+.about-hero h1 {
+    margin: 0;
+    font-family: var(--font-heading, serif);
+    color: var(--brand-primary, #1B365D);
+}
+
+.lead {
+    margin: 0;
+    max-width: 65ch;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.info-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.info-card h2 {
+    margin: 0;
+    font-family: var(--font-heading, serif);
+    color: var(--brand-primary, #1B365D);
+}
+
+.info-card p {
+    margin: 0;
+}
+
+.venue-address {
+    font-style: normal;
+    display: grid;
+    gap: 0.2rem;
+}
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    margin-top: auto;
+    min-height: 44px;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    font-weight: 600;
+    background: var(--brand-primary, #1B365D);
+    color: #FFFFFF;
+}
+
+.status-error {
+    color: #991B1B;
+    font-weight: 600;
+}

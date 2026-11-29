@@ -1,0 +1,82 @@
+@using System.Text.Encodings.Web
+@using System.Text.Json
+
+<PageTitle>@Title</PageTitle>
+
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <link rel="canonical" href="@CanonicalUrl" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="@CanonicalUrl" />
+    @if (IncludeEventVenueJsonLd && VenueProfile is not null)
+    {
+        <script type="application/ld+json">@((MarkupString)BuildEventVenueJsonLd(VenueProfile, CanonicalUrl, Description))</script>
+    }
+</HeadContent>
+
+@code {
+    private static readonly JsonSerializerOptions SafeJsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.Default,
+        WriteIndented = false
+    };
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter]
+    public string CanonicalPath { get; set; } = "/";
+
+    [Parameter]
+    public StorefrontVenueProfileResponse? VenueProfile { get; set; }
+
+    [Parameter]
+    public bool IncludeEventVenueJsonLd { get; set; }
+
+    private string CanonicalUrl
+    {
+        get
+        {
+            var host = string.IsNullOrWhiteSpace(VenueProfile?.PrimaryHost)
+                ? "oasisgrandhall.com"
+                : VenueProfile.PrimaryHost.Trim();
+            var path = string.IsNullOrWhiteSpace(CanonicalPath) ? "/" : CanonicalPath.Trim();
+            if (!path.StartsWith('/'))
+            {
+                path = "/" + path;
+            }
+
+            return $"https://{host}{path}";
+        }
+    }
+
+    private static string BuildEventVenueJsonLd(
+        StorefrontVenueProfileResponse profile,
+        string canonicalUrl,
+        string description)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "EventVenue",
+            ["name"] = profile.VenueName,
+            ["description"] = description,
+            ["url"] = canonicalUrl,
+            ["telephone"] = profile.ContactPhone,
+            ["email"] = profile.ContactEmail,
+            ["address"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "PostalAddress",
+                ["streetAddress"] = profile.AddressLine,
+                ["addressLocality"] = profile.CityStateZip
+            }
+        };
+
+        return JsonSerializer.Serialize(payload, SafeJsonOptions);
+    }
+}

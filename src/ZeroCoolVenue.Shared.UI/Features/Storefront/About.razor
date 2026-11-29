@@ -1,0 +1,77 @@
+@page "/about"
+@using System.Globalization
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"About | {_profile.VenueName}")"
+        Description="@($"Learn about {_profile.VenueName}, our location at {_profile.AddressLine}, {_profile.CityStateZip}, tour hours, and event booking policies.")"
+        CanonicalPath="/about"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="true" />
+}
+
+<section class="about-page" aria-labelledby="about-heading">
+    <header class="about-hero">
+        <p class="eyebrow">About Our Venue</p>
+        <h1 id="about-heading">@(_profile?.VenueName ?? "About Us")</h1>
+        <p class="lead">@(_profile?.Tagline ?? "A premier destination for weddings, galas, and private celebrations.")</p>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="status-error" role="alert">@_errorMessage</p>
+    }
+    else if (_profile is not null)
+    {
+        <div class="info-grid">
+            <article class="info-card">
+                <h2>Location &amp; Contact</h2>
+                <address class="venue-address">
+                    <p>@_profile.AddressLine</p>
+                    <p>@_profile.CityStateZip</p>
+                </address>
+                <p><strong>Phone:</strong> <a href="@($"tel:{_profile.ContactPhone}")">@_profile.ContactPhone</a></p>
+                <p><strong>Email:</strong> <a href="@($"mailto:{_profile.ContactEmail}")">@_profile.ContactEmail</a></p>
+            </article>
+
+            <article class="info-card">
+                <h2>Private Tour Hours</h2>
+                <p>@_profile.TourHoursSummary</p>
+                <p>Private venue walkthroughs are scheduled by appointment so our team can give your event our undivided attention.</p>
+                <a class="btn-primary" href="/book-a-tour">Schedule a Private Tour</a>
+            </article>
+
+            <article class="info-card">
+                <h2>Booking &amp; Deposit Policy</h2>
+                <p>
+                    Dates are secured with a <strong>@FormatCurrency(_profile.DepositAmountCents)</strong>
+                    @(_profile.DepositNonRefundable ? "non-refundable deposit" : "deposit")
+                    applied directly to your final event balance.
+                </p>
+                <p>Final balance is due <strong>@_profile.BalanceDueDaysBeforeEvent days</strong> prior to the event date.</p>
+            </article>
+        </div>
+    }
+</section>
+
+@code {
+    private StorefrontVenueProfileResponse? _profile;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue details.";
+            return;
+        }
+
+        _profile = result.Value.Profile;
+    }
+
+    private static string FormatCurrency(int cents) =>
+        (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
+}

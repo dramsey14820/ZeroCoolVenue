@@ -1,19 +1,99 @@
 @page "/"
 @inject ITenantThemeService TenantThemeService
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_snapshot is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"{_snapshot.Profile.VenueName} | {_snapshot.Profile.Tagline}")"
+        Description="@($"{_snapshot.Profile.VenueName} in {_snapshot.Profile.CityStateZip}. {_snapshot.Profile.Tagline}")"
+        CanonicalPath="/"
+        VenueProfile="_snapshot.Profile"
+        IncludeEventVenueJsonLd="true" />
+}
 
 <section class="venue-hero">
-    <h1>@_theme?.VenueName</h1>
-    <p class="hero-tagline">@_theme?.Tagline</p>
+    <h1>@(_theme?.VenueName ?? _snapshot?.Profile.VenueName)</h1>
+    <p class="hero-tagline">@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)</p>
     <div class="hero-actions">
         <a href="/book-a-tour" class="hero-cta">Book a Tour</a>
+        <a href="/weddings-events" class="hero-cta hero-cta--secondary">Explore Spaces &amp; Packages</a>
     </div>
 </section>
 
+@if (_snapshot is not null)
+{
+    @if (_snapshot.Spaces.Count > 0)
+    {
+        <section class="home-section" aria-labelledby="home-spaces-heading">
+            <div class="section-header">
+                <h2 id="home-spaces-heading">Signature Event Spaces</h2>
+                <a href="/weddings-events">View All Spaces</a>
+            </div>
+            <div class="preview-grid">
+                @foreach (var space in _snapshot.Spaces.Take(3))
+                {
+                    <article class="preview-card">
+                        <h3>@space.Name</h3>
+                        <p class="preview-meta">@space.CapacityMin–@space.CapacityMax Guests</p>
+                        <p>@space.Description</p>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_snapshot.Packages.Count > 0)
+    {
+        <section class="home-section" aria-labelledby="home-packages-heading">
+            <div class="section-header">
+                <h2 id="home-packages-heading">Event Packages</h2>
+                <a href="/weddings-events">Compare Packages</a>
+            </div>
+            <div class="preview-grid">
+                @foreach (var pkg in _snapshot.Packages.Take(3))
+                {
+                    <article class="preview-card">
+                        <p class="preview-meta">@pkg.GuestTierLabel</p>
+                        <h3>@pkg.Name</h3>
+                        <p class="preview-price">@pkg.PriceDisplay</p>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_snapshot.FeaturedGallery.Count > 0)
+    {
+        <section class="home-section" aria-labelledby="home-gallery-heading">
+            <div class="section-header">
+                <h2 id="home-gallery-heading">Recent Celebrations</h2>
+                <a href="/gallery">View Full Gallery</a>
+            </div>
+            <div class="preview-grid">
+                @foreach (var item in _snapshot.FeaturedGallery.Take(3))
+                {
+                    <figure class="gallery-thumb">
+                        <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" />
+                        <figcaption>@item.Title</figcaption>
+                    </figure>
+                }
+            </div>
+        </section>
+    }
+}
+
 @code {
     private TenantThemeSnapshot? _theme;
+    private StorefrontSnapshotResponse? _snapshot;
 
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+        var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (snapshotResult.Succeeded)
+        {
+            _snapshot = snapshotResult.Value;
+        }
     }
 }

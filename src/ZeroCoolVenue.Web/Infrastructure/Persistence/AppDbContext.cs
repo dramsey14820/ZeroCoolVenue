@@ -24,6 +24,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
     public DbSet<GalleryMedia> GalleryMedia => Set<GalleryMedia>();
+    public DbSet<VenueSpace> VenueSpaces => Set<VenueSpace>();
+    public DbSet<EventPackage> EventPackages => Set<EventPackage>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -125,6 +127,66 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
             entity.HasIndex(e => new { e.TenantId, e.IsPublished, e.SortOrder });
             entity.HasIndex(e => new { e.TenantId, e.StorageKey }).IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VenueSpace>(entity =>
+        {
+            entity.ToTable("venue_spaces");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.CapacityMin).HasColumnName("capacity_min").IsRequired();
+            entity.Property(e => e.CapacityMax).HasColumnName("capacity_max").IsRequired();
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000).IsRequired();
+            var amenitiesProp = entity.Property(e => e.AmenitiesJson).HasColumnName("amenities_json").IsRequired();
+            if (isNpgsql)
+            {
+                amenitiesProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+
+            entity.HasIndex(e => new { e.TenantId, e.IsActive, e.SortOrder });
+            entity.HasIndex(e => new { e.TenantId, e.Slug }).IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<EventPackage>(entity =>
+        {
+            entity.ToTable("event_packages");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.GuestTierLabel).HasColumnName("guest_tier_label").HasMaxLength(100).IsRequired();
+            var includedSpacesProp = entity.Property(e => e.IncludedSpacesJson).HasColumnName("included_spaces_json").IsRequired();
+            var featuresProp = entity.Property(e => e.FeaturesJson).HasColumnName("features_json").IsRequired();
+            if (isNpgsql)
+            {
+                includedSpacesProp.HasColumnType("jsonb");
+                featuresProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.PriceDisplay).HasColumnName("price_display").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.PriceCents).HasColumnName("price_cents");
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+
+            entity.HasIndex(e => new { e.TenantId, e.IsActive, e.SortOrder });
+            entity.HasIndex(e => new { e.TenantId, e.Slug }).IsUnique();
 
             entity.HasOne(e => e.Tenant)
                 .WithMany()

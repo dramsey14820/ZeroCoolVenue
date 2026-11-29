@@ -1,0 +1,141 @@
+@page "/weddings-events"
+@using System.Globalization
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_snapshot is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Weddings & Events | {_snapshot.Profile.VenueName}")"
+        Description="@($"Explore event spaces, transparent packages, and celebration tiers at {_snapshot.Profile.VenueName}.")"
+        CanonicalPath="/weddings-events"
+        VenueProfile="_snapshot.Profile"
+        IncludeEventVenueJsonLd="true" />
+}
+
+<section class="weddings-page" aria-labelledby="weddings-heading">
+    <header class="page-hero">
+        <p class="eyebrow">Spaces &amp; Packages</p>
+        <h1 id="weddings-heading">Weddings &amp; Events at @(_snapshot?.Profile.VenueName ?? "Our Venue")</h1>
+        <p class="lead">@(_snapshot?.Profile.Tagline ?? "Thoughtfully designed spaces and transparent packages for unforgettable celebrations.")</p>
+        <div class="hero-cta-group">
+            <a class="btn-primary" href="/book-a-tour">Book a Private Tour</a>
+            <a class="btn-secondary" href="/availability">Check Date Availability</a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="status-error" role="alert">@_errorMessage</p>
+    }
+    else if (_snapshot is not null)
+    {
+        <section class="catalog-section" aria-labelledby="spaces-heading">
+            <h2 id="spaces-heading">Event Spaces</h2>
+            @if (_snapshot.Spaces.Count == 0)
+            {
+                <p class="empty-state">Venue spaces are being updated. Contact us to schedule a private tour.</p>
+            }
+            else
+            {
+                <div class="card-grid">
+                    @foreach (var space in _snapshot.Spaces)
+                    {
+                        <article class="catalog-card">
+                            <div class="card-header">
+                                <h3>@space.Name</h3>
+                                <span class="capacity-pill">@space.CapacityMin–@space.CapacityMax Guests</span>
+                            </div>
+                            <p class="card-description">@space.Description</p>
+                            @if (space.Amenities.Count > 0)
+                            {
+                                <ul class="feature-list">
+                                    @foreach (var amenity in space.Amenities)
+                                    {
+                                        <li>@amenity</li>
+                                    }
+                                </ul>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="catalog-section" aria-labelledby="packages-heading">
+            <h2 id="packages-heading">Event Packages</h2>
+            @if (_snapshot.Packages.Count == 0)
+            {
+                <p class="empty-state">Custom packages are available upon inquiry.</p>
+            }
+            else
+            {
+                <div class="card-grid">
+                    @foreach (var package in _snapshot.Packages)
+                    {
+                        <article class="catalog-card catalog-card--package">
+                            <div class="card-header">
+                                <div>
+                                    <p class="tier-label">@package.GuestTierLabel</p>
+                                    <h3>@package.Name</h3>
+                                </div>
+                                <span class="price-badge">@package.PriceDisplay</span>
+                            </div>
+
+                            @if (package.IncludedSpaces.Count > 0)
+                            {
+                                <p class="included-spaces">
+                                    <strong>Included Spaces:</strong> @string.Join(", ", package.IncludedSpaces)
+                                </p>
+                            }
+
+                            @if (package.Features.Count > 0)
+                            {
+                                <ul class="feature-list">
+                                    @foreach (var feature in package.Features)
+                                    {
+                                        <li>@feature</li>
+                                    }
+                                </ul>
+                            }
+
+                            <div class="card-actions">
+                                <a class="btn-primary" href="/book-a-tour">Inquire About This Package</a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <aside class="policy-callout" aria-labelledby="deposit-policy-heading">
+            <h2 id="deposit-policy-heading">Reservation &amp; Deposit Policy</h2>
+            <p>
+                Reserve your date with a
+                <strong>@FormatCurrency(_snapshot.Profile.DepositAmountCents)</strong>
+                @(_snapshot.Profile.DepositNonRefundable ? "non-refundable deposit" : "deposit")
+                applied toward your event total. Final balance is due
+                <strong>@_snapshot.Profile.BalanceDueDaysBeforeEvent days</strong> prior to your event date.
+            </p>
+        </aside>
+    }
+</section>
+
+@code {
+    private StorefrontSnapshotResponse? _snapshot;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue spaces and packages.";
+            return;
+        }
+
+        _snapshot = result.Value;
+    }
+
+    private static string FormatCurrency(int cents) =>
+        (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
+}

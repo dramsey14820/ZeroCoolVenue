@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Storefront.Home;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 
@@ -26,7 +27,12 @@ public sealed class HomeTests : TestContext
                 HeadingFont: "'Cormorant Garamond', serif",
                 BodyFont: "'Plus Jakarta Sans', sans-serif"));
 
+        var catalogService = Substitute.For<IStorefrontCatalogService>();
+        catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not seeded"));
+
         Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(catalogService);
 
         // Act
         var cut = RenderComponent<ZeroCoolVenue.Shared.UI.Features.Storefront.Home.Home>();

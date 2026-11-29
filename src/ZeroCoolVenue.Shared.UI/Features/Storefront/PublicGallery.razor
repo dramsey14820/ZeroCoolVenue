@@ -1,0 +1,113 @@
+@page "/gallery"
+@inject IGalleryMediaService GalleryMediaService
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Gallery | {_profile.VenueName}")"
+        Description="@($"Browse weddings, celebrations, and event spaces photographed at {_profile.VenueName}.")"
+        CanonicalPath="/gallery"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="false" />
+}
+
+<section class="public-gallery-page" aria-labelledby="public-gallery-heading">
+    <header class="gallery-hero">
+        <p class="eyebrow">Venue Showcase</p>
+        <h1 id="public-gallery-heading">@(_profile?.VenueName ?? "Venue") Gallery</h1>
+        <p class="lead">Explore recent weddings, ceremonies, and curated event setups.</p>
+    </header>
+
+    <nav class="category-filters" aria-label="Gallery category filters">
+        <a class="filter-chip @(string.IsNullOrWhiteSpace(Category) ? "filter-chip--active" : string.Empty)" href="/gallery">All</a>
+        @foreach (var cat in _categories)
+        {
+            var isActive = string.Equals(Category, cat, StringComparison.OrdinalIgnoreCase);
+            <a class="filter-chip @(isActive ? "filter-chip--active" : string.Empty)" href="@($"/gallery?category={Uri.EscapeDataString(cat)}")">@cat</a>
+        }
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="status-error" role="alert">@_errorMessage</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <p class="empty-state">No published gallery items found for this category.</p>
+    }
+    else
+    {
+        <div class="gallery-grid">
+            @foreach (var item in _items)
+            {
+                <figure class="gallery-card">
+                    @if (string.Equals(item.MediaType, "Video", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <video controls preload="metadata" class="gallery-media" aria-label="@item.AltText">
+                            <source src="@item.PublicUrl" />
+                        </video>
+                    }
+                    else
+                    {
+                        <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" class="gallery-media" />
+                    }
+                    <figcaption class="gallery-caption">
+                        <strong>@item.Title</strong>
+                        <span class="gallery-category">@item.Category</span>
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly string[] DefaultCategories = ["Weddings", "Spaces", "Ceremony", "Reception"];
+
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? Category { get; set; }
+
+    private StorefrontVenueProfileResponse? _profile;
+    private IReadOnlyList<GalleryMediaItemResponse> _items = [];
+    private IReadOnlyList<string> _categories = DefaultCategories;
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (snapshotResult.Succeeded && snapshotResult.Value is not null)
+        {
+            _profile = snapshotResult.Value.Profile;
+        }
+
+        var galleryResult = await GalleryMediaService.GetPublishedGalleryAsync(
+            string.IsNullOrWhiteSpace(Category) ? null : Category.Trim(),
+            CancellationToken.None);
+
+        if (!galleryResult.Succeeded || galleryResult.Value is null)
+        {
+            _errorMessage = galleryResult.ErrorMessage ?? "Unable to load venue gallery.";
+            _items = [];
+            return;
+        }
+
+        _errorMessage = null;
+        _items = galleryResult.Value;
+
+        var discoveredCategories = DefaultCategories
+            .Concat(_items.Select(i => i.Category))
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(Category) &&
+            !discoveredCategories.Contains(Category.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            discoveredCategories.Add(Category.Trim());
+        }
+
+        _categories = discoveredCategories;
+    }
+}
