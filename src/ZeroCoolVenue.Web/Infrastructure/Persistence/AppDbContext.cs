@@ -26,6 +26,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<GalleryMedia> GalleryMedia => Set<GalleryMedia>();
     public DbSet<VenueSpace> VenueSpaces => Set<VenueSpace>();
     public DbSet<EventPackage> EventPackages => Set<EventPackage>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -187,6 +188,30 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
             entity.HasIndex(e => new { e.TenantId, e.IsActive, e.SortOrder });
             entity.HasIndex(e => new { e.TenantId, e.Slug }).IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<NotificationLog>(entity =>
+        {
+            entity.ToTable("notification_logs");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Channel).HasColumnName("channel").HasMaxLength(16).IsRequired();
+            entity.Property(e => e.Provider).HasColumnName("provider").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.TemplateType).HasColumnName("template_type").HasMaxLength(60).IsRequired();
+            entity.Property(e => e.Recipient).HasColumnName("recipient").HasMaxLength(256).IsRequired();
+            entity.Property(e => e.Subject).HasColumnName("subject").HasMaxLength(250).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.ExternalMessageId).HasColumnName("external_message_id").HasMaxLength(200);
+            entity.Property(e => e.ErrorMessage).HasColumnName("error_message").HasMaxLength(500);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc });
 
             entity.HasOne(e => e.Tenant)
                 .WithMany()

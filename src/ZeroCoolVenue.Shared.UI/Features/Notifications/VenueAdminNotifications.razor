@@ -1,0 +1,319 @@
+@page "/admin/notifications"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject INotificationService NotificationService
+
+<section class="notifications-admin" aria-labelledby="notifications-heading">
+    <header class="notifications-header">
+        <div>
+            <h1 id="notifications-heading">Email &amp; SMS Notifications</h1>
+            <p class="notifications-subtitle">
+                Configure MailDev local SMTP or Azure Communication Services (ACS) Email &amp; SMS providers and inspect recent delivery logs.
+            </p>
+        </div>
+
+        @if (_config is not null)
+        {
+            <div class="provider-badges" aria-label="Active notification providers">
+                <span class="provider-badge">Email: <strong>@_config.EmailProvider</strong></span>
+                <span class="provider-badge">SMS: <strong>@_config.SmsProvider</strong></span>
+            </div>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_config is not null && !string.IsNullOrWhiteSpace(_config.MailDevWebUiUrl))
+    {
+        <aside class="maildev-hint" aria-label="Local MailDev inbox hint">
+            <strong>Local Dev Email (MailDev):</strong>
+            Run <code>npx maildev</code> (SMTP <code>localhost:1025</code>) and inspect captured emails at
+            <a href="@_config.MailDevWebUiUrl" target="_blank" rel="noopener noreferrer">@_config.MailDevWebUiUrl</a>.
+        </aside>
+    }
+
+    <div class="notifications-grid">
+        <section class="panel" aria-labelledby="provider-config-heading">
+            <h2 id="provider-config-heading">Provider Configuration</h2>
+
+            @if (ConfigInput is not null)
+            {
+                <EditForm Model="ConfigInput" FormName="notification-config" OnValidSubmit="HandleSaveConfigAsync" method="post" class="admin-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="email-provider">Email Provider</label>
+                            <InputSelect id="email-provider" @bind-Value="ConfigInput.EmailProvider">
+                                <option value="@EmailProviders.MailDev">MailDev (Local SMTP)</option>
+                                <option value="@EmailProviders.Acs">Azure Communication Services (ACS)</option>
+                                <option value="@EmailProviders.Stub">In-Memory Stub</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="sms-provider">SMS Provider</label>
+                            <InputSelect id="sms-provider" @bind-Value="ConfigInput.SmsProvider">
+                                <option value="@SmsProviders.Stub">Local / In-Memory Stub</option>
+                                <option value="@SmsProviders.Acs">Azure Communication Services (ACS)</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="from-email">From Email</label>
+                            <InputText id="from-email" @bind-Value="ConfigInput.FromEmail" type="email" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="from-name">From Name</label>
+                            <InputText id="from-name" @bind-Value="ConfigInput.FromName" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="reply-to-email">Reply-To Email</label>
+                            <InputText id="reply-to-email" @bind-Value="ConfigInput.ReplyToEmail" type="email" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="from-phone">From Phone (E.164)</label>
+                            <InputText id="from-phone" @bind-Value="ConfigInput.FromPhoneNumber" placeholder="+14055550199" />
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="acs-connection">
+                                ACS Connection String
+                                @if (_config?.HasAcsConnectionString == true)
+                                {
+                                    <span class="saved-indicator">(Saved &amp; Encrypted — leave blank to keep)</span>
+                                }
+                            </label>
+                            <InputText id="acs-connection" @bind-Value="ConfigInput.AcsConnectionString" type="password" autocomplete="off" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Save Notification Settings</button>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="test-send-heading">
+            <h2 id="test-send-heading">Send Test Notification</h2>
+
+            @if (TestInput is not null)
+            {
+                <EditForm Model="TestInput" FormName="notification-test" OnValidSubmit="HandleSendTestAsync" method="post" class="admin-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="test-channel">Channel</label>
+                            <InputSelect id="test-channel" @bind-Value="TestInput.Channel">
+                                <option value="@NotificationChannels.Email">Email</option>
+                                <option value="@NotificationChannels.Sms">SMS</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="test-template">Template</label>
+                            <InputSelect id="test-template" @bind-Value="TestInput.TemplateType">
+                                <option value="@NotificationTemplates.TestNotification">Test Notification</option>
+                                <option value="@NotificationTemplates.AccountActivation">Account Activation</option>
+                                <option value="@NotificationTemplates.TourConfirmation">Tour Confirmation</option>
+                                <option value="@NotificationTemplates.ReservationUpdate">Reservation Update</option>
+                                <option value="@NotificationTemplates.PaymentReceipt">Payment Receipt</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="test-recipient">Recipient (Email or E.164 Phone)</label>
+                            <InputText id="test-recipient" @bind-Value="TestInput.Recipient" placeholder="guest@example.com or +14055550101" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Send Test Notification</button>
+                </EditForm>
+            }
+        </section>
+    </div>
+
+    <section class="panel" aria-labelledby="logs-heading">
+        <h2 id="logs-heading">Recent Delivery Logs</h2>
+
+        @if (_logs.Count == 0)
+        {
+            <p class="empty-state">No notifications have been sent for this venue yet.</p>
+        }
+        else
+        {
+            <div class="logs-table-wrap">
+                <table class="logs-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp (UTC)</th>
+                            <th>Channel</th>
+                            <th>Provider</th>
+                            <th>Template</th>
+                            <th>Recipient</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in _logs)
+                        {
+                            <tr>
+                                <td>@log.CreatedAtUtc.ToString("u")</td>
+                                <td>@log.Channel</td>
+                                <td>@log.Provider</td>
+                                <td>@log.TemplateType</td>
+                                <td>@log.Recipient</td>
+                                <td>
+                                    <span class="status-badge @(log.Status == "Sent" ? "status-badge--sent" : "status-badge--failed")">
+                                        @log.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private NotificationConfigResponse? _config;
+    private IReadOnlyList<NotificationLogResponse> _logs = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    [SupplyParameterFromForm(FormName = "notification-config")]
+    private NotificationConfigFormModel? ConfigInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "notification-test")]
+    private TestNotificationFormModel? TestInput { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        TestInput ??= new TestNotificationFormModel();
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        var configResult = await NotificationService.GetConfigAsync();
+        if (configResult.Succeeded && configResult.Value is not null)
+        {
+            _config = configResult.Value;
+            ConfigInput ??= new NotificationConfigFormModel
+            {
+                EmailProvider = _config.EmailProvider,
+                SmsProvider = _config.SmsProvider,
+                FromEmail = _config.FromEmail ?? string.Empty,
+                FromName = _config.FromName ?? string.Empty,
+                ReplyToEmail = _config.ReplyToEmail ?? string.Empty,
+                FromPhoneNumber = _config.FromPhoneNumber ?? string.Empty
+            };
+        }
+        else
+        {
+            _errorMessage = configResult.ErrorMessage ?? "Unable to load notification settings.";
+        }
+
+        var logsResult = await NotificationService.GetRecentLogsAsync();
+        if (logsResult.Succeeded && logsResult.Value is not null)
+        {
+            _logs = logsResult.Value;
+        }
+    }
+
+    private async Task HandleSaveConfigAsync()
+    {
+        if (ConfigInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await NotificationService.UpdateConfigAsync(new UpdateNotificationConfigRequest(
+            EmailProvider: ConfigInput.EmailProvider,
+            SmsProvider: ConfigInput.SmsProvider,
+            FromEmail: ConfigInput.FromEmail,
+            FromName: ConfigInput.FromName,
+            ReplyToEmail: ConfigInput.ReplyToEmail,
+            FromPhoneNumber: ConfigInput.FromPhoneNumber,
+            AcsConnectionString: ConfigInput.AcsConnectionString));
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to update notification settings.";
+            return;
+        }
+
+        _config = result.Value;
+        ConfigInput.AcsConnectionString = string.Empty;
+        _statusMessage = "Notification provider configuration saved.";
+    }
+
+    private async Task HandleSendTestAsync()
+    {
+        if (TestInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await NotificationService.SendTestNotificationAsync(new SendTestNotificationRequest(
+            Channel: TestInput.Channel,
+            Recipient: TestInput.Recipient,
+            TemplateType: TestInput.TemplateType));
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to send test notification.";
+            return;
+        }
+
+        _statusMessage = $"Test {result.Value.Channel} status: {result.Value.Status} ({result.Value.Provider}).";
+        await LoadDataAsync();
+    }
+
+    private sealed class NotificationConfigFormModel
+    {
+        [Required]
+        public string EmailProvider { get; set; } = EmailProviders.MailDev;
+
+        [Required]
+        public string SmsProvider { get; set; } = SmsProviders.Stub;
+
+        public string FromEmail { get; set; } = string.Empty;
+        public string FromName { get; set; } = string.Empty;
+        public string ReplyToEmail { get; set; } = string.Empty;
+        public string FromPhoneNumber { get; set; } = string.Empty;
+        public string AcsConnectionString { get; set; } = string.Empty;
+    }
+
+    private sealed class TestNotificationFormModel
+    {
+        [Required]
+        public string Channel { get; set; } = NotificationChannels.Email;
+
+        [Required]
+        public string Recipient { get; set; } = string.Empty;
+
+        [Required]
+        public string TemplateType { get; set; } = NotificationTemplates.TestNotification;
+    }
+}

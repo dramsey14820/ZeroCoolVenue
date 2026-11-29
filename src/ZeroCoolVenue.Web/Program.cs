@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
@@ -12,6 +13,7 @@ using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
+using ZeroCoolVenue.Web.Features.Notifications;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
@@ -19,6 +21,7 @@ using ZeroCoolVenue.Web.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Notifications;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -39,6 +42,8 @@ public class Program
             builder.Configuration.GetSection(TenancyOptions.SectionName));
         builder.Services.Configure<MediaStorageOptions>(
             builder.Configuration.GetSection(MediaStorageOptions.SectionName));
+        builder.Services.Configure<NotificationOptions>(
+            builder.Configuration.GetSection(NotificationOptions.SectionName));
 
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
@@ -124,6 +129,9 @@ public class Program
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
         builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();
+        builder.Services.AddSingleton<INotificationProviderFactory, NotificationProviderFactory>();
+        builder.Services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
 
         builder.Services.AddRazorComponents()
@@ -147,6 +155,7 @@ public class Program
         app.MapPlatformAdminEndpoints();
         app.MapVenueAdminEndpoints();
         app.MapGalleryEndpoints();
+        app.MapNotificationEndpoints();
         app.MapStorefrontEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()

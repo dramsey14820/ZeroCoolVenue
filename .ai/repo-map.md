@@ -6,6 +6,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthConstants.cs`: public static class AppRoles; public static class AppPolicies; public static class AppClaimTypes
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthModels.cs`: public sealed record RegisterCustomerRequest(; public sealed record LoginRequest(; public sealed record AuthUserResponse(; public sealed record AuthResult(; public interface IAuthService; public interface ICurrentUserService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/GalleryModels.cs`: public static class MediaStorageProviders; public sealed record GalleryMediaItemResponse(; public sealed record UploadGalleryMediaRequest(; public sealed record UpdateGalleryMediaRequest(; public sealed record StorageProviderConfigResponse(; public sealed record UpdateStorageProviderConfigRequest(; public sealed record GalleryResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record GalleryResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IGalleryMediaService
+- `src/ZeroCoolVenue.Shared.UI/Features/Notifications/NotificationModels.cs`: public static class EmailProviders; public static class SmsProviders; public static class NotificationChannels; public static class NotificationTemplates; public sealed record NotificationConfigResponse(; public sealed record UpdateNotificationConfigRequest(; public sealed record SendTemplatedEmailRequest(; public sealed record SendTemplatedSmsRequest(; public sealed record SendTestNotificationRequest(; public sealed record NotificationDispatchResponse(; public sealed record NotificationLogResponse(; public sealed record NotificationResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record NotificationResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface INotificationService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformAdminModels.cs`: public sealed record TenantDomainResponse(Guid Id, string HostName, bool IsPrimary, bool SslVerified);; public sealed record TenantSummaryResponse(; public sealed record TenantDetailResponse(; public sealed record PlatformOverviewResponse(; public sealed record ProvisionTenantRequest(; public sealed record UpdateTenantRequest(; public sealed record SetTenantStatusRequest(bool IsActive);; public sealed record AddTenantDomainRequest(string HostName, bool IsPrimary = false, bool SslVerified = false);; public sealed record PlatformResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PlatformResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontModels.cs`: public sealed record VenueSpaceResponse(; public sealed record UpsertVenueSpaceRequest(; public sealed record EventPackageResponse(; public sealed record UpsertEventPackageRequest(; public sealed record StorefrontVenueProfileResponse(; public sealed record StorefrontSnapshotResponse(; public sealed record StorefrontResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record StorefrontResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IStorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/ITenantThemeService.cs`: public interface ITenantThemeService
@@ -17,6 +18,8 @@
 - `src/ZeroCoolVenue.Web/Features/Gallery/GalleryEndpoints.cs`: public static class GalleryEndpoints
 - `src/ZeroCoolVenue.Web/Features/Gallery/GalleryMediaService.cs`: public sealed partial class GalleryMediaService : IGalleryMediaService
 - `src/ZeroCoolVenue.Web/Features/Health/GetHealth/HealthEndpoint.cs`: public sealed record HealthResponse(; public static class HealthEndpoint
+- `src/ZeroCoolVenue.Web/Features/Notifications/NotificationEndpoints.cs`: public static class NotificationEndpoints
+- `src/ZeroCoolVenue.Web/Features/Notifications/NotificationService.cs`: public sealed partial class NotificationService : INotificationService
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminEndpoints.cs`: public static class PlatformAdminEndpoints
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminService.cs`: public sealed partial class PlatformAdminService : IPlatformAdminService
 - `src/ZeroCoolVenue.Web/Features/Storefront/StorefrontCatalogService.cs`: public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
@@ -32,10 +35,19 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/ApplicationUser.cs`: public sealed class ApplicationUser : IdentityUser<Guid>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/EventPackage.cs`: public sealed class EventPackage : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/GalleryMedia.cs`: public sealed class GalleryMedia : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/NotificationLog.cs`: public sealed class NotificationLog : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/Tenant.cs`: public sealed class Tenant
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/TenantDomain.cs`: public sealed class TenantDomain
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueSpace.cs`: public sealed class VenueSpace : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisGrandHallSeeder.cs`: public static class OasisGrandHallSeeder
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/AcsEmailProvider.cs`: public sealed class AcsEmailProvider : IEmailProvider
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/AcsSmsProvider.cs`: public sealed class AcsSmsProvider : ISmsProvider
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/MailDevSmtpEmailProvider.cs`: public sealed class MailDevSmtpEmailProvider : IEmailProvider
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/NotificationContracts.cs`: public sealed record EmailMessagePayload(; public sealed record SmsMessagePayload(; public sealed record ProviderDeliveryResult(; public sealed record RenderedNotificationTemplate(; public sealed record TenantNotificationConfig(; public sealed class NotificationOptions; public interface IEmailProvider; public interface ISmsProvider; public interface INotificationProviderFactory; public interface INotificationTemplateRenderer
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/NotificationProviderFactory.cs`: public sealed class NotificationProviderFactory : INotificationProviderFactory
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/NotificationTemplateRenderer.cs`: public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/StubEmailProvider.cs`: public sealed partial class StubEmailProvider : IEmailProvider
+- `src/ZeroCoolVenue.Web/Infrastructure/Providers/Notifications/StubSmsProvider.cs`: public sealed partial class StubSmsProvider : ISmsProvider
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/AzureBlobMediaStorageProvider.cs`: public sealed class AzureBlobMediaStorageProvider : IMediaStorageProvider
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/LocalDiskMediaStorageProvider.cs`: public sealed class LocalDiskMediaStorageProvider : IMediaStorageProvider
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/MediaStorageContracts.cs`: public sealed record MediaStorageUploadRequest(; public sealed record MediaStorageUploadResult(; public sealed record TenantStorageConfig(; public sealed class MediaStorageOptions; public interface IMediaStorageProvider; public interface IMediaStorageProviderFactory; public static partial class MediaStorageKeyBuilder
@@ -53,6 +65,8 @@
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/VenueAdminGalleryTests.cs`: public sealed class VenueAdminGalleryTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Health/GetHealth/HealthEndpointTests.cs`: public sealed class HealthEndpointTests
+- `tests/ZeroCoolVenue.Tests/Features/Notifications/NotificationEndpointsTests.cs`: public sealed class NotificationEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Notifications/VenueAdminNotificationsTests.cs`: public sealed class VenueAdminNotificationsTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/Home/HomeTests.cs`: public sealed class HomeTests : TestContext
@@ -62,6 +76,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminEndpointsTests.cs`: public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Identity/AuthorizationGuardTests.cs`: public sealed class AuthorizationGuardTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/TenantIsolationAndSeedTests.cs`: public sealed class TenantIsolationAndSeedTests
+- `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Notifications/NotificationProviderFactoryAndTemplateTests.cs`: public sealed class NotificationProviderFactoryAndTemplateTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Storage/MediaStorageProviderFactoryTests.cs`: public sealed class MediaStorageProviderFactoryTests : IDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/TenantResolutionTests.cs`: public sealed class TenantResolutionTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Layout/MainLayoutTests.cs`: public sealed class MainLayoutTests : TestContext
@@ -72,6 +87,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Login.razor`: @page "/login" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Register.razor`: @page "/register" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
+- `src/ZeroCoolVenue.Shared.UI/Features/Notifications/VenueAdminNotifications.razor`: @page "/admin/notifications" | @inject INotificationService NotificationService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about" | @inject IStorefrontCatalogService StorefrontCatalogService
