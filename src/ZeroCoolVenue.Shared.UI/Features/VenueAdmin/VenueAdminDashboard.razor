@@ -17,6 +17,17 @@
         }
     </header>
 
+    <nav class="admin-quick-nav" aria-label="Venue admin sections">
+        <a href="/admin">Settings &amp; Team</a>
+        <a href="/admin/catalog">Spaces &amp; Packages</a>
+        <a href="/admin/gallery">Gallery</a>
+        <a href="/admin/tours">Tours</a>
+        <a href="/admin/pipeline">Leads &amp; Pipeline</a>
+        <a href="/admin/payments">Payments</a>
+        <a href="/admin/calendar">Calendar Sync</a>
+        <a href="/admin/notifications">Email &amp; SMS</a>
+    </nav>
+
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
         <p class="admin-banner admin-banner--success" role="status">@_statusMessage</p>

@@ -1,0 +1,140 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Web.Infrastructure.Identity;
+using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+
+namespace ZeroCoolVenue.Web.Infrastructure.Persistence;
+
+public sealed class DatabaseBootstrapOptions
+{
+    public const string SectionName = "Bootstrap";
+
+    public bool AutoMigrateOnStartup { get; set; }
+    public bool SeedOasisReferenceTenant { get; set; }
+    public bool SeedDemoUsers { get; set; }
+    public string? AdminEmail { get; set; }
+    public string? AdminPassword { get; set; }
+    public string? VenueAdminEmail { get; set; }
+    public string? VenueAdminPassword { get; set; }
+    public string? CustomerEmail { get; set; }
+    public string? CustomerPassword { get; set; }
+}
+
+public static partial class DatabaseInitializer
+{
+    public static async Task InitializeAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        using var scope = services.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<DatabaseBootstrapOptions>>().Value;
+        if (!options.AutoMigrateOnStartup)
+        {
+            return;
+        }
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (IsInMemorySqlite(dbContext))
+        {
+            return;
+        }
+
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DatabaseInitializer));
+        var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+
+        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync(cancellationToken);
+        if (pendingMigrations.Any())
+        {
+            LogApplyingMigrations(logger);
+            await dbContext.Database.MigrateAsync(cancellationToken);
+        }
+        else
+        {
+            await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        }
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        await IdentitySeeder.SeedRolesAsync(roleManager, cancellationToken);
+
+        if (options.SeedOasisReferenceTenant)
+        {
+            await OasisGrandHallSeeder.SeedAsync(dbContext, timeProvider, cancellationToken);
+        }
+
+        if (options.SeedDemoUsers)
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var oasisTenantId = await dbContext.Tenants
+                .AsNoTracking()
+                .Where(t => t.Slug == OasisGrandHallSeeder.OasisSlug)
+                .Select(t => (Guid?)t.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(options.AdminEmail) && !string.IsNullOrWhiteSpace(options.AdminPassword))
+            {
+                await IdentitySeeder.EnsureUserAsync(
+                    userManager,
+                    roleManager,
+                    timeProvider,
+                    options.AdminEmail,
+                    options.AdminPassword,
+                    "Platform Administrator",
+                    AppRoles.Administrator,
+                    tenantId: null,
+                    cancellationToken: cancellationToken);
+            }
+
+            if (oasisTenantId.HasValue
+                && !string.IsNullOrWhiteSpace(options.VenueAdminEmail)
+                && !string.IsNullOrWhiteSpace(options.VenueAdminPassword))
+            {
+                await IdentitySeeder.EnsureUserAsync(
+                    userManager,
+                    roleManager,
+                    timeProvider,
+                    options.VenueAdminEmail,
+                    options.VenueAdminPassword,
+                    "Oasis Venue Admin",
+                    AppRoles.VenueAdmin,
+                    tenantId: oasisTenantId.Value,
+                    cancellationToken: cancellationToken);
+            }
+
+            if (oasisTenantId.HasValue
+                && !string.IsNullOrWhiteSpace(options.CustomerEmail)
+                && !string.IsNullOrWhiteSpace(options.CustomerPassword))
+            {
+                await IdentitySeeder.EnsureUserAsync(
+                    userManager,
+                    roleManager,
+                    timeProvider,
+                    options.CustomerEmail,
+                    options.CustomerPassword,
+                    "Oasis Demo Customer",
+                    AppRoles.VenueCustomer,
+                    tenantId: oasisTenantId.Value,
+                    cancellationToken: cancellationToken);
+            }
+        }
+    }
+
+    private static bool IsInMemorySqlite(AppDbContext dbContext)
+    {
+        if (dbContext.Database.IsNpgsql())
+        {
+            return false;
+        }
+
+        var connString = dbContext.Database.GetConnectionString();
+        return string.IsNullOrWhiteSpace(connString)
+               || connString.Contains(":memory:", StringComparison.OrdinalIgnoreCase)
+               || connString.Contains("Mode=Memory", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Applying pending EF Core database migrations on startup.")]
+    private static partial void LogApplyingMigrations(ILogger logger);
+}

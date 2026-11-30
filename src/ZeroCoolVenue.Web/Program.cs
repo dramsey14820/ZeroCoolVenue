@@ -41,7 +41,7 @@ namespace ZeroCoolVenue.Web;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -50,6 +50,8 @@ public class Program
         builder.Services.AddMemoryCache();
         builder.Services.AddDataProtection();
         builder.Services.AddCascadingAuthenticationState();
+        builder.Services.Configure<DatabaseBootstrapOptions>(
+            builder.Configuration.GetSection(DatabaseBootstrapOptions.SectionName));
         builder.Services.Configure<TenancyOptions>(
             builder.Configuration.GetSection(TenancyOptions.SectionName));
         builder.Services.Configure<MediaStorageOptions>(
@@ -216,6 +218,7 @@ public class Program
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
 
-        app.Run();
+        await DatabaseInitializer.InitializeAsync(app.Services);
+        await app.RunAsync();
     }
 }

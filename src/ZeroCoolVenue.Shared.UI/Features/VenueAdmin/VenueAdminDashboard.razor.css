@@ -196,3 +196,23 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+.admin-quick-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-quick-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    background: var(--brand-secondary, #f8f5f0);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: var(--brand-primary, #1b365d);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}

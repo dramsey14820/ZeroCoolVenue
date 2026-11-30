@@ -55,6 +55,8 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/IdentitySeeder.cs`: public static class IdentitySeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/SameTenantGuard.cs`: public sealed class SameTenantRequirement : IAuthorizationRequirement;; public sealed class SameTenantAuthorizationHandler : AuthorizationHandler<SameTenantRequirement>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/AppDbContext.cs`: public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/AppDbContextFactory.cs`: public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/DatabaseInitializer.cs`: public sealed class DatabaseBootstrapOptions; public static partial class DatabaseInitializer
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/ApplicationUser.cs`: public sealed class ApplicationUser : IdentityUser<Guid>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/EventPackage.cs`: public sealed class EventPackage : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/EventReservation.cs`: public sealed class EventReservation : ITenantEntity
