@@ -5,6 +5,7 @@ using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
+using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
@@ -18,6 +19,7 @@ using ZeroCoolVenue.Web.Features.Calendar;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Notifications;
+using ZeroCoolVenue.Web.Features.Payments;
 using ZeroCoolVenue.Web.Features.Pipeline;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Storefront;
@@ -29,6 +31,7 @@ using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Calendar;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Notifications;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Payments;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -53,6 +56,18 @@ public class Program
             builder.Configuration.GetSection(NotificationOptions.SectionName));
         builder.Services.Configure<CalendarOptions>(
             builder.Configuration.GetSection(CalendarOptions.SectionName));
+        builder.Services.Configure<PaymentOptions>(
+            builder.Configuration.GetSection(PaymentOptions.SectionName));
+
+        var paymentOptions = builder.Configuration
+            .GetSection(PaymentOptions.SectionName)
+            .Get<PaymentOptions>() ?? new PaymentOptions();
+
+        builder.Services.AddHttpClient(StripePaymentProvider.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri(paymentOptions.StripeApiBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
 
         var calendarOptions = builder.Configuration
             .GetSection(CalendarOptions.SectionName)
@@ -163,6 +178,8 @@ public class Program
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();
+        builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
+        builder.Services.AddScoped<IPaymentService, PaymentService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -190,6 +207,7 @@ public class Program
         app.MapStorefrontEndpoints();
         app.MapTourEndpoints();
         app.MapPipelineEndpoints();
+        app.MapPaymentEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);

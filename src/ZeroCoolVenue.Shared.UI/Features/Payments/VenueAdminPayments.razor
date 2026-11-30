@@ -1,0 +1,198 @@
+@page "/admin/payments"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IPaymentService PaymentService
+
+<section class="payments-admin" aria-labelledby="admin-payments-heading">
+    <header class="payments-header">
+        <div>
+            <h1 id="admin-payments-heading">Stripe Payments &amp; History</h1>
+            <p class="payments-subtitle">
+                Configure Stripe Connect or per-tenant encrypted Stripe API keys and review processed deposits and balances.
+            </p>
+        </div>
+
+        @if (_config is not null)
+        {
+            <span class="provider-badge">Mode: <strong>@_config.Provider</strong></span>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <div class="payments-grid">
+        <section class="panel" aria-labelledby="payment-config-heading">
+            <h2 id="payment-config-heading">Stripe Provider Configuration</h2>
+
+            @if (ConfigInput is not null)
+            {
+                <EditForm Model="ConfigInput" FormName="payment-config" OnValidSubmit="HandleSaveConfigAsync" method="post" class="admin-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="pay-provider">Payment Mode</label>
+                            <InputSelect id="pay-provider" @bind-Value="ConfigInput.Provider">
+                                <option value="@PaymentProviders.Stub">Local / Test Stub</option>
+                                <option value="@PaymentProviders.StripeConnect">Stripe Connect (Connected Account)</option>
+                                <option value="@PaymentProviders.StripeApiKeys">Stripe Per-Tenant API Keys</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="pay-acct">Stripe Connect Account ID</label>
+                            <InputText id="pay-acct" @bind-Value="ConfigInput.ConnectedAccountId" placeholder="acct_1234567890" />
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="pay-pk">Publishable Key (optional)</label>
+                            <InputText id="pay-pk" @bind-Value="ConfigInput.PublishableKey" placeholder="pk_live_..." />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="pay-sk">
+                                Stripe Secret Key
+                                @if (_config?.HasSecretKey == true)
+                                {
+                                    <span class="saved-indicator">(Saved &amp; Encrypted)</span>
+                                }
+                            </label>
+                            <InputText id="pay-sk" @bind-Value="ConfigInput.SecretKey" type="password" autocomplete="off" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="pay-whsec">
+                                Webhook Signing Secret
+                                @if (_config?.HasWebhookSecret == true)
+                                {
+                                    <span class="saved-indicator">(Saved &amp; Encrypted)</span>
+                                }
+                            </label>
+                            <InputText id="pay-whsec" @bind-Value="ConfigInput.WebhookSecret" type="password" autocomplete="off" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Save Payment Configuration</button>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="payment-history-heading">
+            <h2 id="payment-history-heading">Recent Payments (@_history.Count)</h2>
+
+            @if (_history.Count == 0)
+            {
+                <p class="empty-state">No payments have been recorded yet.</p>
+            }
+            else
+            {
+                <div class="history-list">
+                    @foreach (var item in _history)
+                    {
+                        <article class="history-row">
+                            <div>
+                                <strong>@FormatCents(item.AmountCents)</strong> &middot; @item.PaymentType (@item.Provider)
+                                <p class="muted">@item.ExternalCheckoutId</p>
+                            </div>
+                            <span class="badge badge--@item.Status.ToLowerInvariant()">@item.Status</span>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "payment-config")]
+    private PaymentConfigInput? ConfigInput { get; set; }
+
+    private PaymentConfigResponse? _config;
+    private IReadOnlyList<PaymentHistoryItemResponse> _history = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        var configResult = await PaymentService.GetAdminConfigAsync(CancellationToken.None);
+        if (configResult.Succeeded && configResult.Value is not null)
+        {
+            _config = configResult.Value;
+            ConfigInput ??= new PaymentConfigInput
+            {
+                Provider = _config.Provider,
+                PublishableKey = _config.PublishableKey,
+                ConnectedAccountId = _config.ConnectedAccountId
+            };
+        }
+        else
+        {
+            _errorMessage = configResult.ErrorMessage ?? "Unable to load payment configuration.";
+        }
+
+        var historyResult = await PaymentService.GetAdminHistoryAsync(50, CancellationToken.None);
+        if (historyResult.Succeeded && historyResult.Value is not null)
+        {
+            _history = historyResult.Value;
+        }
+    }
+
+    private async Task HandleSaveConfigAsync()
+    {
+        if (ConfigInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PaymentService.UpdateAdminConfigAsync(
+            new UpdatePaymentConfigRequest(
+                Provider: ConfigInput.Provider,
+                PublishableKey: ConfigInput.PublishableKey,
+                ConnectedAccountId: ConfigInput.ConnectedAccountId,
+                SecretKey: ConfigInput.SecretKey,
+                WebhookSecret: ConfigInput.WebhookSecret),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save payment configuration.";
+            return;
+        }
+
+        _config = result.Value;
+        ConfigInput.SecretKey = null;
+        ConfigInput.WebhookSecret = null;
+        _statusMessage = "Payment configuration saved.";
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+
+    private sealed class PaymentConfigInput
+    {
+        [Required]
+        public string Provider { get; set; } = PaymentProviders.Stub;
+
+        public string? PublishableKey { get; set; }
+        public string? ConnectedAccountId { get; set; }
+        public string? SecretKey { get; set; }
+        public string? WebhookSecret { get; set; }
+    }
+}

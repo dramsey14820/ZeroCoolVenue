@@ -1,0 +1,792 @@
+using System.Globalization;
+using System.Net.Mail;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Notifications;
+using ZeroCoolVenue.Shared.UI.Features.Payments;
+using ZeroCoolVenue.Shared.UI.Features.Pipeline;
+using ZeroCoolVenue.Shared.UI.Features.Tours;
+using ZeroCoolVenue.Web.Infrastructure.Persistence;
+using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Payments;
+using ZeroCoolVenue.Web.Infrastructure.Tenancy;
+
+namespace ZeroCoolVenue.Web.Features.Payments;
+
+public sealed partial class PaymentService : IPaymentService
+{
+    private const string PaymentsJsonSection = "Payments";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    private static readonly TenantPaymentRules DefaultPaymentRules = new(
+        DepositAmountCents: 50000,
+        DepositNonRefundable: true,
+        BalanceDueDaysBeforeEvent: 30);
+
+    private static readonly HashSet<string> SupportedProviders = new(StringComparer.Ordinal)
+    {
+        PaymentProviders.Stub,
+        PaymentProviders.StripeConnect,
+        PaymentProviders.StripeApiKeys
+    };
+
+    private static readonly HashSet<string> SupportedPaymentTypes = new(StringComparer.Ordinal)
+    {
+        PaymentTypes.Deposit,
+        PaymentTypes.Balance
+    };
+
+    private readonly AppDbContext _dbContext;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IPaymentProviderFactory _providerFactory;
+    private readonly INotificationService _notificationService;
+    private readonly PaymentOptions _options;
+    private readonly IDataProtector _protector;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<PaymentService> _logger;
+
+    public PaymentService(
+        AppDbContext dbContext,
+        ITenantContext tenantContext,
+        ICurrentUserService currentUserService,
+        IPaymentProviderFactory providerFactory,
+        INotificationService notificationService,
+        IOptions<PaymentOptions> options,
+        IDataProtectionProvider dataProtectionProvider,
+        TimeProvider timeProvider,
+        ILogger<PaymentService> logger)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(tenantContext);
+        ArgumentNullException.ThrowIfNull(currentUserService);
+        ArgumentNullException.ThrowIfNull(providerFactory);
+        ArgumentNullException.ThrowIfNull(notificationService);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(dataProtectionProvider);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _dbContext = dbContext;
+        _tenantContext = tenantContext;
+        _currentUserService = currentUserService;
+        _providerFactory = providerFactory;
+        _notificationService = notificationService;
+        _options = options.Value;
+        _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
+        _timeProvider = timeProvider;
+        _logger = logger;
+    }
+
+    public async Task<PaymentResult<PublicPaymentPolicyResponse>> GetPublicPolicyAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<PublicPaymentPolicyResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var providerConfig = ParseProviderConfig(tenant.ProviderConfigJson);
+        var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+
+        return PaymentResult.Ok(new PublicPaymentPolicyResponse(
+            VenueName: tenant.Name,
+            Provider: providerConfig.Provider,
+            DepositAmountCents: paymentRules.DepositAmountCents,
+            DepositNonRefundable: paymentRules.DepositNonRefundable,
+            BalanceDueDaysBeforeEvent: paymentRules.BalanceDueDaysBeforeEvent,
+            Currency: _options.DefaultCurrency));
+    }
+
+    public async Task<PaymentResult<PaymentConfigResponse>> GetAdminConfigAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<PaymentConfigResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var providerConfig = ParseProviderConfig(tenant.ProviderConfigJson);
+        var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+        return PaymentResult.Ok(MapAdminConfig(providerConfig, paymentRules));
+    }
+
+    public async Task<PaymentResult<PaymentConfigResponse>> UpdateAdminConfigAsync(
+        UpdatePaymentConfigRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var tenant = await GetActiveTenantAsync(asNoTracking: false, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<PaymentConfigResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var provider = request.Provider?.Trim() ?? string.Empty;
+        if (!SupportedProviders.Contains(provider))
+        {
+            return PaymentResult.Fail<PaymentConfigResponse>(
+                StatusCodes.Status400BadRequest,
+                "Provider must be Stub, StripeConnect, or StripeApiKeys.");
+        }
+
+        var existing = ParseProviderConfig(tenant.ProviderConfigJson);
+        var publishableKey = NormalizeOptional(request.PublishableKey, 200);
+        var connectedAccountId = NormalizeOptional(request.ConnectedAccountId, 100);
+        var protectedSecretKey = !string.IsNullOrWhiteSpace(request.SecretKey)
+            ? _protector.Protect(request.SecretKey.Trim())
+            : existing.ProtectedSecretKey;
+        var protectedWebhookSecret = !string.IsNullOrWhiteSpace(request.WebhookSecret)
+            ? _protector.Protect(request.WebhookSecret.Trim())
+            : existing.ProtectedWebhookSecret;
+
+        if (string.Equals(provider, PaymentProviders.StripeConnect, StringComparison.Ordinal)
+            && string.IsNullOrWhiteSpace(connectedAccountId))
+        {
+            return PaymentResult.Fail<PaymentConfigResponse>(
+                StatusCodes.Status400BadRequest,
+                "StripeConnect requires a ConnectedAccountId (e.g. acct_...).");
+        }
+
+        if (string.Equals(provider, PaymentProviders.StripeApiKeys, StringComparison.Ordinal)
+            && (string.IsNullOrWhiteSpace(protectedSecretKey) || string.IsNullOrWhiteSpace(protectedWebhookSecret)))
+        {
+            return PaymentResult.Fail<PaymentConfigResponse>(
+                StatusCodes.Status400BadRequest,
+                "StripeApiKeys requires both SecretKey and WebhookSecret.");
+        }
+
+        var updated = new TenantPaymentProviderConfig(
+            Provider: provider,
+            PublishableKey: publishableKey,
+            ConnectedAccountId: connectedAccountId,
+            ProtectedSecretKey: protectedSecretKey,
+            ProtectedWebhookSecret: protectedWebhookSecret);
+
+        tenant.ProviderConfigJson = MergePaymentsSection(tenant.ProviderConfigJson, updated);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+        return PaymentResult.Ok(MapAdminConfig(updated, paymentRules));
+    }
+
+    public async Task<PaymentResult<CheckoutSessionResponse>> CreateCheckoutSessionAsync(
+        CreateCheckoutRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        if (!request.AcceptedNonRefundableTerms)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status400BadRequest,
+                "You must accept the non-refundable deposit terms before proceeding to checkout.");
+        }
+
+        var paymentType = request.PaymentType?.Trim() ?? string.Empty;
+        if (!SupportedPaymentTypes.Contains(paymentType))
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status400BadRequest,
+                "PaymentType must be Deposit or Balance.");
+        }
+
+        var contactError = ValidateContact(request.FullName, request.Email);
+        if (contactError is not null)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(StatusCodes.Status400BadRequest, contactError);
+        }
+
+        var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+        var nowUtc = _timeProvider.GetUtcNow();
+        var linkedCustomerId = ResolveLinkedCustomerUserId(tenant.Id);
+
+        EventReservation? reservation;
+        Lead? lead;
+        int amountCents;
+
+        if (request.ReservationId.HasValue)
+        {
+            reservation = await _dbContext.EventReservations
+                .Include(r => r.Lead)
+                .FirstOrDefaultAsync(r => r.Id == request.ReservationId.Value, cancellationToken);
+
+            if (reservation is null)
+            {
+                return PaymentResult.Fail<CheckoutSessionResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Event reservation not found for this venue.");
+            }
+
+            lead = reservation.Lead;
+            if (string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
+            {
+                amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+            }
+            else
+            {
+                var remaining = reservation.TotalContractCents - reservation.DepositPaidCents;
+                if (remaining <= 0)
+                {
+                    return PaymentResult.Fail<CheckoutSessionResponse>(
+                        StatusCodes.Status400BadRequest,
+                        "This reservation has no remaining balance due.");
+                }
+
+                amountCents = remaining;
+            }
+        }
+        else
+        {
+            if (!string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
+            {
+                return PaymentResult.Fail<CheckoutSessionResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "Balance payments require an existing ReservationId.");
+            }
+
+            if (!request.EventDate.HasValue)
+            {
+                return PaymentResult.Fail<CheckoutSessionResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "EventDate is required to create a new deposit checkout.");
+            }
+
+            var dateAlreadyHeld = await _dbContext.EventReservations
+                .AsNoTracking()
+                .AnyAsync(
+                    r => r.EventDate == request.EventDate.Value
+                         && (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted),
+                    cancellationToken);
+
+            if (dateAlreadyHeld)
+            {
+                return PaymentResult.Fail<CheckoutSessionResponse>(
+                    StatusCodes.Status409Conflict,
+                    "This event date is already held or contracted.");
+            }
+
+            amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+
+            lead = new Lead
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenant.Id,
+                CustomerUserId = linkedCustomerId,
+                FullName = request.FullName.Trim(),
+                Email = request.Email.Trim(),
+                Phone = NormalizeOptional(request.Phone, 40),
+                EventType = NormalizeOptional(request.EventType, 80),
+                PreferredEventDate = request.EventDate.Value,
+                Source = LeadSources.Inquiry,
+                Status = LeadStatuses.New,
+                CreatedAtUtc = nowUtc
+            };
+
+            reservation = new EventReservation
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenant.Id,
+                LeadId = lead.Id,
+                CustomerUserId = linkedCustomerId,
+                EventDate = request.EventDate.Value,
+                SelectedSpaceIdsJson = "[]",
+                PackageName = NormalizeOptional(request.PackageName, 150) ?? "Event Date Hold",
+                SelectedOptionsJson = "[]",
+                Status = ReservationStatuses.PendingDeposit,
+                TotalContractCents = amountCents,
+                DepositPaidCents = 0,
+                CreatedAtUtc = nowUtc,
+                Lead = lead
+            };
+
+            _dbContext.Leads.Add(lead);
+            _dbContext.EventReservations.Add(reservation);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var providerConfig = ParseProviderConfig(tenant.ProviderConfigJson);
+        IPaymentProvider provider;
+        try
+        {
+            provider = _providerFactory.CreateProvider(providerConfig);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(StatusCodes.Status400BadRequest, ex.Message);
+        }
+
+        var successUrl = NormalizeRedirectUrl(request.SuccessUrl, "/payment?status=success");
+        var cancelUrl = NormalizeRedirectUrl(request.CancelUrl, "/payment?status=cancelled");
+        var description = $"{tenant.Name} — {paymentType} ({reservation.EventDate:yyyy-MM-dd})";
+
+        var checkoutResult = await provider.CreateCheckoutSessionAsync(
+            new ProviderCheckoutRequest(
+                PaymentType: paymentType,
+                AmountCents: amountCents,
+                Currency: _options.DefaultCurrency,
+                Description: description,
+                CustomerEmail: request.Email.Trim(),
+                SuccessUrl: successUrl,
+                CancelUrl: cancelUrl,
+                Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["tenant_id"] = tenant.Id.ToString("D"),
+                    ["reservation_id"] = reservation.Id.ToString("D"),
+                    ["payment_type"] = paymentType
+                }),
+            cancellationToken);
+
+        var payment = new Payment
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenant.Id,
+            ReservationId = reservation.Id,
+            CustomerUserId = linkedCustomerId ?? reservation.CustomerUserId,
+            LeadId = lead?.Id ?? reservation.LeadId,
+            Provider = checkoutResult.ProviderName,
+            ExternalCheckoutId = checkoutResult.ExternalCheckoutId,
+            PaymentType = paymentType,
+            AmountCents = amountCents,
+            Currency = _options.DefaultCurrency,
+            Status = PaymentStatuses.Pending,
+            TermsAcceptedAtUtc = nowUtc,
+            CreatedAtUtc = nowUtc
+        };
+
+        _dbContext.Payments.Add(payment);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return PaymentResult.Ok(
+            new CheckoutSessionResponse(
+                PaymentId: payment.Id,
+                ReservationId: payment.ReservationId,
+                LeadId: payment.LeadId,
+                Provider: payment.Provider,
+                ExternalCheckoutId: payment.ExternalCheckoutId,
+                CheckoutUrl: checkoutResult.CheckoutUrl,
+                PaymentType: payment.PaymentType,
+                AmountCents: payment.AmountCents,
+                Currency: payment.Currency,
+                Status: payment.Status,
+                CreatedAtUtc: payment.CreatedAtUtc),
+            StatusCodes.Status201Created);
+    }
+
+    public async Task<PaymentResult<WebhookProcessingResponse>> ProcessStripeWebhookAsync(
+        string payload,
+        string signatureHeader,
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<WebhookProcessingResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var providerConfig = ParseProviderConfig(tenant.ProviderConfigJson);
+        IPaymentProvider provider;
+        try
+        {
+            provider = _providerFactory.CreateProvider(providerConfig);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PaymentResult.Fail<WebhookProcessingResponse>(StatusCodes.Status400BadRequest, ex.Message);
+        }
+
+        if (!provider.TryVerifyAndParseWebhook(
+                payload,
+                signatureHeader,
+                _timeProvider.GetUtcNow(),
+                out var webhookEvent,
+                out var verifyError)
+            || webhookEvent is null)
+        {
+            return PaymentResult.Fail<WebhookProcessingResponse>(
+                StatusCodes.Status400BadRequest,
+                verifyError ?? "Invalid webhook signature.");
+        }
+
+        if (!webhookEvent.PaymentSucceeded)
+        {
+            return PaymentResult.Ok(new WebhookProcessingResponse(
+                Processed: false,
+                AlreadyProcessed: false,
+                EventType: webhookEvent.EventType,
+                PaymentId: null,
+                PaymentStatus: null,
+                ReservationId: null,
+                ReservationStatus: null));
+        }
+
+        Payment? payment;
+        string? guestName = null;
+        string? guestEmail = null;
+        string? guestPhone = null;
+
+        await using (var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken))
+        {
+            payment = await _dbContext.Payments
+                .Include(p => p.Reservation)
+                .Include(p => p.Lead)
+                .FirstOrDefaultAsync(p => p.ExternalCheckoutId == webhookEvent.ExternalCheckoutId, cancellationToken);
+
+            if (payment is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return PaymentResult.Fail<WebhookProcessingResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Payment record matching webhook checkout session was not found.");
+            }
+
+            if (string.Equals(payment.Status, PaymentStatuses.Succeeded, StringComparison.Ordinal))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return PaymentResult.Ok(new WebhookProcessingResponse(
+                    Processed: true,
+                    AlreadyProcessed: true,
+                    EventType: webhookEvent.EventType,
+                    PaymentId: payment.Id,
+                    PaymentStatus: payment.Status,
+                    ReservationId: payment.ReservationId,
+                    ReservationStatus: payment.Reservation?.Status));
+            }
+
+            payment.Status = PaymentStatuses.Succeeded;
+            payment.ExternalPaymentId = webhookEvent.ExternalPaymentId;
+
+            if (payment.Reservation is not null)
+            {
+                var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+                payment.Reservation.DepositPaidCents += payment.AmountCents;
+
+                if (string.Equals(payment.Reservation.Status, ReservationStatuses.PendingDeposit, StringComparison.Ordinal))
+                {
+                    payment.Reservation.Status = ReservationStatuses.DateHeld;
+                    payment.Reservation.BalanceDueDate = payment.Reservation.EventDate
+                        .AddDays(-Math.Max(0, paymentRules.BalanceDueDaysBeforeEvent));
+                }
+
+                if (payment.Lead is not null)
+                {
+                    payment.Lead.Status = LeadStatuses.Booked;
+                }
+            }
+
+            guestName = payment.Lead?.FullName;
+            guestEmail = payment.Lead?.Email;
+            guestPhone = payment.Lead?.Phone;
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await TrySendReceiptNotificationsAsync(
+            tenant.Id,
+            guestName,
+            guestEmail,
+            guestPhone,
+            payment.AmountCents,
+            payment.ExternalPaymentId ?? payment.ExternalCheckoutId,
+            cancellationToken);
+
+        return PaymentResult.Ok(new WebhookProcessingResponse(
+            Processed: true,
+            AlreadyProcessed: false,
+            EventType: webhookEvent.EventType,
+            PaymentId: payment.Id,
+            PaymentStatus: payment.Status,
+            ReservationId: payment.ReservationId,
+            ReservationStatus: payment.Reservation?.Status));
+    }
+
+    public async Task<PaymentResult<IReadOnlyList<PaymentHistoryItemResponse>>> GetAdminHistoryAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return PaymentResult.Fail<IReadOnlyList<PaymentHistoryItemResponse>>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var clampedTake = Math.Clamp(take, 1, 200);
+        var items = await _dbContext.Payments
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var ordered = items
+            .OrderByDescending(p => p.CreatedAtUtc)
+            .Take(clampedTake)
+            .Select(p => new PaymentHistoryItemResponse(
+                Id: p.Id,
+                ReservationId: p.ReservationId,
+                LeadId: p.LeadId,
+                Provider: p.Provider,
+                ExternalCheckoutId: p.ExternalCheckoutId,
+                ExternalPaymentId: p.ExternalPaymentId,
+                PaymentType: p.PaymentType,
+                AmountCents: p.AmountCents,
+                Currency: p.Currency,
+                Status: p.Status,
+                TermsAcceptedAtUtc: p.TermsAcceptedAtUtc,
+                CreatedAtUtc: p.CreatedAtUtc))
+            .ToList();
+
+        return PaymentResult.Ok<IReadOnlyList<PaymentHistoryItemResponse>>(ordered);
+    }
+
+    private async Task<Tenant?> GetActiveTenantAsync(bool asNoTracking, CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return null;
+        }
+
+        var tenantId = _tenantContext.TenantId.Value;
+        IQueryable<Tenant> query = _dbContext.Tenants;
+        if (asNoTracking)
+        {
+            query = query.AsNoTracking();
+        }
+
+        return await query.FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
+    }
+
+    private Guid? ResolveLinkedCustomerUserId(Guid tenantId)
+    {
+        if (!_currentUserService.IsAuthenticated || !_currentUserService.UserId.HasValue)
+        {
+            return null;
+        }
+
+        if (_currentUserService.TenantId != tenantId)
+        {
+            return null;
+        }
+
+        return _currentUserService.Roles.Contains(AppRoles.VenueCustomer, StringComparer.Ordinal)
+            ? _currentUserService.UserId.Value
+            : null;
+    }
+
+    private async Task TrySendReceiptNotificationsAsync(
+        Guid tenantId,
+        string? guestName,
+        string? guestEmail,
+        string? guestPhone,
+        int amountCents,
+        string paymentReference,
+        CancellationToken cancellationToken)
+    {
+        var amountDisplay = (amountCents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["GuestName"] = string.IsNullOrWhiteSpace(guestName) ? "Guest" : guestName,
+            ["AmountDisplay"] = amountDisplay,
+            ["PaymentReference"] = paymentReference
+        };
+
+        if (!string.IsNullOrWhiteSpace(guestEmail))
+        {
+            try
+            {
+                await _notificationService.SendTemplatedEmailAsync(
+                    new SendTemplatedEmailRequest(guestEmail, NotificationTemplates.PaymentReceipt, tokens, guestName),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogReceiptNotificationFailed(_logger, "Email", tenantId, ex);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(guestPhone) && E164PhoneRegex().IsMatch(guestPhone))
+        {
+            try
+            {
+                await _notificationService.SendTemplatedSmsAsync(
+                    new SendTemplatedSmsRequest(guestPhone, NotificationTemplates.PaymentReceipt, tokens),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogReceiptNotificationFailed(_logger, "Sms", tenantId, ex);
+            }
+        }
+    }
+
+    private TenantPaymentProviderConfig ParseProviderConfig(string? json)
+    {
+        var fallback = new TenantPaymentProviderConfig(_options.DefaultProvider);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return fallback;
+        }
+
+        try
+        {
+            var root = JsonNode.Parse(json) as JsonObject;
+            if (root is null || !root.TryGetPropertyValue(PaymentsJsonSection, out var section) || section is null)
+            {
+                return fallback;
+            }
+
+            var parsed = section.Deserialize<TenantPaymentProviderConfig>(JsonOptions);
+            if (parsed is null)
+            {
+                return fallback;
+            }
+
+            var provider = string.IsNullOrWhiteSpace(parsed.Provider) ? _options.DefaultProvider : parsed.Provider.Trim();
+            return parsed with { Provider = provider };
+        }
+        catch (JsonException)
+        {
+            return fallback;
+        }
+    }
+
+    private static string MergePaymentsSection(string existingJson, TenantPaymentProviderConfig config)
+    {
+        JsonObject root;
+        try
+        {
+            root = JsonNode.Parse(string.IsNullOrWhiteSpace(existingJson) ? "{}" : existingJson) as JsonObject
+                   ?? new JsonObject();
+        }
+        catch (JsonException)
+        {
+            root = new JsonObject();
+        }
+
+        root[PaymentsJsonSection] = JsonSerializer.SerializeToNode(config);
+        return root.ToJsonString();
+    }
+
+    private static TenantPaymentRules DeserializePaymentRules(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return DefaultPaymentRules;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<TenantPaymentRules>(json, JsonOptions) ?? DefaultPaymentRules;
+        }
+        catch (JsonException)
+        {
+            return DefaultPaymentRules;
+        }
+    }
+
+    private static PaymentConfigResponse MapAdminConfig(TenantPaymentProviderConfig config, TenantPaymentRules rules) =>
+        new(
+            Provider: config.Provider,
+            PublishableKey: config.PublishableKey,
+            ConnectedAccountId: config.ConnectedAccountId,
+            HasSecretKey: !string.IsNullOrWhiteSpace(config.ProtectedSecretKey),
+            HasWebhookSecret: !string.IsNullOrWhiteSpace(config.ProtectedWebhookSecret),
+            DepositAmountCents: rules.DepositAmountCents,
+            DepositNonRefundable: rules.DepositNonRefundable,
+            BalanceDueDaysBeforeEvent: rules.BalanceDueDaysBeforeEvent);
+
+    private static string? ValidateContact(string? fullName, string? email)
+    {
+        if (string.IsNullOrWhiteSpace(fullName) || fullName.Trim().Length < 2 || fullName.Trim().Length > 150)
+        {
+            return "Full name must be between 2 and 150 characters.";
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return "A valid email address is required.";
+        }
+
+        var trimmed = email.Trim();
+        if (trimmed.Length > 254 || trimmed.Contains('\r', StringComparison.Ordinal) || trimmed.Contains('\n', StringComparison.Ordinal))
+        {
+            return "A valid email address is required.";
+        }
+
+        if (!MailAddress.TryCreate(trimmed, out var parsed)
+            || !string.Equals(parsed.Address, trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return "A valid email address is required.";
+        }
+
+        return null;
+    }
+
+    private static string? NormalizeOptional(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
+    private static string NormalizeRedirectUrl(string? candidate, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return fallback;
+        }
+
+        var trimmed = candidate.Trim();
+        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal))
+        {
+            return trimmed;
+        }
+
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)))
+        {
+            return trimmed;
+        }
+
+        return fallback;
+    }
+
+    [GeneratedRegex(@"^\+[1-9]\d{7,14}$", RegexOptions.CultureInvariant)]
+    private static partial Regex E164PhoneRegex();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Payment receipt {Channel} notification failed for tenant {TenantId}")]
+    private static partial void LogReceiptNotificationFailed(ILogger logger, string channel, Guid tenantId, Exception exception);
+}

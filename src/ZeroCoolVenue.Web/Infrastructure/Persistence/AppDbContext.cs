@@ -30,6 +30,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<TourBooking> TourBookings => Set<TourBooking>();
     public DbSet<EventReservation> EventReservations => Set<EventReservation>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -335,6 +336,52 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.HasOne(e => e.Package)
                 .WithMany()
                 .HasForeignKey(e => e.PackageId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.CustomerUser)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("payments");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id");
+            entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id");
+            entity.Property(e => e.LeadId).HasColumnName("lead_id");
+            entity.Property(e => e.Provider).HasColumnName("provider").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.ExternalCheckoutId).HasColumnName("external_checkout_id").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.ExternalPaymentId).HasColumnName("external_payment_id").HasMaxLength(200);
+            entity.Property(e => e.PaymentType).HasColumnName("payment_type").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.AmountCents).HasColumnName("amount_cents").IsRequired();
+            entity.Property(e => e.Currency).HasColumnName("currency").HasMaxLength(10).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.TermsAcceptedAtUtc).HasColumnName("terms_accepted_at_utc").IsRequired();
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.ExternalCheckoutId, "ux_payments_external_checkout_id").IsUnique();
+            entity.HasIndex(e => e.ExternalPaymentId, "ux_payments_external_payment_id")
+                .IsUnique()
+                .HasFilter("external_payment_id IS NOT NULL");
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc }, "ix_payments_tenant_created");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany()
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.Lead)
+                .WithMany()
+                .HasForeignKey(e => e.LeadId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             entity.HasOne(e => e.CustomerUser)

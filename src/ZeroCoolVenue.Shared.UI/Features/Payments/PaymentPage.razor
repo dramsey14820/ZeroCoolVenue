@@ -1,0 +1,190 @@
+@page "/payment"
+@using System.Globalization
+@inject IPaymentService PaymentService
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Event Deposit & Payments | {_profile.VenueName}")"
+        Description="@($"Secure your event date at {_profile.VenueName} with an online deposit payment.")"
+        CanonicalPath="/payment"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="false" />
+}
+
+<section class="payment-page" aria-labelledby="payment-heading">
+    <header class="payment-hero">
+        <p class="eyebrow">Secure Online Payments</p>
+        <h1 id="payment-heading">Hold Your Event Date</h1>
+        @if (_policy is not null)
+        {
+            <p class="lead">
+                Secure your celebration date at <strong>@_policy.VenueName</strong> with a
+                <strong>@FormatCents(_policy.DepositAmountCents)</strong>
+                @(_policy.DepositNonRefundable ? "non-refundable deposit" : "deposit")
+                applied toward your final event balance (due @_policy.BalanceDueDaysBeforeEvent days prior to your event).
+            </p>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_checkout is not null)
+    {
+        <section class="checkout-ready" role="status">
+            <h2>Checkout Session Ready</h2>
+            <p><strong>Amount:</strong> @FormatCents(_checkout.AmountCents) (@_checkout.PaymentType)</p>
+            <p><strong>Provider:</strong> @_checkout.Provider &middot; <strong>Reference:</strong> @_checkout.ExternalCheckoutId</p>
+            <a class="btn-primary" href="@_checkout.CheckoutUrl">Continue to Secure Checkout</a>
+        </section>
+    }
+
+    @if (Input is not null)
+    {
+        <section class="panel" aria-labelledby="deposit-form-heading">
+            <h2 id="deposit-form-heading">Deposit Checkout Details</h2>
+
+            <EditForm Model="Input" FormName="payment-checkout" OnValidSubmit="HandleCheckoutAsync" method="post" class="checkout-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="pay-name">Full Name</label>
+                        <InputText id="pay-name" @bind-Value="Input.FullName" autocomplete="name" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="pay-email">Email Address</label>
+                        <InputText id="pay-email" @bind-Value="Input.Email" type="email" autocomplete="email" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="pay-phone">Phone (E.164 for SMS receipt, optional)</label>
+                        <InputText id="pay-phone" @bind-Value="Input.Phone" placeholder="+14055550199" autocomplete="tel" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="pay-date">Event Date</label>
+                        <InputDate id="pay-date" @bind-Value="Input.EventDate" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="pay-event-type">Event Type</label>
+                        <InputText id="pay-event-type" @bind-Value="Input.EventType" placeholder="Wedding, Gala, Corporate" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="pay-package">Selected Package (optional)</label>
+                        <InputText id="pay-package" @bind-Value="Input.PackageName" placeholder="Signature Grand Package" />
+                    </div>
+
+                    <label class="terms-box form-field--full">
+                        <InputCheckbox @bind-Value="Input.AcceptedNonRefundableTerms" />
+                        <span>
+                            I acknowledge and accept that the @(_policy is not null ? FormatCents(_policy.DepositAmountCents) : "$500.00")
+                            date-hold deposit is non-refundable and will be applied toward my final event balance.
+                        </span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary">Proceed to Payment</button>
+            </EditForm>
+        </section>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "payment-checkout")]
+    private CheckoutInputModel? Input { get; set; }
+
+    private StorefrontVenueProfileResponse? _profile;
+    private PublicPaymentPolicyResponse? _policy;
+    private CheckoutSessionResponse? _checkout;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new CheckoutInputModel();
+
+        var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (snapshotResult.Succeeded)
+        {
+            _profile = snapshotResult.Value?.Profile;
+        }
+
+        var policyResult = await PaymentService.GetPublicPolicyAsync(CancellationToken.None);
+        if (policyResult.Succeeded)
+        {
+            _policy = policyResult.Value;
+        }
+        else
+        {
+            _errorMessage = policyResult.ErrorMessage ?? "Unable to load payment policy.";
+        }
+    }
+
+    private async Task HandleCheckoutAsync()
+    {
+        if (Input is null)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _checkout = null;
+
+        var result = await PaymentService.CreateCheckoutSessionAsync(
+            new CreateCheckoutRequest(
+                PaymentType: PaymentTypes.Deposit,
+                ReservationId: null,
+                EventDate: Input.EventDate,
+                FullName: Input.FullName,
+                Email: Input.Email,
+                Phone: Input.Phone,
+                EventType: Input.EventType,
+                PackageName: Input.PackageName,
+                AcceptedNonRefundableTerms: Input.AcceptedNonRefundableTerms),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create checkout session.";
+            return;
+        }
+
+        _checkout = result.Value;
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+
+    private sealed class CheckoutInputModel
+    {
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [Required]
+        public DateOnly? EventDate { get; set; }
+
+        [StringLength(80)]
+        public string? EventType { get; set; }
+
+        [StringLength(150)]
+        public string? PackageName { get; set; }
+
+        public bool AcceptedNonRefundableTerms { get; set; }
+    }
+}

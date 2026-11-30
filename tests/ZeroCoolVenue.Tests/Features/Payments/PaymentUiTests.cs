@@ -1,0 +1,92 @@
+using Bunit;
+using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Payments;
+using ZeroCoolVenue.Shared.UI.Features.Storefront;
+
+namespace ZeroCoolVenue.Tests.Features.Payments;
+
+public sealed class PaymentUiTests : TestContext
+{
+    [Fact]
+    public void PaymentPage_RendersDepositPolicyAndNonRefundableTermsCheckbox()
+    {
+        // Arrange
+        var paymentService = Substitute.For<IPaymentService>();
+        var storefrontService = Substitute.For<IStorefrontCatalogService>();
+
+        paymentService.GetPublicPolicyAsync(Arg.Any<CancellationToken>())
+            .Returns(PaymentResult.Ok(new PublicPaymentPolicyResponse(
+                VenueName: "Oasis Grand Hall",
+                Provider: PaymentProviders.Stub,
+                DepositAmountCents: 50000,
+                DepositNonRefundable: true,
+                BalanceDueDaysBeforeEvent: 30,
+                Currency: "usd")));
+
+        storefrontService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not needed"));
+
+        Services.AddSingleton(paymentService);
+        Services.AddSingleton(storefrontService);
+
+        // Act
+        var cut = RenderComponent<PaymentPage>();
+
+        // Assert
+        cut.Markup.Should().Contain("$500.00");
+        cut.Markup.Should().Contain("non-refundable");
+        cut.Markup.Should().Contain("Proceed to Payment");
+    }
+
+    [Fact]
+    public void VenueAdminPayments_RendersProviderBadgeAndPaymentHistory()
+    {
+        // Arrange
+        var paymentService = Substitute.For<IPaymentService>();
+
+        paymentService.GetAdminConfigAsync(Arg.Any<CancellationToken>())
+            .Returns(PaymentResult.Ok(new PaymentConfigResponse(
+                Provider: PaymentProviders.StripeConnect,
+                PublishableKey: "pk_test_123",
+                ConnectedAccountId: "acct_oasis_123",
+                HasSecretKey: false,
+                HasWebhookSecret: true,
+                DepositAmountCents: 50000,
+                DepositNonRefundable: true,
+                BalanceDueDaysBeforeEvent: 30)));
+
+        IReadOnlyList<PaymentHistoryItemResponse> history =
+        [
+            new PaymentHistoryItemResponse(
+                Id: Guid.NewGuid(),
+                ReservationId: Guid.NewGuid(),
+                LeadId: Guid.NewGuid(),
+                Provider: PaymentProviders.StripeConnect,
+                ExternalCheckoutId: "cs_test_1001",
+                ExternalPaymentId: "pi_test_1001",
+                PaymentType: PaymentTypes.Deposit,
+                AmountCents: 50000,
+                Currency: "usd",
+                Status: PaymentStatuses.Succeeded,
+                TermsAcceptedAtUtc: new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero),
+                CreatedAtUtc: new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero))
+        ];
+
+        paymentService.GetAdminHistoryAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(PaymentResult.Ok(history));
+
+        Services.AddSingleton(paymentService);
+
+        // Act
+        var cut = RenderComponent<VenueAdminPayments>();
+
+        // Assert
+        cut.Markup.Should().Contain(PaymentProviders.StripeConnect);
+        cut.Markup.Should().Contain("$500.00");
+        cut.Markup.Should().Contain("cs_test_1001");
+        cut.Markup.Should().Contain(PaymentStatuses.Succeeded);
+    }
+}
