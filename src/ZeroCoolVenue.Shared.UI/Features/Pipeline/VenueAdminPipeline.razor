@@ -1,0 +1,173 @@
+@page "/admin/pipeline"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IPipelineService PipelineService
+
+<section class="pipeline-admin" aria-labelledby="pipeline-heading">
+    <header class="pipeline-header">
+        <div>
+            <h1 id="pipeline-heading">Leads &amp; Event Reservations Pipeline</h1>
+            <p class="pipeline-subtitle">
+                Track incoming inquiries, tour leads, and date-held or contracted event reservations.
+            </p>
+        </div>
+        <a class="btn-secondary" href="/admin">Back to Admin</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <div class="pipeline-sections">
+        <section class="panel" aria-labelledby="leads-heading">
+            <h2 id="leads-heading">Leads (@_leads.Count)</h2>
+
+            @if (_leads.Count == 0)
+            {
+                <p class="empty-state">No leads recorded yet.</p>
+            }
+            else
+            {
+                <div class="cards-grid">
+                    @foreach (var lead in _leads)
+                    {
+                        <article class="pipeline-card">
+                            <div class="card-top">
+                                <div>
+                                    <h3>@lead.FullName</h3>
+                                    <p class="muted">@lead.Email @(!string.IsNullOrWhiteSpace(lead.Phone) ? $"• {lead.Phone}" : string.Empty)</p>
+                                </div>
+                                <span class="badge badge--@lead.Status.ToLowerInvariant()">@lead.Status</span>
+                            </div>
+
+                            <p class="meta">
+                                <strong>Source:</strong> @lead.Source
+                                @if (!string.IsNullOrWhiteSpace(lead.EventType))
+                                {
+                                    <span> &middot; <strong>Event:</strong> @lead.EventType</span>
+                                }
+                                @if (lead.PreferredEventDate.HasValue)
+                                {
+                                    <span> &middot; <strong>Date:</strong> @lead.PreferredEventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                }
+                            </p>
+
+                            <div class="action-row">
+                                @if (!string.Equals(lead.Status, LeadStatuses.ProposalSent, StringComparison.Ordinal))
+                                {
+                                    <form method="post" @formname="@($"lead-proposal-{lead.Id:N}")" @onsubmit="@(() => UpdateLeadStatusAsync(lead.Id, LeadStatuses.ProposalSent))">
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="btn-small">Mark Proposal Sent</button>
+                                    </form>
+                                }
+                                @if (!string.Equals(lead.Status, LeadStatuses.Closed, StringComparison.Ordinal))
+                                {
+                                    <form method="post" @formname="@($"lead-close-{lead.Id:N}")" @onsubmit="@(() => UpdateLeadStatusAsync(lead.Id, LeadStatuses.Closed))">
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="btn-small btn-small--muted">Close</button>
+                                    </form>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="reservations-heading">
+            <h2 id="reservations-heading">Event Reservations (@_reservations.Count)</h2>
+
+            @if (_reservations.Count == 0)
+            {
+                <p class="empty-state">No event reservations yet.</p>
+            }
+            else
+            {
+                <div class="cards-grid">
+                    @foreach (var res in _reservations)
+                    {
+                        <article class="pipeline-card">
+                            <div class="card-top">
+                                <div>
+                                    <h3>@res.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.InvariantCulture)</h3>
+                                    <p class="muted">@res.GuestFullName (@res.GuestEmail)</p>
+                                </div>
+                                <span class="badge badge--@res.Status.ToLowerInvariant()">@res.Status</span>
+                            </div>
+
+                            <p class="meta">
+                                <strong>Package:</strong> @res.PackageName &middot;
+                                <strong>Contract:</strong> @FormatCents(res.TotalContractCents) &middot;
+                                <strong>Deposit Paid:</strong> @FormatCents(res.DepositPaidCents)
+                                @if (res.BalanceDueDate.HasValue)
+                                {
+                                    <span> &middot; <strong>Balance Due:</strong> @res.BalanceDueDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                }
+                            </p>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</section>
+
+@code {
+    private IReadOnlyList<AdminLeadResponse> _leads = [];
+    private IReadOnlyList<AdminReservationResponse> _reservations = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPipelineAsync();
+    }
+
+    private async Task LoadPipelineAsync()
+    {
+        var leadsResult = await PipelineService.GetLeadsAsync(null, CancellationToken.None);
+        if (leadsResult.Succeeded && leadsResult.Value is not null)
+        {
+            _leads = leadsResult.Value;
+        }
+        else
+        {
+            _errorMessage = leadsResult.ErrorMessage ?? "Unable to load leads.";
+        }
+
+        var reservationsResult = await PipelineService.GetReservationsAsync(null, CancellationToken.None);
+        if (reservationsResult.Succeeded && reservationsResult.Value is not null)
+        {
+            _reservations = reservationsResult.Value;
+        }
+    }
+
+    private async Task UpdateLeadStatusAsync(Guid leadId, string newStatus)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PipelineService.UpdateLeadStatusAsync(
+            leadId,
+            new UpdateLeadStatusRequest(newStatus),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update lead status.";
+            return;
+        }
+
+        _statusMessage = $"Lead updated to {newStatus}.";
+        await LoadPipelineAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
+}

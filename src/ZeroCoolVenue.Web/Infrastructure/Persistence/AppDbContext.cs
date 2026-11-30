@@ -29,6 +29,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<TourBooking> TourBookings => Set<TourBooking>();
+    public DbSet<EventReservation> EventReservations => Set<EventReservation>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -281,6 +282,60 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.LeadId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.CustomerUser)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<EventReservation>(entity =>
+        {
+            entity.ToTable("event_reservations");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.LeadId).HasColumnName("lead_id").IsRequired();
+            entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id");
+            entity.Property(e => e.EventDate).HasColumnName("event_date").IsRequired();
+
+            var spacesProp = entity.Property(e => e.SelectedSpaceIdsJson).HasColumnName("selected_space_ids_json").IsRequired();
+            var optionsProp = entity.Property(e => e.SelectedOptionsJson).HasColumnName("selected_options_json").IsRequired();
+            if (isNpgsql)
+            {
+                spacesProp.HasColumnType("jsonb");
+                optionsProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.PackageId).HasColumnName("package_id");
+            entity.Property(e => e.PackageName).HasColumnName("package_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.TotalContractCents).HasColumnName("total_contract_cents").HasDefaultValue(0);
+            entity.Property(e => e.DepositPaidCents).HasColumnName("deposit_paid_cents").HasDefaultValue(0);
+            entity.Property(e => e.BalanceDueDate).HasColumnName("balance_due_date");
+            entity.Property(e => e.ExternalCalendarEventId).HasColumnName("external_calendar_event_id").HasMaxLength(200);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.EventDate }, "ux_event_reservations_tenant_date_held")
+                .IsUnique()
+                .HasFilter("status IN ('DateHeld', 'Contracted')");
+
+            entity.HasIndex(e => new { e.TenantId, e.EventDate }, "ix_event_reservations_tenant_date");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Lead)
+                .WithMany()
+                .HasForeignKey(e => e.LeadId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Package)
+                .WithMany()
+                .HasForeignKey(e => e.PackageId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             entity.HasOne(e => e.CustomerUser)
                 .WithMany()

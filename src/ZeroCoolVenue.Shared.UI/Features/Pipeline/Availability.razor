@@ -1,0 +1,253 @@
+@page "/availability"
+@using System.Globalization
+@inject IPipelineService PipelineService
+@inject IStorefrontCatalogService StorefrontCatalogService
+@inject TimeProvider TimeProvider
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Check Event Date Availability | {_profile.VenueName}")"
+        Description="@($"Check real-time event date availability at {_profile.VenueName}, view nearby open dates, and submit a venue request.")"
+        CanonicalPath="/availability"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="false" />
+}
+
+<section class="availability-page" aria-labelledby="availability-heading">
+    <header class="availability-hero">
+        <p class="eyebrow">Event Date Checker</p>
+        <h1 id="availability-heading">Check Event Date Availability</h1>
+        <p class="lead">
+            Select your target celebration date to see real-time availability, explore nearby open dates, or send an inquiry to our venue team.
+        </p>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_inquiryConfirmation is not null)
+    {
+        <section class="banner banner--success" role="status">
+            <strong>Inquiry Received!</strong> Thank you, @_inquiryConfirmation.FullName. Our team will follow up at @_inquiryConfirmation.Email.
+        </section>
+    }
+
+    <div class="availability-layout">
+        <section class="panel" aria-labelledby="date-check-heading">
+            <h2 id="date-check-heading">1. Check Your Date</h2>
+
+            <form method="get" action="/availability" class="date-check-form">
+                <div class="form-field">
+                    <label for="event-date">Target Event Date</label>
+                    <input
+                        id="event-date"
+                        name="date"
+                        type="date"
+                        value="@_selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                </div>
+                <button type="submit" class="btn-primary">Check Availability</button>
+            </form>
+
+            @if (_availability is not null)
+            {
+                @if (_availability.IsAvailable)
+                {
+                    <div class="status-card status-card--available" role="status">
+                        <h3>@_availability.RequestedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture) is Available!</h3>
+                        <p>This date is currently open on our calendar. Reserve a private tour or submit your event details below.</p>
+                        <div class="cta-row">
+                            <a class="btn-primary" href="/book-a-tour">Book a Private Tour</a>
+                            <a class="btn-secondary" href="/register">Create Customer Account</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="status-card status-card--unavailable" role="status">
+                        <h3>@_availability.RequestedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture) is Unavailable</h3>
+                        <p>
+                            @(_availability.UnavailableReason == DateUnavailableReasons.PastDate
+                                ? "Please choose an upcoming date."
+                                : "This date is already reserved or blocked on our venue calendar.")
+                        </p>
+
+                        @if (_availability.NearbyAvailableDates.Count > 0)
+                        {
+                            <div class="nearby-dates">
+                                <p class="nearby-label">Nearby Available Dates:</p>
+                                <div class="nearby-grid">
+                                    @foreach (var nearby in _availability.NearbyAvailableDates)
+                                    {
+                                        <a class="date-pill" href="@($"/availability?date={nearby:yyyy-MM-dd}")">
+                                            @nearby.ToString("ddd, MMM d, yyyy", CultureInfo.InvariantCulture)
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="cta-row">
+                            <a class="btn-secondary" href="/book-a-tour">Book a Private Tour</a>
+                        </div>
+                    </div>
+                }
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="inquiry-heading">
+            <h2 id="inquiry-heading">2. Submit an Event Inquiry</h2>
+
+            @if (InquiryInput is not null)
+            {
+                <EditForm Model="InquiryInput" FormName="submit-inquiry" OnValidSubmit="HandleSubmitInquiryAsync" method="post" class="inquiry-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="inq-name">Full Name</label>
+                            <InputText id="inq-name" @bind-Value="InquiryInput.FullName" autocomplete="name" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="inq-email">Email Address</label>
+                            <InputText id="inq-email" @bind-Value="InquiryInput.Email" type="email" autocomplete="email" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="inq-phone">Phone (optional)</label>
+                            <InputText id="inq-phone" @bind-Value="InquiryInput.Phone" autocomplete="tel" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="inq-type">Event Type</label>
+                            <InputText id="inq-type" @bind-Value="InquiryInput.EventType" placeholder="Wedding, Quinceanera, Gala" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="inq-date">Preferred Event Date</label>
+                            <InputDate id="inq-date" @bind-Value="InquiryInput.PreferredEventDate" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="inq-guests">Estimated Guest Count</label>
+                            <InputText id="inq-guests" @bind-Value="InquiryInput.GuestCountRange" placeholder="150–250" />
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="inq-notes">Tell us about your event</label>
+                            <InputTextArea id="inq-notes" @bind-Value="InquiryInput.Notes" rows="3" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Send Venue Request</button>
+                </EditForm>
+            }
+        </section>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "date")]
+    private string? DateQuery { get; set; }
+
+    [SupplyParameterFromForm(FormName = "submit-inquiry")]
+    private InquiryInputModel? InquiryInput { get; set; }
+
+    private StorefrontVenueProfileResponse? _profile;
+    private DateAvailabilityResponse? _availability;
+    private InquiryResponse? _inquiryConfirmation;
+    private DateOnly _selectedDate;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _selectedDate = ParseDateOrDefault(DateQuery, TimeProvider);
+        InquiryInput ??= new InquiryInputModel { PreferredEventDate = _selectedDate };
+
+        var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (snapshotResult.Succeeded)
+        {
+            _profile = snapshotResult.Value?.Profile;
+        }
+
+        var availResult = await PipelineService.CheckDateAvailabilityAsync(_selectedDate, CancellationToken.None);
+        if (!availResult.Succeeded)
+        {
+            _errorMessage = availResult.ErrorMessage ?? "Unable to check event date availability.";
+            return;
+        }
+
+        _availability = availResult.Value;
+    }
+
+    private async Task HandleSubmitInquiryAsync()
+    {
+        if (InquiryInput is null)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _inquiryConfirmation = null;
+
+        var result = await PipelineService.SubmitInquiryAsync(
+            new SubmitInquiryRequest(
+                FullName: InquiryInput.FullName,
+                Email: InquiryInput.Email,
+                Phone: InquiryInput.Phone,
+                EventType: InquiryInput.EventType,
+                PreferredEventDate: InquiryInput.PreferredEventDate,
+                GuestCountRange: InquiryInput.GuestCountRange,
+                Notes: InquiryInput.Notes),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to submit your inquiry.";
+            return;
+        }
+
+        _inquiryConfirmation = result.Value;
+        InquiryInput = new InquiryInputModel { PreferredEventDate = _selectedDate };
+    }
+
+    private static DateOnly ParseDateOrDefault(string? rawDate, TimeProvider timeProvider)
+    {
+        if (!string.IsNullOrWhiteSpace(rawDate)
+            && DateOnly.TryParseExact(rawDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return parsed;
+        }
+
+        return DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime.AddDays(30));
+    }
+
+    private sealed class InquiryInputModel
+    {
+        [Required(ErrorMessage = "Full name is required.")]
+        [StringLength(150, MinimumLength = 2)]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email address is required.")]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(80)]
+        public string? EventType { get; set; }
+
+        public DateOnly? PreferredEventDate { get; set; }
+
+        [StringLength(60)]
+        public string? GuestCountRange { get; set; }
+
+        [StringLength(2000)]
+        public string? Notes { get; set; }
+    }
+}
