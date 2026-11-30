@@ -1,0 +1,239 @@
+@page "/portal"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueCustomer)]
+@inject ICustomerPortalService CustomerPortalService
+
+<section class="customer-portal" aria-labelledby="portal-heading">
+    <header class="portal-hero">
+        <p class="eyebrow">Customer Portal</p>
+        <h1 id="portal-heading">Welcome, @(_overview?.CustomerFullName ?? "Event Host")</h1>
+        @if (_overview is not null)
+        {
+            <p class="lead">
+                Manage your event requests, private tours, reservations, and payments for <strong>@_overview.VenueName</strong>.
+            </p>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_overview is not null)
+    {
+        <div class="portal-grid">
+            <section class="panel" aria-labelledby="my-tours-heading">
+                <div class="panel-header">
+                    <h2 id="my-tours-heading">My Private Tours (@_overview.Tours.Count)</h2>
+                    <a class="btn-secondary" href="/book-a-tour">Book Another Tour</a>
+                </div>
+
+                @if (_overview.Tours.Count == 0)
+                {
+                    <p class="empty-state">You have no private tours scheduled yet.</p>
+                }
+                else
+                {
+                    <div class="card-stack">
+                        @foreach (var tour in _overview.Tours)
+                        {
+                            <article class="portal-card">
+                                <div class="card-top">
+                                    <strong>@tour.LocalTourLabel</strong>
+                                    <span class="badge badge--@tour.Status.ToLowerInvariant()">@tour.Status</span>
+                                </div>
+                                @if (tour.CanCancel)
+                                {
+                                    <form method="post" @formname="@($"portal-cancel-tour-{tour.BookingId:N}")" @onsubmit="@(() => HandleCancelTourAsync(tour.BookingId))">
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="btn-danger">Cancel Tour</button>
+                                    </form>
+                                }
+                                else if (string.Equals(tour.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
+                                {
+                                    <p class="muted">Within @_overview.MinTourNoticeHours-hour notice window — contact venue to reschedule.</p>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="my-reservations-heading">
+                <div class="panel-header">
+                    <h2 id="my-reservations-heading">My Event Reservations (@_overview.Reservations.Count)</h2>
+                    <a class="btn-secondary" href="/availability">Check Dates</a>
+                </div>
+
+                @if (_overview.Reservations.Count == 0)
+                {
+                    <p class="empty-state">You do not have any event reservations yet.</p>
+                }
+                else
+                {
+                    <div class="card-stack">
+                        @foreach (var res in _overview.Reservations)
+                        {
+                            <article class="portal-card">
+                                <div class="card-top">
+                                    <div>
+                                        <h3>@res.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.InvariantCulture)</h3>
+                                        <p class="muted">@res.PackageName</p>
+                                    </div>
+                                    <span class="badge badge--@res.Status.ToLowerInvariant()">@res.Status</span>
+                                </div>
+
+                                <p class="meta">
+                                    <strong>Total:</strong> @FormatCents(res.TotalContractCents) &middot;
+                                    <strong>Paid:</strong> @FormatCents(res.DepositPaidCents) &middot;
+                                    <strong>Remaining:</strong> @FormatCents(res.RemainingBalanceCents)
+                                    @if (res.BalanceDueDate.HasValue)
+                                    {
+                                        <span> &middot; <strong>Due:</strong> @res.BalanceDueDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                    }
+                                </p>
+
+                                @if (res.RemainingBalanceCents > 0)
+                                {
+                                    <form method="post" @formname="@($"portal-pay-{res.Id:N}")" @onsubmit="@(() => HandlePayBalanceAsync(res.Id))">
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="btn-primary">Pay Remaining Balance (@FormatCents(res.RemainingBalanceCents))</button>
+                                    </form>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="my-requests-heading">
+                <h2 id="my-requests-heading">My Venue Requests (@_overview.Requests.Count)</h2>
+
+                @if (_overview.Requests.Count == 0)
+                {
+                    <p class="empty-state">No venue requests on file.</p>
+                }
+                else
+                {
+                    <div class="card-stack">
+                        @foreach (var req in _overview.Requests)
+                        {
+                            <article class="portal-card">
+                                <div class="card-top">
+                                    <strong>@(req.EventType ?? "Event Inquiry")</strong>
+                                    <span class="badge badge--@req.Status.ToLowerInvariant()">@req.Status</span>
+                                </div>
+                                <p class="meta">
+                                    @if (req.PreferredEventDate.HasValue)
+                                    {
+                                        <span><strong>Preferred Date:</strong> @req.PreferredEventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(req.GuestCountRange))
+                                    {
+                                        <span> &middot; <strong>Guests:</strong> @req.GuestCountRange</span>
+                                    }
+                                </p>
+                                @if (!string.IsNullOrWhiteSpace(req.Notes))
+                                {
+                                    <p class="muted">@req.Notes</p>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="my-payments-heading">
+                <h2 id="my-payments-heading">Payment History &amp; Receipts (@_overview.Payments.Count)</h2>
+
+                @if (_overview.Payments.Count == 0)
+                {
+                    <p class="empty-state">No payments recorded yet.</p>
+                }
+                else
+                {
+                    <div class="card-stack">
+                        @foreach (var pay in _overview.Payments)
+                        {
+                            <article class="portal-card">
+                                <div class="card-top">
+                                    <strong>@FormatCents(pay.AmountCents) &middot; @pay.PaymentType</strong>
+                                    <span class="badge badge--@pay.Status.ToLowerInvariant()">@pay.Status</span>
+                                </div>
+                                <p class="muted">Ref: @(pay.ExternalPaymentId ?? pay.ExternalCheckoutId)</p>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</section>
+
+@code {
+    private CustomerPortalOverviewResponse? _overview;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        var result = await CustomerPortalService.GetOverviewAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load your customer portal.";
+            return;
+        }
+
+        _overview = result.Value;
+    }
+
+    private async Task HandleCancelTourAsync(Guid bookingId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await CustomerPortalService.CancelTourAsync(bookingId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to cancel tour.";
+            return;
+        }
+
+        _statusMessage = "Your private tour has been cancelled.";
+        await LoadOverviewAsync();
+    }
+
+    private async Task HandlePayBalanceAsync(Guid reservationId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await CustomerPortalService.InitiateReservationPaymentAsync(
+            reservationId,
+            new CustomerInitiatePaymentRequest(PaymentTypes.Balance, AcceptedNonRefundableTerms: true),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to initiate balance checkout.";
+            return;
+        }
+
+        _statusMessage = $"Checkout session ready ({result.Value.ExternalCheckoutId}).";
+        await LoadOverviewAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

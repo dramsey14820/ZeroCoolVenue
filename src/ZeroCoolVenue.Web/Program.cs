@@ -8,6 +8,7 @@ using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
+using ZeroCoolVenue.Shared.UI.Features.Portal;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
@@ -22,6 +23,7 @@ using ZeroCoolVenue.Web.Features.Notifications;
 using ZeroCoolVenue.Web.Features.Payments;
 using ZeroCoolVenue.Web.Features.Pipeline;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
+using ZeroCoolVenue.Web.Features.Portal;
 using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
 using ZeroCoolVenue.Web.Features.Tours;
@@ -180,6 +182,7 @@ public class Program
         builder.Services.AddScoped<IPipelineService, PipelineService>();
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
         builder.Services.AddScoped<IPaymentService, PaymentService>();
+        builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -208,6 +211,7 @@ public class Program
         app.MapTourEndpoints();
         app.MapPipelineEndpoints();
         app.MapPaymentEndpoints();
+        app.MapCustomerPortalEndpoints();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);
