@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
@@ -12,6 +13,7 @@ using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
+using ZeroCoolVenue.Web.Features.Calendar;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Notifications;
@@ -23,6 +25,7 @@ using ZeroCoolVenue.Web.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Calendar;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Notifications;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -46,6 +49,23 @@ public class Program
             builder.Configuration.GetSection(MediaStorageOptions.SectionName));
         builder.Services.Configure<NotificationOptions>(
             builder.Configuration.GetSection(NotificationOptions.SectionName));
+        builder.Services.Configure<CalendarOptions>(
+            builder.Configuration.GetSection(CalendarOptions.SectionName));
+
+        var calendarOptions = builder.Configuration
+            .GetSection(CalendarOptions.SectionName)
+            .Get<CalendarOptions>() ?? new CalendarOptions();
+
+        builder.Services.AddHttpClient(GoogleCalendarProvider.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri(calendarOptions.GoogleCalendarBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+        builder.Services.AddHttpClient(MicrosoftGraphCalendarProvider.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri(calendarOptions.MicrosoftGraphBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
 
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
@@ -134,6 +154,9 @@ public class Program
         builder.Services.AddSingleton<INotificationProviderFactory, NotificationProviderFactory>();
         builder.Services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         builder.Services.AddScoped<INotificationService, NotificationService>();
+        builder.Services.AddSingleton<StubCalendarStore>();
+        builder.Services.AddSingleton<ICalendarProviderFactory, CalendarProviderFactory>();
+        builder.Services.AddScoped<ICalendarSyncService, CalendarSyncService>();
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
@@ -160,6 +183,7 @@ public class Program
         app.MapVenueAdminEndpoints();
         app.MapGalleryEndpoints();
         app.MapNotificationEndpoints();
+        app.MapCalendarEndpoints();
         app.MapStorefrontEndpoints();
         app.MapTourEndpoints();
         app.MapRazorComponents<App>()

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
@@ -31,6 +32,7 @@ public sealed partial class TourBookingService : ITourBookingService
     private readonly ICurrentUserService _currentUserService;
     private readonly ITourSlotEngine _slotEngine;
     private readonly INotificationService _notificationService;
+    private readonly ICalendarSyncService _calendarSyncService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TourBookingService> _logger;
 
@@ -40,6 +42,7 @@ public sealed partial class TourBookingService : ITourBookingService
         ICurrentUserService currentUserService,
         ITourSlotEngine slotEngine,
         INotificationService notificationService,
+        ICalendarSyncService calendarSyncService,
         TimeProvider timeProvider,
         ILogger<TourBookingService> logger)
     {
@@ -48,6 +51,7 @@ public sealed partial class TourBookingService : ITourBookingService
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(slotEngine);
         ArgumentNullException.ThrowIfNull(notificationService);
+        ArgumentNullException.ThrowIfNull(calendarSyncService);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
@@ -56,6 +60,7 @@ public sealed partial class TourBookingService : ITourBookingService
         _currentUserService = currentUserService;
         _slotEngine = slotEngine;
         _notificationService = notificationService;
+        _calendarSyncService = calendarSyncService;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -72,12 +77,15 @@ public sealed partial class TourBookingService : ITourBookingService
 
         var rules = DeserializeBookingRules(tenant.BookingRulesJson);
         var confirmedStarts = await GetConfirmedSlotStartsAsync(date, tenant.TimeZoneId, cancellationToken);
+        var (dayRangeStartUtc, dayRangeEndUtc) = GetDayUtcBounds(date, tenant.TimeZoneId);
+        var externalBusySlots = await _calendarSyncService.GetBusySlotsAsync(dayRangeStartUtc, dayRangeEndUtc, cancellationToken);
         var response = _slotEngine.GenerateDaySlots(
             date,
             tenant.TimeZoneId,
             rules,
             _timeProvider.GetUtcNow(),
-            confirmedStarts);
+            confirmedStarts,
+            externalBusySlots);
 
         return TourResult.Ok(response);
     }
@@ -189,6 +197,7 @@ public sealed partial class TourBookingService : ITourBookingService
         }
 
         var localLabel = _slotEngine.FormatLocalTourLabel(booking.TourStartUtc, booking.TourEndUtc, tenant.TimeZoneId);
+        await TrySyncTourToCalendarAsync(tenant, lead, booking, cancellationToken);
         var (emailSent, smsSent) = await TryDispatchConfirmationsAsync(
             tenant,
             trimmedFullName,
@@ -279,6 +288,11 @@ public sealed partial class TourBookingService : ITourBookingService
         booking.Status = TourBookingStatuses.Cancelled;
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        if (!string.IsNullOrWhiteSpace(booking.ExternalCalendarEventId))
+        {
+            await _calendarSyncService.DeleteSyncedEventAsync(booking.ExternalCalendarEventId, cancellationToken);
+        }
+
         return TourResult.Ok(MapAdminBooking(booking, tenant.TimeZoneId));
     }
 
@@ -343,6 +357,48 @@ public sealed partial class TourBookingService : ITourBookingService
         return _currentUserService.Roles.Contains(AppRoles.VenueCustomer, StringComparer.Ordinal)
             ? _currentUserService.UserId.Value
             : null;
+    }
+
+    private async Task TrySyncTourToCalendarAsync(
+        Tenant tenant,
+        Lead lead,
+        TourBooking booking,
+        CancellationToken cancellationToken)
+    {
+        var location = string.Join(
+            ", ",
+            new[] { tenant.AddressLine, tenant.CityStateZip }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        var description = $"Private venue tour with {lead.FullName} ({lead.Email})" +
+            (string.IsNullOrWhiteSpace(lead.EventType) ? string.Empty : $" — {lead.EventType}");
+
+        var syncResult = await _calendarSyncService.SyncTourBookedAsync(
+            new CalendarEventRequest(
+                Title: $"Private Tour: {lead.FullName}",
+                Description: description,
+                StartUtc: booking.TourStartUtc,
+                EndUtc: booking.TourEndUtc,
+                TimeZoneId: tenant.TimeZoneId,
+                Location: location,
+                AttendeeEmail: lead.Email,
+                AttendeeName: lead.FullName),
+            cancellationToken);
+
+        if (syncResult.Synced && !string.IsNullOrWhiteSpace(syncResult.ExternalEventId))
+        {
+            booking.ExternalCalendarEventId = syncResult.ExternalEventId;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static (DateTimeOffset StartUtc, DateTimeOffset EndUtc) GetDayUtcBounds(DateOnly date, string timeZoneId)
+    {
+        var tz = TourSlotEngine.ResolveTimeZone(timeZoneId);
+        var dayStartLocal = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        var dayEndLocal = date.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        var startUtc = new DateTimeOffset(dayStartLocal, tz.GetUtcOffset(dayStartLocal)).ToUniversalTime().AddHours(-2);
+        var endUtc = new DateTimeOffset(dayEndLocal, tz.GetUtcOffset(dayEndLocal)).ToUniversalTime().AddHours(2);
+        return (startUtc, endUtc);
     }
 
     private async Task<(bool EmailSent, bool SmsSent)> TryDispatchConfirmationsAsync(

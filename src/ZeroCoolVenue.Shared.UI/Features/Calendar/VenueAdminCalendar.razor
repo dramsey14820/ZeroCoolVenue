@@ -1,0 +1,211 @@
+@page "/admin/calendar"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject ICalendarSyncService CalendarSyncService
+
+<section class="calendar-admin" aria-labelledby="calendar-heading">
+    <header class="calendar-header">
+        <div>
+            <h1 id="calendar-heading">Calendar Sync Integration</h1>
+            <p class="calendar-subtitle">
+                Connect Google Calendar or Microsoft 365 (Graph) to block external busy slots and automatically sync confirmed private tours.
+            </p>
+        </div>
+
+        @if (_config is not null)
+        {
+            <div class="provider-badges" aria-label="Active calendar provider">
+                <span class="provider-badge">Provider: <strong>@_config.Provider</strong></span>
+            </div>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="banner banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="banner banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <div class="calendar-grid">
+        <section class="panel" aria-labelledby="calendar-config-heading">
+            <h2 id="calendar-config-heading">Provider Settings</h2>
+
+            @if (ConfigInput is not null)
+            {
+                <EditForm Model="ConfigInput" FormName="calendar-config" OnValidSubmit="HandleSaveConfigAsync" method="post" class="admin-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="calendar-provider">Calendar Provider</label>
+                            <InputSelect id="calendar-provider" @bind-Value="ConfigInput.Provider">
+                                <option value="@CalendarProviders.Stub">Local / In-Memory Stub</option>
+                                <option value="@CalendarProviders.GoogleCalendar">Google Calendar (API v3)</option>
+                                <option value="@CalendarProviders.MicrosoftGraph">Microsoft 365 / Graph</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="calendar-id">Calendar ID / Mailbox</label>
+                            <InputText id="calendar-id" @bind-Value="ConfigInput.CalendarId" placeholder="primary or events@venue.com" />
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="calendar-token">
+                                OAuth Access Token
+                                @if (_config?.HasAccessToken == true)
+                                {
+                                    <span class="saved-indicator">(Saved &amp; Encrypted — leave blank to keep)</span>
+                                }
+                            </label>
+                            <InputText id="calendar-token" @bind-Value="ConfigInput.AccessToken" type="password" autocomplete="off" />
+                        </div>
+
+                        <label class="checkbox-field">
+                            <InputCheckbox @bind-Value="ConfigInput.SyncBusySlots" />
+                            <span>Block tour slots overlapping external busy events</span>
+                        </label>
+
+                        <label class="checkbox-field">
+                            <InputCheckbox @bind-Value="ConfigInput.SyncConfirmedTours" />
+                            <span>Automatically sync confirmed tours to external calendar</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Save Calendar Settings</button>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="calendar-test-heading">
+            <h2 id="calendar-test-heading">Verify Connection</h2>
+            <p class="panel-note">
+                Run a 24-hour busy-slot query against the currently saved calendar provider to confirm credentials and permissions.
+            </p>
+
+            <form method="post" @formname="calendar-test" @onsubmit="HandleTestConnectionAsync">
+                <AntiforgeryToken />
+                <button type="submit" class="btn-secondary">Test Calendar Connection</button>
+            </form>
+
+            @if (_testResult is not null)
+            {
+                <div class="test-result" role="status">
+                    <p><strong>Provider:</strong> @_testResult.Provider</p>
+                    <p><strong>Status:</strong> @(_testResult.Succeeded ? "Connected" : "Failed")</p>
+                    <p><strong>Busy Slots (Next 24h):</strong> @_testResult.BusySlotCount</p>
+                    @if (!string.IsNullOrWhiteSpace(_testResult.ErrorMessage))
+                    {
+                        <p class="test-error">@_testResult.ErrorMessage</p>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "calendar-config")]
+    private CalendarConfigInput? ConfigInput { get; set; }
+
+    private CalendarConfigResponse? _config;
+    private CalendarTestConnectionResponse? _testResult;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadConfigAsync();
+    }
+
+    private async Task LoadConfigAsync()
+    {
+        var result = await CalendarSyncService.GetConfigAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load calendar configuration.";
+            return;
+        }
+
+        _config = result.Value;
+        ConfigInput ??= new CalendarConfigInput
+        {
+            Provider = _config.Provider,
+            CalendarId = _config.CalendarId,
+            SyncBusySlots = _config.SyncBusySlots,
+            SyncConfirmedTours = _config.SyncConfirmedTours
+        };
+    }
+
+    private async Task HandleSaveConfigAsync()
+    {
+        if (ConfigInput is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await CalendarSyncService.UpdateConfigAsync(
+            new UpdateCalendarConfigRequest(
+                Provider: ConfigInput.Provider,
+                CalendarId: ConfigInput.CalendarId,
+                SyncBusySlots: ConfigInput.SyncBusySlots,
+                SyncConfirmedTours: ConfigInput.SyncConfirmedTours,
+                AccessToken: ConfigInput.AccessToken),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save calendar settings.";
+            return;
+        }
+
+        _config = result.Value;
+        ConfigInput.AccessToken = null;
+        _statusMessage = "Calendar sync configuration saved.";
+    }
+
+    private async Task HandleTestConnectionAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await CalendarSyncService.TestConnectionAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Calendar connection test failed.";
+            return;
+        }
+
+        _testResult = result.Value;
+        if (_testResult.Succeeded)
+        {
+            _statusMessage = $"Connected to {_testResult.Provider} ({_testResult.BusySlotCount} busy slots found in next 24 hours).";
+        }
+        else
+        {
+            _errorMessage = _testResult.ErrorMessage ?? "Calendar provider rejected the connection test.";
+        }
+    }
+
+    private sealed class CalendarConfigInput
+    {
+        [Required]
+        public string Provider { get; set; } = CalendarProviders.Stub;
+
+        [StringLength(256)]
+        public string? CalendarId { get; set; }
+
+        public bool SyncBusySlots { get; set; } = true;
+
+        public bool SyncConfirmedTours { get; set; } = true;
+
+        public string? AccessToken { get; set; }
+    }
+}

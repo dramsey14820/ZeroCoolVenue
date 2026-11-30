@@ -28,6 +28,7 @@ public static class TourSlotUnavailableReasons
 {
     public const string AlreadyBooked = "AlreadyBooked";
     public const string NoticeRequired = "NoticeRequired";
+    public const string ExternalCalendarBusy = "ExternalCalendarBusy";
 }
 
 public sealed record TourSlotResponse(

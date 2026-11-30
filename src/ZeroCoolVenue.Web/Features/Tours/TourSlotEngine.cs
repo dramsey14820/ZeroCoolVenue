@@ -1,4 +1,5 @@
 using System.Globalization;
+using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -11,7 +12,8 @@ public interface ITourSlotEngine
         string timeZoneId,
         TenantBookingRules rules,
         DateTimeOffset utcNow,
-        IReadOnlySet<DateTimeOffset> confirmedStartTimesUtc);
+        IReadOnlySet<DateTimeOffset> confirmedStartTimesUtc,
+        IReadOnlyList<CalendarBusySlot>? externalBusySlots = null);
 
     bool IsValidSlotStart(
         DateTimeOffset candidateStartUtc,
@@ -31,7 +33,8 @@ public sealed class TourSlotEngine : ITourSlotEngine
         string timeZoneId,
         TenantBookingRules rules,
         DateTimeOffset utcNow,
-        IReadOnlySet<DateTimeOffset> confirmedStartTimesUtc)
+        IReadOnlySet<DateTimeOffset> confirmedStartTimesUtc,
+        IReadOnlyList<CalendarBusySlot>? externalBusySlots = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(confirmedStartTimesUtc);
@@ -93,6 +96,11 @@ public sealed class TourSlotEngine : ITourSlotEngine
             else if (confirmedStartTimesUtc.Contains(startUtc))
             {
                 unavailableReason = TourSlotUnavailableReasons.AlreadyBooked;
+            }
+            else if (externalBusySlots is { Count: > 0 }
+                     && externalBusySlots.Any(b => startUtc < b.EndUtc && endUtc > b.StartUtc))
+            {
+                unavailableReason = TourSlotUnavailableReasons.ExternalCalendarBusy;
             }
 
             slots.Add(new TourSlotResponse(
