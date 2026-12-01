@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Persistence;
 
@@ -63,6 +64,25 @@ public static partial class DatabaseInitializer
         if (options.SeedOasisReferenceTenant)
         {
             await OasisGrandHallSeeder.SeedAsync(dbContext, timeProvider, cancellationToken);
+
+            var mediaOptions = scope.ServiceProvider.GetRequiredService<IOptions<MediaStorageOptions>>().Value;
+            var hostEnvironment = scope.ServiceProvider.GetService<IWebHostEnvironment>();
+            var contentRoot = hostEnvironment?.ContentRootPath ?? Directory.GetCurrentDirectory();
+            var localRoot = Path.IsPathRooted(mediaOptions.LocalRootPath)
+                ? mediaOptions.LocalRootPath
+                : Path.Combine(contentRoot, mediaOptions.LocalRootPath);
+
+            var candidateAssetsDir = Path.GetFullPath(Path.Combine(contentRoot, "..", "..", "assets", OasisGrandHallSeeder.OasisSlug));
+            if (!Directory.Exists(candidateAssetsDir))
+            {
+                candidateAssetsDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "assets", OasisGrandHallSeeder.OasisSlug));
+            }
+
+            await OasisSeedAssetBootstrapper.EnsureSeedAssetsAsync(
+                candidateAssetsDir,
+                localRoot,
+                OasisGrandHallSeeder.OasisSlug,
+                cancellationToken);
         }
 
         if (options.SeedDemoUsers)

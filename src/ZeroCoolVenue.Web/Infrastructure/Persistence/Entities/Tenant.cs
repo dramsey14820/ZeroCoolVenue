@@ -16,6 +16,7 @@ public sealed class Tenant
     public string BookingRulesJson { get; set; } = "{}";
     public string PaymentRulesJson { get; set; } = "{}";
     public string ProviderConfigJson { get; set; } = "{}";
+    public string HomePageConfigJson { get; set; } = "{}";
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public ICollection<TenantDomain> Domains { get; init; } = [];

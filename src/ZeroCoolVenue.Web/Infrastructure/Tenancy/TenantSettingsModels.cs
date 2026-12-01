@@ -11,7 +11,19 @@ public sealed record TenantThemeConfig(
     string HeadingFont,
     string BodyFont,
     string? LogoUrl = null,
-    string? FaviconUrl = null);
+    string? FaviconUrl = null,
+    string HeaderByline = "Luxury Wedding and Event Venue",
+    string SurfaceWarmColor = "#f4ede3",
+    string ErrorColor = "#600a0a",
+    string ButtonShape = ButtonShapes.Pill,
+    bool EnableAnimations = true,
+    double HeroOverlayOpacity = 0.45,
+    double TourBannerOverlayOpacity = 0.42,
+    string? FilmSectionBg = null,
+    string? AboutSectionBg = null,
+    string? ExperiencesSectionBg = null,
+    string? GallerySectionBg = null,
+    string? FooterBg = null);
 
 public sealed record TenantBookingRules(
     IReadOnlyList<int> AllowedDaysOfWeek,

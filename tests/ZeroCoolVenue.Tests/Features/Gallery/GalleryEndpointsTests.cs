@@ -260,11 +260,13 @@ public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 
         var adminList = await adminClient.GetFromJsonAsync<List<GalleryMediaItemResponse>>("/api/admin/gallery");
         adminList.Should().NotBeNull();
-        adminList!.Should().HaveCount(2);
+        adminList!.Should().Contain(i => i.Id == item1.Id);
+        adminList.Should().Contain(i => i.Id == item2.Id);
 
         var publicList = await publicClient.GetFromJsonAsync<List<GalleryMediaItemResponse>>("/api/gallery");
         publicList.Should().NotBeNull();
-        publicList!.Should().ContainSingle(i => i.Id == item1.Id && i.Title == "Grand Ballroom");
+        publicList!.Should().Contain(i => i.Id == item1.Id && i.Title == "Grand Ballroom");
+        publicList.Should().NotContain(i => i.Id == item2.Id);
     }
 
     [Fact]
@@ -299,7 +301,7 @@ public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 
         var adminList = await adminClient.GetFromJsonAsync<List<GalleryMediaItemResponse>>("/api/admin/gallery");
         adminList.Should().NotBeNull();
-        adminList!.Should().BeEmpty();
+        adminList!.Should().NotContain(i => i.Title == "Malicious File" || i.Title == "Huge Image");
     }
 
     [Fact]
@@ -349,7 +351,7 @@ public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
         File.Exists(physicalPath).Should().BeFalse();
 
         var remaining = await oasisAdmin.GetFromJsonAsync<List<GalleryMediaItemResponse>>("/api/admin/gallery");
-        remaining!.Should().BeEmpty();
+        remaining!.Should().NotContain(i => i.Id == created.Id);
     }
 
     [Fact]

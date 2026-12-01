@@ -7,13 +7,20 @@ public sealed class TenantContextThemeService : ITenantThemeService
 {
     private static readonly TenantThemeSnapshot FallbackTheme = new(
         VenueName: "Oasis Grand Hall",
-        Tagline: "Timeless Elegance for Unforgettable Celebrations",
-        PrimaryColor: "#1B365D",
-        SecondaryColor: "#F8F5F0",
-        AccentColor: "#C5A059",
-        TextColor: "#222222",
-        HeadingFont: "'Cormorant Garamond', serif",
-        BodyFont: "'Plus Jakarta Sans', sans-serif");
+        Tagline: "Where Milestones Become Masterpieces.",
+        PrimaryColor: "#093d2f",
+        SecondaryColor: "#faf7f2",
+        AccentColor: "#a98754",
+        TextColor: "#000000",
+        HeadingFont: "\"Cormorant Garamond\", Georgia, serif",
+        BodyFont: "\"Inter\", \"Segoe UI\", sans-serif",
+        HeaderByline: "Luxury Wedding and Event Venue",
+        SurfaceWarmColor: "#f4ede3",
+        ErrorColor: "#600a0a",
+        ButtonShape: ButtonShapes.Pill,
+        EnableAnimations: true,
+        HeroOverlayOpacity: 0.45,
+        TourBannerOverlayOpacity: 0.42);
 
     private readonly ITenantContext _tenantContext;
 

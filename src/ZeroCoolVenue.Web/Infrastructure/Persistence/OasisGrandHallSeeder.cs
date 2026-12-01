@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Web.Features.Homepage;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -86,14 +88,8 @@ public static class OasisGrandHallSeeder
         if (existingTenant is null)
         {
             tenantId = Guid.NewGuid();
-            var theme = new TenantThemeConfig(
-                Tagline: "Timeless Elegance for Unforgettable Celebrations",
-                PrimaryColor: "#1B365D",
-                SecondaryColor: "#F8F5F0",
-                AccentColor: "#C5A059",
-                TextColor: "#222222",
-                HeadingFont: "'Cormorant Garamond', serif",
-                BodyFont: "'Plus Jakarta Sans', sans-serif");
+            var theme = HomePageDefaults.CreateOasisThemeConfig();
+            var homePageContent = HomePageDefaults.CreateOasisContent();
 
             var bookingRules = new TenantBookingRules(
                 AllowedDaysOfWeek: [1, 2, 3, 4, 5, 6],
@@ -115,7 +111,7 @@ public static class OasisGrandHallSeeder
                 IsActive = true,
                 MaxAdminSeats = 5,
                 TimeZoneId = "America/Chicago",
-                ContactPhone = "(405) 555-0100",
+                ContactPhone = "(405) 506-0289",
                 ContactEmail = "events@oasisgrandhall.com",
                 AddressLine = "6009 Northwest Expy",
                 CityStateZip = "Oklahoma City, OK 73132",
@@ -123,6 +119,7 @@ public static class OasisGrandHallSeeder
                 BookingRulesJson = JsonSerializer.Serialize(bookingRules),
                 PaymentRulesJson = JsonSerializer.Serialize(paymentRules),
                 ProviderConfigJson = "{}",
+                HomePageConfigJson = JsonSerializer.Serialize(homePageContent),
                 CreatedAtUtc = timeProvider.GetUtcNow(),
                 Domains =
                 [
@@ -155,6 +152,57 @@ public static class OasisGrandHallSeeder
 
         await SeedSpacesAsync(dbContext, tenantId, cancellationToken);
         await SeedPackagesAsync(dbContext, tenantId, cancellationToken);
+        await SeedHomepageMediaAsync(dbContext, tenantId, timeProvider, cancellationToken);
+    }
+
+    private static async Task SeedHomepageMediaAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var existingKeys = await dbContext.GalleryMedia
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId)
+            .Select(m => m.StorageKey)
+            .ToListAsync(cancellationToken);
+
+        var existingKeySet = new HashSet<string>(existingKeys, StringComparer.OrdinalIgnoreCase);
+        var now = timeProvider.GetUtcNow();
+        var toAdd = new List<GalleryMedia>();
+
+        foreach (var descriptor in HomePageDefaults.OasisSeedMedia)
+        {
+            var storageKey = $"tenants/{OasisSlug}/homepage/{descriptor.FileName}";
+            if (existingKeySet.Contains(storageKey))
+            {
+                continue;
+            }
+
+            toAdd.Add(new GalleryMedia
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Title = descriptor.Title,
+                Category = "Homepage",
+                MediaType = "Image",
+                StorageProvider = MediaStorageProviders.LocalDisk,
+                StorageKey = storageKey,
+                PublicUrl = $"{HomePageDefaults.OasisMediaBaseUrl}/{descriptor.FileName}",
+                ThumbnailUrl = null,
+                AltText = descriptor.AltText,
+                SortOrder = descriptor.SortOrder,
+                IsPublished = true,
+                CreatedAtUtc = now
+            });
+        }
+
+        if (toAdd.Count > 0)
+        {
+            dbContext.GalleryMedia.AddRange(toAdd);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static async Task SeedSpacesAsync(

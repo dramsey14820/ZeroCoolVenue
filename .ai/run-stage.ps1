@@ -136,7 +136,7 @@ if ($Stage -eq 'Review') {
     if ($FullDiff) {
         $stagedDiff = (git diff --staged) -join "`n"
     } else {
-        $stagedDiff = (git diff --staged -U2 -- . ':(exclude)*.Designer.cs' ':(exclude)*ModelSnapshot.cs' ':(exclude)*.g.cs' ':(exclude)*.svg' ':(exclude)*.lock') -join "`n"
+        $stagedDiff = (git diff --staged -U2 -- . ':(exclude).ai/*' ':(exclude)assets/*' ':(exclude)*.Designer.cs' ':(exclude)*ModelSnapshot.cs' ':(exclude)*.g.cs' ':(exclude)*.svg' ':(exclude)*.lock') -join "`n"
     }
     if ([string]::IsNullOrWhiteSpace($stagedDiff)) {
         throw "No staged changes found. Stage your slice files with 'git add' before running Stage 'Review'."
@@ -195,8 +195,10 @@ $payload = @{
     model    = $model
     stream   = $false
     options  = @{
-        num_ctx     = $maxNumCtx
-        temperature = 0.2
+        num_ctx        = $maxNumCtx
+        num_predict    = 3200
+        temperature    = 0.2
+        repeat_penalty = 1.1
     }
     messages = @(
         @{ role = 'system'; content = $systemPrompt },
@@ -207,7 +209,8 @@ $payload = @{
 Write-Host "`nSending request to Ollama..." -ForegroundColor Yellow
 
 try {
-    $response = Invoke-RestMethod -Uri "$OllamaUrl/api/chat" -Method Post -ContentType 'application/json' -Body $payload
+    $payloadBytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+    $response = Invoke-RestMethod -Uri "$OllamaUrl/api/chat" -Method Post -ContentType 'application/json; charset=utf-8' -Body $payloadBytes
 } catch {
     throw "Failed to reach Ollama at '$OllamaUrl/api/chat'. Ensure Ollama is running ('ollama serve') and '$model' is installed. Details: $($_.Exception.Message)"
 }

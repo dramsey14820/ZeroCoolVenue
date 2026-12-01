@@ -62,6 +62,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var bookingProp = entity.Property(e => e.BookingRulesJson).HasColumnName("booking_rules_json").IsRequired();
             var paymentProp = entity.Property(e => e.PaymentRulesJson).HasColumnName("payment_rules_json").IsRequired();
             var providerProp = entity.Property(e => e.ProviderConfigJson).HasColumnName("provider_config_json").IsRequired();
+            var homePageProp = entity.Property(e => e.HomePageConfigJson).HasColumnName("home_page_config_json").IsRequired();
 
             if (isNpgsql)
             {
@@ -69,6 +70,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 bookingProp.HasColumnType("jsonb");
                 paymentProp.HasColumnType("jsonb");
                 providerProp.HasColumnType("jsonb");
+                homePageProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
