@@ -1,0 +1,186 @@
+<div class="image-field">
+    <div class="image-field__header">
+        <span class="image-field__label">@Label</span>
+        @if (_isUploading)
+        {
+            <span class="image-field__status">Uploading...</span>
+        }
+    </div>
+
+    <div class="image-field__body">
+        <div class="image-field__preview" data-field-id="@FieldId">
+            @if (!string.IsNullOrWhiteSpace(ImageUrl))
+            {
+                <img src="@ImageUrl" alt="@(string.IsNullOrWhiteSpace(AltText) ? Label : AltText)" loading="lazy" />
+            }
+            else
+            {
+                <span class="image-field__placeholder">No image selected</span>
+            }
+        </div>
+
+        <div class="image-field__controls">
+            <div class="form-field">
+                <label for="@($"{FieldId}-url")">Image URL</label>
+                <input id="@($"{FieldId}-url")"
+                       type="text"
+                       value="@ImageUrl"
+                       @onchange="HandleUrlChangedAsync"
+                       placeholder="/uploads/tenants/.../image.jpg" />
+            </div>
+
+            @if (ShowAltText)
+            {
+                <div class="form-field">
+                    <label for="@($"{FieldId}-alt")">Alt Text</label>
+                    <input id="@($"{FieldId}-alt")"
+                           type="text"
+                           value="@AltText"
+                           @onchange="HandleAltChangedAsync"
+                           placeholder="Accessible description of the image" />
+                </div>
+            }
+
+            <div class="image-field__actions">
+                <div class="form-field">
+                    <label for="@($"{FieldId}-picker")">Pick from Venue Media Library</label>
+                    <select id="@($"{FieldId}-picker")" value="@ImageUrl" @onchange="HandleLibraryPickAsync">
+                        <option value="">-- Choose an uploaded venue image --</option>
+                        @foreach (var item in MediaLibrary.Where(m => !string.Equals(m.MediaType, "Video", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            <option value="@item.PublicUrl">@item.Title (@item.Category)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="@($"{FieldId}-upload")">Upload New Image (JPEG, PNG, WebP, max 10 MB)</label>
+                    <InputFile id="@($"{FieldId}-upload")"
+                               accept="image/jpeg,image/png,image/webp"
+                               OnChange="HandleFileSelectedAsync" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_uploadError))
+            {
+                <p class="image-field__error" role="alert">@_uploadError</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool _isUploading;
+    private string? _uploadError;
+
+    [Parameter, EditorRequired]
+    public string FieldId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ImageUrlChanged { get; set; }
+
+    [Parameter]
+    public string? AltText { get; set; }
+
+    [Parameter]
+    public EventCallback<string> AltTextChanged { get; set; }
+
+    [Parameter]
+    public bool ShowAltText { get; set; } = true;
+
+    [Parameter]
+    public IReadOnlyList<GalleryMediaItemResponse> MediaLibrary { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<UploadGalleryMediaRequest, Stream, CancellationToken, Task<GalleryResult<GalleryMediaItemResponse>>> OnUploadMediaAsync { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<GalleryMediaItemResponse> OnMediaUploaded { get; set; }
+
+    private Task HandleUrlChangedAsync(ChangeEventArgs e) =>
+        ImageUrlChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task HandleAltChangedAsync(ChangeEventArgs e) =>
+        AltTextChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private async Task HandleLibraryPickAsync(ChangeEventArgs e)
+    {
+        var selectedUrl = e.Value?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(selectedUrl))
+        {
+            return;
+        }
+
+        _uploadError = null;
+        await ImageUrlChanged.InvokeAsync(selectedUrl);
+
+        if (ShowAltText && string.IsNullOrWhiteSpace(AltText))
+        {
+            var matched = MediaLibrary.FirstOrDefault(m => string.Equals(m.PublicUrl, selectedUrl, StringComparison.Ordinal));
+            if (matched is not null && !string.IsNullOrWhiteSpace(matched.AltText))
+            {
+                await AltTextChanged.InvokeAsync(matched.AltText);
+            }
+        }
+    }
+
+    private async Task HandleFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        _uploadError = null;
+        var file = e.File;
+        if (file is null)
+        {
+            return;
+        }
+
+        var validationError = HomePageEditorPresets.ValidateImageUpload(file.Name, file.ContentType, file.Size);
+        if (validationError is not null)
+        {
+            _uploadError = validationError;
+            return;
+        }
+
+        _isUploading = true;
+        try
+        {
+            var title = Path.GetFileNameWithoutExtension(file.Name);
+            var alt = string.IsNullOrWhiteSpace(AltText) ? Label : AltText;
+            var request = new UploadGalleryMediaRequest(
+                Title: string.IsNullOrWhiteSpace(title) ? Label : title,
+                Category: "Homepage",
+                AltText: alt,
+                FileName: file.Name,
+                ContentType: file.ContentType,
+                FileSizeBytes: file.Size,
+                SortOrder: 0,
+                IsPublished: true);
+
+            await using var stream = file.OpenReadStream(HomePageEditorPresets.MaxImageUploadBytes);
+            var result = await OnUploadMediaAsync(request, stream, CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _uploadError = result.ErrorMessage ?? "Image upload failed.";
+                return;
+            }
+
+            await ImageUrlChanged.InvokeAsync(result.Value.PublicUrl);
+            if (ShowAltText && string.IsNullOrWhiteSpace(AltText))
+            {
+                await AltTextChanged.InvokeAsync(result.Value.AltText);
+            }
+
+            await OnMediaUploaded.InvokeAsync(result.Value);
+        }
+        finally
+        {
+            _isUploading = false;
+        }
+    }
+}

@@ -1,8 +1,10 @@
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Layout;
 
@@ -10,33 +12,207 @@ namespace ZeroCoolVenue.Tests.Layout;
 
 public sealed class MainLayoutTests : TestContext
 {
+    private static TenantThemeSnapshot CreateOasisTheme(
+        bool enableAnimations = true,
+        string buttonShape = ButtonShapes.Pill,
+        string? footerBg = null) => new(
+            VenueName: "Oasis Grand Hall",
+            Tagline: "Where Milestones Become Masterpieces.",
+            PrimaryColor: "#093d2f",
+            SecondaryColor: "#faf7f2",
+            AccentColor: "#a98754",
+            TextColor: "#000000",
+            HeadingFont: "\"Cormorant Garamond\", Georgia, serif",
+            BodyFont: "\"Inter\", \"Segoe UI\", sans-serif",
+            HeaderByline: "Luxury Wedding and Event Venue",
+            SurfaceWarmColor: "#f4ede3",
+            ErrorColor: "#600a0a",
+            ButtonShape: buttonShape,
+            EnableAnimations: enableAnimations,
+            HeroOverlayOpacity: 0.45,
+            TourBannerOverlayOpacity: 0.42,
+            FooterBg: footerBg);
+
+    private static HomePageResponse CreateOasisHomePageResponse() => new(
+        TenantId: Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        TenantSlug: "oasis-grand-hall",
+        ContactPhone: "(405) 506-0289",
+        ContactEmail: "events@oasisgrandhall.com",
+        AddressLine: "6009 Northwest Expy",
+        CityStateZip: "Oklahoma City, OK 73132",
+        Style: new HomePageStyleDto(
+            VenueTitle: "Oasis Grand Hall",
+            HeaderByline: "Luxury Wedding and Event Venue",
+            Tagline: "Where Milestones Become Masterpieces.",
+            PrimaryColor: "#093d2f",
+            SecondaryColor: "#faf7f2",
+            AccentColor: "#a98754",
+            TextColor: "#000000",
+            SurfaceWarmColor: "#f4ede3",
+            ErrorColor: "#600a0a",
+            HeadingFont: "\"Cormorant Garamond\", Georgia, serif",
+            BodyFont: "\"Inter\", \"Segoe UI\", sans-serif",
+            ButtonShape: ButtonShapes.Pill,
+            EnableAnimations: true,
+            HeroOverlayOpacity: 0.45,
+            TourBannerOverlayOpacity: 0.42),
+        Content: new HomePageContentDto(
+            Hero: new HomeHeroConfigDto("Luxury Venue", "Oasis Grand Hall", "Formerly Northwest Event Center", "Where Milestones Become Masterpieces.", "Weddings | Grads", "6009 Northwest Expy", "Reserve Your Private Tour", "/book-a-tour", "/uploads/hero.png", "Hero"),
+            VenueFilm: new HomeVenueFilmConfigDto(true, "/uploads/hero.png", null, null, "Celebrate", "Your Moment.", "Body", "Explore", "/about"),
+            About: new HomeAboutConfigDto("About Us", "Oasis Grand Hall", "Formerly Northwest Event Center", "reimagined.", "Body", "Learn More", "/about", "/uploads/about.jpg", "About"),
+            Experiences: new HomeExperiencesConfigDto("Experiences", "What you can do...", "and more!", []),
+            GalleryPreview: new HomeGalleryPreviewConfigDto("Gallery", "Curated Glimpses", "Intro", "Explore", "/gallery", []),
+            TourBanner: new HomeTourBannerConfigDto("Tour", "Walk the venue", "Body", "Book a Tour", "/book-a-tour", "/uploads/tour.jpg", "Tour"),
+            Footer: new HomeFooterConfigDto(
+                Tagline: "Where Milestones Become Masterpieces.",
+                Description: "An elegant Oklahoma City venue for weddings, quinceaneras, private events, and corporate gatherings.",
+                LegacyName: "Formerly Northwest Event Center",
+                AttributionText: "Powered by ZeroCoolVenue")));
+
     [Fact]
-    public void MainLayout_WhenRendered_AppliesTenantBrandCssCustomPropertiesAndShell()
+    public void MainLayout_WhenRenderedOnHome_AppliesTokensBrandLockupPrimaryNavUtilityMenuAndDrawer()
     {
         // Arrange
         var tenantThemeService = Substitute.For<ITenantThemeService>();
         tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
-            .Returns(new TenantThemeSnapshot(
-                VenueName: "Oasis Grand Hall",
-                Tagline: "Timeless Elegance for Unforgettable Celebrations",
-                PrimaryColor: "#1B365D",
-                SecondaryColor: "#F8F5F0",
-                AccentColor: "#C5A059",
-                TextColor: "#222222",
-                HeadingFont: "'Cormorant Garamond', serif",
-                BodyFont: "'Plus Jakarta Sans', sans-serif"));
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
 
         Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
 
         // Act
         var cut = RenderComponent<MainLayout>();
 
         // Assert
-        var shellStyle = cut.Find(".venue-shell").GetAttribute("style");
+        var shell = cut.Find(".venue-shell");
+        shell.ClassList.Should().Contain("is-home");
+        shell.ClassList.Should().NotContain("no-animations");
+
+        var shellStyle = shell.GetAttribute("style");
         shellStyle.Should().NotBeNull();
-        shellStyle.Should().Contain("--brand-primary: #1B365D");
-        shellStyle.Should().Contain("--brand-accent: #C5A059");
-        cut.Find("header").Should().NotBeNull();
-        cut.Find("footer").Should().NotBeNull();
+        shellStyle.Should().Contain("--brand-primary: #093d2f;");
+        shellStyle.Should().Contain("--brand-accent: #a98754;");
+        shellStyle.Should().Contain("--btn-radius: 999px;");
+
+        var header = cut.Find("header");
+        header.TextContent.Should().Contain("Oasis Grand Hall");
+        header.TextContent.Should().Contain("Luxury Wedding and Event Venue");
+
+        var primaryLinks = cut.FindAll("nav.site-nav a").ToList();
+        primaryLinks.Select(a => a.TextContent.Trim()).Should().Equal(
+            "Home",
+            "Weddings & Events",
+            "Gallery",
+            "Payment",
+            "About");
+        primaryLinks[0].GetAttribute("aria-current").Should().Be("page");
+
+        var cta = cut.Find("header a.site-cta[href='/book-a-tour']");
+        cta.TextContent.Trim().Should().Be("Book a Tour");
+
+        var utilityLinks = cut.FindAll("details.site-utility a");
+        utilityLinks.Select(a => a.TextContent.Trim()).Should().Equal("Availability", "Portal", "Sign In");
+
+        var menuToggle = cut.Find("button.site-menu-toggle");
+        menuToggle.GetAttribute("aria-controls").Should().Be("site-mobile-drawer");
+        cut.Find("#site-mobile-drawer").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void MainLayout_WhenOnNonHomeRouteWithAnimationsDisabled_UpdatesShellClassesAndActiveLink()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme(enableAnimations: false));
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/about");
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var shell = cut.Find(".venue-shell");
+        shell.ClassList.Should().NotContain("is-home");
+        shell.ClassList.Should().Contain("no-animations");
+
+        var aboutLink = cut.Find("nav.site-nav a[href='/about']");
+        aboutLink.GetAttribute("aria-current").Should().Be("page");
+
+        var homeLink = cut.Find("nav.site-nav a[href='/']");
+        homeLink.GetAttribute("aria-current").Should().BeNull();
+    }
+
+    [Fact]
+    public void MainLayout_WhenHomePageLoads_RendersEmeraldThreeColumnFooterWithContactLinks()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var footer = cut.Find("footer");
+        footer.TextContent.Should().Contain("Where Milestones Become Masterpieces.");
+        footer.TextContent.Should().Contain("An elegant Oklahoma City venue");
+        footer.TextContent.Should().Contain("Formerly Northwest Event Center");
+        footer.TextContent.Should().Contain("Powered by ZeroCoolVenue");
+
+        var mapsLink = cut.Find("footer a[href^='https://www.google.com/maps/search/?api=1&query=']");
+        mapsLink.GetAttribute("target").Should().Be("_blank");
+        mapsLink.GetAttribute("rel").Should().Contain("noopener");
+        mapsLink.TextContent.Should().Contain("6009 Northwest Expy");
+
+        var telLink = cut.Find("footer a[href='tel:4055060289']");
+        telLink.TextContent.Should().Contain("(405) 506-0289");
+
+        var mailLink = cut.Find("footer a[href='mailto:events@oasisgrandhall.com']");
+        mailLink.TextContent.Should().Contain("events@oasisgrandhall.com");
+    }
+
+    [Fact]
+    public void MainLayout_WhenHomePageServiceFails_FallsBackGracefullyToTenantTheme()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Fail<HomePageResponse>(404, "Not found"));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var footer = cut.Find("footer");
+        footer.TextContent.Should().Contain("Oasis Grand Hall");
+        footer.TextContent.Should().Contain("Where Milestones Become Masterpieces.");
     }
 }

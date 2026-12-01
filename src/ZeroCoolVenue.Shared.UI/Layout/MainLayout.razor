@@ -1,44 +1,253 @@
 @inherits LayoutComponentBase
 @inject ITenantThemeService TenantThemeService
+@inject IHomePageService HomePageService
+@inject NavigationManager NavigationManager
 
-<div class="venue-shell" style="@GetBrandStyles()">
-    <header class="venue-header">
-        <a class="venue-brand" href="/">@_theme?.VenueName</a>
-        <nav class="venue-nav" aria-label="Primary navigation">
-            <a href="/">Home</a>
-            <a href="/weddings-events">Weddings &amp; Events</a>
-            <a href="/gallery">Gallery</a>
-            <a href="/about">About</a>
+@if (!string.IsNullOrWhiteSpace(_theme?.FaviconUrl))
+{
+    <HeadContent>
+        <link rel="icon" href="@_theme.FaviconUrl" />
+    </HeadContent>
+}
+
+<div class="@ShellCssClass" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
+    <header class="@HeaderCssClass">
+        <div class="site-header__inner">
+            <a class="site-brand" href="/">
+                @if (!string.IsNullOrWhiteSpace(_theme?.LogoUrl))
+                {
+                    <img class="site-brand__logo" src="@_theme.LogoUrl" alt="@VenueName" />
+                }
+                <span class="site-brand__text">
+                    <span class="site-brand__title">@VenueName</span>
+                    @if (!string.IsNullOrWhiteSpace(_theme?.HeaderByline))
+                    {
+                        <span class="site-brand__byline">@_theme.HeaderByline</span>
+                    }
+                </span>
+            </a>
+
+            <nav class="site-nav" aria-label="Primary navigation">
+                <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
+                <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
+                <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
+                <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
+                <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
+                <span class="site-nav__indicator" aria-hidden="true"></span>
+            </nav>
+
+            <div class="site-actions">
+                <a class="site-cta btn-luxury" href="/book-a-tour">Book a Tour</a>
+
+                <details class="site-utility">
+                    <summary class="site-utility__trigger" aria-label="Account and utility menu">
+                        <span>Account</span>
+                    </summary>
+                    <div class="site-utility__menu" role="menu">
+                        <a href="/availability" role="menuitem">Availability</a>
+                        <a href="/portal" role="menuitem">Portal</a>
+                        <a href="/login" role="menuitem">Sign In</a>
+                    </div>
+                </details>
+
+                <button type="button"
+                        class="site-menu-toggle"
+                        aria-expanded="false"
+                        aria-controls="site-mobile-drawer"
+                        aria-label="Open navigation menu">
+                    <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+                    <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+                    <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
+    <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__brand">@VenueName</span>
+            <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
+            <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
+            <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
+            <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
+            <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
+            <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
+        </nav>
+
+        <div class="mobile-drawer__utility">
             <a href="/availability">Availability</a>
-            <a href="/book-a-tour">Book a Tour</a>
-            <a href="/payment">Payments</a>
             <a href="/portal">Portal</a>
             <a href="/login">Sign In</a>
-        </nav>
-    </header>
+        </div>
+
+        <a class="mobile-drawer__cta btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Tour</a>
+    </aside>
+
     <main class="venue-main">
         @Body
     </main>
-    <footer class="venue-footer">
-        <p>&copy; @_theme?.VenueName</p>
+
+    <footer class="site-footer">
+        <div class="site-footer__grid">
+            <div class="site-footer__brand">
+                <h2 class="site-footer__title">@VenueName</h2>
+                @if (!string.IsNullOrWhiteSpace(FooterTagline))
+                {
+                    <p class="site-footer__tagline">@FooterTagline</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(FooterDescription))
+                {
+                    <p class="site-footer__description">@FooterDescription</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(FooterLegacyName))
+                {
+                    <p class="site-footer__legacy">@FooterLegacyName</p>
+                }
+            </div>
+
+            <div class="site-footer__column">
+                <h3 class="site-footer__heading">Explore</h3>
+                <ul class="site-footer__links">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/weddings-events">Weddings &amp; Events</a></li>
+                    <li><a href="/gallery">Gallery</a></li>
+                    <li><a href="/payment">Payment</a></li>
+                    <li><a href="/about">About</a></li>
+                    <li><a href="/book-a-tour">Book a Tour</a></li>
+                    <li><a href="/availability">Availability</a></li>
+                    <li><a href="/portal">Portal</a></li>
+                    <li><a href="/login">Sign In</a></li>
+                </ul>
+            </div>
+
+            <div class="site-footer__column">
+                <h3 class="site-footer__heading">Contact</h3>
+                <ul class="site-footer__contact">
+                    @if (!string.IsNullOrWhiteSpace(MapsUrl))
+                    {
+                        <li>
+                            <a href="@MapsUrl" target="_blank" rel="noopener noreferrer">
+                                @FormattedAddress
+                            </a>
+                        </li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(TelHref))
+                    {
+                        <li>
+                            <a href="@TelHref">@_homePage!.ContactPhone</a>
+                        </li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_homePage?.ContactEmail))
+                    {
+                        <li>
+                            <a href="mailto:@_homePage.ContactEmail">@_homePage.ContactEmail</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="site-footer__bottom">
+            <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. All rights reserved.</p>
+            @if (!string.IsNullOrWhiteSpace(FooterAttribution))
+            {
+                <p class="site-footer__attribution">@FooterAttribution</p>
+            }
+        </div>
     </footer>
 </div>
 
 @code {
     private TenantThemeSnapshot? _theme;
+    private HomePageResponse? _homePage;
+
+    private string VenueName => _homePage?.Style.VenueTitle ?? _theme?.VenueName ?? "ZeroCoolVenue";
+
+    private string? FooterTagline => _homePage?.Content.Footer.Tagline ?? _theme?.Tagline;
+
+    private string? FooterDescription => _homePage?.Content.Footer.Description;
+
+    private string? FooterLegacyName => _homePage?.Content.Footer.LegacyName;
+
+    private string? FooterAttribution => _homePage?.Content.Footer.AttributionText;
+
+    private string MapsUrl => ThemeCssBuilder.BuildGoogleMapsUrl(_homePage?.AddressLine, _homePage?.CityStateZip);
+
+    private string TelHref => ThemeCssBuilder.BuildTelHref(_homePage?.ContactPhone);
+
+    private string FormattedAddress
+    {
+        get
+        {
+            var address = _homePage?.AddressLine?.Trim();
+            var city = _homePage?.CityStateZip?.Trim();
+            if (!string.IsNullOrWhiteSpace(address) && !string.IsNullOrWhiteSpace(city))
+            {
+                return $"{address}, {city}";
+            }
+
+            return !string.IsNullOrWhiteSpace(address) ? address : (city ?? string.Empty);
+        }
+    }
+
+    private string CurrentPath
+    {
+        get
+        {
+            var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var queryIndex = relative.IndexOfAny(['?', '#']);
+            if (queryIndex >= 0)
+            {
+                relative = relative[..queryIndex];
+            }
+
+            var trimmed = relative.Trim('/');
+            return string.IsNullOrEmpty(trimmed) ? "/" : $"/{trimmed}";
+        }
+    }
+
+    private bool IsHomeRoute => string.Equals(CurrentPath, "/", StringComparison.Ordinal);
+
+    private string ShellCssClass
+    {
+        get
+        {
+            var classes = new List<string>(3) { "venue-shell" };
+            if (IsHomeRoute)
+            {
+                classes.Add("is-home");
+            }
+
+            if (_theme is not null && !_theme.EnableAnimations)
+            {
+                classes.Add("no-animations");
+            }
+
+            return string.Join(' ', classes);
+        }
+    }
+
+    private string HeaderCssClass => IsHomeRoute ? "site-header" : "site-header is-scrolled";
 
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
-    }
 
-    private string GetBrandStyles()
-    {
-        if (_theme is null)
+        var homeResult = await HomePageService.GetPublicHomePageAsync(CancellationToken.None);
+        if (homeResult.Succeeded && homeResult.Value is not null)
         {
-            return string.Empty;
+            _homePage = homeResult.Value;
         }
-
-        return $"--brand-primary: {_theme.PrimaryColor}; --brand-secondary: {_theme.SecondaryColor}; --brand-accent: {_theme.AccentColor}; --brand-text: {_theme.TextColor}; --font-heading: {_theme.HeadingFont}; --font-body: {_theme.BodyFont};";
     }
+
+    private bool IsActiveRoute(string href) =>
+        string.Equals(CurrentPath, href, StringComparison.OrdinalIgnoreCase);
+
+    private string? GetNavLinkClass(string href) => IsActiveRoute(href) ? "is-active" : null;
+
+    private string? GetAriaCurrent(string href) => IsActiveRoute(href) ? "page" : null;
 }

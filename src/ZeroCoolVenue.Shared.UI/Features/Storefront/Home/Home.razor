@@ -1,4 +1,5 @@
 @page "/"
+@inject IHomePageService HomePageService
 @inject ITenantThemeService TenantThemeService
 @inject IStorefrontCatalogService StorefrontCatalogService
 
@@ -11,89 +12,345 @@
         VenueProfile="_snapshot.Profile"
         IncludeEventVenueJsonLd="true" />
 }
-
-<section class="venue-hero">
-    <h1>@(_theme?.VenueName ?? _snapshot?.Profile.VenueName)</h1>
-    <p class="hero-tagline">@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)</p>
-    <div class="hero-actions">
-        <a href="/book-a-tour" class="hero-cta">Book a Tour</a>
-        <a href="/weddings-events" class="hero-cta hero-cta--secondary">Explore Spaces &amp; Packages</a>
-    </div>
-</section>
-
-@if (_snapshot is not null)
+else if (_homePage is not null)
 {
-    @if (_snapshot.Spaces.Count > 0)
-    {
-        <section class="home-section" aria-labelledby="home-spaces-heading">
-            <div class="section-header">
-                <h2 id="home-spaces-heading">Signature Event Spaces</h2>
-                <a href="/weddings-events">View All Spaces</a>
-            </div>
-            <div class="preview-grid">
-                @foreach (var space in _snapshot.Spaces.Take(3))
-                {
-                    <article class="preview-card">
-                        <h3>@space.Name</h3>
-                        <p class="preview-meta">@space.CapacityMin–@space.CapacityMax Guests</p>
-                        <p>@space.Description</p>
-                    </article>
-                }
-            </div>
-        </section>
-    }
+    <PageTitle>@_homePage.Style.VenueTitle | @_homePage.Style.Tagline</PageTitle>
+}
 
-    @if (_snapshot.Packages.Count > 0)
-    {
-        <section class="home-section" aria-labelledby="home-packages-heading">
-            <div class="section-header">
-                <h2 id="home-packages-heading">Event Packages</h2>
-                <a href="/weddings-events">Compare Packages</a>
-            </div>
-            <div class="preview-grid">
-                @foreach (var pkg in _snapshot.Packages.Take(3))
-                {
-                    <article class="preview-card">
-                        <p class="preview-meta">@pkg.GuestTierLabel</p>
-                        <h3>@pkg.Name</h3>
-                        <p class="preview-price">@pkg.PriceDisplay</p>
-                    </article>
-                }
-            </div>
-        </section>
-    }
+@if (_homePage is not null)
+{
+    var hero = _homePage.Content.Hero;
+    var film = _homePage.Content.VenueFilm;
+    var about = _homePage.Content.About;
+    var experiences = _homePage.Content.Experiences;
+    var gallery = _homePage.Content.GalleryPreview;
+    var tourBanner = _homePage.Content.TourBanner;
+    var mapsUrl = ThemeCssBuilder.BuildGoogleMapsUrl(_homePage.AddressLine, _homePage.CityStateZip);
 
-    @if (_snapshot.FeaturedGallery.Count > 0)
-    {
-        <section class="home-section" aria-labelledby="home-gallery-heading">
-            <div class="section-header">
-                <h2 id="home-gallery-heading">Recent Celebrations</h2>
-                <a href="/gallery">View Full Gallery</a>
-            </div>
-            <div class="preview-grid">
-                @foreach (var item in _snapshot.FeaturedGallery.Take(3))
+    <div class="luxury-home">
+        @* Band 1: Full-Bleed Hero *@
+        <section class="home-hero" aria-label="Venue hero">
+            @if (!string.IsNullOrWhiteSpace(hero.BackgroundImageUrl))
+            {
+                <img class="home-hero__bg" src="@hero.BackgroundImageUrl" alt="@hero.BackgroundImageAlt" />
+            }
+            <div class="home-hero__scrim" aria-hidden="true"></div>
+            <div class="home-hero__content">
+                @if (!string.IsNullOrWhiteSpace(hero.Kicker))
                 {
-                    <figure class="gallery-thumb">
-                        <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" />
-                        <figcaption>@item.Title</figcaption>
-                    </figure>
+                    <p class="hero-kicker">@hero.Kicker</p>
+                }
+                <h1 class="hero-title">@hero.Headline</h1>
+                @if (!string.IsNullOrWhiteSpace(hero.FormerlyLine))
+                {
+                    <p class="hero-formerly">@hero.FormerlyLine</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(hero.Subheadline))
+                {
+                    <p class="hero-subheadline">@hero.Subheadline</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(hero.EventTypesLine))
+                {
+                    <p class="hero-events">@hero.EventTypesLine</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(hero.AddressDisplay))
+                {
+                    if (!string.IsNullOrWhiteSpace(mapsUrl))
+                    {
+                        <a class="hero-address" href="@mapsUrl" target="_blank" rel="noopener noreferrer">
+                            @hero.AddressDisplay
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="hero-address">@hero.AddressDisplay</p>
+                    }
+                }
+                @if (!string.IsNullOrWhiteSpace(hero.PrimaryCtaLabel))
+                {
+                    <div class="hero-actions">
+                        <a class="btn-luxury btn-luxury--gold hero-cta" href="@ResolveHref(hero.PrimaryCtaUrl, "/book-a-tour")">
+                            @hero.PrimaryCtaLabel
+                        </a>
+                    </div>
                 }
             </div>
         </section>
-    }
+
+        @* Band 2: Venue Film / Showcase Video (Optional Toggle) *@
+        @if (film.Enabled)
+        {
+            var hasVideoEn = !string.IsNullOrWhiteSpace(film.VideoUrlEn);
+            var hasVideoEs = !string.IsNullOrWhiteSpace(film.VideoUrlEs);
+            var activeVideoUrl = hasVideoEn ? film.VideoUrlEn : film.VideoUrlEs;
+
+            <section class="home-film" aria-labelledby="home-film-heading">
+                <div class="home-film__inner">
+                    <div class="home-film__media" data-reveal>
+                        @if (!string.IsNullOrWhiteSpace(activeVideoUrl))
+                        {
+                            <video class="film-video"
+                                   poster="@film.PosterImageUrl"
+                                   muted
+                                   loop
+                                   playsinline
+                                   preload="metadata"
+                                   data-autoplay-video>
+                                <source src="@activeVideoUrl" type="video/mp4" />
+                            </video>
+                            <div class="film-controls">
+                                <button type="button" class="film-pill" data-video-mute-toggle aria-pressed="true">Sound Off</button>
+                                <button type="button" class="film-pill" data-video-play-toggle aria-pressed="false">Play Film</button>
+                                @if (hasVideoEn && hasVideoEs)
+                                {
+                                    <button type="button" class="film-pill is-active" data-video-lang="en" data-video-src="@film.VideoUrlEn">EN</button>
+                                    <button type="button" class="film-pill" data-video-lang="es" data-video-src="@film.VideoUrlEs">ES</button>
+                                }
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(film.PosterImageUrl))
+                        {
+                            <img class="film-poster" src="@film.PosterImageUrl" alt="@film.Headline" loading="lazy" />
+                        }
+                    </div>
+
+                    <div class="home-film__copy" data-reveal data-reveal-delay="120">
+                        @if (!string.IsNullOrWhiteSpace(film.Eyebrow))
+                        {
+                            <p class="section-eyebrow">@film.Eyebrow</p>
+                        }
+                        <h2 id="home-film-heading" class="section-heading">@film.Headline</h2>
+                        @if (!string.IsNullOrWhiteSpace(film.Body))
+                        {
+                            <p class="section-body">@film.Body</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(film.CtaLabel))
+                        {
+                            <a class="editorial-link" href="@ResolveHref(film.CtaUrl, "/about")">@film.CtaLabel</a>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        @* Band 3: About Us Editorial Split *@
+        <section class="home-about" aria-labelledby="home-about-heading">
+            <div class="home-about__inner">
+                <div class="home-about__copy" data-reveal>
+                    @if (!string.IsNullOrWhiteSpace(about.Eyebrow))
+                    {
+                        <p class="section-eyebrow">@about.Eyebrow</p>
+                    }
+                    <h2 id="home-about-heading" class="section-heading about-heading">
+                        <span>@about.HeadlinePrefix</span>
+                        @if (!string.IsNullOrWhiteSpace(about.FormerlyCallout))
+                        {
+                            <span class="about-formerly">@about.FormerlyCallout</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(about.HeadlineSuffix))
+                        {
+                            <span>@about.HeadlineSuffix</span>
+                        }
+                    </h2>
+                    @if (!string.IsNullOrWhiteSpace(about.Body))
+                    {
+                        <p class="section-body">@about.Body</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(about.CtaLabel))
+                    {
+                        <a class="editorial-link" href="@ResolveHref(about.CtaUrl, "/about")">@about.CtaLabel</a>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(about.ImageUrl))
+                {
+                    <div class="home-about__media" data-reveal data-reveal-delay="140">
+                        <img src="@about.ImageUrl" alt="@about.ImageAlt" loading="lazy" />
+                    </div>
+                }
+            </div>
+        </section>
+
+        @* Band 4: "What You Can Do..." Experiences Mosaic *@
+        <section class="home-experiences" aria-labelledby="home-experiences-heading">
+            <div class="home-experiences__inner">
+                <div class="home-experiences__header" data-reveal>
+                    @if (!string.IsNullOrWhiteSpace(experiences.Eyebrow))
+                    {
+                        <p class="section-eyebrow section-eyebrow--light">@experiences.Eyebrow</p>
+                    }
+                    <h2 id="home-experiences-heading" class="section-heading section-heading--light">@experiences.Headline</h2>
+                </div>
+
+                @if (experiences.Cards.Count > 0)
+                {
+                    <div class="experiences-grid">
+                        @for (var i = 0; i < experiences.Cards.Count; i++)
+                        {
+                            var card = experiences.Cards[i];
+                            var cardClass = i == 0 ? "experience-card experience-card--featured" : "experience-card";
+                            var delay = Math.Min(i * 60, 420);
+                            var imgStyle = string.IsNullOrWhiteSpace(card.ObjectPosition)
+                                ? null
+                                : $"object-position: {card.ObjectPosition};";
+
+                            if (!string.IsNullOrWhiteSpace(card.LinkUrl))
+                            {
+                                <a class="@cardClass" href="@card.LinkUrl" data-reveal data-reveal-delay="@delay">
+                                    <img src="@card.ImageUrl" alt="@card.AltText" style="@imgStyle" loading="lazy" />
+                                    <span class="experience-card__scrim" aria-hidden="true"></span>
+                                    <span class="experience-card__label">@card.Label</span>
+                                </a>
+                            }
+                            else
+                            {
+                                <article class="@cardClass" data-reveal data-reveal-delay="@delay">
+                                    <img src="@card.ImageUrl" alt="@card.AltText" style="@imgStyle" loading="lazy" />
+                                    <div class="experience-card__scrim" aria-hidden="true"></div>
+                                    <h3 class="experience-card__label">@card.Label</h3>
+                                </article>
+                            }
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(experiences.FooterText))
+                {
+                    <p class="experiences-footer" data-reveal>@experiences.FooterText</p>
+                }
+            </div>
+        </section>
+
+        @* Band 5: Curated Gallery Preview Bento Grid *@
+        <section class="home-gallery" aria-labelledby="home-gallery-heading">
+            <div class="home-gallery__inner">
+                <div class="home-gallery__header" data-reveal>
+                    @if (!string.IsNullOrWhiteSpace(gallery.Eyebrow))
+                    {
+                        <p class="section-eyebrow">@gallery.Eyebrow</p>
+                    }
+                    <h2 id="home-gallery-heading" class="section-heading">@gallery.Headline</h2>
+                    @if (!string.IsNullOrWhiteSpace(gallery.Intro))
+                    {
+                        <p class="section-body">@gallery.Intro</p>
+                    }
+                </div>
+
+                @if (gallery.Slots.Count > 0)
+                {
+                    <div class="gallery-bento">
+                        @for (var i = 0; i < gallery.Slots.Count; i++)
+                        {
+                            var slot = gallery.Slots[i];
+                            var variant = NormalizeGalleryVariant(slot.LayoutVariant);
+                            var delay = Math.Min(i * 75, 450);
+
+                            <figure class="gallery-card gallery-card--@variant" data-parallax-card data-reveal data-reveal-delay="@delay">
+                                <div class="gallery-card__media">
+                                    <img src="@slot.ImageUrl" alt="@slot.AltText" loading="lazy" />
+                                </div>
+                                <figcaption class="gallery-card__caption">
+                                    @if (!string.IsNullOrWhiteSpace(slot.CategoryLabel))
+                                    {
+                                        <span class="gallery-card__category">@slot.CategoryLabel</span>
+                                    }
+                                    <span class="gallery-card__headline">@slot.CaptionHeadline</span>
+                                </figcaption>
+                            </figure>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(gallery.CtaLabel))
+                {
+                    <div class="home-gallery__actions" data-reveal>
+                        <a class="btn-luxury" href="@ResolveHref(gallery.CtaUrl, "/gallery")">@gallery.CtaLabel</a>
+                    </div>
+                }
+            </div>
+        </section>
+
+        @* Band 6: Full-Bleed Tour Banner CTA *@
+        <section class="home-tour-banner" aria-labelledby="home-tour-heading">
+            @if (!string.IsNullOrWhiteSpace(tourBanner.BackgroundImageUrl))
+            {
+                <img class="home-tour-banner__bg" src="@tourBanner.BackgroundImageUrl" alt="@tourBanner.BackgroundImageAlt" loading="lazy" />
+            }
+            <div class="home-tour-banner__scrim" aria-hidden="true"></div>
+            <div class="home-tour-banner__content" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(tourBanner.Eyebrow))
+                {
+                    <p class="section-eyebrow section-eyebrow--light">@tourBanner.Eyebrow</p>
+                }
+                <h2 id="home-tour-heading" class="section-heading section-heading--light">@tourBanner.Headline</h2>
+                @if (!string.IsNullOrWhiteSpace(tourBanner.Body))
+                {
+                    <p class="tour-banner__body">@tourBanner.Body</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(tourBanner.CtaLabel))
+                {
+                    <a class="btn-luxury btn-luxury--gold" href="@ResolveHref(tourBanner.CtaUrl, "/book-a-tour")">
+                        @tourBanner.CtaLabel
+                    </a>
+                }
+            </div>
+        </section>
+    </div>
+}
+else
+{
+    <section class="home-hero home-hero--fallback" aria-label="Venue hero">
+        <div class="home-hero__scrim" aria-hidden="true"></div>
+        <div class="home-hero__content">
+            <h1 class="hero-title">@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")</h1>
+            <p class="hero-subheadline">@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)</p>
+            <div class="hero-actions">
+                <a class="btn-luxury btn-luxury--gold hero-cta" href="/book-a-tour">Book a Tour</a>
+            </div>
+        </div>
+    </section>
 }
 
 @code {
+    private HomePageResponse? _homePage;
     private TenantThemeSnapshot? _theme;
     private StorefrontSnapshotResponse? _snapshot;
 
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+
+        var homeResult = await HomePageService.GetPublicHomePageAsync(CancellationToken.None);
+        if (homeResult.Succeeded && homeResult.Value is not null)
+        {
+            _homePage = homeResult.Value;
+        }
+
         var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
         if (snapshotResult.Succeeded)
         {
             _snapshot = snapshotResult.Value;
         }
+    }
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+
+    private static string NormalizeGalleryVariant(string? variant)
+    {
+        if (string.IsNullOrWhiteSpace(variant))
+        {
+            return "standard";
+        }
+
+        return variant.Trim().ToLowerInvariant() switch
+        {
+            "hero" => "hero",
+            "ceremony" => "ceremony",
+            "suite" => "suite",
+            "space" => "space",
+            "details" => "details",
+            _ => "standard"
+        };
     }
 }

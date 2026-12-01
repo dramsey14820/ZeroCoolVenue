@@ -1,0 +1,768 @@
+<div class="homepage-studio">
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="studio-banner studio-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="studio-banner studio-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_model is not null)
+    {
+        <form class="homepage-editor-form" @onsubmit="HandleSaveAsync" @onsubmit:preventDefault="true">
+            <div class="studio-toolbar">
+                <div class="studio-toolbar__info">
+                    <h2>@_model.Style.VenueTitle</h2>
+                    <span>Edit homepage sections, tenant-scoped images, and design tokens. Changes publish immediately.</span>
+                </div>
+                <div class="studio-toolbar__actions">
+                    <button type="button"
+                            class="studio-btn studio-btn--secondary"
+                            data-action="reset-oasis-preset"
+                            @onclick="HandleResetOasisPreset">
+                        Reset to Oasis Preset
+                    </button>
+                    <button type="submit" class="studio-btn studio-btn--primary" disabled="@_isSaving">
+                        @(_isSaving ? "Saving..." : "Save Homepage & Style")
+                    </button>
+                </div>
+            </div>
+
+            @* Section 1: Style & Brand Studio *@
+            <details class="studio-section" open>
+                <summary class="studio-section__summary">1. Style Studio &amp; Brand Tokens</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="style-venue-title">Venue Display Title</label>
+                            <input id="style-venue-title" type="text" @bind="_model.Style.VenueTitle" required />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-header-byline">Header Byline</label>
+                            <input id="style-header-byline" type="text" @bind="_model.Style.HeaderByline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-tagline">Tagline</label>
+                            <input id="style-tagline" type="text" @bind="_model.Style.Tagline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-button-shape">Button Shape</label>
+                            <select id="style-button-shape" @bind="_model.Style.ButtonShape">
+                                <option value="@ButtonShapes.Pill">Pill (999px)</option>
+                                <option value="@ButtonShapes.Rounded">Rounded (12px)</option>
+                                <option value="@ButtonShapes.Square">Square (2px)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="color-grid">
+                        <div class="color-field">
+                            <label for="style-primary-color">Primary Brand</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.PrimaryColor, "#093d2f")" @oninput="@(e => _model.Style.PrimaryColor = e.Value?.ToString() ?? _model.Style.PrimaryColor)" aria-label="Primary color picker" />
+                                <input id="style-primary-color" type="text" @bind="_model.Style.PrimaryColor" />
+                            </div>
+                        </div>
+                        <div class="color-field">
+                            <label for="style-secondary-color">Surface Cream</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.SecondaryColor, "#faf7f2")" @oninput="@(e => _model.Style.SecondaryColor = e.Value?.ToString() ?? _model.Style.SecondaryColor)" aria-label="Secondary color picker" />
+                                <input id="style-secondary-color" type="text" @bind="_model.Style.SecondaryColor" />
+                            </div>
+                        </div>
+                        <div class="color-field">
+                            <label for="style-accent-color">Accent / Gold</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.AccentColor, "#a98754")" @oninput="@(e => _model.Style.AccentColor = e.Value?.ToString() ?? _model.Style.AccentColor)" aria-label="Accent color picker" />
+                                <input id="style-accent-color" type="text" @bind="_model.Style.AccentColor" />
+                            </div>
+                        </div>
+                        <div class="color-field">
+                            <label for="style-surface-warm">Surface Warm</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.SurfaceWarmColor, "#f4ede3")" @oninput="@(e => _model.Style.SurfaceWarmColor = e.Value?.ToString() ?? _model.Style.SurfaceWarmColor)" aria-label="Surface warm picker" />
+                                <input id="style-surface-warm" type="text" @bind="_model.Style.SurfaceWarmColor" />
+                            </div>
+                        </div>
+                        <div class="color-field">
+                            <label for="style-text-color">Primary Text</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.TextColor, "#000000")" @oninput="@(e => _model.Style.TextColor = e.Value?.ToString() ?? _model.Style.TextColor)" aria-label="Text color picker" />
+                                <input id="style-text-color" type="text" @bind="_model.Style.TextColor" />
+                            </div>
+                        </div>
+                        <div class="color-field">
+                            <label for="style-error-color">Alert / Wine</label>
+                            <div class="color-field__inputs">
+                                <input type="color" value="@SafeColor(_model.Style.ErrorColor, "#600a0a")" @oninput="@(e => _model.Style.ErrorColor = e.Value?.ToString() ?? _model.Style.ErrorColor)" aria-label="Error color picker" />
+                                <input id="style-error-color" type="text" @bind="_model.Style.ErrorColor" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="style-font-pairing">Curated Google Font Pairing</label>
+                            <select id="style-font-pairing" @onchange="HandleFontPairingSelected">
+                                <option value="">-- Apply a curated font pairing --</option>
+                                @for (var i = 0; i < HomePageEditorPresets.FontPairings.Count; i++)
+                                {
+                                    <option value="@i">@HomePageEditorPresets.FontPairings[i].Label</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="style-heading-font">Heading Font</label>
+                            <input id="style-heading-font" type="text" @bind="_model.Style.HeadingFont" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-body-font">Body Font</label>
+                            <input id="style-body-font" type="text" @bind="_model.Style.BodyFont" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-hero-opacity">Hero Overlay Darkness (0.00–0.95)</label>
+                            <input id="style-hero-opacity" type="number" min="0" max="0.95" step="0.05" @bind="_model.Style.HeroOverlayOpacity" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-tour-opacity">Tour Banner Overlay Darkness (0.00–0.95)</label>
+                            <input id="style-tour-opacity" type="number" min="0" max="0.95" step="0.05" @bind="_model.Style.TourBannerOverlayOpacity" />
+                        </div>
+                        <label class="checkbox-field">
+                            <input id="style-enable-animations" type="checkbox" @bind="_model.Style.EnableAnimations" />
+                            <span>Enable scroll-reveal &amp; parallax motion effects</span>
+                        </label>
+                    </div>
+
+                    <h3 class="subsection-heading">Optional Per-Section Background Overrides (#RRGGBB)</h3>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="style-film-bg">Film Section BG</label>
+                            <input id="style-film-bg" type="text" @bind="_model.Style.FilmSectionBg" placeholder="Default (Surface Cream)" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-about-bg">About Section BG</label>
+                            <input id="style-about-bg" type="text" @bind="_model.Style.AboutSectionBg" placeholder="Default (#ffffff)" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-experiences-bg">Experiences Section BG</label>
+                            <input id="style-experiences-bg" type="text" @bind="_model.Style.ExperiencesSectionBg" placeholder="Default (Accent Gold)" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-gallery-bg">Gallery Section BG</label>
+                            <input id="style-gallery-bg" type="text" @bind="_model.Style.GallerySectionBg" placeholder="Default (Surface Cream)" />
+                        </div>
+                        <div class="form-field">
+                            <label for="style-footer-bg">Footer BG</label>
+                            <input id="style-footer-bg" type="text" @bind="_model.Style.FooterBg" placeholder="Default (Primary Emerald)" />
+                        </div>
+                    </div>
+
+                    <div class="image-stack">
+                        <HomePageImageField FieldId="style-logo"
+                                            Label="Optional Header Logo"
+                                            ShowAltText="false"
+                                            ImageUrl="@_model.Style.LogoUrl"
+                                            ImageUrlChanged="@(v => _model.Style.LogoUrl = v)"
+                                            MediaLibrary="_mediaLibrary"
+                                            OnUploadMediaAsync="OnUploadMediaAsync"
+                                            OnMediaUploaded="HandleMediaUploaded" />
+                        <HomePageImageField FieldId="style-favicon"
+                                            Label="Optional Favicon"
+                                            ShowAltText="false"
+                                            ImageUrl="@_model.Style.FaviconUrl"
+                                            ImageUrlChanged="@(v => _model.Style.FaviconUrl = v)"
+                                            MediaLibrary="_mediaLibrary"
+                                            OnUploadMediaAsync="OnUploadMediaAsync"
+                                            OnMediaUploaded="HandleMediaUploaded" />
+                    </div>
+                </div>
+            </details>
+
+            @* Section 2: Hero *@
+            <details class="studio-section" open>
+                <summary class="studio-section__summary">2. Band 1 — Full-Bleed Hero</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="hero-kicker">Kicker</label>
+                            <input id="hero-kicker" type="text" @bind="_model.HeroKicker" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-headline">Headline (H1)</label>
+                            <input id="hero-headline" type="text" @bind="_model.HeroHeadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-formerly">Formerly / Legacy Subtitle (Optional)</label>
+                            <input id="hero-formerly" type="text" @bind="_model.HeroFormerlyLine" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-subheadline">Subheadline</label>
+                            <input id="hero-subheadline" type="text" @bind="_model.HeroSubheadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-events">Event Types Line</label>
+                            <input id="hero-events" type="text" @bind="_model.HeroEventTypesLine" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-address">Address Display Line</label>
+                            <input id="hero-address" type="text" @bind="_model.HeroAddressDisplay" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-cta-label">Primary CTA Label</label>
+                            <input id="hero-cta-label" type="text" @bind="_model.HeroPrimaryCtaLabel" />
+                        </div>
+                        <div class="form-field">
+                            <label for="hero-cta-url">Primary CTA URL</label>
+                            <input id="hero-cta-url" type="text" @bind="_model.HeroPrimaryCtaUrl" />
+                        </div>
+                    </div>
+
+                    <HomePageImageField FieldId="hero-bg-image"
+                                        Label="Hero Background Image"
+                                        ImageUrl="@_model.HeroBackgroundImageUrl"
+                                        ImageUrlChanged="@(v => _model.HeroBackgroundImageUrl = v)"
+                                        AltText="@_model.HeroBackgroundImageAlt"
+                                        AltTextChanged="@(v => _model.HeroBackgroundImageAlt = v)"
+                                        MediaLibrary="_mediaLibrary"
+                                        OnUploadMediaAsync="OnUploadMediaAsync"
+                                        OnMediaUploaded="HandleMediaUploaded" />
+                </div>
+            </details>
+
+            @* Section 3: Venue Film *@
+            <details class="studio-section">
+                <summary class="studio-section__summary">3. Band 2 — Venue Film / Showcase Video</summary>
+                <div class="studio-section__body">
+                    <label class="checkbox-field">
+                        <input id="film-enabled" type="checkbox" @bind="_model.VenueFilmEnabled" />
+                        <span>Show Venue Film section on homepage</span>
+                    </label>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="film-eyebrow">Eyebrow</label>
+                            <input id="film-eyebrow" type="text" @bind="_model.VenueFilmEyebrow" />
+                        </div>
+                        <div class="form-field">
+                            <label for="film-headline">Headline</label>
+                            <input id="film-headline" type="text" @bind="_model.VenueFilmHeadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="film-video-en">Primary MP4 Video URL (EN)</label>
+                            <input id="film-video-en" type="text" @bind="_model.VenueFilmVideoUrlEn" placeholder="/uploads/... or https://..." />
+                        </div>
+                        <div class="form-field">
+                            <label for="film-video-es">Optional Secondary MP4 Video URL (ES)</label>
+                            <input id="film-video-es" type="text" @bind="_model.VenueFilmVideoUrlEs" placeholder="/uploads/... or https://..." />
+                        </div>
+                        <div class="form-field">
+                            <label for="film-cta-label">CTA Label</label>
+                            <input id="film-cta-label" type="text" @bind="_model.VenueFilmCtaLabel" />
+                        </div>
+                        <div class="form-field">
+                            <label for="film-cta-url">CTA URL</label>
+                            <input id="film-cta-url" type="text" @bind="_model.VenueFilmCtaUrl" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="film-body">Editorial Copy</label>
+                        <textarea id="film-body" rows="3" @bind="_model.VenueFilmBody"></textarea>
+                    </div>
+
+                    <HomePageImageField FieldId="film-poster-image"
+                                        Label="Venue Film Poster Image"
+                                        ShowAltText="false"
+                                        ImageUrl="@_model.VenueFilmPosterImageUrl"
+                                        ImageUrlChanged="@(v => _model.VenueFilmPosterImageUrl = v)"
+                                        MediaLibrary="_mediaLibrary"
+                                        OnUploadMediaAsync="OnUploadMediaAsync"
+                                        OnMediaUploaded="HandleMediaUploaded" />
+                </div>
+            </details>
+
+            @* Section 4: About Us *@
+            <details class="studio-section">
+                <summary class="studio-section__summary">4. Band 3 — About Us Editorial Split</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="about-eyebrow">Eyebrow</label>
+                            <input id="about-eyebrow" type="text" @bind="_model.AboutEyebrow" />
+                        </div>
+                        <div class="form-field">
+                            <label for="about-prefix">Headline Prefix</label>
+                            <input id="about-prefix" type="text" @bind="_model.AboutHeadlinePrefix" />
+                        </div>
+                        <div class="form-field">
+                            <label for="about-formerly">Legacy Callout (Optional)</label>
+                            <input id="about-formerly" type="text" @bind="_model.AboutFormerlyCallout" />
+                        </div>
+                        <div class="form-field">
+                            <label for="about-suffix">Headline Suffix</label>
+                            <input id="about-suffix" type="text" @bind="_model.AboutHeadlineSuffix" />
+                        </div>
+                        <div class="form-field">
+                            <label for="about-cta-label">CTA Label</label>
+                            <input id="about-cta-label" type="text" @bind="_model.AboutCtaLabel" />
+                        </div>
+                        <div class="form-field">
+                            <label for="about-cta-url">CTA URL</label>
+                            <input id="about-cta-url" type="text" @bind="_model.AboutCtaUrl" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="about-body">Body Paragraph</label>
+                        <textarea id="about-body" rows="4" @bind="_model.AboutBody"></textarea>
+                    </div>
+
+                    <HomePageImageField FieldId="about-image"
+                                        Label="About Feature Image"
+                                        ImageUrl="@_model.AboutImageUrl"
+                                        ImageUrlChanged="@(v => _model.AboutImageUrl = v)"
+                                        AltText="@_model.AboutImageAlt"
+                                        AltTextChanged="@(v => _model.AboutImageAlt = v)"
+                                        MediaLibrary="_mediaLibrary"
+                                        OnUploadMediaAsync="OnUploadMediaAsync"
+                                        OnMediaUploaded="HandleMediaUploaded" />
+                </div>
+            </details>
+
+            @* Section 5: Experiences Mosaic *@
+            <details class="studio-section" open>
+                <summary class="studio-section__summary">5. Band 4 — Experiences Mosaic (@_model.ExperienceCards.Count cards)</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="exp-eyebrow">Eyebrow</label>
+                            <input id="exp-eyebrow" type="text" @bind="_model.ExperiencesEyebrow" />
+                        </div>
+                        <div class="form-field">
+                            <label for="exp-headline">Headline</label>
+                            <input id="exp-headline" type="text" @bind="_model.ExperiencesHeadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="exp-footer">Footer Text</label>
+                            <input id="exp-footer" type="text" @bind="_model.ExperiencesFooterText" />
+                        </div>
+                    </div>
+
+                    <div class="collection-list">
+                        @for (var i = 0; i < _model.ExperienceCards.Count; i++)
+                        {
+                            var idx = i;
+                            var card = _model.ExperienceCards[idx];
+
+                            <article class="collection-card experience-editor-card">
+                                <div class="collection-card__header">
+                                    <strong>Card @(idx + 1) @(idx == 0 ? "(Featured 2×2)" : string.Empty)</strong>
+                                    <div class="collection-card__actions">
+                                        <button type="button"
+                                                class="studio-btn studio-btn--ghost"
+                                                data-action="@($"move-experience-up-{idx}")"
+                                                disabled="@(idx == 0)"
+                                                @onclick="@(() => MoveExperienceCard(idx, -1))">
+                                            Up
+                                        </button>
+                                        <button type="button"
+                                                class="studio-btn studio-btn--ghost"
+                                                data-action="@($"move-experience-down-{idx}")"
+                                                disabled="@(idx == _model.ExperienceCards.Count - 1)"
+                                                @onclick="@(() => MoveExperienceCard(idx, 1))">
+                                            Down
+                                        </button>
+                                        <button type="button"
+                                                class="studio-btn studio-btn--danger"
+                                                data-action="@($"remove-experience-{idx}")"
+                                                @onclick="@(() => RemoveExperienceCard(idx))">
+                                            Remove
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="form-grid">
+                                    <div class="form-field">
+                                        <label for="@($"exp-label-{idx}")">Label</label>
+                                        <input id="@($"exp-label-{idx}")" type="text" @bind="card.Label" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="@($"exp-pos-{idx}")">Focal Point (object-position)</label>
+                                        <input id="@($"exp-pos-{idx}")" type="text" @bind="card.ObjectPosition" placeholder="center center" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="@($"exp-link-{idx}")">Optional Link URL</label>
+                                        <input id="@($"exp-link-{idx}")" type="text" @bind="card.LinkUrl" placeholder="/weddings-events" />
+                                    </div>
+                                </div>
+
+                                <HomePageImageField FieldId="@($"exp-image-{idx}")"
+                                                    Label="@($"Card {idx + 1} Image")"
+                                                    ImageUrl="@card.ImageUrl"
+                                                    ImageUrlChanged="@(v => card.ImageUrl = v)"
+                                                    AltText="@card.AltText"
+                                                    AltTextChanged="@(v => card.AltText = v)"
+                                                    MediaLibrary="_mediaLibrary"
+                                                    OnUploadMediaAsync="OnUploadMediaAsync"
+                                                    OnMediaUploaded="HandleMediaUploaded" />
+                            </article>
+                        }
+                    </div>
+
+                    <button type="button"
+                            class="studio-btn studio-btn--secondary"
+                            data-action="add-experience"
+                            @onclick="AddExperienceCard">
+                        + Add Experience Card
+                    </button>
+                </div>
+            </details>
+
+            @* Section 6: Curated Gallery Preview *@
+            <details class="studio-section">
+                <summary class="studio-section__summary">6. Band 5 — Curated Gallery Preview (@_model.GallerySlots.Count slots)</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="gal-eyebrow">Eyebrow</label>
+                            <input id="gal-eyebrow" type="text" @bind="_model.GalleryEyebrow" />
+                        </div>
+                        <div class="form-field">
+                            <label for="gal-headline">Headline</label>
+                            <input id="gal-headline" type="text" @bind="_model.GalleryHeadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="gal-cta-label">CTA Label</label>
+                            <input id="gal-cta-label" type="text" @bind="_model.GalleryCtaLabel" />
+                        </div>
+                        <div class="form-field">
+                            <label for="gal-cta-url">CTA URL</label>
+                            <input id="gal-cta-url" type="text" @bind="_model.GalleryCtaUrl" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="gal-intro">Intro Copy</label>
+                        <textarea id="gal-intro" rows="2" @bind="_model.GalleryIntro"></textarea>
+                    </div>
+
+                    <div class="collection-list">
+                        @for (var i = 0; i < _model.GallerySlots.Count; i++)
+                        {
+                            var idx = i;
+                            var slot = _model.GallerySlots[idx];
+
+                            <article class="collection-card gallery-editor-card">
+                                <div class="collection-card__header">
+                                    <strong>Gallery Slot @(idx + 1)</strong>
+                                    <div class="collection-card__actions">
+                                        <button type="button"
+                                                class="studio-btn studio-btn--ghost"
+                                                disabled="@(idx == 0)"
+                                                @onclick="@(() => MoveGallerySlot(idx, -1))">
+                                            Up
+                                        </button>
+                                        <button type="button"
+                                                class="studio-btn studio-btn--ghost"
+                                                disabled="@(idx == _model.GallerySlots.Count - 1)"
+                                                @onclick="@(() => MoveGallerySlot(idx, 1))">
+                                            Down
+                                        </button>
+                                        <button type="button"
+                                                class="studio-btn studio-btn--danger"
+                                                @onclick="@(() => RemoveGallerySlot(idx))">
+                                            Remove
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="form-grid">
+                                    <div class="form-field">
+                                        <label for="@($"gal-cat-{idx}")">Category Label</label>
+                                        <input id="@($"gal-cat-{idx}")" type="text" @bind="slot.CategoryLabel" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="@($"gal-cap-{idx}")">Caption Headline</label>
+                                        <input id="@($"gal-cap-{idx}")" type="text" @bind="slot.CaptionHeadline" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="@($"gal-var-{idx}")">Layout Variant</label>
+                                        <select id="@($"gal-var-{idx}")" @bind="slot.LayoutVariant">
+                                            @foreach (var variant in HomePageEditorPresets.GalleryLayoutVariants)
+                                            {
+                                                <option value="@variant">@variant</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <HomePageImageField FieldId="@($"gal-image-{idx}")"
+                                                    Label="@($"Gallery Slot {idx + 1} Image")"
+                                                    ImageUrl="@slot.ImageUrl"
+                                                    ImageUrlChanged="@(v => slot.ImageUrl = v)"
+                                                    AltText="@slot.AltText"
+                                                    AltTextChanged="@(v => slot.AltText = v)"
+                                                    MediaLibrary="_mediaLibrary"
+                                                    OnUploadMediaAsync="OnUploadMediaAsync"
+                                                    OnMediaUploaded="HandleMediaUploaded" />
+                            </article>
+                        }
+                    </div>
+
+                    <button type="button"
+                            class="studio-btn studio-btn--secondary"
+                            data-action="add-gallery-slot"
+                            @onclick="AddGallerySlot">
+                        + Add Gallery Slot
+                    </button>
+                </div>
+            </details>
+
+            @* Section 7: Tour Banner *@
+            <details class="studio-section">
+                <summary class="studio-section__summary">7. Band 6 — Tour Banner CTA</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="tour-eyebrow">Eyebrow</label>
+                            <input id="tour-eyebrow" type="text" @bind="_model.TourBannerEyebrow" />
+                        </div>
+                        <div class="form-field">
+                            <label for="tour-headline">Headline</label>
+                            <input id="tour-headline" type="text" @bind="_model.TourBannerHeadline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="tour-cta-label">CTA Label</label>
+                            <input id="tour-cta-label" type="text" @bind="_model.TourBannerCtaLabel" />
+                        </div>
+                        <div class="form-field">
+                            <label for="tour-cta-url">CTA URL</label>
+                            <input id="tour-cta-url" type="text" @bind="_model.TourBannerCtaUrl" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="tour-body">Body Copy</label>
+                        <textarea id="tour-body" rows="3" @bind="_model.TourBannerBody"></textarea>
+                    </div>
+
+                    <HomePageImageField FieldId="tour-banner-image"
+                                        Label="Tour Banner Background Image"
+                                        ImageUrl="@_model.TourBannerBackgroundImageUrl"
+                                        ImageUrlChanged="@(v => _model.TourBannerBackgroundImageUrl = v)"
+                                        AltText="@_model.TourBannerBackgroundImageAlt"
+                                        AltTextChanged="@(v => _model.TourBannerBackgroundImageAlt = v)"
+                                        MediaLibrary="_mediaLibrary"
+                                        OnUploadMediaAsync="OnUploadMediaAsync"
+                                        OnMediaUploaded="HandleMediaUploaded" />
+                </div>
+            </details>
+
+            @* Section 8: Footer *@
+            <details class="studio-section">
+                <summary class="studio-section__summary">8. Site Footer Copy</summary>
+                <div class="studio-section__body">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="footer-tagline">Footer Tagline</label>
+                            <input id="footer-tagline" type="text" @bind="_model.FooterTagline" />
+                        </div>
+                        <div class="form-field">
+                            <label for="footer-legacy">Optional Legacy Name</label>
+                            <input id="footer-legacy" type="text" @bind="_model.FooterLegacyName" />
+                        </div>
+                        <div class="form-field">
+                            <label for="footer-attribution">Optional Attribution Text</label>
+                            <input id="footer-attribution" type="text" @bind="_model.FooterAttributionText" />
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="footer-description">Short Description</label>
+                        <textarea id="footer-description" rows="3" @bind="_model.FooterDescription"></textarea>
+                    </div>
+                </div>
+            </details>
+
+            <div class="studio-footer-actions">
+                <button type="submit" class="studio-btn studio-btn--primary" disabled="@_isSaving">
+                    @(_isSaving ? "Saving..." : "Save Homepage & Style")
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@code {
+    private HomePageEditorModel? _model;
+    private List<GalleryMediaItemResponse> _mediaLibrary = [];
+    private Guid _loadedTenantId;
+    private bool _isSaving;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    [Parameter, EditorRequired]
+    public HomePageResponse InitialHomePage { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<GalleryMediaItemResponse> MediaLibrary { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<UpdateHomePageRequest, CancellationToken, Task<HomePageResult<HomePageResponse>>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<UploadGalleryMediaRequest, Stream, CancellationToken, Task<GalleryResult<GalleryMediaItemResponse>>> OnUploadMediaAsync { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        if (InitialHomePage is not null && (_model is null || _loadedTenantId != InitialHomePage.TenantId))
+        {
+            _model = HomePageEditorModel.FromResponse(InitialHomePage);
+            _loadedTenantId = InitialHomePage.TenantId;
+        }
+
+        if (_mediaLibrary.Count == 0 && MediaLibrary.Count > 0)
+        {
+            _mediaLibrary = MediaLibrary.ToList();
+        }
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        if (_model is null || _isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await OnSaveAsync(_model.ToUpdateRequest(), CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save homepage settings.";
+                return;
+            }
+
+            _model = HomePageEditorModel.FromResponse(result.Value);
+            _statusMessage = "Homepage and style settings saved. Storefront cache refreshed.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void HandleResetOasisPreset()
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        HomePageEditorPresets.ApplyOasisStylePreset(_model.Style);
+        _statusMessage = "Oasis Grand Hall style preset applied. Click Save to publish.";
+        _errorMessage = null;
+    }
+
+    private void HandleFontPairingSelected(ChangeEventArgs e)
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        if (int.TryParse(e.Value?.ToString(), out var idx) &&
+            idx >= 0 &&
+            idx < HomePageEditorPresets.FontPairings.Count)
+        {
+            var pairing = HomePageEditorPresets.FontPairings[idx];
+            _model.Style.HeadingFont = pairing.HeadingFont;
+            _model.Style.BodyFont = pairing.BodyFont;
+        }
+    }
+
+    private void HandleMediaUploaded(GalleryMediaItemResponse item)
+    {
+        if (_mediaLibrary.All(m => m.Id != item.Id))
+        {
+            _mediaLibrary.Insert(0, item);
+        }
+    }
+
+    private void AddExperienceCard()
+    {
+        _model?.ExperienceCards.Add(new HomeExperienceCardEditorModel
+        {
+            Label = "New Experience",
+            ObjectPosition = "center center"
+        });
+    }
+
+    private void RemoveExperienceCard(int index)
+    {
+        if (_model is not null && index >= 0 && index < _model.ExperienceCards.Count)
+        {
+            _model.ExperienceCards.RemoveAt(index);
+        }
+    }
+
+    private void MoveExperienceCard(int index, int delta)
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        var target = index + delta;
+        if (index < 0 || index >= _model.ExperienceCards.Count || target < 0 || target >= _model.ExperienceCards.Count)
+        {
+            return;
+        }
+
+        (_model.ExperienceCards[index], _model.ExperienceCards[target]) =
+            (_model.ExperienceCards[target], _model.ExperienceCards[index]);
+    }
+
+    private void AddGallerySlot()
+    {
+        _model?.GallerySlots.Add(new HomeGallerySlotEditorModel
+        {
+            CategoryLabel = "Atmosphere",
+            CaptionHeadline = "New curated highlight",
+            LayoutVariant = "standard"
+        });
+    }
+
+    private void RemoveGallerySlot(int index)
+    {
+        if (_model is not null && index >= 0 && index < _model.GallerySlots.Count)
+        {
+            _model.GallerySlots.RemoveAt(index);
+        }
+    }
+
+    private void MoveGallerySlot(int index, int delta)
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        var target = index + delta;
+        if (index < 0 || index >= _model.GallerySlots.Count || target < 0 || target >= _model.GallerySlots.Count)
+        {
+            return;
+        }
+
+        (_model.GallerySlots[index], _model.GallerySlots[target]) =
+            (_model.GallerySlots[target], _model.GallerySlots[index]);
+    }
+
+    private static string SafeColor(string? value, string fallback) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length == 7 && value[0] == '#' ? value : fallback;
+}

@@ -1,0 +1,64 @@
+@page "/admin/homepage"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IHomePageService HomePageService
+@inject IGalleryMediaService GalleryMediaService
+
+<section class="venue-homepage-admin" aria-labelledby="homepage-admin-heading">
+    <header class="venue-homepage-admin__header">
+        <div>
+            <h1 id="homepage-admin-heading">Homepage &amp; Style Studio</h1>
+            <p>Configure your venue&apos;s luxury homepage sections, colors, typography, and tenant-scoped images.</p>
+        </div>
+        <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="studio-banner studio-banner--error" role="alert">@_loadError</p>
+    }
+    else if (_homePage is not null)
+    {
+        <HomePageEditorPanel InitialHomePage="_homePage"
+                             MediaLibrary="_mediaLibrary"
+                             OnSaveAsync="HandleSaveHomePageAsync"
+                             OnUploadMediaAsync="HandleUploadMediaAsync" />
+    }
+</section>
+
+@code {
+    private HomePageResponse? _homePage;
+    private IReadOnlyList<GalleryMediaItemResponse> _mediaLibrary = [];
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var homeResult = await HomePageService.GetAdminHomePageAsync(CancellationToken.None);
+        if (homeResult.Succeeded && homeResult.Value is not null)
+        {
+            _homePage = homeResult.Value;
+        }
+        else
+        {
+            _loadError = homeResult.ErrorMessage ?? "Unable to load homepage configuration.";
+            return;
+        }
+
+        var galleryResult = await GalleryMediaService.GetAdminGalleryAsync(CancellationToken.None);
+        if (galleryResult.Succeeded && galleryResult.Value is not null)
+        {
+            _mediaLibrary = galleryResult.Value;
+        }
+    }
+
+    private Task<HomePageResult<HomePageResponse>> HandleSaveHomePageAsync(
+        UpdateHomePageRequest request,
+        CancellationToken cancellationToken) =>
+        HomePageService.UpdateHomePageAsync(request, cancellationToken);
+
+    private Task<GalleryResult<GalleryMediaItemResponse>> HandleUploadMediaAsync(
+        UploadGalleryMediaRequest request,
+        Stream content,
+        CancellationToken cancellationToken) =>
+        GalleryMediaService.UploadMediaAsync(request, content, cancellationToken);
+}
