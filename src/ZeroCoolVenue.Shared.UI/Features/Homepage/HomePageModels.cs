@@ -139,4 +139,6 @@ public interface IHomePageService
     Task<HomePageResult<HomePageResponse>> GetPublicHomePageAsync(CancellationToken cancellationToken = default);
     Task<HomePageResult<HomePageResponse>> GetAdminHomePageAsync(CancellationToken cancellationToken = default);
     Task<HomePageResult<HomePageResponse>> UpdateHomePageAsync(UpdateHomePageRequest request, CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageResponse>> GetTenantHomePageAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageResponse>> UpdateTenantHomePageAsync(Guid tenantId, UpdateHomePageRequest request, CancellationToken cancellationToken = default);
 }

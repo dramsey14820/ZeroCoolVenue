@@ -1,4 +1,6 @@
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 
 namespace ZeroCoolVenue.Web.Features.PlatformAdmin;
@@ -126,6 +128,115 @@ public static class PlatformAdminEndpoints
 
             return Results.NoContent();
         });
+
+        group.MapGet("/tenants/{tenantId:guid}/homepage", async (
+            Guid tenantId,
+            IHomePageService homePageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await homePageService.GetTenantHomePageAsync(tenantId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Tenant homepage lookup failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPut("/tenants/{tenantId:guid}/homepage", async (
+            Guid tenantId,
+            UpdateHomePageRequest request,
+            IHomePageService homePageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await homePageService.UpdateTenantHomePageAsync(tenantId, request, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Tenant homepage update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapGet("/tenants/{tenantId:guid}/media", async (
+            Guid tenantId,
+            IGalleryMediaService galleryMediaService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await galleryMediaService.GetTenantGalleryAsync(tenantId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Tenant media lookup failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPost("/tenants/{tenantId:guid}/media", async (
+            Guid tenantId,
+            HttpRequest httpRequest,
+            IGalleryMediaService galleryMediaService,
+            CancellationToken cancellationToken) =>
+        {
+            if (!httpRequest.HasFormContentType)
+            {
+                return Results.Problem(
+                    title: "Invalid media upload",
+                    detail: "Multipart form-data payload is required.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var form = await httpRequest.ReadFormAsync(cancellationToken);
+            var file = form.Files.GetFile("file");
+            if (file is null)
+            {
+                return Results.Problem(
+                    title: "Invalid media upload",
+                    detail: "A media file is required.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var title = form["title"].FirstOrDefault() ?? Path.GetFileNameWithoutExtension(file.FileName);
+            var category = form["category"].FirstOrDefault() ?? "Homepage";
+            var altText = form["altText"].FirstOrDefault() ?? title;
+            var sortOrder = int.TryParse(form["sortOrder"].FirstOrDefault(), out var parsedSort) ? parsedSort : 0;
+            var isPublished = !bool.TryParse(form["isPublished"].FirstOrDefault(), out var parsedPub) || parsedPub;
+
+            await using var stream = file.OpenReadStream();
+            var result = await galleryMediaService.UploadTenantMediaAsync(
+                tenantId,
+                new UploadGalleryMediaRequest(
+                    Title: title,
+                    Category: category,
+                    AltText: altText,
+                    FileName: file.FileName,
+                    ContentType: file.ContentType ?? string.Empty,
+                    FileSizeBytes: file.Length,
+                    SortOrder: sortOrder,
+                    IsPublished: isPublished),
+                stream,
+                cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return Results.Problem(
+                    title: "Tenant media upload failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Created($"/api/superadmin/tenants/{tenantId}/media/{result.Value.Id}", result.Value);
+        })
+        .DisableAntiforgery();
 
         return endpoints;
     }

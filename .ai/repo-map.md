@@ -124,6 +124,8 @@
 - `tests/ZeroCoolVenue.Tests/Features/Pipeline/PipelineUiTests.cs`: public sealed class PipelineUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminHomepageEndpointsTests.cs`: public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantHomepagePanelTests.cs`: public sealed class SuperAdminTenantHomepagePanelTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Portal/CustomerPortalEndpointsTests.cs`: public sealed class CustomerPortalEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Portal/CustomerPortalUiTests.cs`: public sealed class CustomerPortalUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/Home/HomeTests.cs`: public sealed class HomeTests : TestContext
@@ -161,6 +163,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortal.razor`: @page "/portal" | @inject ICustomerPortalService CustomerPortalService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject IHomePageService HomePageService | @inject ITenantThemeService TenantThemeService | @inject IStorefrontCatalogService StorefrontCatalogService

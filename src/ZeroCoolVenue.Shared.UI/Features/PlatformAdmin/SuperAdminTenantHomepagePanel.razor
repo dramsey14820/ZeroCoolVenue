@@ -1,0 +1,71 @@
+@page "/superadmin/tenants/{TenantId:guid}/homepage"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IHomePageService HomePageService
+@inject IGalleryMediaService GalleryMediaService
+
+@if (!string.IsNullOrWhiteSpace(_loadError))
+{
+    <p class="detail-banner detail-banner--error" role="alert">@_loadError</p>
+}
+else if (_homePage is not null)
+{
+    <HomePageEditorPanel InitialHomePage="_homePage"
+                         MediaLibrary="_mediaLibrary"
+                         OnSaveAsync="HandleSaveHomePageAsync"
+                         OnUploadMediaAsync="HandleUploadMediaAsync" />
+}
+
+@code {
+    private HomePageResponse? _homePage;
+    private IReadOnlyList<GalleryMediaItemResponse> _mediaLibrary = [];
+    private string? _loadError;
+    private Guid _loadedTenantId;
+
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TenantId == Guid.Empty || (_homePage is not null && _loadedTenantId == TenantId))
+        {
+            return;
+        }
+
+        _loadError = null;
+        _loadedTenantId = TenantId;
+
+        var homeResult = await HomePageService.GetTenantHomePageAsync(TenantId, CancellationToken.None);
+        if (homeResult.Succeeded && homeResult.Value is not null)
+        {
+            _homePage = homeResult.Value;
+        }
+        else
+        {
+            _homePage = null;
+            _loadError = homeResult.ErrorMessage ?? "Unable to load tenant homepage configuration.";
+            return;
+        }
+
+        var mediaResult = await GalleryMediaService.GetTenantGalleryAsync(TenantId, CancellationToken.None);
+        if (mediaResult.Succeeded && mediaResult.Value is not null)
+        {
+            _mediaLibrary = mediaResult.Value;
+        }
+        else
+        {
+            _mediaLibrary = [];
+        }
+    }
+
+    private Task<HomePageResult<HomePageResponse>> HandleSaveHomePageAsync(
+        UpdateHomePageRequest request,
+        CancellationToken cancellationToken) =>
+        HomePageService.UpdateTenantHomePageAsync(TenantId, request, cancellationToken);
+
+    private Task<GalleryResult<GalleryMediaItemResponse>> HandleUploadMediaAsync(
+        UploadGalleryMediaRequest request,
+        Stream content,
+        CancellationToken cancellationToken) =>
+        GalleryMediaService.UploadTenantMediaAsync(TenantId, request, content, cancellationToken);
+}

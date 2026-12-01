@@ -68,7 +68,7 @@ public sealed partial class HomePageService : IHomePageService
         CancellationToken cancellationToken = default) =>
         GetCurrentTenantHomePageAsync(cancellationToken);
 
-    public async Task<HomePageResult<HomePageResponse>> UpdateHomePageAsync(
+    public Task<HomePageResult<HomePageResponse>> UpdateHomePageAsync(
         UpdateHomePageRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -76,10 +76,36 @@ public sealed partial class HomePageService : IHomePageService
 
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
-            return HomePageResult.Fail<HomePageResponse>(
+            return Task.FromResult(HomePageResult.Fail<HomePageResponse>(
                 StatusCodes.Status404NotFound,
-                "Active venue tenant not resolved.");
+                "Active venue tenant not resolved."));
         }
+
+        return UpdateTenantHomePageAsync(_tenantContext.TenantId.Value, request, cancellationToken);
+    }
+
+    public async Task<HomePageResult<HomePageResponse>> GetTenantHomePageAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await _dbContext.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
+        }
+
+        return HomePageResult.Ok(MapToResponse(tenant));
+    }
+
+    public async Task<HomePageResult<HomePageResponse>> UpdateTenantHomePageAsync(
+        Guid tenantId,
+        UpdateHomePageRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
 
         var validationError = ValidateRequest(request);
         if (validationError is not null)
@@ -87,7 +113,6 @@ public sealed partial class HomePageService : IHomePageService
             return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
-        var tenantId = _tenantContext.TenantId.Value;
         var tenant = await _dbContext.Tenants
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);

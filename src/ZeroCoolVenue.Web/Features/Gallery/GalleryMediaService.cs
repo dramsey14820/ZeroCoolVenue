@@ -122,6 +122,36 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return GalleryResult.Ok(items);
     }
 
+    public async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetTenantGalleryAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var tenantExists = await _dbContext.Tenants
+            .AsNoTracking()
+            .AnyAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (!tenantExists)
+        {
+            return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                StatusCodes.Status404NotFound,
+                "Venue tenant was not found.");
+        }
+
+        var entities = await _dbContext.GalleryMedia
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
+
+        IReadOnlyList<GalleryMediaItemResponse> items = entities
+            .OrderBy(m => m.SortOrder)
+            .ThenBy(m => m.CreatedAtUtc)
+            .Select(MapItem)
+            .ToList();
+
+        return GalleryResult.Ok(items);
+    }
+
     public async Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaAsync(
         UploadGalleryMediaRequest request,
         Stream content,
@@ -138,6 +168,38 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Active venue tenant was not found.");
         }
 
+        return await UploadForTenantAsync(tenant, request, content, cancellationToken);
+    }
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
+        Guid tenantId,
+        UploadGalleryMediaRequest request,
+        Stream content,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(content);
+
+        var tenant = await _dbContext.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Venue tenant was not found.");
+        }
+
+        return await UploadForTenantAsync(tenant, request, content, cancellationToken);
+    }
+
+    private async Task<GalleryResult<GalleryMediaItemResponse>> UploadForTenantAsync(
+        Tenant tenant,
+        UploadGalleryMediaRequest request,
+        Stream content,
+        CancellationToken cancellationToken)
+    {
         var validationError = ValidateUploadRequest(request, content, out var mediaType);
         if (validationError is not null)
         {
@@ -146,11 +208,14 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
 
         var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
         var provider = _providerFactory.CreateProvider(tenantStorageConfig);
+        var folder = string.Equals(request.Category.Trim(), "Homepage", StringComparison.OrdinalIgnoreCase)
+            ? "homepage"
+            : "gallery";
 
         var uploadResult = await provider.UploadAsync(
             new MediaStorageUploadRequest(
                 TenantSlug: tenant.Slug,
-                Folder: "gallery",
+                Folder: folder,
                 FileName: request.FileName,
                 ContentType: request.ContentType.Trim(),
                 Content: content),
