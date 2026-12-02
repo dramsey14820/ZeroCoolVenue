@@ -76,6 +76,7 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueSpace.cs`: public sealed class VenueSpace : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisGrandHallSeeder.cs`: public static class OasisGrandHallSeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisSeedAssetBootstrapper.cs`: public static class OasisSeedAssetBootstrapper
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/ScopedAppDbContextFactory.cs`: public sealed class ScopedAppDbContextFactory : IDbContextFactory<AppDbContext>
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/CalendarContracts.cs`: public sealed record TenantCalendarConfig(; public sealed class CalendarOptions; public interface ICalendarProvider; public interface ICalendarProviderFactory
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/CalendarProviderFactory.cs`: public sealed class CalendarProviderFactory : ICalendarProviderFactory
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/GoogleCalendarProvider.cs`: public sealed class GoogleCalendarProvider : ICalendarProvider
@@ -138,6 +139,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminDashboardTests.cs`: public sealed class VenueAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminEndpointsTests.cs`: public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Identity/AuthorizationGuardTests.cs`: public sealed class AuthorizationGuardTests
+- `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/DbContextConcurrencyTests.cs`: public sealed class DbContextConcurrencyTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/TenantIsolationAndSeedTests.cs`: public sealed class TenantIsolationAndSeedTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Calendar/CalendarProviderTests.cs`: public sealed class CalendarProviderTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Notifications/NotificationProviderFactoryAndTemplateTests.cs`: public sealed class NotificationProviderFactoryAndTemplateTests
