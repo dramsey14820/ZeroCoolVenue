@@ -219,6 +219,7 @@ public class Program
         app.MapPipelineEndpoints();
         app.MapPaymentEndpoints();
         app.MapCustomerPortalEndpoints();
+        app.MapStaticAssets();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
             .AddAdditionalAssemblies(typeof(MainLayout).Assembly);

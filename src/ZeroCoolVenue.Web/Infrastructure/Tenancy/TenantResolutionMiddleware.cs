@@ -52,7 +52,8 @@ public sealed class TenantResolutionMiddleware
         path.StartsWithSegments("/api/health", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/_framework", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/_content", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWithSegments("/css", StringComparison.OrdinalIgnoreCase);
+        || path.StartsWithSegments("/css", StringComparison.OrdinalIgnoreCase)
+        || (path.HasValue && path.Value.EndsWith(".styles.css", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsLocalHost(string host) =>
         string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)

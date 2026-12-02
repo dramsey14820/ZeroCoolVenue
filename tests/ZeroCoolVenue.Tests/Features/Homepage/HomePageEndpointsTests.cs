@@ -418,4 +418,52 @@ public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
             finalContent.VenueFilm.VideoUrlEn.Should().Be("/uploads/tenants/oasis-grand-hall/homepage/custom-film.mp4");
         }
     }
+
+    [Fact]
+    public async Task StorefrontHomePage_ServesFingerprintedScopedCss_WithVerticalStackedFilmLayout()
+    {
+        // Arrange
+        using var client = CreateHostClient(OasisHost);
+
+        // Act
+        var homeResponse = await client.GetAsync("/");
+        homeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var html = await homeResponse.Content.ReadAsStringAsync();
+
+        // Extract stylesheet href matching ZeroCoolVenue.Web*.styles.css
+        var stylesTokenIndex = html.IndexOf(".styles.css", StringComparison.Ordinal);
+        stylesTokenIndex.Should().BeGreaterThan(0, "App.razor must render the scoped stylesheet link");
+        var hrefStart = html.LastIndexOf("href=\"", stylesTokenIndex, StringComparison.Ordinal) + "href=\"".Length;
+        var hrefEnd = html.IndexOf('"', stylesTokenIndex);
+        var stylesHref = html[hrefStart..hrefEnd];
+
+        // Assert — fingerprinted URL prevents stale browser CSS caching after layout changes
+        stylesHref.Should().StartWith("ZeroCoolVenue.Web.");
+        stylesHref.Should().EndWith(".styles.css");
+        stylesHref.Should().NotBe("ZeroCoolVenue.Web.styles.css");
+
+        var stylesResponse = await client.GetAsync("/" + stylesHref.TrimStart('/'));
+        stylesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stylesCss = await stylesResponse.Content.ReadAsStringAsync();
+
+        // Extract @import '_content/ZeroCoolVenue.Shared.UI/...bundle.scp.css';
+        var importStart = stylesCss.IndexOf('\'') + 1;
+        var importEnd = stylesCss.IndexOf('\'', importStart);
+        importStart.Should().BeGreaterThan(0);
+        importEnd.Should().BeGreaterThan(importStart);
+        var sharedBundlePath = stylesCss[importStart..importEnd];
+
+        var bundleResponse = await client.GetAsync("/" + sharedBundlePath.TrimStart('/'));
+        bundleResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var bundleCss = await bundleResponse.Content.ReadAsStringAsync();
+
+        // Assert — Band 2 Venue Film uses vertical stacked flex-direction: column (video on top, copy below)
+        var filmInnerIndex = bundleCss.IndexOf(".home-film__inner[", StringComparison.Ordinal);
+        filmInnerIndex.Should().BeGreaterThanOrEqualTo(0);
+        var filmInnerBlockEnd = bundleCss.IndexOf('}', filmInnerIndex);
+        var filmInnerBlock = bundleCss[filmInnerIndex..filmInnerBlockEnd];
+        filmInnerBlock.Should().Contain("display: flex;");
+        filmInnerBlock.Should().Contain("flex-direction: column;");
+        filmInnerBlock.Should().NotContain("grid-template-columns");
+    }
 }
