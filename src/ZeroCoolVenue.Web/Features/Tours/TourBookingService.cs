@@ -27,7 +27,7 @@ public sealed partial class TourBookingService : ITourBookingService
         SlotDurationMinutes: 60,
         MinLeadHours: 48);
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly ITourSlotEngine _slotEngine;
@@ -37,7 +37,7 @@ public sealed partial class TourBookingService : ITourBookingService
     private readonly ILogger<TourBookingService> _logger;
 
     public TourBookingService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
         ITourSlotEngine slotEngine,
@@ -46,7 +46,7 @@ public sealed partial class TourBookingService : ITourBookingService
         TimeProvider timeProvider,
         ILogger<TourBookingService> logger)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(slotEngine);
@@ -55,7 +55,7 @@ public sealed partial class TourBookingService : ITourBookingService
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _currentUserService = currentUserService;
         _slotEngine = slotEngine;
@@ -69,14 +69,20 @@ public sealed partial class TourBookingService : ITourBookingService
         DateOnly date,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
-        if (tenant is null)
+        Tenant? tenant;
+        HashSet<DateTimeOffset> confirmedStarts;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            return TourResult.Fail<TourDaySlotsResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
+            if (tenant is null)
+            {
+                return TourResult.Fail<TourDaySlotsResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            }
+
+            confirmedStarts = await GetConfirmedSlotStartsAsync(dbContext, date, tenant.TimeZoneId, cancellationToken);
         }
 
         var rules = DeserializeBookingRules(tenant.BookingRulesJson);
-        var confirmedStarts = await GetConfirmedSlotStartsAsync(date, tenant.TimeZoneId, cancellationToken);
         var (dayRangeStartUtc, dayRangeEndUtc) = GetDayUtcBounds(date, tenant.TimeZoneId);
         var externalBusySlots = await _calendarSyncService.GetBusySlotsAsync(dayRangeStartUtc, dayRangeEndUtc, cancellationToken);
         var response = _slotEngine.GenerateDaySlots(
@@ -96,7 +102,12 @@ public sealed partial class TourBookingService : ITourBookingService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await ResolveActiveTenantAsync(readContext, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return TourResult.Fail<TourBookingResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
@@ -133,9 +144,10 @@ public sealed partial class TourBookingService : ITourBookingService
         Lead lead;
         TourBooking booking;
 
-        await using (var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken))
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
         {
-            var alreadyBooked = await _dbContext.TourBookings
+            var alreadyBooked = await dbContext.TourBookings
                 .AsNoTracking()
                 .AnyAsync(
                     b => b.Status == TourBookingStatuses.Confirmed && b.TourStartUtc == normalizedStartUtc,
@@ -178,12 +190,12 @@ public sealed partial class TourBookingService : ITourBookingService
                 CreatedAtUtc = nowUtc
             };
 
-            _dbContext.Leads.Add(lead);
-            _dbContext.TourBookings.Add(booking);
+            dbContext.Leads.Add(lead);
+            dbContext.TourBookings.Add(booking);
 
             try
             {
-                await _dbContext.SaveChangesAsync(cancellationToken);
+                await dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
             catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
@@ -228,7 +240,8 @@ public sealed partial class TourBookingService : ITourBookingService
         string? status = null,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return TourResult.Fail<IReadOnlyList<AdminTourBookingResponse>>(
@@ -236,7 +249,7 @@ public sealed partial class TourBookingService : ITourBookingService
                 "Active venue tenant not resolved.");
         }
 
-        IQueryable<TourBooking> query = _dbContext.TourBookings
+        IQueryable<TourBooking> query = dbContext.TourBookings
             .AsNoTracking()
             .Include(b => b.Lead);
 
@@ -259,34 +272,39 @@ public sealed partial class TourBookingService : ITourBookingService
         Guid bookingId,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
-        if (tenant is null)
+        Tenant? tenant;
+        TourBooking? booking;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            return TourResult.Fail<AdminTourBookingResponse>(
-                StatusCodes.Status404NotFound,
-                "Active venue tenant not resolved.");
+            tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
+            if (tenant is null)
+            {
+                return TourResult.Fail<AdminTourBookingResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Active venue tenant not resolved.");
+            }
+
+            booking = await dbContext.TourBookings
+                .Include(b => b.Lead)
+                .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
+
+            if (booking is null)
+            {
+                return TourResult.Fail<AdminTourBookingResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Tour booking not found.");
+            }
+
+            if (!string.Equals(booking.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
+            {
+                return TourResult.Fail<AdminTourBookingResponse>(
+                    StatusCodes.Status409Conflict,
+                    $"Only confirmed tour bookings can be cancelled (current status: {booking.Status}).");
+            }
+
+            booking.Status = TourBookingStatuses.Cancelled;
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
-
-        var booking = await _dbContext.TourBookings
-            .Include(b => b.Lead)
-            .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
-
-        if (booking is null)
-        {
-            return TourResult.Fail<AdminTourBookingResponse>(
-                StatusCodes.Status404NotFound,
-                "Tour booking not found.");
-        }
-
-        if (!string.Equals(booking.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
-        {
-            return TourResult.Fail<AdminTourBookingResponse>(
-                StatusCodes.Status409Conflict,
-                $"Only confirmed tour bookings can be cancelled (current status: {booking.Status}).");
-        }
-
-        booking.Status = TourBookingStatuses.Cancelled;
-        await _dbContext.SaveChangesAsync(cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(booking.ExternalCalendarEventId))
         {
@@ -296,7 +314,9 @@ public sealed partial class TourBookingService : ITourBookingService
         return TourResult.Ok(MapAdminBooking(booking, tenant.TimeZoneId));
     }
 
-    private async Task<Tenant?> ResolveActiveTenantAsync(CancellationToken cancellationToken)
+    private async Task<Tenant?> ResolveActiveTenantAsync(
+        AppDbContext dbContext,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
@@ -304,17 +324,18 @@ public sealed partial class TourBookingService : ITourBookingService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        return await _dbContext.Tenants
+        return await dbContext.Tenants
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
     }
 
-    private async Task<HashSet<DateTimeOffset>> GetConfirmedSlotStartsAsync(
+    private static async Task<HashSet<DateTimeOffset>> GetConfirmedSlotStartsAsync(
+        AppDbContext dbContext,
         DateOnly date,
         string timeZoneId,
         CancellationToken cancellationToken)
     {
-        if (_dbContext.Database.IsNpgsql())
+        if (dbContext.Database.IsNpgsql())
         {
             var tz = TourSlotEngine.ResolveTimeZone(timeZoneId);
             var dayStartLocal = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
@@ -322,7 +343,7 @@ public sealed partial class TourBookingService : ITourBookingService
             var rangeStartUtc = new DateTimeOffset(dayStartLocal, tz.GetUtcOffset(dayStartLocal)).ToUniversalTime().AddHours(-2);
             var rangeEndUtc = new DateTimeOffset(dayEndLocal, tz.GetUtcOffset(dayEndLocal)).ToUniversalTime().AddHours(2);
 
-            var starts = await _dbContext.TourBookings
+            var starts = await dbContext.TourBookings
                 .AsNoTracking()
                 .Where(b => b.Status == TourBookingStatuses.Confirmed
                             && b.TourStartUtc >= rangeStartUtc
@@ -333,7 +354,7 @@ public sealed partial class TourBookingService : ITourBookingService
             return starts.Select(s => s.ToUniversalTime()).ToHashSet();
         }
 
-        var allConfirmed = await _dbContext.TourBookings
+        var allConfirmed = await dbContext.TourBookings
             .AsNoTracking()
             .Where(b => b.Status == TourBookingStatuses.Confirmed)
             .Select(b => b.TourStartUtc)
@@ -387,7 +408,14 @@ public sealed partial class TourBookingService : ITourBookingService
         if (syncResult.Synced && !string.IsNullOrWhiteSpace(syncResult.ExternalEventId))
         {
             booking.ExternalCalendarEventId = syncResult.ExternalEventId;
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var persisted = await dbContext.TourBookings
+                .FirstOrDefaultAsync(b => b.Id == booking.Id, cancellationToken);
+            if (persisted is not null)
+            {
+                persisted.ExternalCalendarEventId = syncResult.ExternalEventId;
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
     }
 

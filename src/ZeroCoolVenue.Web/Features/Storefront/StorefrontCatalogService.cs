@@ -30,14 +30,16 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
 
-    public StorefrontCatalogService(AppDbContext dbContext, ITenantContext tenantContext)
+    public StorefrontCatalogService(
+        IDbContextFactory<AppDbContext> dbContextFactory,
+        ITenantContext tenantContext)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
     }
 
@@ -49,8 +51,9 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "No active venue tenant resolved.");
         }
 
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
@@ -60,21 +63,21 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Venue tenant not found.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
             .ToListAsync(cancellationToken);
 
-        var packages = await _dbContext.EventPackages
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
-        var publishedGallery = await _dbContext.GalleryMedia
+        var publishedGallery = await dbContext.GalleryMedia
             .AsNoTracking()
             .Where(g => g.IsPublished)
             .ToListAsync(cancellationToken);
@@ -103,7 +106,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<VenueSpaceResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder)
@@ -122,7 +126,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<EventPackageResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var packages = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
@@ -143,8 +148,9 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<string>(404, "No active venue tenant resolved.");
         }
 
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
@@ -193,7 +199,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<VenueSpaceResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
@@ -220,7 +227,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(400, validationError);
         }
 
-        var slugExists = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var slugExists = await dbContext.VenueSpaces
             .AsNoTracking()
             .AnyAsync(s => s.Slug == normalizedSlug, cancellationToken);
 
@@ -243,8 +251,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             IsActive = request.IsActive
         };
 
-        _dbContext.VenueSpaces.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.VenueSpaces.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return StorefrontResult.Ok(MapSpace(entity), 201);
     }
@@ -267,7 +275,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(400, validationError);
         }
 
-        var entity = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.VenueSpaces
             .FirstOrDefaultAsync(s => s.Id == spaceId, cancellationToken);
 
         if (entity is null)
@@ -275,7 +284,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(404, "Venue space not found.");
         }
 
-        var slugTaken = await _dbContext.VenueSpaces
+        var slugTaken = await dbContext.VenueSpaces
             .AsNoTracking()
             .AnyAsync(s => s.Slug == normalizedSlug && s.Id != spaceId, cancellationToken);
 
@@ -293,7 +302,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.SortOrder = request.SortOrder;
         entity.IsActive = request.IsActive;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(MapSpace(entity));
     }
 
@@ -306,7 +315,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "No active venue tenant resolved.");
         }
 
-        var entity = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.VenueSpaces
             .FirstOrDefaultAsync(s => s.Id == spaceId, cancellationToken);
 
         if (entity is null)
@@ -314,8 +324,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "Venue space not found.");
         }
 
-        _dbContext.VenueSpaces.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.VenueSpaces.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(204);
     }
 
@@ -327,7 +337,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<EventPackageResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var packages = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
@@ -359,7 +370,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(400, validationError);
         }
 
-        var slugExists = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var slugExists = await dbContext.EventPackages
             .AsNoTracking()
             .AnyAsync(p => p.Slug == normalizedSlug, cancellationToken);
 
@@ -383,8 +395,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             IsActive = request.IsActive
         };
 
-        _dbContext.EventPackages.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.EventPackages.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return StorefrontResult.Ok(MapPackage(entity), 201);
     }
@@ -412,7 +424,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(400, validationError);
         }
 
-        var entity = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.EventPackages
             .FirstOrDefaultAsync(p => p.Id == packageId, cancellationToken);
 
         if (entity is null)
@@ -420,7 +433,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(404, "Event package not found.");
         }
 
-        var slugTaken = await _dbContext.EventPackages
+        var slugTaken = await dbContext.EventPackages
             .AsNoTracking()
             .AnyAsync(p => p.Slug == normalizedSlug && p.Id != packageId, cancellationToken);
 
@@ -439,7 +452,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.SortOrder = request.SortOrder;
         entity.IsActive = request.IsActive;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(MapPackage(entity));
     }
 
@@ -452,7 +465,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "No active venue tenant resolved.");
         }
 
-        var entity = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.EventPackages
             .FirstOrDefaultAsync(p => p.Id == packageId, cancellationToken);
 
         if (entity is null)
@@ -460,8 +474,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "Event package not found.");
         }
 
-        _dbContext.EventPackages.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.EventPackages.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(204);
     }
 

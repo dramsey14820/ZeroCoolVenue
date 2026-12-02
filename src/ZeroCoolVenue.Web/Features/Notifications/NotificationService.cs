@@ -40,7 +40,7 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.TestNotification
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly INotificationProviderFactory _providerFactory;
     private readonly INotificationTemplateRenderer _templateRenderer;
@@ -50,7 +50,7 @@ public sealed partial class NotificationService : INotificationService
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         INotificationProviderFactory providerFactory,
         INotificationTemplateRenderer templateRenderer,
@@ -59,7 +59,7 @@ public sealed partial class NotificationService : INotificationService
         TimeProvider timeProvider,
         ILogger<NotificationService> logger)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(providerFactory);
         ArgumentNullException.ThrowIfNull(templateRenderer);
@@ -68,7 +68,7 @@ public sealed partial class NotificationService : INotificationService
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _providerFactory = providerFactory;
         _templateRenderer = templateRenderer;
@@ -81,7 +81,8 @@ public sealed partial class NotificationService : INotificationService
     public async Task<NotificationResult<NotificationConfigResponse>> GetConfigAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return NotificationResult.Fail<NotificationConfigResponse>(
@@ -99,7 +100,8 @@ public sealed partial class NotificationService : INotificationService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: false, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: false, cancellationToken);
         if (tenant is null)
         {
             return NotificationResult.Fail<NotificationConfigResponse>(
@@ -187,7 +189,7 @@ public sealed partial class NotificationService : INotificationService
             ProtectedAcsConnectionString: protectedAcsConnectionString);
 
         tenant.ProviderConfigJson = MergeNotificationConfigJson(tenant.ProviderConfigJson, updatedConfig);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         LogNotificationConfigUpdated(_logger, emailProvider, smsProvider, tenant.Slug);
 
@@ -200,7 +202,12 @@ public sealed partial class NotificationService : INotificationService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(readContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return NotificationResult.Fail<NotificationDispatchResponse>(
@@ -284,8 +291,9 @@ public sealed partial class NotificationService : INotificationService
             CreatedAtUtc = _timeProvider.GetUtcNow()
         };
 
-        _dbContext.NotificationLogs.Add(log);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await using var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        writeContext.NotificationLogs.Add(log);
+        await writeContext.SaveChangesAsync(cancellationToken);
 
         return NotificationResult.Ok(MapDispatch(log));
     }
@@ -296,7 +304,12 @@ public sealed partial class NotificationService : INotificationService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(readContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return NotificationResult.Fail<NotificationDispatchResponse>(
@@ -372,8 +385,9 @@ public sealed partial class NotificationService : INotificationService
             CreatedAtUtc = _timeProvider.GetUtcNow()
         };
 
-        _dbContext.NotificationLogs.Add(log);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await using var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        writeContext.NotificationLogs.Add(log);
+        await writeContext.SaveChangesAsync(cancellationToken);
 
         return NotificationResult.Ok(MapDispatch(log));
     }
@@ -432,10 +446,11 @@ public sealed partial class NotificationService : INotificationService
 
         var clampedTake = Math.Clamp(take, 1, 100);
 
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         List<NotificationLog> entities;
-        if (_dbContext.Database.IsNpgsql())
+        if (dbContext.Database.IsNpgsql())
         {
-            entities = await _dbContext.NotificationLogs
+            entities = await dbContext.NotificationLogs
                 .AsNoTracking()
                 .OrderByDescending(l => l.CreatedAtUtc)
                 .Take(clampedTake)
@@ -443,7 +458,7 @@ public sealed partial class NotificationService : INotificationService
         }
         else
         {
-            var allLogs = await _dbContext.NotificationLogs
+            var allLogs = await dbContext.NotificationLogs
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
 
@@ -470,7 +485,10 @@ public sealed partial class NotificationService : INotificationService
         return NotificationResult.Ok(items);
     }
 
-    private async Task<Tenant?> GetActiveTenantAsync(bool asNoTracking, CancellationToken cancellationToken)
+    private async Task<Tenant?> GetActiveTenantAsync(
+        AppDbContext dbContext,
+        bool asNoTracking,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.TenantId.HasValue)
         {
@@ -479,8 +497,8 @@ public sealed partial class NotificationService : INotificationService
 
         var tenantId = _tenantContext.TenantId.Value;
         var query = asNoTracking
-            ? _dbContext.Tenants.AsNoTracking()
-            : _dbContext.Tenants;
+            ? dbContext.Tenants.AsNoTracking()
+            : dbContext.Tenants;
 
         return await query.SingleOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
     }

@@ -27,7 +27,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         SlotDurationMinutes: 60,
         MinLeadHours: 48);
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly ITourSlotEngine _slotEngine;
@@ -36,7 +36,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
     private readonly TimeProvider _timeProvider;
 
     public CustomerPortalService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
         ITourSlotEngine slotEngine,
@@ -44,7 +44,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         IPaymentService paymentService,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(slotEngine);
@@ -52,7 +52,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         ArgumentNullException.ThrowIfNull(paymentService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _currentUserService = currentUserService;
         _slotEngine = slotEngine;
@@ -64,7 +64,8 @@ public sealed class CustomerPortalService : ICustomerPortalService
     public async Task<PortalResult<CustomerPortalOverviewResponse>> GetOverviewAsync(
         CancellationToken cancellationToken = default)
     {
-        var context = await ResolveCustomerContextAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var context = await ResolveCustomerContextAsync(dbContext, cancellationToken);
         if (!context.Succeeded)
         {
             return PortalResult.Fail<CustomerPortalOverviewResponse>(context.StatusCode, context.ErrorMessage!);
@@ -75,28 +76,28 @@ public sealed class CustomerPortalService : ICustomerPortalService
         var rules = DeserializeBookingRules(tenant.BookingRulesJson);
         var minCancelCutoffUtc = _timeProvider.GetUtcNow().AddHours(Math.Max(0, rules.MinLeadHours));
 
-        var leads = await _dbContext.Leads
+        var leads = await dbContext.Leads
             .AsNoTracking()
             .Where(l => l.CustomerUserId == customerId)
             .ToListAsync(cancellationToken);
 
-        var tours = await _dbContext.TourBookings
+        var tours = await dbContext.TourBookings
             .AsNoTracking()
             .Where(b => b.CustomerUserId == customerId)
             .ToListAsync(cancellationToken);
 
-        var reservations = await _dbContext.EventReservations
+        var reservations = await dbContext.EventReservations
             .AsNoTracking()
             .Where(r => r.CustomerUserId == customerId)
             .OrderBy(r => r.EventDate)
             .ToListAsync(cancellationToken);
 
-        var payments = await _dbContext.Payments
+        var payments = await dbContext.Payments
             .AsNoTracking()
             .Where(p => p.CustomerUserId == customerId)
             .ToListAsync(cancellationToken);
 
-        var spaces = await _dbContext.VenueSpaces
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder)
@@ -104,7 +105,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
             .Select(s => new PortalSpaceOptionDto(s.Id, s.Name, s.CapacityMin, s.CapacityMax))
             .ToListAsync(cancellationToken);
 
-        var packages = await _dbContext.EventPackages
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
@@ -134,7 +135,8 @@ public sealed class CustomerPortalService : ICustomerPortalService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var context = await ResolveCustomerContextAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var context = await ResolveCustomerContextAsync(dbContext, cancellationToken);
         if (!context.Succeeded)
         {
             return PortalResult.Fail<CustomerLeadDto>(context.StatusCode, context.ErrorMessage!);
@@ -147,7 +149,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
                 "Notes must be 2000 characters or fewer.");
         }
 
-        var lead = await _dbContext.Leads
+        var lead = await dbContext.Leads
             .FirstOrDefaultAsync(l => l.Id == leadId && l.CustomerUserId == context.CustomerUserId, cancellationToken);
 
         if (lead is null)
@@ -160,7 +162,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         lead.GuestCountRange = NormalizeOptional(request.GuestCountRange, 60);
         lead.Notes = NormalizeOptional(request.Notes, 2000);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return PortalResult.Ok(MapLead(lead));
     }
 
@@ -168,41 +170,48 @@ public sealed class CustomerPortalService : ICustomerPortalService
         Guid bookingId,
         CancellationToken cancellationToken = default)
     {
-        var context = await ResolveCustomerContextAsync(cancellationToken);
-        if (!context.Succeeded)
+        Tenant tenant;
+        TourBooking? booking;
+        DateTimeOffset minCancelCutoffUtc;
+
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            return PortalResult.Fail<CustomerTourDto>(context.StatusCode, context.ErrorMessage!);
+            var context = await ResolveCustomerContextAsync(dbContext, cancellationToken);
+            if (!context.Succeeded)
+            {
+                return PortalResult.Fail<CustomerTourDto>(context.StatusCode, context.ErrorMessage!);
+            }
+
+            tenant = context.Tenant!;
+            booking = await dbContext.TourBookings
+                .FirstOrDefaultAsync(b => b.Id == bookingId && b.CustomerUserId == context.CustomerUserId, cancellationToken);
+
+            if (booking is null)
+            {
+                return PortalResult.Fail<CustomerTourDto>(StatusCodes.Status404NotFound, "Tour booking not found.");
+            }
+
+            if (!string.Equals(booking.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
+            {
+                return PortalResult.Fail<CustomerTourDto>(
+                    StatusCodes.Status409Conflict,
+                    $"Only confirmed tour bookings can be cancelled (current status: {booking.Status}).");
+            }
+
+            var rules = DeserializeBookingRules(tenant.BookingRulesJson);
+            var minLeadHours = Math.Max(0, rules.MinLeadHours);
+            minCancelCutoffUtc = _timeProvider.GetUtcNow().AddHours(minLeadHours);
+
+            if (booking.TourStartUtc < minCancelCutoffUtc)
+            {
+                return PortalResult.Fail<CustomerTourDto>(
+                    StatusCodes.Status400BadRequest,
+                    $"Tours cannot be cancelled within {minLeadHours} hours of the scheduled start time. Please contact the venue.");
+            }
+
+            booking.Status = TourBookingStatuses.Cancelled;
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
-
-        var tenant = context.Tenant!;
-        var booking = await _dbContext.TourBookings
-            .FirstOrDefaultAsync(b => b.Id == bookingId && b.CustomerUserId == context.CustomerUserId, cancellationToken);
-
-        if (booking is null)
-        {
-            return PortalResult.Fail<CustomerTourDto>(StatusCodes.Status404NotFound, "Tour booking not found.");
-        }
-
-        if (!string.Equals(booking.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
-        {
-            return PortalResult.Fail<CustomerTourDto>(
-                StatusCodes.Status409Conflict,
-                $"Only confirmed tour bookings can be cancelled (current status: {booking.Status}).");
-        }
-
-        var rules = DeserializeBookingRules(tenant.BookingRulesJson);
-        var minLeadHours = Math.Max(0, rules.MinLeadHours);
-        var minCancelCutoffUtc = _timeProvider.GetUtcNow().AddHours(minLeadHours);
-
-        if (booking.TourStartUtc < minCancelCutoffUtc)
-        {
-            return PortalResult.Fail<CustomerTourDto>(
-                StatusCodes.Status400BadRequest,
-                $"Tours cannot be cancelled within {minLeadHours} hours of the scheduled start time. Please contact the venue.");
-        }
-
-        booking.Status = TourBookingStatuses.Cancelled;
-        await _dbContext.SaveChangesAsync(cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(booking.ExternalCalendarEventId))
         {
@@ -219,13 +228,14 @@ public sealed class CustomerPortalService : ICustomerPortalService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var context = await ResolveCustomerContextAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var context = await ResolveCustomerContextAsync(dbContext, cancellationToken);
         if (!context.Succeeded)
         {
             return PortalResult.Fail<CustomerReservationDto>(context.StatusCode, context.ErrorMessage!);
         }
 
-        var reservation = await _dbContext.EventReservations
+        var reservation = await dbContext.EventReservations
             .FirstOrDefaultAsync(r => r.Id == reservationId && r.CustomerUserId == context.CustomerUserId, cancellationToken);
 
         if (reservation is null)
@@ -243,7 +253,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         var selectedSpaces = request.SelectedSpaceIds?.Distinct().ToList() ?? [];
         if (selectedSpaces.Count > 0)
         {
-            var validSpaceCount = await _dbContext.VenueSpaces
+            var validSpaceCount = await dbContext.VenueSpaces
                 .AsNoTracking()
                 .CountAsync(s => s.IsActive && selectedSpaces.Contains(s.Id), cancellationToken);
 
@@ -257,7 +267,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
 
         if (request.PackageId.HasValue)
         {
-            var package = await _dbContext.EventPackages
+            var package = await dbContext.EventPackages
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value && p.IsActive, cancellationToken);
 
@@ -285,7 +295,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         reservation.SelectedSpaceIdsJson = JsonSerializer.Serialize(selectedSpaces);
         reservation.SelectedOptionsJson = JsonSerializer.Serialize(cleanedOptions);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return PortalResult.Ok(MapReservation(reservation));
     }
 
@@ -296,16 +306,20 @@ public sealed class CustomerPortalService : ICustomerPortalService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var context = await ResolveCustomerContextAsync(cancellationToken);
-        if (!context.Succeeded)
+        EventReservation? reservation;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            return PortalResult.Fail<CheckoutSessionResponse>(context.StatusCode, context.ErrorMessage!);
-        }
+            var context = await ResolveCustomerContextAsync(dbContext, cancellationToken);
+            if (!context.Succeeded)
+            {
+                return PortalResult.Fail<CheckoutSessionResponse>(context.StatusCode, context.ErrorMessage!);
+            }
 
-        var reservation = await _dbContext.EventReservations
-            .AsNoTracking()
-            .Include(r => r.Lead)
-            .FirstOrDefaultAsync(r => r.Id == reservationId && r.CustomerUserId == context.CustomerUserId, cancellationToken);
+            reservation = await dbContext.EventReservations
+                .AsNoTracking()
+                .Include(r => r.Lead)
+                .FirstOrDefaultAsync(r => r.Id == reservationId && r.CustomerUserId == context.CustomerUserId, cancellationToken);
+        }
 
         if (reservation is null)
         {
@@ -332,7 +346,9 @@ public sealed class CustomerPortalService : ICustomerPortalService
             : PortalResult.Fail<CheckoutSessionResponse>(checkoutResult.StatusCode, checkoutResult.ErrorMessage ?? "Payment initiation failed.");
     }
 
-    private async Task<ResolvedCustomerContext> ResolveCustomerContextAsync(CancellationToken cancellationToken)
+    private async Task<ResolvedCustomerContext> ResolveCustomerContextAsync(
+        AppDbContext dbContext,
+        CancellationToken cancellationToken)
     {
         if (!_currentUserService.IsAuthenticated || !_currentUserService.UserId.HasValue)
         {
@@ -351,7 +367,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
 

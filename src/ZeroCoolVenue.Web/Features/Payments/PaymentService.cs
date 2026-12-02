@@ -45,7 +45,7 @@ public sealed partial class PaymentService : IPaymentService
         PaymentTypes.Balance
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly IPaymentProviderFactory _providerFactory;
@@ -56,7 +56,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly ILogger<PaymentService> _logger;
 
     public PaymentService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
         IPaymentProviderFactory providerFactory,
@@ -66,7 +66,7 @@ public sealed partial class PaymentService : IPaymentService
         TimeProvider timeProvider,
         ILogger<PaymentService> logger)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(providerFactory);
@@ -76,7 +76,7 @@ public sealed partial class PaymentService : IPaymentService
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _currentUserService = currentUserService;
         _providerFactory = providerFactory;
@@ -90,7 +90,8 @@ public sealed partial class PaymentService : IPaymentService
     public async Task<PaymentResult<PublicPaymentPolicyResponse>> GetPublicPolicyAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return PaymentResult.Fail<PublicPaymentPolicyResponse>(
@@ -113,7 +114,8 @@ public sealed partial class PaymentService : IPaymentService
     public async Task<PaymentResult<PaymentConfigResponse>> GetAdminConfigAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return PaymentResult.Fail<PaymentConfigResponse>(
@@ -132,7 +134,8 @@ public sealed partial class PaymentService : IPaymentService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: false, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: false, cancellationToken);
         if (tenant is null)
         {
             return PaymentResult.Fail<PaymentConfigResponse>(
@@ -182,7 +185,7 @@ public sealed partial class PaymentService : IPaymentService
             ProtectedWebhookSecret: protectedWebhookSecret);
 
         tenant.ProviderConfigJson = MergePaymentsSection(tenant.ProviderConfigJson, updated);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
         return PaymentResult.Ok(MapAdminConfig(updated, paymentRules));
@@ -194,7 +197,12 @@ public sealed partial class PaymentService : IPaymentService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(readContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return PaymentResult.Fail<CheckoutSessionResponse>(
@@ -231,104 +239,108 @@ public sealed partial class PaymentService : IPaymentService
         Lead? lead;
         int amountCents;
 
-        if (request.ReservationId.HasValue)
+        await using (var prepContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            reservation = await _dbContext.EventReservations
-                .Include(r => r.Lead)
-                .FirstOrDefaultAsync(r => r.Id == request.ReservationId.Value, cancellationToken);
-
-            if (reservation is null)
+            if (request.ReservationId.HasValue)
             {
-                return PaymentResult.Fail<CheckoutSessionResponse>(
-                    StatusCodes.Status404NotFound,
-                    "Event reservation not found for this venue.");
-            }
+                reservation = await prepContext.EventReservations
+                    .AsNoTracking()
+                    .Include(r => r.Lead)
+                    .FirstOrDefaultAsync(r => r.Id == request.ReservationId.Value, cancellationToken);
 
-            lead = reservation.Lead;
-            if (string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
-            {
-                amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+                if (reservation is null)
+                {
+                    return PaymentResult.Fail<CheckoutSessionResponse>(
+                        StatusCodes.Status404NotFound,
+                        "Event reservation not found for this venue.");
+                }
+
+                lead = reservation.Lead;
+                if (string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
+                {
+                    amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+                }
+                else
+                {
+                    var remaining = reservation.TotalContractCents - reservation.DepositPaidCents;
+                    if (remaining <= 0)
+                    {
+                        return PaymentResult.Fail<CheckoutSessionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "This reservation has no remaining balance due.");
+                    }
+
+                    amountCents = remaining;
+                }
             }
             else
             {
-                var remaining = reservation.TotalContractCents - reservation.DepositPaidCents;
-                if (remaining <= 0)
+                if (!string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
                 {
                     return PaymentResult.Fail<CheckoutSessionResponse>(
                         StatusCodes.Status400BadRequest,
-                        "This reservation has no remaining balance due.");
+                        "Balance payments require an existing ReservationId.");
                 }
 
-                amountCents = remaining;
+                if (!request.EventDate.HasValue)
+                {
+                    return PaymentResult.Fail<CheckoutSessionResponse>(
+                        StatusCodes.Status400BadRequest,
+                        "EventDate is required to create a new deposit checkout.");
+                }
+
+                var dateAlreadyHeld = await prepContext.EventReservations
+                    .AsNoTracking()
+                    .AnyAsync(
+                        r => r.EventDate == request.EventDate.Value
+                             && (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted),
+                        cancellationToken);
+
+                if (dateAlreadyHeld)
+                {
+                    return PaymentResult.Fail<CheckoutSessionResponse>(
+                        StatusCodes.Status409Conflict,
+                        "This event date is already held or contracted.");
+                }
+
+                amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+
+                lead = new Lead
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenant.Id,
+                    CustomerUserId = linkedCustomerId,
+                    FullName = request.FullName.Trim(),
+                    Email = request.Email.Trim(),
+                    Phone = NormalizeOptional(request.Phone, 40),
+                    EventType = NormalizeOptional(request.EventType, 80),
+                    PreferredEventDate = request.EventDate.Value,
+                    Source = LeadSources.Inquiry,
+                    Status = LeadStatuses.New,
+                    CreatedAtUtc = nowUtc
+                };
+
+                reservation = new EventReservation
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenant.Id,
+                    LeadId = lead.Id,
+                    CustomerUserId = linkedCustomerId,
+                    EventDate = request.EventDate.Value,
+                    SelectedSpaceIdsJson = "[]",
+                    PackageName = NormalizeOptional(request.PackageName, 150) ?? "Event Date Hold",
+                    SelectedOptionsJson = "[]",
+                    Status = ReservationStatuses.PendingDeposit,
+                    TotalContractCents = amountCents,
+                    DepositPaidCents = 0,
+                    CreatedAtUtc = nowUtc,
+                    Lead = lead
+                };
+
+                prepContext.Leads.Add(lead);
+                prepContext.EventReservations.Add(reservation);
+                await prepContext.SaveChangesAsync(cancellationToken);
             }
-        }
-        else
-        {
-            if (!string.Equals(paymentType, PaymentTypes.Deposit, StringComparison.Ordinal))
-            {
-                return PaymentResult.Fail<CheckoutSessionResponse>(
-                    StatusCodes.Status400BadRequest,
-                    "Balance payments require an existing ReservationId.");
-            }
-
-            if (!request.EventDate.HasValue)
-            {
-                return PaymentResult.Fail<CheckoutSessionResponse>(
-                    StatusCodes.Status400BadRequest,
-                    "EventDate is required to create a new deposit checkout.");
-            }
-
-            var dateAlreadyHeld = await _dbContext.EventReservations
-                .AsNoTracking()
-                .AnyAsync(
-                    r => r.EventDate == request.EventDate.Value
-                         && (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted),
-                    cancellationToken);
-
-            if (dateAlreadyHeld)
-            {
-                return PaymentResult.Fail<CheckoutSessionResponse>(
-                    StatusCodes.Status409Conflict,
-                    "This event date is already held or contracted.");
-            }
-
-            amountCents = Math.Max(100, paymentRules.DepositAmountCents);
-
-            lead = new Lead
-            {
-                Id = Guid.NewGuid(),
-                TenantId = tenant.Id,
-                CustomerUserId = linkedCustomerId,
-                FullName = request.FullName.Trim(),
-                Email = request.Email.Trim(),
-                Phone = NormalizeOptional(request.Phone, 40),
-                EventType = NormalizeOptional(request.EventType, 80),
-                PreferredEventDate = request.EventDate.Value,
-                Source = LeadSources.Inquiry,
-                Status = LeadStatuses.New,
-                CreatedAtUtc = nowUtc
-            };
-
-            reservation = new EventReservation
-            {
-                Id = Guid.NewGuid(),
-                TenantId = tenant.Id,
-                LeadId = lead.Id,
-                CustomerUserId = linkedCustomerId,
-                EventDate = request.EventDate.Value,
-                SelectedSpaceIdsJson = "[]",
-                PackageName = NormalizeOptional(request.PackageName, 150) ?? "Event Date Hold",
-                SelectedOptionsJson = "[]",
-                Status = ReservationStatuses.PendingDeposit,
-                TotalContractCents = amountCents,
-                DepositPaidCents = 0,
-                CreatedAtUtc = nowUtc,
-                Lead = lead
-            };
-
-            _dbContext.Leads.Add(lead);
-            _dbContext.EventReservations.Add(reservation);
-            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         var providerConfig = ParseProviderConfig(tenant.ProviderConfigJson);
@@ -380,8 +392,11 @@ public sealed partial class PaymentService : IPaymentService
             CreatedAtUtc = nowUtc
         };
 
-        _dbContext.Payments.Add(payment);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await using (var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            writeContext.Payments.Add(payment);
+            await writeContext.SaveChangesAsync(cancellationToken);
+        }
 
         return PaymentResult.Ok(
             new CheckoutSessionResponse(
@@ -404,7 +419,12 @@ public sealed partial class PaymentService : IPaymentService
         string signatureHeader,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(readContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return PaymentResult.Fail<WebhookProcessingResponse>(
@@ -453,9 +473,10 @@ public sealed partial class PaymentService : IPaymentService
         string? guestEmail = null;
         string? guestPhone = null;
 
-        await using (var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken))
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
         {
-            payment = await _dbContext.Payments
+            payment = await dbContext.Payments
                 .Include(p => p.Reservation)
                 .Include(p => p.Lead)
                 .FirstOrDefaultAsync(p => p.ExternalCheckoutId == webhookEvent.ExternalCheckoutId, cancellationToken);
@@ -506,7 +527,7 @@ public sealed partial class PaymentService : IPaymentService
             guestEmail = payment.Lead?.Email;
             guestPhone = payment.Lead?.Phone;
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -533,7 +554,8 @@ public sealed partial class PaymentService : IPaymentService
         int take = 50,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return PaymentResult.Fail<IReadOnlyList<PaymentHistoryItemResponse>>(
@@ -542,7 +564,7 @@ public sealed partial class PaymentService : IPaymentService
         }
 
         var clampedTake = Math.Clamp(take, 1, 200);
-        var items = await _dbContext.Payments
+        var items = await dbContext.Payments
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -567,7 +589,10 @@ public sealed partial class PaymentService : IPaymentService
         return PaymentResult.Ok<IReadOnlyList<PaymentHistoryItemResponse>>(ordered);
     }
 
-    private async Task<Tenant?> GetActiveTenantAsync(bool asNoTracking, CancellationToken cancellationToken)
+    private async Task<Tenant?> GetActiveTenantAsync(
+        AppDbContext dbContext,
+        bool asNoTracking,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
@@ -575,7 +600,7 @@ public sealed partial class PaymentService : IPaymentService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        IQueryable<Tenant> query = _dbContext.Tenants;
+        IQueryable<Tenant> query = dbContext.Tenants;
         if (asNoTracking)
         {
             query = query.AsNoTracking();

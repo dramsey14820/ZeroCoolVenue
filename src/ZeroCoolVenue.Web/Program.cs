@@ -97,6 +97,7 @@ public class Program
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
+        builder.Services.AddScoped<IDbContextFactory<AppDbContext>, ScopedAppDbContextFactory>();
 
         builder.Services
             .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>

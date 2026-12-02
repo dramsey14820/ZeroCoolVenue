@@ -33,20 +33,20 @@ public sealed partial class HomePageService : IHomePageService
         "standard"
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ITenantResolver _tenantResolver;
 
     public HomePageService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ITenantResolver tenantResolver)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(tenantResolver);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _tenantResolver = tenantResolver;
     }
@@ -88,7 +88,8 @@ public sealed partial class HomePageService : IHomePageService
         Guid tenantId,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await _dbContext.Tenants
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
 
@@ -113,7 +114,8 @@ public sealed partial class HomePageService : IHomePageService
             return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
-        var tenant = await _dbContext.Tenants
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
 
@@ -151,7 +153,7 @@ public sealed partial class HomePageService : IHomePageService
 
         tenant.HomePageConfigJson = JsonSerializer.Serialize(normalizedContent);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         _tenantResolver.EvictSlug(tenant.Slug);
         foreach (var domain in tenant.Domains)
@@ -173,7 +175,8 @@ public sealed partial class HomePageService : IHomePageService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
 

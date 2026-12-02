@@ -34,7 +34,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         MediaStorageProviders.CloudflareR2
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly IMediaStorageProviderFactory _providerFactory;
     private readonly MediaStorageOptions _storageOptions;
@@ -43,7 +43,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
     private readonly ILogger<GalleryMediaService> _logger;
 
     public GalleryMediaService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         IMediaStorageProviderFactory providerFactory,
         IOptions<MediaStorageOptions> storageOptions,
@@ -51,7 +51,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         TimeProvider timeProvider,
         ILogger<GalleryMediaService> logger)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(providerFactory);
         ArgumentNullException.ThrowIfNull(storageOptions);
@@ -59,7 +59,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _providerFactory = providerFactory;
         _storageOptions = storageOptions.Value;
@@ -79,7 +79,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Active venue tenant was not resolved.");
         }
 
-        var query = _dbContext.GalleryMedia
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var query = dbContext.GalleryMedia
             .AsNoTracking()
             .Where(m => m.IsPublished);
 
@@ -109,7 +110,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Active venue tenant was not resolved.");
         }
 
-        var entities = await _dbContext.GalleryMedia
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entities = await dbContext.GalleryMedia
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -126,7 +128,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         Guid tenantId,
         CancellationToken cancellationToken = default)
     {
-        var tenantExists = await _dbContext.Tenants
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenantExists = await dbContext.Tenants
             .AsNoTracking()
             .AnyAsync(t => t.Id == tenantId, cancellationToken);
 
@@ -137,7 +140,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Venue tenant was not found.");
         }
 
-        var entities = await _dbContext.GalleryMedia
+        var entities = await dbContext.GalleryMedia
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(m => m.TenantId == tenantId)
@@ -160,7 +163,12 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(content);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return GalleryResult.Fail<GalleryMediaItemResponse>(
@@ -180,9 +188,13 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(content);
 
-        var tenant = await _dbContext.Tenants
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await dbContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+        }
 
         if (tenant is null)
         {
@@ -238,8 +250,9 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
             CreatedAtUtc = _timeProvider.GetUtcNow()
         };
 
-        _dbContext.GalleryMedia.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        dbContext.GalleryMedia.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         LogMediaUploaded(_logger, entity.Id, tenant.Slug, entity.StorageProvider);
 
@@ -266,7 +279,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
             return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
-        var entity = await _dbContext.GalleryMedia
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.GalleryMedia
             .SingleOrDefaultAsync(m => m.Id == mediaId, cancellationToken);
 
         if (entity is null)
@@ -282,7 +296,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         entity.SortOrder = request.SortOrder;
         entity.IsPublished = request.IsPublished;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return GalleryResult.Ok(MapItem(entity));
     }
@@ -291,13 +305,14 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         Guid mediaId,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return GalleryResult.Fail(StatusCodes.Status404NotFound, "Active venue tenant was not found.");
         }
 
-        var entity = await _dbContext.GalleryMedia
+        var entity = await dbContext.GalleryMedia
             .SingleOrDefaultAsync(m => m.Id == mediaId, cancellationToken);
 
         if (entity is null)
@@ -318,8 +333,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
 
         await provider.DeleteAsync(entity.StorageKey, cancellationToken);
 
-        _dbContext.GalleryMedia.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.GalleryMedia.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         LogMediaDeleted(_logger, entity.Id, entity.StorageKey, tenant.Slug);
 
@@ -329,7 +344,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
     public async Task<GalleryResult<StorageProviderConfigResponse>> GetStorageConfigAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return GalleryResult.Fail<StorageProviderConfigResponse>(
@@ -347,7 +363,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: false, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: false, cancellationToken);
         if (tenant is null)
         {
             return GalleryResult.Fail<StorageProviderConfigResponse>(
@@ -428,14 +445,17 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 ProtectedSecretKey: protectedSecretKey);
 
         tenant.ProviderConfigJson = MergeStorageConfigJson(tenant.ProviderConfigJson, updatedConfig);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         LogStorageConfigUpdated(_logger, provider, tenant.Slug);
 
         return GalleryResult.Ok(MapStorageConfig(updatedConfig));
     }
 
-    private async Task<Tenant?> GetActiveTenantAsync(bool asNoTracking, CancellationToken cancellationToken)
+    private async Task<Tenant?> GetActiveTenantAsync(
+        AppDbContext dbContext,
+        bool asNoTracking,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.TenantId.HasValue)
         {
@@ -444,8 +464,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
 
         var tenantId = _tenantContext.TenantId.Value;
         var query = asNoTracking
-            ? _dbContext.Tenants.AsNoTracking()
-            : _dbContext.Tenants;
+            ? dbContext.Tenants.AsNoTracking()
+            : dbContext.Tenants;
 
         return await query.SingleOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
     }

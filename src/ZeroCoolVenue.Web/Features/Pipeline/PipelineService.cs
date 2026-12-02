@@ -45,26 +45,26 @@ public sealed class PipelineService : IPipelineService
         ReservationStatuses.Cancelled
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly ICalendarSyncService _calendarSyncService;
     private readonly TimeProvider _timeProvider;
 
     public PipelineService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
         ICalendarSyncService calendarSyncService,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(calendarSyncService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _currentUserService = currentUserService;
         _calendarSyncService = calendarSyncService;
@@ -75,34 +75,45 @@ public sealed class PipelineService : IPipelineService
         DateOnly date,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
-        if (tenant is null)
+        Tenant? tenant;
+        List<DateOnly> reservedDatesList;
+        DateOnly todayLocal;
+        DateOnly windowAnchor;
+        DateOnly windowStart;
+        DateOnly windowEnd;
+        TimeZoneInfo tz;
+
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
-            return PipelineResult.Fail<DateAvailabilityResponse>(
-                StatusCodes.Status404NotFound,
-                "Active venue tenant not resolved.");
+            tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
+            if (tenant is null)
+            {
+                return PipelineResult.Fail<DateAvailabilityResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Active venue tenant not resolved.");
+            }
+
+            tz = TourSlotEngine.ResolveTimeZone(tenant.TimeZoneId);
+            var localNow = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), tz);
+            todayLocal = DateOnly.FromDateTime(localNow.DateTime);
+
+            windowAnchor = date < todayLocal ? todayLocal : date;
+            windowStart = windowAnchor.AddDays(-NearbySearchWindowDays);
+            if (windowStart < todayLocal)
+            {
+                windowStart = todayLocal;
+            }
+
+            windowEnd = windowAnchor.AddDays(NearbySearchWindowDays);
+
+            reservedDatesList = await dbContext.EventReservations
+                .AsNoTracking()
+                .Where(r => (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted)
+                            && r.EventDate >= windowStart
+                            && r.EventDate <= windowEnd)
+                .Select(r => r.EventDate)
+                .ToListAsync(cancellationToken);
         }
-
-        var tz = TourSlotEngine.ResolveTimeZone(tenant.TimeZoneId);
-        var localNow = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), tz);
-        var todayLocal = DateOnly.FromDateTime(localNow.DateTime);
-
-        var windowAnchor = date < todayLocal ? todayLocal : date;
-        var windowStart = windowAnchor.AddDays(-NearbySearchWindowDays);
-        if (windowStart < todayLocal)
-        {
-            windowStart = todayLocal;
-        }
-
-        var windowEnd = windowAnchor.AddDays(NearbySearchWindowDays);
-
-        var reservedDatesList = await _dbContext.EventReservations
-            .AsNoTracking()
-            .Where(r => (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted)
-                        && r.EventDate >= windowStart
-                        && r.EventDate <= windowEnd)
-            .Select(r => r.EventDate)
-            .ToListAsync(cancellationToken);
 
         var reservedDates = reservedDatesList.ToHashSet();
 
@@ -143,7 +154,8 @@ public sealed class PipelineService : IPipelineService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<InquiryResponse>(
@@ -175,8 +187,8 @@ public sealed class PipelineService : IPipelineService
             CreatedAtUtc = nowUtc
         };
 
-        _dbContext.Leads.Add(lead);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.Leads.Add(lead);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return PipelineResult.Ok(
             new InquiryResponse(
@@ -198,7 +210,8 @@ public sealed class PipelineService : IPipelineService
         string? status = null,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<IReadOnlyList<AdminLeadResponse>>(
@@ -206,7 +219,7 @@ public sealed class PipelineService : IPipelineService
                 "Active venue tenant not resolved.");
         }
 
-        IQueryable<Lead> query = _dbContext.Leads.AsNoTracking();
+        IQueryable<Lead> query = dbContext.Leads.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(status))
         {
             var trimmed = status.Trim();
@@ -229,7 +242,8 @@ public sealed class PipelineService : IPipelineService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<AdminLeadResponse>(
@@ -245,7 +259,7 @@ public sealed class PipelineService : IPipelineService
                 "Status must be New, TourScheduled, ProposalSent, Booked, or Closed.");
         }
 
-        var lead = await _dbContext.Leads.FirstOrDefaultAsync(l => l.Id == leadId, cancellationToken);
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == leadId, cancellationToken);
         if (lead is null)
         {
             return PipelineResult.Fail<AdminLeadResponse>(
@@ -254,7 +268,7 @@ public sealed class PipelineService : IPipelineService
         }
 
         lead.Status = status;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return PipelineResult.Ok(MapLead(lead));
     }
@@ -263,7 +277,8 @@ public sealed class PipelineService : IPipelineService
         string? status = null,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<IReadOnlyList<AdminReservationResponse>>(
@@ -271,7 +286,7 @@ public sealed class PipelineService : IPipelineService
                 "Active venue tenant not resolved.");
         }
 
-        IQueryable<EventReservation> query = _dbContext.EventReservations
+        IQueryable<EventReservation> query = dbContext.EventReservations
             .AsNoTracking()
             .Include(r => r.Lead);
 
@@ -295,7 +310,8 @@ public sealed class PipelineService : IPipelineService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<AdminReservationResponse>(
@@ -321,7 +337,7 @@ public sealed class PipelineService : IPipelineService
                 "Contract and deposit amounts cannot be negative.");
         }
 
-        var lead = await _dbContext.Leads.FirstOrDefaultAsync(l => l.Id == request.LeadId, cancellationToken);
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == request.LeadId, cancellationToken);
         if (lead is null)
         {
             return PipelineResult.Fail<AdminReservationResponse>(
@@ -332,7 +348,7 @@ public sealed class PipelineService : IPipelineService
         var packageName = NormalizeOptional(request.PackageName, 150) ?? "Custom Event";
         if (request.PackageId.HasValue)
         {
-            var package = await _dbContext.EventPackages
+            var package = await dbContext.EventPackages
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value, cancellationToken);
 
@@ -352,7 +368,7 @@ public sealed class PipelineService : IPipelineService
         var isBlockingStatus = IsDateBlockingStatus(status);
         if (isBlockingStatus)
         {
-            var conflict = await _dbContext.EventReservations
+            var conflict = await dbContext.EventReservations
                 .AsNoTracking()
                 .AnyAsync(
                     r => r.EventDate == request.EventDate
@@ -397,11 +413,11 @@ public sealed class PipelineService : IPipelineService
             lead.Status = LeadStatuses.Booked;
         }
 
-        _dbContext.EventReservations.Add(reservation);
+        dbContext.EventReservations.Add(reservation);
 
         try
         {
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
         {
@@ -420,7 +436,8 @@ public sealed class PipelineService : IPipelineService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await ResolveActiveTenantAsync(cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
         if (tenant is null)
         {
             return PipelineResult.Fail<AdminReservationResponse>(
@@ -436,7 +453,7 @@ public sealed class PipelineService : IPipelineService
                 "Status must be PendingDeposit, DateHeld, Contracted, or Cancelled.");
         }
 
-        var reservation = await _dbContext.EventReservations
+        var reservation = await dbContext.EventReservations
             .Include(r => r.Lead)
             .FirstOrDefaultAsync(r => r.Id == reservationId, cancellationToken);
 
@@ -450,7 +467,7 @@ public sealed class PipelineService : IPipelineService
         var isBlockingStatus = IsDateBlockingStatus(status);
         if (isBlockingStatus)
         {
-            var conflict = await _dbContext.EventReservations
+            var conflict = await dbContext.EventReservations
                 .AsNoTracking()
                 .AnyAsync(
                     r => r.Id != reservation.Id
@@ -478,7 +495,7 @@ public sealed class PipelineService : IPipelineService
 
         try
         {
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
         {
@@ -490,7 +507,9 @@ public sealed class PipelineService : IPipelineService
         return PipelineResult.Ok(MapReservation(reservation));
     }
 
-    private async Task<Tenant?> ResolveActiveTenantAsync(CancellationToken cancellationToken)
+    private async Task<Tenant?> ResolveActiveTenantAsync(
+        AppDbContext dbContext,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
@@ -498,7 +517,7 @@ public sealed class PipelineService : IPipelineService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        return await _dbContext.Tenants
+        return await dbContext.Tenants
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
     }
