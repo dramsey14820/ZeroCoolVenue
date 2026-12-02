@@ -91,22 +91,38 @@ else if (_homePage is not null)
                         {
                             <video class="film-video"
                                    poster="@film.PosterImageUrl"
+                                   width="1920"
+                                   height="1080"
                                    muted
                                    loop
                                    playsinline
                                    preload="metadata"
+                                   aria-label="@($"{_homePage.Style.VenueTitle} venue film")"
                                    data-autoplay-video>
                                 <source src="@activeVideoUrl" type="video/mp4" />
+                                Your browser cannot play this @_homePage.Style.VenueTitle video.
                             </video>
-                            <div class="film-controls">
-                                <button type="button" class="film-pill" data-video-mute-toggle aria-pressed="true">Sound Off</button>
-                                <button type="button" class="film-pill" data-video-play-toggle aria-pressed="false">Play Film</button>
-                                @if (hasVideoEn && hasVideoEs)
-                                {
+                            <button type="button"
+                                    class="film-play"
+                                    data-video-play-toggle
+                                    aria-label="@($"Play {_homePage.Style.VenueTitle} film")"
+                                    aria-pressed="false">
+                                <span class="sr-only">Play Film</span>
+                            </button>
+                            <button type="button"
+                                    class="film-sound"
+                                    data-video-mute-toggle
+                                    aria-label="Turn commercial sound on"
+                                    aria-pressed="true">
+                                Sound Off
+                            </button>
+                            @if (hasVideoEn && hasVideoEs)
+                            {
+                                <div class="film-lang-controls" role="group" aria-label="Film language">
                                     <button type="button" class="film-pill is-active" data-video-lang="en" data-video-src="@film.VideoUrlEn">EN</button>
                                     <button type="button" class="film-pill" data-video-lang="es" data-video-src="@film.VideoUrlEs">ES</button>
-                                }
-                            </div>
+                                </div>
+                            }
                         }
                         else if (!string.IsNullOrWhiteSpace(film.PosterImageUrl))
                         {
@@ -114,7 +130,7 @@ else if (_homePage is not null)
                         }
                     </div>
 
-                    <div class="home-film__copy" data-reveal data-reveal-delay="120">
+                    <div class="home-film__copy" data-reveal data-reveal-delay="100">
                         @if (!string.IsNullOrWhiteSpace(film.Eyebrow))
                         {
                             <p class="section-eyebrow">@film.Eyebrow</p>
@@ -126,7 +142,10 @@ else if (_homePage is not null)
                         }
                         @if (!string.IsNullOrWhiteSpace(film.CtaLabel))
                         {
-                            <a class="editorial-link" href="@ResolveHref(film.CtaUrl, "/about")">@film.CtaLabel</a>
+                            <a class="editorial-link" href="@ResolveHref(film.CtaUrl, "/about")">
+                                @film.CtaLabel
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
                         }
                     </div>
                 </div>

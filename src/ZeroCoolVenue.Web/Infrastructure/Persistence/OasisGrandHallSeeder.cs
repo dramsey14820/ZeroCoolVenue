@@ -11,6 +11,11 @@ public static class OasisGrandHallSeeder
 {
     public const string OasisSlug = "oasis-grand-hall";
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private static readonly string[] GrandBallroomAmenities =
     [
         "Crystal Chandeliers",
@@ -148,11 +153,56 @@ public static class OasisGrandHallSeeder
         else
         {
             tenantId = existingTenant.Id;
+            await BackfillDefaultVenueFilmAsync(dbContext, tenantId, cancellationToken);
         }
 
         await SeedSpacesAsync(dbContext, tenantId, cancellationToken);
         await SeedPackagesAsync(dbContext, tenantId, cancellationToken);
         await SeedHomepageMediaAsync(dbContext, tenantId, timeProvider, cancellationToken);
+    }
+
+    private static async Task BackfillDefaultVenueFilmAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var tenant = await dbContext.Tenants
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null || string.IsNullOrWhiteSpace(tenant.HomePageConfigJson) || tenant.HomePageConfigJson.Trim() == "{}")
+        {
+            return;
+        }
+
+        ZeroCoolVenue.Shared.UI.Features.Homepage.HomePageContentDto? content;
+        try
+        {
+            content = JsonSerializer.Deserialize<ZeroCoolVenue.Shared.UI.Features.Homepage.HomePageContentDto>(
+                tenant.HomePageConfigJson,
+                JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+
+        if (content?.VenueFilm is null
+            || !content.VenueFilm.Enabled
+            || !string.IsNullOrWhiteSpace(content.VenueFilm.VideoUrlEn))
+        {
+            return;
+        }
+
+        var updatedContent = content with
+        {
+            VenueFilm = content.VenueFilm with
+            {
+                VideoUrlEn = HomePageDefaults.OasisDefaultFilmUrl
+            }
+        };
+
+        tenant.HomePageConfigJson = JsonSerializer.Serialize(updatedContent);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedHomepageMediaAsync(

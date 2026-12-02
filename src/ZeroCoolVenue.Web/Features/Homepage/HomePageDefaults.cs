@@ -14,6 +14,8 @@ public sealed record SeedHomepageMediaDescriptor(
 public static class HomePageDefaults
 {
     public const string OasisMediaBaseUrl = "/uploads/tenants/oasis-grand-hall/homepage";
+    public const string OasisDefaultFilmFileName = "oasis-grand-hall-en.mp4";
+    public const string OasisDefaultFilmUrl = $"{OasisMediaBaseUrl}/{OasisDefaultFilmFileName}";
 
     public static readonly IReadOnlyList<SeedHomepageMediaDescriptor> OasisSeedMedia =
     [
@@ -61,7 +63,7 @@ public static class HomePageDefaults
         VenueFilm: new HomeVenueFilmConfigDto(
             Enabled: true,
             PosterImageUrl: $"{OasisMediaBaseUrl}/home-hero-reception.png",
-            VideoUrlEn: null,
+            VideoUrlEn: OasisDefaultFilmUrl,
             VideoUrlEs: null,
             Eyebrow: "Celebrate at Oasis",
             Headline: "Your Moment. Your Oasis.",

@@ -7,6 +7,7 @@ public sealed record FontPairingPreset(string Label, string HeadingFont, string 
 public static class HomePageEditorPresets
 {
     public const long MaxImageUploadBytes = 10 * 1024 * 1024;
+    public const long MaxVideoUploadBytes = 50 * 1024 * 1024;
 
     public static readonly IReadOnlySet<string> AllowedImageContentTypes =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -14,6 +15,13 @@ public static class HomePageEditorPresets
             "image/jpeg",
             "image/png",
             "image/webp"
+        };
+
+    public static readonly IReadOnlySet<string> AllowedVideoContentTypes =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "video/mp4",
+            "video/webm"
         };
 
     public static readonly IReadOnlyList<FontPairingPreset> FontPairings =
@@ -62,6 +70,31 @@ public static class HomePageEditorPresets
         if (string.IsNullOrWhiteSpace(contentType) || !AllowedImageContentTypes.Contains(contentType.Trim()))
         {
             return "Only JPEG, PNG, and WebP images are allowed.";
+        }
+
+        return null;
+    }
+
+    public static string? ValidateVideoUpload(string? fileName, string? contentType, long sizeBytes)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return "Video file name is required.";
+        }
+
+        if (sizeBytes <= 0)
+        {
+            return "Selected video file is empty.";
+        }
+
+        if (sizeBytes > MaxVideoUploadBytes)
+        {
+            return "Video file exceeds the 50 MB upload limit.";
+        }
+
+        if (string.IsNullOrWhiteSpace(contentType) || !AllowedVideoContentTypes.Contains(contentType.Trim()))
+        {
+            return "Only MP4 and WebM videos are allowed.";
         }
 
         return null;

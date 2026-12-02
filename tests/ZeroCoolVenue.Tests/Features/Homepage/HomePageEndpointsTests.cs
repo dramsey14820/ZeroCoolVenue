@@ -179,6 +179,7 @@ public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
 
         payload.Content.Hero.Headline.Should().Be("Oasis Grand Hall");
         payload.Content.VenueFilm.Enabled.Should().BeTrue();
+        payload.Content.VenueFilm.VideoUrlEn.Should().Be("/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4");
         payload.Content.About.Eyebrow.Should().Be("About Us");
         payload.Content.Experiences.Cards.Should().HaveCount(7);
         payload.Content.GalleryPreview.Slots.Should().HaveCount(6);
@@ -368,6 +369,53 @@ public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
             {
                 Directory.Delete(tempRoot, recursive: true);
             }
+        }
+    }
+
+    [Fact]
+    public async Task OasisGrandHallSeeder_WhenExistingTenantHasNullVideoUrl_BackfillsReferenceVideoWithoutClobberingCustomUrl()
+    {
+        // Arrange — simulate an existing pre-Slice-21 Oasis tenant whose VideoUrlEn was null
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+            var tenant = await db.Tenants.SingleAsync(t => t.Id == _oasisTenantId);
+            var existingContent = JsonSerializer.Deserialize<HomePageContentDto>(tenant.HomePageConfigJson)!;
+            var legacyContent = existingContent with
+            {
+                VenueFilm = existingContent.VenueFilm with { Enabled = true, VideoUrlEn = null }
+            };
+            tenant.HomePageConfigJson = JsonSerializer.Serialize(legacyContent);
+            await db.SaveChangesAsync();
+
+            // Act 1 — re-run seeder to backfill missing VideoUrlEn
+            await OasisGrandHallSeeder.SeedAsync(db, timeProvider, CancellationToken.None);
+
+            // Assert 1 — backfilled to reference tenant-scoped MP4
+            var afterBackfill = await db.Tenants.AsNoTracking().SingleAsync(t => t.Id == _oasisTenantId);
+            var backfilledContent = JsonSerializer.Deserialize<HomePageContentDto>(afterBackfill.HomePageConfigJson)!;
+            backfilledContent.VenueFilm.VideoUrlEn.Should().Be("/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4");
+
+            // Arrange 2 — admin customizes VideoUrlEn
+            var trackedAgain = await db.Tenants.SingleAsync(t => t.Id == _oasisTenantId);
+            var customContent = backfilledContent with
+            {
+                VenueFilm = backfilledContent.VenueFilm with
+                {
+                    VideoUrlEn = "/uploads/tenants/oasis-grand-hall/homepage/custom-film.mp4"
+                }
+            };
+            trackedAgain.HomePageConfigJson = JsonSerializer.Serialize(customContent);
+            await db.SaveChangesAsync();
+
+            // Act 2 — re-run seeder again
+            await OasisGrandHallSeeder.SeedAsync(db, timeProvider, CancellationToken.None);
+
+            // Assert 2 — custom admin URL is preserved
+            var afterSecondSeed = await db.Tenants.AsNoTracking().SingleAsync(t => t.Id == _oasisTenantId);
+            var finalContent = JsonSerializer.Deserialize<HomePageContentDto>(afterSecondSeed.HomePageConfigJson)!;
+            finalContent.VenueFilm.VideoUrlEn.Should().Be("/uploads/tenants/oasis-grand-hall/homepage/custom-film.mp4");
         }
     }
 }

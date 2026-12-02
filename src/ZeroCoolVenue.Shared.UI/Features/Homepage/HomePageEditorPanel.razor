@@ -254,6 +254,20 @@
                             <input id="film-video-en" type="text" @bind="_model.VenueFilmVideoUrlEn" placeholder="/uploads/... or https://..." />
                         </div>
                         <div class="form-field">
+                            <label for="film-video-upload">Upload Primary Venue Film (MP4 / WebM, max 50 MB)</label>
+                            <InputFile id="film-video-upload"
+                                       accept="video/mp4,video/webm"
+                                       OnChange="HandleFilmVideoSelectedAsync" />
+                            @if (_isUploadingVideo)
+                            {
+                                <span class="studio-hint">Uploading venue video...</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(_videoUploadError))
+                            {
+                                <span class="studio-banner studio-banner--error" role="alert">@_videoUploadError</span>
+                            }
+                        </div>
+                        <div class="form-field">
                             <label for="film-video-es">Optional Secondary MP4 Video URL (ES)</label>
                             <input id="film-video-es" type="text" @bind="_model.VenueFilmVideoUrlEs" placeholder="/uploads/... or https://..." />
                         </div>
@@ -599,8 +613,10 @@
     private List<GalleryMediaItemResponse> _mediaLibrary = [];
     private Guid _loadedTenantId;
     private bool _isSaving;
+    private bool _isUploadingVideo;
     private string? _statusMessage;
     private string? _errorMessage;
+    private string? _videoUploadError;
 
     [Parameter, EditorRequired]
     public HomePageResponse InitialHomePage { get; set; } = default!;
@@ -691,6 +707,60 @@
         if (_mediaLibrary.All(m => m.Id != item.Id))
         {
             _mediaLibrary.Insert(0, item);
+        }
+    }
+
+    private async Task HandleFilmVideoSelectedAsync(InputFileChangeEventArgs e)
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        _videoUploadError = null;
+        var file = e.File;
+        if (file is null)
+        {
+            return;
+        }
+
+        var validationError = HomePageEditorPresets.ValidateVideoUpload(file.Name, file.ContentType, file.Size);
+        if (validationError is not null)
+        {
+            _videoUploadError = validationError;
+            return;
+        }
+
+        _isUploadingVideo = true;
+        try
+        {
+            var title = Path.GetFileNameWithoutExtension(file.Name);
+            var request = new UploadGalleryMediaRequest(
+                Title: string.IsNullOrWhiteSpace(title) ? "Venue Film" : title,
+                Category: "Homepage",
+                AltText: $"{_model.Style.VenueTitle} venue film",
+                FileName: file.Name,
+                ContentType: file.ContentType,
+                FileSizeBytes: file.Size,
+                SortOrder: 0,
+                IsPublished: true);
+
+            await using var stream = file.OpenReadStream(HomePageEditorPresets.MaxVideoUploadBytes);
+            var result = await OnUploadMediaAsync(request, stream, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _videoUploadError = result.ErrorMessage ?? "Video upload failed.";
+                return;
+            }
+
+            _model.VenueFilmVideoUrlEn = result.Value.PublicUrl;
+            _model.VenueFilmEnabled = true;
+            HandleMediaUploaded(result.Value);
+            _statusMessage = "Venue film uploaded. Click Save Homepage & Style to publish.";
+        }
+        finally
+        {
+            _isUploadingVideo = false;
         }
     }
 

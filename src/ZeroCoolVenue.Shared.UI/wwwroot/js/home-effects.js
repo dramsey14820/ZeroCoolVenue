@@ -103,22 +103,48 @@
     const playBtn = section.querySelector('[data-video-play-toggle]');
     const langButtons = Array.from(section.querySelectorAll('[data-video-lang]'));
 
+    let userPaused = false;
+    let wasPlayingBeforeExit = false;
+
     const syncButtons = () => {
       if (muteBtn) {
         muteBtn.setAttribute('aria-pressed', video.muted ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', video.muted ? 'Turn commercial sound on' : 'Turn commercial sound off');
         muteBtn.textContent = video.muted ? 'Sound Off' : 'Sound On';
       }
       if (playBtn) {
         const paused = video.paused;
+        playBtn.hidden = !paused;
         playBtn.setAttribute('aria-pressed', paused ? 'false' : 'true');
-        playBtn.textContent = paused ? 'Play Film' : 'Pause Film';
       }
     };
+
+    const attemptAutoplay = () => {
+      if (userPaused || isMotionDisabled()) {
+        return;
+      }
+      video.muted = true;
+      video.play().catch(() => {
+        syncButtons();
+      });
+    };
+
+    video.addEventListener('click', () => {
+      if (video.paused) {
+        userPaused = false;
+        video.play().catch(() => {});
+      } else {
+        userPaused = true;
+        video.pause();
+      }
+      syncButtons();
+    });
 
     if (muteBtn) {
       muteBtn.addEventListener('click', () => {
         video.muted = !video.muted;
         if (!video.muted && video.paused) {
+          userPaused = false;
           video.play().catch(() => {});
         }
         syncButtons();
@@ -127,6 +153,7 @@
 
     if (playBtn) {
       playBtn.addEventListener('click', () => {
+        userPaused = false;
         if (video.paused) {
           video.play().catch(() => {});
         } else {
@@ -151,6 +178,7 @@
         }
         video.load();
         if (wasPlaying) {
+          userPaused = false;
           video.play().catch(() => {});
         }
         langButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
@@ -166,17 +194,22 @@
       const videoObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              video.muted = true;
-              video.play().catch(() => {});
-            } else if (!video.paused) {
+            if (entry.intersectionRatio >= 0.42) {
+              if (wasPlayingBeforeExit || !video.currentTime) {
+                attemptAutoplay();
+              }
+              wasPlayingBeforeExit = false;
+              return;
+            }
+            if (!video.paused && entry.intersectionRatio < 0.16) {
+              wasPlayingBeforeExit = true;
               video.pause();
             }
           });
         },
-        { threshold: 0.35 }
+        { threshold: [0, 0.16, 0.42, 0.75] }
       );
-      videoObserver.observe(video);
+      videoObserver.observe(section);
     }
   }
 

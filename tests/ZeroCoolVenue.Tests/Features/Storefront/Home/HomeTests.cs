@@ -277,4 +277,49 @@ public sealed class HomeTests : TestContext
         cut.Markup.Should().Contain("Where Milestones Become Masterpieces.");
         cut.Find("a[href='/book-a-tour']").TextContent.Trim().Should().Contain("Book a Tour");
     }
+
+    [Fact]
+    public void Home_WhenVenueFilmHasReferenceVideo_RendersVideoStackedAboveCelebrateAtOasisCopy()
+    {
+        // Arrange
+        RegisterServices(HomePageResult.Ok(CreateOasisHomePage(
+            venueFilmEnabled: true,
+            videoUrlEn: "/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4")));
+
+        // Act
+        var cut = RenderComponent<ZeroCoolVenue.Shared.UI.Features.Storefront.Home.Home>();
+
+        // Assert
+        var inner = cut.Find("section.home-film .home-film__inner");
+        inner.Children.Should().HaveCount(2);
+        inner.Children[0].ClassList.Should().Contain("home-film__media");
+        inner.Children[1].ClassList.Should().Contain("home-film__copy");
+
+        var video = inner.Children[0].QuerySelector("video.film-video");
+        video.Should().NotBeNull();
+        video!.QuerySelector("source")!.GetAttribute("src")
+            .Should().Be("/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4");
+        inner.Children[0].QuerySelector("button.film-play[data-video-play-toggle]").Should().NotBeNull();
+        inner.Children[0].QuerySelector("button.film-sound[data-video-mute-toggle]").Should().NotBeNull();
+        inner.Children[1].TextContent.Should().Contain("Celebrate at Oasis");
+        inner.Children[1].TextContent.Should().Contain("Your Moment. Your Oasis.");
+    }
+
+    [Fact]
+    public void HomePageEditorPresets_ValidateVideoUpload_AcceptsValidMp4AndRejectsInvalidMimeOrOversized()
+    {
+        // Arrange & Act
+        var validMp4 = HomePageEditorPresets.ValidateVideoUpload("oasis-grand-hall-en.mp4", "video/mp4", 12 * 1024 * 1024);
+        var validWebm = HomePageEditorPresets.ValidateVideoUpload("commercial.webm", "video/webm", 1024);
+        var invalidMime = HomePageEditorPresets.ValidateVideoUpload("clip.mov", "video/quicktime", 1024);
+        var oversized = HomePageEditorPresets.ValidateVideoUpload("huge.mp4", "video/mp4", 51 * 1024 * 1024);
+        var empty = HomePageEditorPresets.ValidateVideoUpload("empty.mp4", "video/mp4", 0);
+
+        // Assert
+        validMp4.Should().BeNull();
+        validWebm.Should().BeNull();
+        invalidMime.Should().NotBeNullOrWhiteSpace();
+        oversized.Should().NotBeNullOrWhiteSpace();
+        empty.Should().NotBeNullOrWhiteSpace();
+    }
 }
