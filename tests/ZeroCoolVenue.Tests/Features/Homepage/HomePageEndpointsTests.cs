@@ -1,5 +1,8 @@
+using System.Buffers.Binary;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
@@ -465,5 +468,122 @@ public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
         filmInnerBlock.Should().Contain("display: flex;");
         filmInnerBlock.Should().Contain("flex-direction: column;");
         filmInnerBlock.Should().NotContain("grid-template-columns");
+    }
+
+    [Fact]
+    public async Task HomeEffectsJs_TracksActivePlaybackRecoversUnloadedMediaAndObservesMediaContainer()
+    {
+        // Arrange
+        using var client = CreateHostClient(OasisHost);
+
+        // Act
+        var homeResponse = await client.GetAsync("/");
+        homeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var html = await homeResponse.Content.ReadAsStringAsync();
+
+        var scriptTokenIndex = html.IndexOf("home-effects", StringComparison.Ordinal);
+        scriptTokenIndex.Should().BeGreaterThan(0, "App.razor must render the home-effects.js script tag");
+        var srcStart = html.LastIndexOf("src=\"", scriptTokenIndex, StringComparison.Ordinal) + "src=\"".Length;
+        var srcEnd = html.IndexOf('"', scriptTokenIndex);
+        var scriptSrc = html[srcStart..srcEnd];
+
+        var jsResponse = await client.GetAsync("/" + scriptSrc.TrimStart('/'));
+        jsResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var js = await jsResponse.Content.ReadAsStringAsync();
+
+        // Assert — accurate playing state, unloaded media recovery, media container observer
+        js.Should().Contain("readyState >= 2");
+        js.Should().Contain("defaultMuted = true");
+        js.Should().Contain("ensureMediaReady");
+        js.Should().Contain("video.load()");
+        js.Should().Contain(".home-film__media");
+        js.Should().Contain("0.25");
+        js.Should().Contain("startPlayback");
+        js.Should().Contain("'playing'");
+    }
+
+    [Fact]
+    public void OasisReferenceVenueFilmMp4_UsesWebFaststartAtomOrder_WithMoovBeforeMdat()
+    {
+        // Arrange
+        var repoRoot = FindRepositoryRoot();
+        var mp4Path = Path.Combine(repoRoot, "assets", "oasis-grand-hall", "oasis-grand-hall-en.mp4");
+        File.Exists(mp4Path).Should().BeTrue($"reference MP4 must exist at {mp4Path}");
+
+        // Act — parse top-level MP4 boxes
+        var atomOrder = new List<string>();
+        using var stream = File.OpenRead(mp4Path);
+        Span<byte> header = stackalloc byte[8];
+        while (stream.Position + 8 <= stream.Length)
+        {
+            var bytesRead = stream.Read(header);
+            if (bytesRead < 8)
+            {
+                break;
+            }
+
+            var boxSize = BinaryPrimitives.ReadUInt32BigEndian(header[..4]);
+            var boxType = Encoding.ASCII.GetString(header[4..8]);
+            atomOrder.Add(boxType);
+
+            if (boxSize < 8)
+            {
+                break;
+            }
+
+            stream.Position += boxSize - 8;
+        }
+
+        // Assert — moov metadata box must precede mdat media payload for instant web playback
+        var moovIndex = atomOrder.IndexOf("moov");
+        var mdatIndex = atomOrder.IndexOf("mdat");
+        moovIndex.Should().BeGreaterThanOrEqualTo(0, "MP4 must contain a moov atom");
+        mdatIndex.Should().BeGreaterThanOrEqualTo(0, "MP4 must contain an mdat atom");
+        moovIndex.Should().BeLessThan(mdatIndex, "moov must precede mdat (web faststart) so browsers decode frame 1 immediately");
+    }
+
+    [Fact]
+    public async Task StorefrontVenueFilmMp4_WhenRequestedWithByteRange_Returns206PartialContentWithVideoMp4()
+    {
+        // Arrange
+        using var client = CreateHostClient(OasisHost);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4");
+        request.Headers.Range = new RangeHeaderValue(0, 1023);
+
+        // Act
+        using var response = await client.SendAsync(request);
+        var payload = await response.Content.ReadAsByteArrayAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.PartialContent);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("video/mp4");
+        response.Headers.AcceptRanges.Should().Contain("bytes");
+        response.Content.Headers.ContentRange.Should().NotBeNull();
+        response.Content.Headers.ContentRange!.Unit.Should().Be("bytes");
+        response.Content.Headers.ContentRange.From.Should().Be(0);
+        response.Content.Headers.ContentRange.To.Should().Be(1023);
+        response.Content.Headers.ContentRange.Length.Should().BeGreaterThan(1024);
+        response.Content.Headers.ContentLength.Should().Be(1024);
+        payload.Should().HaveCount(1024);
+        Encoding.ASCII.GetString(payload, 4, 4).Should().Be("ftyp");
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "ZeroCoolVenue.slnx"))
+                || Directory.Exists(Path.Combine(current.FullName, "assets", "oasis-grand-hall")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root from test base directory.");
     }
 }

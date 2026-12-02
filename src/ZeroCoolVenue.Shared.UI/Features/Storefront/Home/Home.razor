@@ -90,13 +90,15 @@ else if (_homePage is not null)
                         @if (!string.IsNullOrWhiteSpace(activeVideoUrl))
                         {
                             <video class="film-video"
+                                   src="@activeVideoUrl"
                                    poster="@film.PosterImageUrl"
                                    width="1920"
                                    height="1080"
+                                   autoplay
                                    muted
                                    loop
                                    playsinline
-                                   preload="metadata"
+                                   preload="auto"
                                    aria-label="@($"{_homePage.Style.VenueTitle} venue film")"
                                    data-autoplay-video>
                                 <source src="@activeVideoUrl" type="video/mp4" />

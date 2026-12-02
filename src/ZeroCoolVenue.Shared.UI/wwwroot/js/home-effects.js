@@ -4,6 +4,7 @@
 
   let parallaxTicking = false;
   let windowBound = false;
+  let activeFilmObserver = null;
 
   function isMotionDisabled() {
     const shell = document.querySelector('.venue-shell');
@@ -90,6 +91,10 @@
   function initVenueFilm() {
     const section = document.querySelector('section.home-film');
     if (!section) {
+      if (activeFilmObserver) {
+        activeFilmObserver.disconnect();
+        activeFilmObserver = null;
+      }
       return;
     }
 
@@ -99,12 +104,43 @@
     }
     video.dataset.filmBound = 'true';
 
+    if (activeFilmObserver) {
+      activeFilmObserver.disconnect();
+      activeFilmObserver = null;
+    }
+
+    const mediaContainer = section.querySelector('.home-film__media') || video;
     const muteBtn = section.querySelector('[data-video-mute-toggle]');
     const playBtn = section.querySelector('[data-video-play-toggle]');
     const langButtons = Array.from(section.querySelectorAll('[data-video-lang]'));
 
+    // Ensure muted IDL properties are synced after Blazor enhanced navigation DOM morphing.
+    video.defaultMuted = true;
+    video.muted = true;
+
     let userPaused = false;
     let wasPlayingBeforeExit = false;
+
+    const isActivelyPlaying = () =>
+      !video.paused && !video.ended && video.readyState >= 2;
+
+    const getConfiguredSrc = () => {
+      const source = video.querySelector('source');
+      return (source && source.getAttribute('src')) || video.getAttribute('src') || '';
+    };
+
+    const ensureMediaReady = () => {
+      const configuredSrc = getConfiguredSrc();
+      if (configuredSrc && video.getAttribute('src') !== configuredSrc) {
+        video.setAttribute('src', configuredSrc);
+      }
+
+      const noSource = typeof HTMLMediaElement !== 'undefined'
+        && video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
+      if (!video.currentSrc || video.readyState === 0 || noSource) {
+        video.load();
+      }
+    };
 
     const syncButtons = () => {
       if (muteBtn) {
@@ -113,39 +149,82 @@
         muteBtn.textContent = video.muted ? 'Sound Off' : 'Sound On';
       }
       if (playBtn) {
-        const paused = video.paused;
-        playBtn.hidden = !paused;
-        playBtn.setAttribute('aria-pressed', paused ? 'false' : 'true');
+        const playing = isActivelyPlaying();
+        playBtn.hidden = playing;
+        playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      }
+    };
+
+    const startPlayback = ({ allowMutedFallback = true } = {}) => {
+      userPaused = false;
+      ensureMediaReady();
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            syncButtons();
+          })
+          .catch(() => {
+            if (allowMutedFallback && !video.muted) {
+              video.muted = true;
+              const retryPromise = video.play();
+              if (retryPromise && typeof retryPromise.then === 'function') {
+                retryPromise
+                  .then(() => {
+                    syncButtons();
+                  })
+                  .catch(() => {
+                    video.pause();
+                    syncButtons();
+                  });
+              } else {
+                syncButtons();
+              }
+              return;
+            }
+            video.pause();
+            syncButtons();
+          });
+      } else {
+        syncButtons();
       }
     };
 
     const attemptAutoplay = () => {
       if (userPaused || isMotionDisabled()) {
+        syncButtons();
         return;
       }
       video.muted = true;
-      video.play().catch(() => {
-        syncButtons();
-      });
+      startPlayback({ allowMutedFallback: false });
+    };
+
+    const isMediaInViewport = () => {
+      const rect = mediaContainer.getBoundingClientRect();
+      if (rect.height <= 0) {
+        return false;
+      }
+      const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      const visibleHeight = Math.min(rect.bottom, vh) - Math.max(rect.top, 0);
+      return visibleHeight / rect.height >= 0.25;
     };
 
     video.addEventListener('click', () => {
-      if (video.paused) {
-        userPaused = false;
-        video.play().catch(() => {});
-      } else {
+      if (isActivelyPlaying()) {
         userPaused = true;
         video.pause();
+        syncButtons();
+      } else {
+        startPlayback({ allowMutedFallback: true });
       }
-      syncButtons();
     });
 
     if (muteBtn) {
       muteBtn.addEventListener('click', () => {
         video.muted = !video.muted;
-        if (!video.muted && video.paused) {
-          userPaused = false;
-          video.play().catch(() => {});
+        if (!video.muted && !isActivelyPlaying()) {
+          startPlayback({ allowMutedFallback: true });
         }
         syncButtons();
       });
@@ -153,13 +232,13 @@
 
     if (playBtn) {
       playBtn.addEventListener('click', () => {
-        userPaused = false;
-        if (video.paused) {
-          video.play().catch(() => {});
-        } else {
+        if (isActivelyPlaying()) {
+          userPaused = true;
           video.pause();
+          syncButtons();
+        } else {
+          startPlayback({ allowMutedFallback: true });
         }
-        syncButtons();
       });
     }
 
@@ -170,46 +249,56 @@
           return;
         }
         const source = video.querySelector('source');
-        const wasPlaying = !video.paused;
+        const shouldResume = isActivelyPlaying() || !userPaused;
         if (source) {
           source.setAttribute('src', src);
-        } else {
-          video.setAttribute('src', src);
         }
+        video.setAttribute('src', src);
         video.load();
-        if (wasPlaying) {
-          userPaused = false;
-          video.play().catch(() => {});
+        if (shouldResume) {
+          startPlayback({ allowMutedFallback: true });
         }
         langButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
         syncButtons();
       });
     });
 
-    video.addEventListener('play', syncButtons);
-    video.addEventListener('pause', syncButtons);
+    ['playing', 'play', 'pause', 'waiting', 'stalled', 'canplay', 'loadeddata', 'ended', 'error'].forEach((evt) => {
+      video.addEventListener(evt, syncButtons);
+    });
+
+    const sourceEl = video.querySelector('source');
+    if (sourceEl) {
+      sourceEl.addEventListener('error', syncButtons);
+    }
+
+    ensureMediaReady();
     syncButtons();
 
     if (!isMotionDisabled() && typeof IntersectionObserver !== 'undefined') {
-      const videoObserver = new IntersectionObserver(
+      activeFilmObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.intersectionRatio >= 0.42) {
-              if (wasPlayingBeforeExit || !video.currentTime) {
+            if (entry.intersectionRatio >= 0.25) {
+              if (wasPlayingBeforeExit || !isActivelyPlaying()) {
                 attemptAutoplay();
               }
               wasPlayingBeforeExit = false;
               return;
             }
-            if (!video.paused && entry.intersectionRatio < 0.16) {
+            if (isActivelyPlaying() && entry.intersectionRatio < 0.15) {
               wasPlayingBeforeExit = true;
               video.pause();
             }
           });
         },
-        { threshold: [0, 0.16, 0.42, 0.75] }
+        { threshold: [0, 0.15, 0.25, 0.5] }
       );
-      videoObserver.observe(section);
+      activeFilmObserver.observe(mediaContainer);
+
+      if (isMediaInViewport()) {
+        attemptAutoplay();
+      }
     }
   }
 

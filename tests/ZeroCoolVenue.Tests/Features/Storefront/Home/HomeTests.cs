@@ -322,4 +322,31 @@ public sealed class HomeTests : TestContext
         oversized.Should().NotBeNullOrWhiteSpace();
         empty.Should().NotBeNullOrWhiteSpace();
     }
+
+    [Fact]
+    public void Home_WhenVenueFilmHasVideoUrl_RendersDirectSrcAutoplayMutedLoopPlaysinlineAndPreloadAuto()
+    {
+        // Arrange
+        const string videoUrlEn = "/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4";
+        RegisterServices(HomePageResult.Ok(CreateOasisHomePage(
+            venueFilmEnabled: true,
+            videoUrlEn: videoUrlEn)));
+
+        // Act
+        var cut = RenderComponent<ZeroCoolVenue.Shared.UI.Features.Storefront.Home.Home>();
+
+        // Assert
+        var video = cut.Find("section.home-film video.film-video");
+        video.GetAttribute("src").Should().Be(videoUrlEn);
+        video.HasAttribute("autoplay").Should().BeTrue();
+        video.HasAttribute("muted").Should().BeTrue();
+        video.HasAttribute("loop").Should().BeTrue();
+        video.HasAttribute("playsinline").Should().BeTrue();
+        video.GetAttribute("preload").Should().Be("auto");
+
+        var source = video.QuerySelector("source");
+        source.Should().NotBeNull();
+        source!.GetAttribute("src").Should().Be(videoUrlEn);
+        source.GetAttribute("type").Should().Be("video/mp4");
+    }
 }
