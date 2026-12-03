@@ -12,6 +12,7 @@ public sealed class VenueSpace : ITenantEntity
     public int CapacityMax { get; set; }
     public string Description { get; set; } = string.Empty;
     public string AmenitiesJson { get; set; } = "[]";
+    public string PresentationJson { get; set; } = "{}";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 

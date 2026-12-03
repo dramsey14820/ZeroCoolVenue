@@ -330,6 +330,63 @@ public sealed class PipelineEndpointsTests : IAsyncLifetime, IAsyncDisposable
         crossTenantResp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task MonthAvailability_ReturnsTenantScopedReservedDatesOnly()
+    {
+        // Arrange
+        using var oasisPublic = CreateClient(OasisHost);
+        using var oasisAdmin = await CreateAuthenticatedClientAsync(OasisHost, "admin@oasisgrandhall.com");
+        using var grandviewPublic = CreateClient(GrandviewHost);
+        using var grandviewAdmin = await CreateAuthenticatedClientAsync(GrandviewHost, "admin@grandviewmanor.com");
+
+        var oasisLeadResp = await oasisPublic.PostAsJsonAsync(
+            "/api/inquiries",
+            new SubmitInquiryRequest("June Couple", "june@example.com", null, "Wedding", new DateOnly(2027, 6, 14), "200", null));
+        var oasisLead = await oasisLeadResp.Content.ReadFromJsonAsync<InquiryResponse>();
+
+        var grandviewLeadResp = await grandviewPublic.PostAsJsonAsync(
+            "/api/inquiries",
+            new SubmitInquiryRequest("Other Tenant", "other@example.com", null, "Gala", new DateOnly(2027, 6, 15), "150", null));
+        var grandviewLead = await grandviewLeadResp.Content.ReadFromJsonAsync<InquiryResponse>();
+
+        await oasisAdmin.PostAsJsonAsync(
+            "/api/admin/pipeline/reservations",
+            new CreateReservationRequest(oasisLead!.LeadId, new DateOnly(2027, 6, 14), null, null, "Gold", null, ReservationStatuses.DateHeld, 500000, 50000));
+
+        await oasisAdmin.PostAsJsonAsync(
+            "/api/admin/pipeline/reservations",
+            new CreateReservationRequest(oasisLead.LeadId, new DateOnly(2027, 6, 20), null, null, "Silver", null, ReservationStatuses.Cancelled, 300000, 0));
+
+        await grandviewAdmin.PostAsJsonAsync(
+            "/api/admin/pipeline/reservations",
+            new CreateReservationRequest(grandviewLead!.LeadId, new DateOnly(2027, 6, 15), null, null, "Grandview", null, ReservationStatuses.Contracted, 600000, 50000));
+
+        // Act
+        var response = await oasisPublic.GetAsync("/api/availability/month?year=2027&month=6");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var payload = await response.Content.ReadFromJsonAsync<MonthAvailabilityResponse>();
+        payload.Should().NotBeNull();
+        payload!.Year.Should().Be(2027);
+        payload.Month.Should().Be(6);
+        payload.ReservedDates.Should().Contain(new DateOnly(2027, 6, 14));
+        payload.ReservedDates.Should().NotContain(new DateOnly(2027, 6, 20));
+        payload.ReservedDates.Should().NotContain(new DateOnly(2027, 6, 15));
+    }
+
+    [Fact]
+    public async Task MonthAvailability_WhenYearOrMonthOutOfRange_ReturnsBadRequest()
+    {
+        using var oasisPublic = CreateClient(OasisHost);
+
+        var badMonth = await oasisPublic.GetAsync("/api/availability/month?year=2027&month=13");
+        var badYear = await oasisPublic.GetAsync("/api/availability/month?year=1999&month=6");
+
+        badMonth.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        badYear.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     private HttpClient CreateClient(string host)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions

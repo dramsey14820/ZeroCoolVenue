@@ -197,7 +197,7 @@ public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
             .Where(m => m.TenantId == _oasisTenantId && m.Category == "Homepage")
             .ToListAsync();
 
-        media.Should().HaveCount(11);
+        media.Should().HaveCount(14);
         media.Should().OnlyContain(m => m.StorageKey.StartsWith("tenants/oasis-grand-hall/homepage/", StringComparison.Ordinal));
     }
 

@@ -11,6 +11,7 @@ public sealed class EventPackage : ITenantEntity
     public string GuestTierLabel { get; set; } = string.Empty;
     public string IncludedSpacesJson { get; set; } = "[]";
     public string FeaturesJson { get; set; } = "[]";
+    public string PresentationJson { get; set; } = "{}";
     public string PriceDisplay { get; set; } = string.Empty;
     public int? PriceCents { get; set; }
     public int SortOrder { get; set; }

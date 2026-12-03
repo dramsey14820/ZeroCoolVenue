@@ -361,4 +361,102 @@ public sealed class StorefrontEndpointsTests : IAsyncLifetime, IAsyncDisposable
         locs.Should().Contain("https://oasisgrandhall.com/about");
         locs.Should().Contain("https://oasisgrandhall.com/book-a-tour");
     }
+
+    [Fact]
+    public async Task OasisSeed_ExposesAuthenticSuitesEventSpacesPackagesAndMedia()
+    {
+        using var publicClient = CreateHostClient(OasisHost);
+
+        var spacesResp = await publicClient.GetAsync("/api/storefront/spaces");
+        spacesResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var spaces = await spacesResp.Content.ReadFromJsonAsync<List<VenueSpaceResponse>>();
+        spaces.Should().NotBeNull();
+
+        var suites = spaces!.Where(s => s.Category == SpaceCategories.Suite).ToList();
+        suites.Select(s => s.Slug).Should().Equal("bridal-suite", "grooms-room");
+        suites.Should().OnlyContain(s =>
+            s.AvailabilityLabel == "Available beginning at 9 am"
+            && s.BadgeLabel == "Included with select events"
+            && s.ImageUrls != null
+            && s.ImageUrls.Count == 1);
+
+        var eventSpaces = spaces.Where(s => s.Category == SpaceCategories.EventSpace).ToList();
+        eventSpaces.Select(s => s.Slug).Should().Equal(
+            "rock-garden-room",
+            "fireside-room",
+            "both-rooms",
+            "intimate-gathering-space");
+        eventSpaces.Should().OnlyContain(s =>
+            s.AvailabilityLabel == "Available 9 am to 11 pm"
+            && !string.IsNullOrWhiteSpace(s.BestFor));
+        eventSpaces.Single(s => s.Slug == "both-rooms").ImageUrls.Should().HaveCount(2);
+
+        var packagesResp = await publicClient.GetAsync("/api/storefront/packages");
+        packagesResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var packages = await packagesResp.Content.ReadFromJsonAsync<List<EventPackageResponse>>();
+        packages.Should().NotBeNull();
+        packages!.Select(p => p.Slug).Should().Equal("platinum", "gold", "silver", "bronze");
+        packages.Should().OnlyContain(p =>
+            p.PriceDisplay == "Call for pricing"
+            && p.PriceCents == null
+            && !string.IsNullOrWhiteSpace(p.Summary));
+    }
+
+    [Fact]
+    public async Task OasisSeed_UpgradesLegacyPlaceholderCatalogIdempotently()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var existingSpaces = await db.VenueSpaces.IgnoreQueryFilters().Where(s => s.TenantId == _oasisTenantId).ToListAsync();
+            var existingPackages = await db.EventPackages.IgnoreQueryFilters().Where(p => p.TenantId == _oasisTenantId).ToListAsync();
+            db.VenueSpaces.RemoveRange(existingSpaces);
+            db.EventPackages.RemoveRange(existingPackages);
+            await db.SaveChangesAsync();
+
+            db.VenueSpaces.Add(new VenueSpace
+            {
+                Id = Guid.NewGuid(),
+                TenantId = _oasisTenantId,
+                Slug = "grand-ballroom",
+                Name = "Grand Ballroom",
+                CapacityMin = 100,
+                CapacityMax = 400,
+                Description = "Legacy placeholder.",
+                AmenitiesJson = "[]",
+                SortOrder = 1,
+                IsActive = true
+            });
+            db.EventPackages.Add(new EventPackage
+            {
+                Id = Guid.NewGuid(),
+                TenantId = _oasisTenantId,
+                Slug = "intimate-celebration",
+                Name = "Intimate Celebration",
+                GuestTierLabel = "Up to 100 Guests",
+                IncludedSpacesJson = "[]",
+                FeaturesJson = "[]",
+                PriceDisplay = "$3,500",
+                PriceCents = 350000,
+                SortOrder = 1,
+                IsActive = true
+            });
+            await db.SaveChangesAsync();
+
+            await OasisGrandHallSeeder.SeedAsync(db, TimeProvider.System);
+            await OasisGrandHallSeeder.SeedAsync(db, TimeProvider.System);
+
+            var upgradedSpaces = await db.VenueSpaces.IgnoreQueryFilters().AsNoTracking()
+                .Where(s => s.TenantId == _oasisTenantId).ToListAsync();
+            var upgradedPackages = await db.EventPackages.IgnoreQueryFilters().AsNoTracking()
+                .Where(p => p.TenantId == _oasisTenantId).ToListAsync();
+
+            upgradedSpaces.Should().HaveCount(6);
+            upgradedSpaces.Should().NotContain(s => s.Slug == "grand-ballroom");
+            upgradedSpaces.Should().Contain(s => s.Slug == "rock-garden-room");
+            upgradedPackages.Should().HaveCount(4);
+            upgradedPackages.Should().NotContain(p => p.Slug == "intimate-celebration");
+            upgradedPackages.Should().Contain(p => p.Slug == "platinum");
+        }
+    }
 }

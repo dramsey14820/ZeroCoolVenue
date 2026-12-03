@@ -148,6 +148,63 @@ public sealed class PipelineService : IPipelineService
             TimeZoneId: tz.Id));
     }
 
+    public async Task<PipelineResult<MonthAvailabilityResponse>> GetMonthAvailabilityAsync(
+        int year,
+        int month,
+        CancellationToken cancellationToken = default)
+    {
+        if (year < 2000 || year > 2100 || month < 1 || month > 12)
+        {
+            return PipelineResult.Fail<MonthAvailabilityResponse>(
+                StatusCodes.Status400BadRequest,
+                "Year must be between 2000 and 2100 and month must be between 1 and 12.");
+        }
+
+        var monthStart = new DateOnly(year, month, 1);
+        var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+
+        Tenant? tenant;
+        List<DateOnly> reservedDatesList;
+        TimeZoneInfo tz;
+
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
+            if (tenant is null)
+            {
+                return PipelineResult.Fail<MonthAvailabilityResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Active venue tenant not resolved.");
+            }
+
+            tz = TourSlotEngine.ResolveTimeZone(tenant.TimeZoneId);
+
+            reservedDatesList = await dbContext.EventReservations
+                .AsNoTracking()
+                .Where(r => (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted)
+                            && r.EventDate >= monthStart
+                            && r.EventDate <= monthEnd)
+                .Select(r => r.EventDate)
+                .ToListAsync(cancellationToken);
+        }
+
+        var (windowStartUtc, windowEndUtc) = GetUtcRangeForDateSpan(monthStart, monthEnd, tz);
+        var busySlots = await _calendarSyncService.GetBusySlotsAsync(windowStartUtc, windowEndUtc, cancellationToken);
+        var externalBusyDates = ExtractBusyLocalDates(busySlots, tz);
+
+        var combined = reservedDatesList
+            .Concat(externalBusyDates.Where(d => d >= monthStart && d <= monthEnd))
+            .Distinct()
+            .OrderBy(d => d)
+            .ToList();
+
+        return PipelineResult.Ok(new MonthAvailabilityResponse(
+            Year: year,
+            Month: month,
+            ReservedDates: combined,
+            TimeZoneId: tz.Id));
+    }
+
     public async Task<PipelineResult<InquiryResponse>> SubmitInquiryAsync(
         SubmitInquiryRequest request,
         CancellationToken cancellationToken = default)

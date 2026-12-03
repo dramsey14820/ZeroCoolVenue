@@ -29,7 +29,10 @@ public static class HomePageDefaults
         new("bridal-suite.png", "Bridal Suite", "Bridal suite at Oasis Grand Hall with mirrors and getting-ready space", 8),
         new("rock-garden-room-new.png", "Decor & Head Table Details", "Decorated event room at Oasis Grand Hall with draping and head table", 9),
         new("gallery-black-blue-banquet.png", "Banquet Styling", "Banquet setup at Oasis Grand Hall with royal blue accents and illuminated marquee letters", 10),
-        new("tour-banner.jpg", "Private Tour Banner", "Romantic floral tablescape prepared for a venue tour", 11)
+        new("tour-banner.jpg", "Private Tour Banner", "Romantic floral tablescape prepared for a venue tour", 11),
+        new("grooms-room.png", "Groom's Room", "Rustic groom's room lounge with bar seating, sofa, and warm lighting", 12),
+        new("fireside-room.png", "Fireside Room", "Fireside Room with rustic stone walls, wood flooring, white drapery, and a tall central fireplace", 13),
+        new("intimate-gathering-space-room.jpg", "Intimate Gathering Space", "Intimate gathering space with open floor area, soft neutral walls, and a bar setup along the back wall", 14)
     ];
 
     public static TenantThemeConfig CreateOasisThemeConfig() => new(

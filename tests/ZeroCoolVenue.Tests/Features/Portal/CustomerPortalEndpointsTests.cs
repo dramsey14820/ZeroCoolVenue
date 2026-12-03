@@ -263,9 +263,21 @@ public sealed class CustomerPortalEndpointsTests : IAsyncLifetime, IAsyncDisposa
                 .Select(s => s.Id)
                 .FirstAsync();
 
-            var pkg = await db.EventPackages.IgnoreQueryFilters()
-                .Where(p => p.TenantId == _oasisTenantId && p.PriceCents == 650000)
-                .FirstAsync();
+            var pkg = new EventPackage
+            {
+                Id = Guid.NewGuid(),
+                TenantId = _oasisTenantId,
+                Slug = "test-priced-package",
+                Name = "Test Priced Package",
+                GuestTierLabel = "Up to 250 Guests",
+                IncludedSpacesJson = "[]",
+                FeaturesJson = "[]",
+                PriceDisplay = "$6,500",
+                PriceCents = 650000,
+                SortOrder = 99,
+                IsActive = true
+            };
+            db.EventPackages.Add(pkg);
             packageId = pkg.Id;
 
             var lead = new Lead

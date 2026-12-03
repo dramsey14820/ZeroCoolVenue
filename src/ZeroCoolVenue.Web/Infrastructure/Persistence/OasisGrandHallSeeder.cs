@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Homepage;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -16,65 +17,141 @@ public static class OasisGrandHallSeeder
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly string[] GrandBallroomAmenities =
+    private static readonly HashSet<string> LegacyPlaceholderSpaceSlugs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "grand-ballroom",
+        "garden-courtyard",
+        "bridal-groom-suites"
+    };
+
+    private static readonly HashSet<string> LegacyPlaceholderPackageSlugs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "intimate-celebration",
+        "signature-grand-package",
+        "all-inclusive-estate"
+    };
+
+    private static readonly string[] BridalSuiteAmenities =
     [
-        "Crystal Chandeliers",
-        "Built-in Stage & Dance Floor",
-        "Customizable LED Uplighting",
-        "Dedicated Catering Prep Kitchen"
+        "Six stations for hair and makeup",
+        "Mini fridge in room for drinks",
+        "Separate heat and air source",
+        "Additional seating for the bridal party"
     ];
 
-    private static readonly string[] GardenCourtyardAmenities =
+    private static readonly string[] GroomsRoomAmenities =
     [
-        "Stone Ceremony Arch",
-        "Evening Bistro Lighting",
-        "Outdoor Sound System",
-        "Covered Cocktail Veranda"
+        "Television in room",
+        "Mini fridge behind the bar",
+        "Restroom in the room",
+        "Seating for the groom and groomsmen"
     ];
 
-    private static readonly string[] BridalGroomSuitesAmenities =
+    private static readonly string[] RockGardenAmenities =
     [
-        "Natural-Light Vanity Stations",
-        "Private Restrooms",
-        "Refreshment Bar",
-        "Direct Ballroom Access"
+        "Tables and chairs",
+        "Setup and cleanup",
+        "Free Wi-Fi",
+        "Free on-site parking",
+        "Staff on site all day",
+        "Dance floor",
+        "Outside caterers welcome",
+        "Disposable tablecloths available on request in white or black"
     ];
 
-    private static readonly string[] IntimateIncludedSpaces =
+    private static readonly string[] FiresideRoomAmenities =
     [
-        "Garden Courtyard",
-        "Bridal & Groom Suites"
+        "Tables and chairs",
+        "Setup and cleanup",
+        "Free Wi-Fi",
+        "Free on-site parking",
+        "On-site prep kitchen",
+        "Staff on site all day",
+        "Working fireplace",
+        "Outside caterers welcome",
+        "Disposable tablecloths available on request in white or black"
     ];
 
-    private static readonly string[] IntimateFeatures =
+    private static readonly string[] BothRoomsAmenities =
     [
-        "6-hour venue access",
-        "Round banquet tables & Chiavari chairs",
-        "On-site venue host",
-        "Complimentary guest parking"
+        "Tables and chairs",
+        "Setup and cleanup",
+        "Free Wi-Fi",
+        "Free on-site parking",
+        "Staff on site all day",
+        "Outside caterers welcome",
+        "Combined room access for broader event flow"
     ];
 
-    private static readonly string[] FullVenueIncludedSpaces =
+    private static readonly string[] IntimateGatheringAmenities =
     [
-        "Grand Ballroom",
-        "Garden Courtyard",
-        "Bridal & Groom Suites"
+        "Tables and chairs",
+        "Setup and cleanup"
     ];
 
-    private static readonly string[] SignatureGrandFeatures =
+    private static readonly string[] PlatinumIncludedSpaces =
     [
-        "10-hour full venue access",
-        "Custom floor-plan setup & teardown",
-        "Built-in A/V & uplighting package",
-        "1-hour rehearsal session included"
+        "Ballroom",
+        "Fireside Room",
+        "Bride and groom rooms",
+        "Nursery room"
     ];
 
-    private static readonly string[] AllInclusiveFeatures =
+    private static readonly string[] PlatinumFeatures =
     [
-        "12-hour exclusive estate access",
-        "Premium linen & tableware collection",
-        "Dedicated day-of coordination team",
-        "Extended catering kitchen & bar staffing support"
+        "Ballroom",
+        "Fireside Room",
+        "Bride and groom rooms",
+        "Nursery room",
+        "Tables and chairs",
+        "AV sound systems and projection",
+        "Microphones",
+        "Bluetooth speakers",
+        "Linen packages"
+    ];
+
+    private static readonly string[] GoldIncludedSpaces =
+    [
+        "Ballroom",
+        "Fireside Room",
+        "Bride and groom room"
+    ];
+
+    private static readonly string[] GoldFeatures =
+    [
+        "Ballroom",
+        "Fireplace",
+        "Bride and groom room",
+        "Kitchen",
+        "Waiting area",
+        "Bluetooth speakers",
+        "Projector screen",
+        "Handheld microphone"
+    ];
+
+    private static readonly string[] SilverIncludedSpaces =
+    [
+        "Fireside room"
+    ];
+
+    private static readonly string[] SilverFeatures =
+    [
+        "Fireside room",
+        "Kitchen",
+        "Waiting area"
+    ];
+
+    private static readonly string[] BronzeIncludedSpaces =
+    [
+        "Intimacy room",
+        "Nursery room"
+    ];
+
+    private static readonly string[] BronzeFeatures =
+    [
+        "Intimacy room",
+        "Nursery room",
+        "No kitchen access"
     ];
 
     public static async Task SeedAsync(
@@ -260,14 +337,22 @@ public static class OasisGrandHallSeeder
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        var hasSpaces = await dbContext.VenueSpaces
+        var existingSpaces = await dbContext.VenueSpaces
             .IgnoreQueryFilters()
-            .AsNoTracking()
-            .AnyAsync(s => s.TenantId == tenantId, cancellationToken);
+            .Where(s => s.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
 
-        if (hasSpaces)
+        if (existingSpaces.Count > 0)
         {
-            return;
+            var hasAuthenticSpaces = existingSpaces.Any(s => string.Equals(s.Slug, "rock-garden-room", StringComparison.OrdinalIgnoreCase));
+            var isOnlyLegacyPlaceholders = existingSpaces.All(s => LegacyPlaceholderSpaceSlugs.Contains(s.Slug));
+            if (hasAuthenticSpaces || !isOnlyLegacyPlaceholders)
+            {
+                return;
+            }
+
+            dbContext.VenueSpaces.RemoveRange(existingSpaces);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         VenueSpace[] spaces =
@@ -276,12 +361,20 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "grand-ballroom",
-                Name = "Grand Ballroom",
-                CapacityMin = 100,
-                CapacityMax = 400,
-                Description = "Our signature chandelier-lit ballroom featuring soaring ceilings, a built-in stage, and flexible floor plans for weddings, galas, and corporate celebrations.",
-                AmenitiesJson = JsonSerializer.Serialize(GrandBallroomAmenities),
+                Slug = "bridal-suite",
+                Name = "Bridal Suite",
+                CapacityMin = 2,
+                CapacityMax = 12,
+                Description = "A calm, comfortable getting-ready space designed for a polished start to the day.",
+                AmenitiesJson = JsonSerializer.Serialize(BridalSuiteAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.Suite,
+                    AvailabilityLabel = "Available beginning at 9 am",
+                    BadgeLabel = "Included with select events",
+                    BestFor = (string?)null,
+                    ImageUrls = new[] { $"{HomePageDefaults.OasisMediaBaseUrl}/bridal-suite.png" }
+                }),
                 SortOrder = 1,
                 IsActive = true
             },
@@ -289,12 +382,20 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "garden-courtyard",
-                Name = "Garden Courtyard",
-                CapacityMin = 40,
-                CapacityMax = 180,
-                Description = "A serene landscaped courtyard with stone ceremony archways and warm evening bistro lighting, ideal for outdoor vows and cocktail hours.",
-                AmenitiesJson = JsonSerializer.Serialize(GardenCourtyardAmenities),
+                Slug = "grooms-room",
+                Name = "Groom's Room",
+                CapacityMin = 2,
+                CapacityMax = 12,
+                Description = "A private lounge-style space where the groom and groomsmen can settle in before the celebration begins.",
+                AmenitiesJson = JsonSerializer.Serialize(GroomsRoomAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.Suite,
+                    AvailabilityLabel = "Available beginning at 9 am",
+                    BadgeLabel = "Included with select events",
+                    BestFor = (string?)null,
+                    ImageUrls = new[] { $"{HomePageDefaults.OasisMediaBaseUrl}/grooms-room.png" }
+                }),
                 SortOrder = 2,
                 IsActive = true
             },
@@ -302,13 +403,88 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "bridal-groom-suites",
-                Name = "Bridal & Groom Suites",
-                CapacityMin = 6,
-                CapacityMax = 24,
-                Description = "Private luxury preparation suites with natural-light vanity stations, lounge seating, and direct ballroom entry.",
-                AmenitiesJson = JsonSerializer.Serialize(BridalGroomSuitesAmenities),
+                Slug = "rock-garden-room",
+                Name = "Rock Garden Room",
+                CapacityMin = 100,
+                CapacityMax = 350,
+                Description = "The largest room offering for receptions, weddings, and celebrations that want a generous footprint with room to dine and dance.",
+                AmenitiesJson = JsonSerializer.Serialize(RockGardenAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.EventSpace,
+                    AvailabilityLabel = "Available 9 am to 11 pm",
+                    BadgeLabel = (string?)null,
+                    BestFor = "Best for weddings, receptions, and high-capacity celebrations",
+                    ImageUrls = new[] { $"{HomePageDefaults.OasisMediaBaseUrl}/rock-garden-room-new.png" }
+                }),
                 SortOrder = 3,
+                IsActive = true
+            },
+            new VenueSpace
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Slug = "fireside-room",
+                Name = "Fireside Room",
+                CapacityMin = 50,
+                CapacityMax = 150,
+                Description = "A warm, inviting room sized for more intimate receptions and gatherings, with character details that make the space feel especially cozy.",
+                AmenitiesJson = JsonSerializer.Serialize(FiresideRoomAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.EventSpace,
+                    AvailabilityLabel = "Available 9 am to 11 pm",
+                    BadgeLabel = (string?)null,
+                    BestFor = "Best for intimate weddings, showers, dinners, and milestone events",
+                    ImageUrls = new[] { $"{HomePageDefaults.OasisMediaBaseUrl}/fireside-room.png" }
+                }),
+                SortOrder = 4,
+                IsActive = true
+            },
+            new VenueSpace
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Slug = "both-rooms",
+                Name = "Both Rooms",
+                CapacityMin = 200,
+                CapacityMax = 550,
+                Description = "Reserve both rooms together for expanded flow, flexible staging, and a fuller venue experience for large guest lists.",
+                AmenitiesJson = JsonSerializer.Serialize(BothRoomsAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.EventSpace,
+                    AvailabilityLabel = "Available 9 am to 11 pm",
+                    BadgeLabel = (string?)null,
+                    BestFor = "Best for weddings and large-format celebrations that need the full venue",
+                    ImageUrls = new[]
+                    {
+                        $"{HomePageDefaults.OasisMediaBaseUrl}/both-rooms-daylight-reception.png",
+                        $"{HomePageDefaults.OasisMediaBaseUrl}/both-rooms-fireplace-ceremony.png"
+                    }
+                }),
+                SortOrder = 5,
+                IsActive = true
+            },
+            new VenueSpace
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Slug = "intimate-gathering-space",
+                Name = "Intimate Gathering Space",
+                CapacityMin = 20,
+                CapacityMax = 75,
+                Description = "A simple, flexible option for smaller celebrations that still deserve a polished setting and easy setup.",
+                AmenitiesJson = JsonSerializer.Serialize(IntimateGatheringAmenities),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Category = SpaceCategories.EventSpace,
+                    AvailabilityLabel = "Available 9 am to 11 pm",
+                    BadgeLabel = (string?)null,
+                    BestFor = "Ideal for bridal showers, baby showers, and birthday parties",
+                    ImageUrls = new[] { $"{HomePageDefaults.OasisMediaBaseUrl}/intimate-gathering-space-room.jpg" }
+                }),
+                SortOrder = 6,
                 IsActive = true
             }
         ];
@@ -322,14 +498,22 @@ public static class OasisGrandHallSeeder
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        var hasPackages = await dbContext.EventPackages
+        var existingPackages = await dbContext.EventPackages
             .IgnoreQueryFilters()
-            .AsNoTracking()
-            .AnyAsync(p => p.TenantId == tenantId, cancellationToken);
+            .Where(p => p.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
 
-        if (hasPackages)
+        if (existingPackages.Count > 0)
         {
-            return;
+            var hasAuthenticPackages = existingPackages.Any(p => string.Equals(p.Slug, "platinum", StringComparison.OrdinalIgnoreCase));
+            var isOnlyLegacyPlaceholders = existingPackages.All(p => LegacyPlaceholderPackageSlugs.Contains(p.Slug));
+            if (hasAuthenticPackages || !isOnlyLegacyPlaceholders)
+            {
+                return;
+            }
+
+            dbContext.EventPackages.RemoveRange(existingPackages);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         EventPackage[] packages =
@@ -338,13 +522,17 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "intimate-celebration",
-                Name = "Intimate Celebration",
-                GuestTierLabel = "Up to 100 Guests",
-                IncludedSpacesJson = JsonSerializer.Serialize(IntimateIncludedSpaces),
-                FeaturesJson = JsonSerializer.Serialize(IntimateFeatures),
-                PriceDisplay = "$3,500",
-                PriceCents = 350000,
+                Slug = "platinum",
+                Name = "Platinum",
+                GuestTierLabel = "Up to 500 people",
+                IncludedSpacesJson = JsonSerializer.Serialize(PlatinumIncludedSpaces),
+                FeaturesJson = JsonSerializer.Serialize(PlatinumFeatures),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Summary = "The full Oasis Grand Hall experience with every major room and core event amenity included."
+                }),
+                PriceDisplay = "Call for pricing",
+                PriceCents = null,
                 SortOrder = 1,
                 IsActive = true
             },
@@ -352,13 +540,17 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "signature-grand-package",
-                Name = "Signature Grand Package",
-                GuestTierLabel = "Up to 250 Guests",
-                IncludedSpacesJson = JsonSerializer.Serialize(FullVenueIncludedSpaces),
-                FeaturesJson = JsonSerializer.Serialize(SignatureGrandFeatures),
-                PriceDisplay = "$6,500",
-                PriceCents = 650000,
+                Slug = "gold",
+                Name = "Gold",
+                GuestTierLabel = "Up to 350 people",
+                IncludedSpacesJson = JsonSerializer.Serialize(GoldIncludedSpaces),
+                FeaturesJson = JsonSerializer.Serialize(GoldFeatures),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Summary = "A generous event package for weddings, receptions, and celebrations that need elegant space and practical support."
+                }),
+                PriceDisplay = "Call for pricing",
+                PriceCents = null,
                 SortOrder = 2,
                 IsActive = true
             },
@@ -366,14 +558,36 @@ public static class OasisGrandHallSeeder
             {
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
-                Slug = "all-inclusive-estate",
-                Name = "All-Inclusive Estate Experience",
-                GuestTierLabel = "Up to 400 Guests",
-                IncludedSpacesJson = JsonSerializer.Serialize(FullVenueIncludedSpaces),
-                FeaturesJson = JsonSerializer.Serialize(AllInclusiveFeatures),
-                PriceDisplay = "$9,500",
-                PriceCents = 950000,
+                Slug = "silver",
+                Name = "Silver",
+                GuestTierLabel = "Up to 150 people",
+                IncludedSpacesJson = JsonSerializer.Serialize(SilverIncludedSpaces),
+                FeaturesJson = JsonSerializer.Serialize(SilverFeatures),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Summary = "A polished package for mid-sized celebrations and warm gatherings."
+                }),
+                PriceDisplay = "Call for pricing",
+                PriceCents = null,
                 SortOrder = 3,
+                IsActive = true
+            },
+            new EventPackage
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Slug = "bronze",
+                Name = "Bronze",
+                GuestTierLabel = "50-75 people",
+                IncludedSpacesJson = JsonSerializer.Serialize(BronzeIncludedSpaces),
+                FeaturesJson = JsonSerializer.Serialize(BronzeFeatures),
+                PresentationJson = JsonSerializer.Serialize(new
+                {
+                    Summary = "Designed for small get-togethers in the intimacy room with access to the nursery room."
+                }),
+                PriceDisplay = "Call for pricing",
+                PriceCents = null,
+                SortOrder = 4,
                 IsActive = true
             }
         ];

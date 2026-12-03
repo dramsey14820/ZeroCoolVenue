@@ -247,6 +247,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             CapacityMax = request.CapacityMax,
             Description = request.Description.Trim(),
             AmenitiesJson = JsonSerializer.Serialize(cleanedAmenities),
+            PresentationJson = SerializeSpacePresentation(request),
             SortOrder = request.SortOrder,
             IsActive = request.IsActive
         };
@@ -299,6 +300,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.CapacityMax = request.CapacityMax;
         entity.Description = request.Description.Trim();
         entity.AmenitiesJson = JsonSerializer.Serialize(cleanedAmenities);
+        entity.PresentationJson = SerializeSpacePresentation(request);
         entity.SortOrder = request.SortOrder;
         entity.IsActive = request.IsActive;
 
@@ -389,6 +391,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             GuestTierLabel = request.GuestTierLabel.Trim(),
             IncludedSpacesJson = JsonSerializer.Serialize(cleanedSpaces),
             FeaturesJson = JsonSerializer.Serialize(cleanedFeatures),
+            PresentationJson = SerializePackagePresentation(request),
             PriceDisplay = request.PriceDisplay.Trim(),
             PriceCents = request.PriceCents,
             SortOrder = request.SortOrder,
@@ -447,6 +450,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.GuestTierLabel = request.GuestTierLabel.Trim();
         entity.IncludedSpacesJson = JsonSerializer.Serialize(cleanedSpaces);
         entity.FeaturesJson = JsonSerializer.Serialize(cleanedFeatures);
+        entity.PresentationJson = SerializePackagePresentation(request);
         entity.PriceDisplay = request.PriceDisplay.Trim();
         entity.PriceCents = request.PriceCents;
         entity.SortOrder = request.SortOrder;
@@ -647,8 +651,14 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         return $"{days}, {start}–{end} ({timeZoneId})";
     }
 
-    private static VenueSpaceResponse MapSpace(VenueSpace entity) =>
-        new(
+    private static VenueSpaceResponse MapSpace(VenueSpace entity)
+    {
+        var presentation = DeserializeOrDefault(entity.PresentationJson, SpacePresentationMetadata.Empty);
+        var category = string.Equals(presentation.Category, SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase)
+            ? SpaceCategories.Suite
+            : SpaceCategories.EventSpace;
+
+        return new VenueSpaceResponse(
             Id: entity.Id,
             Slug: entity.Slug,
             Name: entity.Name,
@@ -657,10 +667,18 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             Description: entity.Description,
             Amenities: DeserializeStringList(entity.AmenitiesJson),
             SortOrder: entity.SortOrder,
-            IsActive: entity.IsActive);
+            IsActive: entity.IsActive,
+            Category: category,
+            AvailabilityLabel: presentation.AvailabilityLabel,
+            BadgeLabel: presentation.BadgeLabel,
+            BestFor: presentation.BestFor,
+            ImageUrls: presentation.ImageUrls is { Count: > 0 } ? presentation.ImageUrls : null);
+    }
 
-    private static EventPackageResponse MapPackage(EventPackage entity) =>
-        new(
+    private static EventPackageResponse MapPackage(EventPackage entity)
+    {
+        var presentation = DeserializeOrDefault(entity.PresentationJson, PackagePresentationMetadata.Empty);
+        return new EventPackageResponse(
             Id: entity.Id,
             Slug: entity.Slug,
             Name: entity.Name,
@@ -670,7 +688,65 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             PriceDisplay: entity.PriceDisplay,
             PriceCents: entity.PriceCents,
             SortOrder: entity.SortOrder,
-            IsActive: entity.IsActive);
+            IsActive: entity.IsActive,
+            Summary: presentation.Summary);
+    }
+
+    private static string SerializeSpacePresentation(UpsertVenueSpaceRequest request)
+    {
+        var category = string.Equals(request.Category?.Trim(), SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase)
+            ? SpaceCategories.Suite
+            : SpaceCategories.EventSpace;
+        var imageUrls = request.ImageUrls?
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Select(u => u.Trim())
+            .Where(u => u.StartsWith('/') || u.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            .Take(4)
+            .ToList();
+
+        var metadata = new SpacePresentationMetadata(
+            Category: category,
+            AvailabilityLabel: NormalizeOptionalText(request.AvailabilityLabel, 120),
+            BadgeLabel: NormalizeOptionalText(request.BadgeLabel, 120),
+            BestFor: NormalizeOptionalText(request.BestFor, 300),
+            ImageUrls: imageUrls is { Count: > 0 } ? imageUrls : null);
+
+        return JsonSerializer.Serialize(metadata);
+    }
+
+    private static string SerializePackagePresentation(UpsertEventPackageRequest request)
+    {
+        var metadata = new PackagePresentationMetadata(
+            Summary: NormalizeOptionalText(request.Summary, 400));
+
+        return JsonSerializer.Serialize(metadata);
+    }
+
+    private static string? NormalizeOptionalText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
+    private sealed record SpacePresentationMetadata(
+        string? Category,
+        string? AvailabilityLabel,
+        string? BadgeLabel,
+        string? BestFor,
+        List<string>? ImageUrls)
+    {
+        public static SpacePresentationMetadata Empty { get; } = new(null, null, null, null, null);
+    }
+
+    private sealed record PackagePresentationMetadata(string? Summary)
+    {
+        public static PackagePresentationMetadata Empty { get; } = new((string?)null);
+    }
 
     private static GalleryMediaItemResponse MapGalleryItem(GalleryMedia entity) =>
         new(

@@ -58,6 +58,16 @@ public static partial class DatabaseInitializer
             await dbContext.Database.EnsureCreatedAsync(cancellationToken);
         }
 
+        if (dbContext.Database.IsNpgsql())
+        {
+            await dbContext.Database.ExecuteSqlRawAsync(
+                """
+                ALTER TABLE venue_spaces ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{}'::jsonb;
+                ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{}'::jsonb;
+                """,
+                cancellationToken);
+        }
+
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         await IdentitySeeder.SeedRolesAsync(roleManager, cancellationToken);
 
