@@ -349,4 +349,47 @@ public sealed class HomeTests : TestContext
         source!.GetAttribute("src").Should().Be(videoUrlEn);
         source.GetAttribute("type").Should().Be("video/mp4");
     }
+
+    [Fact]
+    public void Home_WhenVenueFilmHasVideoUrl_RendersSoundOffIconLabelAndJsTogglesSoundIcons()
+    {
+        // Arrange
+        const string videoUrlEn = "/uploads/tenants/oasis-grand-hall/homepage/oasis-grand-hall-en.mp4";
+        RegisterServices(HomePageResult.Ok(CreateOasisHomePage(
+            venueFilmEnabled: true,
+            videoUrlEn: videoUrlEn)));
+
+        // Act
+        var cut = RenderComponent<ZeroCoolVenue.Shared.UI.Features.Storefront.Home.Home>();
+
+        // Assert
+        var muteBtn = cut.Find("section.home-film button.film-sound[data-video-mute-toggle]");
+        var label = muteBtn.QuerySelector("span[data-video-mute-label]");
+        label.Should().NotBeNull();
+        label!.TextContent.Trim().Should().Be("\U0001F507 Sound off");
+
+        var jsPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "wwwroot", "js", "home-effects.js");
+        File.Exists(jsPath).Should().BeTrue();
+        var js = File.ReadAllText(jsPath);
+        js.Should().Contain("[data-video-mute-label]");
+        js.Should().Contain("\U0001F507 Sound off");
+        js.Should().Contain("\U0001F50A Sound on");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "ZeroCoolVenue.sln"))
+                || Directory.Exists(Path.Combine(current.FullName, "src", "ZeroCoolVenue.Shared.UI")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root.");
+    }
 }

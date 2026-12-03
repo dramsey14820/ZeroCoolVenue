@@ -90,24 +90,6 @@
 
     const getActiveLink = () => nav.querySelector('a.is-active, a[aria-current="page"]');
     positionNavIndicator(nav, indicator, getActiveLink());
-
-    if (nav.dataset.indicatorBound === 'true') {
-      return;
-    }
-    nav.dataset.indicatorBound = 'true';
-
-    nav.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('pointerenter', () => {
-        positionNavIndicator(nav, indicator, link);
-      });
-      link.addEventListener('focus', () => {
-        positionNavIndicator(nav, indicator, link);
-      });
-    });
-
-    nav.addEventListener('pointerleave', () => {
-      positionNavIndicator(nav, indicator, getActiveLink());
-    });
   }
 
   function setDrawerOpen(isOpen) {

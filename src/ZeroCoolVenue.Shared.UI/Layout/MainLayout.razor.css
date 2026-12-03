@@ -111,13 +111,33 @@
   text-decoration: none;
   color: inherit;
   white-space: nowrap;
-  transition: color 0.2s ease, opacity 0.2s ease;
+  transform-origin: center;
+  transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .site-nav a:hover,
-.site-nav a:focus-visible,
-.site-nav a.is-active {
+.site-nav a:focus-visible {
+  transform: scale(1.08);
+}
+
+.venue-shell.is-home .site-nav a.is-active,
+.venue-shell.is-home .site-nav a:hover,
+.venue-shell.is-home .site-nav a:focus-visible {
+  color: inherit;
+}
+
+.venue-shell:not(.is-home) .site-nav a.is-active {
   color: var(--brand-accent);
+}
+
+.venue-shell.no-animations .site-nav a {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav a {
+    transition: none;
+  }
 }
 
 .site-nav__indicator {

@@ -215,4 +215,56 @@ public sealed class MainLayoutTests : TestContext
         footer.TextContent.Should().Contain("Oasis Grand Hall");
         footer.TextContent.Should().Contain("Where Milestones Become Masterpieces.");
     }
+
+    [Fact]
+    public void MainLayoutStyles_KeepActiveTextInheritedOnHomeAndAccentOnOtherTabsWithHoverScale()
+    {
+        // Arrange
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "MainLayout.razor.css");
+        File.Exists(cssPath).Should().BeTrue();
+
+        // Act
+        var css = File.ReadAllText(cssPath);
+
+        // Assert
+        css.Should().Contain(".site-nav a:hover");
+        css.Should().Contain("transform: scale(");
+        css.Should().Contain(".venue-shell.is-home .site-nav a.is-active");
+        css.Should().Contain("color: inherit;");
+        css.Should().Contain(".venue-shell:not(.is-home) .site-nav a.is-active");
+        css.Should().Contain("color: var(--brand-accent);");
+    }
+
+    [Fact]
+    public void SiteChromeScript_AnchorsNavIndicatorOnlyToActiveLinkWithoutHoverSliding()
+    {
+        // Arrange
+        var jsPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "wwwroot", "js", "site-chrome.js");
+        File.Exists(jsPath).Should().BeTrue();
+
+        // Act
+        var js = File.ReadAllText(jsPath);
+
+        // Assert
+        js.Should().Contain("positionNavIndicator(nav, indicator, getActiveLink());");
+        js.Should().NotContain("pointerenter");
+        js.Should().NotContain("pointerleave");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "ZeroCoolVenue.sln"))
+                || Directory.Exists(Path.Combine(current.FullName, "src", "ZeroCoolVenue.Shared.UI")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root.");
+    }
 }

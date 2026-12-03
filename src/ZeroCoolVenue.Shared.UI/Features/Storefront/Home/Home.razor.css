@@ -283,6 +283,10 @@
 .film-sound {
   right: clamp(14px, 2vw, 24px);
   bottom: clamp(14px, 2vw, 24px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: 44px;
   padding: 0 18px;
   border-radius: 999px;
@@ -290,6 +294,12 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.film-sound__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .film-sound:hover,

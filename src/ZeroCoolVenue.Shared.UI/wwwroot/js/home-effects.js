@@ -146,7 +146,13 @@
       if (muteBtn) {
         muteBtn.setAttribute('aria-pressed', video.muted ? 'true' : 'false');
         muteBtn.setAttribute('aria-label', video.muted ? 'Turn commercial sound on' : 'Turn commercial sound off');
-        muteBtn.textContent = video.muted ? 'Sound Off' : 'Sound On';
+        const muteLabel = muteBtn.querySelector('[data-video-mute-label]');
+        const labelText = video.muted ? '🔇 Sound off' : '🔊 Sound on';
+        if (muteLabel) {
+          muteLabel.textContent = labelText;
+        } else {
+          muteBtn.textContent = labelText;
+        }
       }
       if (playBtn) {
         const playing = isActivelyPlaying();
