@@ -139,6 +139,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminDashboardTests.cs`: public sealed class VenueAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminEndpointsTests.cs`: public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Identity/AuthorizationGuardTests.cs`: public sealed class AuthorizationGuardTests
+- `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/DatabaseInitializerTests.cs`: public sealed class DatabaseInitializerTests : IDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/DbContextConcurrencyTests.cs`: public sealed class DbContextConcurrencyTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Persistence/TenantIsolationAndSeedTests.cs`: public sealed class TenantIsolationAndSeedTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Calendar/CalendarProviderTests.cs`: public sealed class CalendarProviderTests
