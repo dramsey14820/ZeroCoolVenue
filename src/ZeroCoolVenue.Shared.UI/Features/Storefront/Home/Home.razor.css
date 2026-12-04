@@ -123,7 +123,7 @@
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--brand-accent-light);
+  color: #ffffffe0;
 }
 
 .hero-title {
@@ -156,6 +156,7 @@
   margin: 0;
   font-size: 0.9rem;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: rgba(255, 255, 255, 0.88);
 }
 

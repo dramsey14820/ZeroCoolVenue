@@ -251,6 +251,80 @@ public sealed class MainLayoutTests : TestContext
         js.Should().NotContain("pointerleave");
     }
 
+    [Fact]
+    public void MainLayout_HeaderUtilityTrigger_RendersUserIconSvgAndPreservesUtilityMenu()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var trigger = cut.Find("details.site-utility summary.site-utility__trigger");
+        trigger.QuerySelector("svg.site-utility__icon").Should().NotBeNull();
+        trigger.QuerySelector("span.sr-only")!.TextContent.Trim().Should().Be("Account");
+
+        var utilityLinks = cut.FindAll("details.site-utility .site-utility__menu a");
+        utilityLinks.Select(a => a.TextContent.Trim()).Should().Equal("Availability", "Portal", "Sign In");
+    }
+
+    [Fact]
+    public void MainLayoutStyles_HeaderBookATourCta_DoesNotOverrideUnscrolledBackgroundWithGoldGradient()
+    {
+        // Arrange
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "MainLayout.razor.css");
+        File.Exists(cssPath).Should().BeTrue();
+
+        // Act
+        var css = File.ReadAllText(cssPath);
+
+        // Assert
+        css.Should().NotContain(".site-header:not(.is-scrolled) .site-cta");
+    }
+
+    [Fact]
+    public void MainLayout_Footer_MatchesOasisCompanyAndContactUsStructure()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        cut.Find("footer a.site-footer__brand-link strong").TextContent.Trim().Should().Be("Oasis Grand Hall");
+        cut.Find("footer a.site-footer__brand-link small").TextContent.Trim().Should().Be("Where Milestones Become Masterpieces.");
+
+        var headings = cut.FindAll("footer h3.site-footer__heading").Select(h => h.TextContent.Trim()).ToList();
+        headings.Should().Equal("Company", "Contact Us");
+
+        var companyLinks = cut.FindAll("footer ul.site-footer__links a").ToList();
+        companyLinks.Select(a => a.TextContent.Trim()).Should().Equal("Home", "Gallery", "Pricing", "Book a Tour", "About");
+        companyLinks.First(a => a.TextContent.Trim() == "Pricing").GetAttribute("href").Should().Be("/weddings-events");
+
+        var mapsLink = cut.Find("footer a.site-footer__contact-link[href^='https://www.google.com/maps/search/?api=1&query=']");
+        mapsLink.InnerHtml.Should().Contain("<br");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

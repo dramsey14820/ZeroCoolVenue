@@ -376,6 +376,37 @@ public sealed class HomeTests : TestContext
         js.Should().Contain("\U0001F50A Sound on");
     }
 
+    [Fact]
+    public void Home_Band6TourBannerCta_UsesBtnLuxuryWithoutGoldModifier()
+    {
+        // Arrange
+        RegisterServices(HomePageResult.Ok(CreateOasisHomePage()));
+
+        // Act
+        var cut = RenderComponent<ZeroCoolVenue.Shared.UI.Features.Storefront.Home.Home>();
+
+        // Assert
+        var bottomCta = cut.Find("section.home-tour-banner a[href='/book-a-tour']");
+        bottomCta.ClassList.Should().Contain("btn-luxury");
+        bottomCta.ClassList.Should().NotContain("btn-luxury--gold");
+    }
+
+    [Fact]
+    public void HomeStyles_UseWhiteKickerColorAndUppercaseHeroEvents()
+    {
+        // Arrange
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Features", "Storefront", "Home", "Home.razor.css");
+        File.Exists(cssPath).Should().BeTrue();
+
+        // Act
+        var css = File.ReadAllText(cssPath);
+
+        // Assert
+        css.Should().Contain(".hero-kicker");
+        css.Should().Contain("color: #ffffffe0;");
+        css.Should().MatchRegex(@"\.hero-events\s*\{[^}]*text-transform:\s*uppercase;");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

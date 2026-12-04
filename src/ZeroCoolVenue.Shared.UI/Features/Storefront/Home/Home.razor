@@ -310,7 +310,7 @@ else if (_homePage is not null)
                 }
                 @if (!string.IsNullOrWhiteSpace(tourBanner.CtaLabel))
                 {
-                    <a class="btn-luxury btn-luxury--gold" href="@ResolveHref(tourBanner.CtaUrl, "/book-a-tour")">
+                    <a class="btn-luxury" href="@ResolveHref(tourBanner.CtaUrl, "/book-a-tour")">
                         @tourBanner.CtaLabel
                     </a>
                 }
