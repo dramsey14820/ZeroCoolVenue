@@ -6,119 +6,465 @@
 {
     <StorefrontSeoHead
         Title="@($"Weddings & Events | {_snapshot.Profile.VenueName}")"
-        Description="@($"Explore event spaces, transparent packages, and celebration tiers at {_snapshot.Profile.VenueName}.")"
+        Description="@($"Wedding and event packages for {_snapshot.Profile.VenueName}, including venue spaces, suites, amenities, and booking terms.")"
         CanonicalPath="/weddings-events"
         VenueProfile="_snapshot.Profile"
         IncludeEventVenueJsonLd="true" />
 }
 
-<section class="weddings-page" aria-labelledby="weddings-heading">
-    <header class="page-hero">
-        <p class="eyebrow">Spaces &amp; Packages</p>
-        <h1 id="weddings-heading">Weddings &amp; Events at @(_snapshot?.Profile.VenueName ?? "Our Venue")</h1>
-        <p class="lead">@(_snapshot?.Profile.Tagline ?? "Thoughtfully designed spaces and transparent packages for unforgettable celebrations.")</p>
-        <div class="hero-cta-group">
-            <a class="btn-primary" href="/book-a-tour">Book a Private Tour</a>
-            <a class="btn-secondary" href="/availability">Check Date Availability</a>
-        </div>
-    </header>
-
+<div class="pricing-page">
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
-        <p class="status-error" role="alert">@_errorMessage</p>
+        <div class="pricing-shell">
+            <p class="status-error" role="alert">@_errorMessage</p>
+        </div>
     }
     else if (_snapshot is not null)
     {
-        <section class="catalog-section" aria-labelledby="spaces-heading">
-            <h2 id="spaces-heading">Event Spaces</h2>
-            @if (_snapshot.Spaces.Count == 0)
+        var suites = _snapshot.Spaces
+            .Where(s => string.Equals(s.Category, SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var eventSpaces = _snapshot.Spaces
+            .Where(s => !string.Equals(s.Category, SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var hasCallForPricing = _snapshot.Packages.Any(p => !p.PriceCents.HasValue);
+        var guestRangeStat = ComputeGuestRangeStat(eventSpaces, _snapshot.Packages);
+        var pricingStatValue = hasCallForPricing
+            ? "Call"
+            : _snapshot.Packages
+                .Where(p => p.PriceCents.HasValue)
+                .OrderBy(p => p.PriceCents)
+                .Select(p => p.PriceDisplay)
+                .FirstOrDefault() ?? "Call";
+        var pricingStatCopy = hasCallForPricing
+            ? "for custom package pricing and date availability"
+            : "starting package rate with transparent booking terms";
+
+        @* Band 1: Pricing Hero Split + Interactive Availability Calendar *@
+        <section class="pricing-hero pricing-shell" aria-labelledby="weddings-heading">
+            <div class="pricing-hero__grid">
+                <div class="pricing-hero__copy">
+                    <p class="eyebrow">Weddings &amp; Events</p>
+                    <h1 id="weddings-heading">@_snapshot.Profile.VenueName packages for celebrations of every size.</h1>
+                    <p class="page-intro">
+                        Explore our package options, included amenities, suite access, and booking guidance in a format designed to make planning feel effortless.
+                    </p>
+
+                    <div class="overview-stats">
+                        <div class="overview-stat">
+                            <strong>@_snapshot.Packages.Count</strong>
+                            <p>package options for intimate gatherings through full-scale celebrations</p>
+                        </div>
+                        <div class="overview-stat">
+                            <strong>@guestRangeStat</strong>
+                            <p>guest range across our event package lineup</p>
+                        </div>
+                        <div class="overview-stat">
+                            <strong>@pricingStatValue</strong>
+                            <p>@pricingStatCopy</p>
+                        </div>
+                    </div>
+
+                    @if (hasCallForPricing)
+                    {
+                        <p class="pricing-hero__note">Please call us for pricing.</p>
+                    }
+                </div>
+
+                <aside class="pricing-hero__panel" aria-labelledby="find-date-heading">
+                    <p class="eyebrow eyebrow--light">At a glance</p>
+                    <h2 id="find-date-heading">Find Your Date.</h2>
+                    <p>
+                        Start with the year and month, then choose the day from the calendar to select the event date you want to inquire about.
+                    </p>
+
+                    <div class="availability-checker" id="pricing-availability-checker">
+                        <div class="availability-calendar">
+                            <div class="availability-calendar__header">
+                                <div class="availability-calendar__select">
+                                    <span>Year</span>
+                                    <div class="availability-picker" data-picker="year">
+                                        <button id="pricing-calendar-year-trigger"
+                                                class="availability-picker__trigger"
+                                                type="button"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false">
+                                            @DateTime.UtcNow.Year
+                                        </button>
+                                        <div id="pricing-calendar-year-menu"
+                                             class="availability-picker__menu"
+                                             role="listbox"
+                                             aria-label="Select year"></div>
+                                    </div>
+                                </div>
+
+                                <div class="availability-calendar__select">
+                                    <span>Month</span>
+                                    <div class="availability-picker" data-picker="month">
+                                        <button id="pricing-calendar-month-trigger"
+                                                class="availability-picker__trigger"
+                                                type="button"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false">
+                                            @DateTime.UtcNow.ToString("MMMM", CultureInfo.InvariantCulture)
+                                        </button>
+                                        <div id="pricing-calendar-month-menu"
+                                             class="availability-picker__menu"
+                                             role="listbox"
+                                             aria-label="Select month"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="availability-calendar__weekdays" aria-hidden="true">
+                                <span>Sun</span>
+                                <span>Mon</span>
+                                <span>Tue</span>
+                                <span>Wed</span>
+                                <span>Thu</span>
+                                <span>Fri</span>
+                                <span>Sat</span>
+                            </div>
+
+                            <div id="pricing-calendar-grid"
+                                 class="availability-calendar__grid"
+                                 role="grid"
+                                 aria-label="Date availability calendar"></div>
+                        </div>
+                    </div>
+
+                    <div id="pricing-availability-results" class="availability-results" aria-live="polite"></div>
+
+                    <div class="availability-checker__actions">
+                        <button class="btn-panel-check" id="pricing-check-availability" type="button">
+                            Check Availability
+                        </button>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        @* Band 1b: Expandable Live Availability Response *@
+        <section class="availability-response pricing-shell" id="pricing-availability-response" hidden aria-live="polite">
+            <div class="availability-response__available" id="pricing-availability-available" hidden>
+                <div class="availability-response__lead">
+                    <p class="eyebrow eyebrow--light">Date Availability</p>
+                    <h2>Good news, your date is available!</h2>
+                    <p class="availability-response__summary">
+                        Let&apos;s make sure it&apos;s yours before someone else books it.
+                    </p>
+                    <p class="availability-response__note">Dates are booked on a first-come basis.</p>
+                </div>
+                <div class="availability-response__actions">
+                    <a class="btn-luxury btn-luxury--gold" id="available-book-tour" href="/book-a-tour">Book a Tour</a>
+                    <a class="btn-ghost-light" id="available-reserve-date" href="/payment">Reserve This Date</a>
+                    <a class="btn-ghost-light" id="available-inquire-date" href="/availability">Inquire About This Date</a>
+                </div>
+            </div>
+
+            <div class="availability-response__unavailable" id="pricing-availability-unavailable" hidden>
+                <div class="availability-response__lead">
+                    <p class="eyebrow">Date Availability</p>
+                    <h2>That date has been reserved.</h2>
+                    <p class="availability-response__summary">
+                        But don&apos;t worry, we still have beautiful dates nearby that may be perfect for you.
+                    </p>
+                    <p class="availability-response__note">
+                        Let&apos;s help you find another date that works just as beautifully.
+                    </p>
+                </div>
+
+                <div class="nearby-dates-panel">
+                    <div class="nearby-dates-panel__header">
+                        <h3>Nearby available dates</h3>
+                        <p>Select one of these suggestions to continue smoothly.</p>
+                    </div>
+                    <div class="nearby-dates-panel__list" id="nearby-date-options"></div>
+                </div>
+
+                <div class="availability-response__actions">
+                    <button class="btn-luxury" id="availability-find-another" type="button">Find Another Date</button>
+                    <a class="btn-ghost-dark" id="availability-tour-anyway" href="/book-a-tour">Book a Tour Anyway</a>
+                    <a class="btn-ghost-dark" id="availability-inquire-anyway" href="/availability">Inquire About Another Date</a>
+                </div>
+            </div>
+        </section>
+
+        @* Band 2: Getting Ready Suites (Rendered When Tenant Has Suite Entries) *@
+        @if (suites.Count > 0)
+        {
+            <section class="pricing-section pricing-shell getting-ready-section" aria-labelledby="getting-ready-heading">
+                <div class="section-heading">
+                    <p class="eyebrow">Getting Ready</p>
+                    <h2 id="getting-ready-heading">Private suites that make the start of the day feel calm and polished.</h2>
+                    <p class="section-intro">
+                        The getting-ready spaces are separated out here to show the practical comforts and wedding-day rhythm without interrupting the event-room comparison flow.
+                    </p>
+                </div>
+
+                <div class="suites-grid">
+                    @foreach (var suite in suites)
+                    {
+                        var suiteImage = suite.ImageUrls?.FirstOrDefault();
+                        <article class="suite-card" id="@suite.Slug">
+                            <div class="suite-card__visual">
+                                @if (!string.IsNullOrWhiteSpace(suiteImage))
+                                {
+                                    <img class="suite-card__image" src="@suiteImage" alt="@suite.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="suite-card__placeholder">
+                                        <small>Private Suite</small>
+                                        <span>@suite.Name</span>
+                                    </div>
+                                }
+                            </div>
+                            <div class="suite-card__body">
+                                <div class="suite-card__header">
+                                    <div>
+                                        @if (!string.IsNullOrWhiteSpace(suite.AvailabilityLabel))
+                                        {
+                                            <p class="suite-card__availability">@suite.AvailabilityLabel</p>
+                                        }
+                                        <h3>@suite.Name</h3>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(suite.BadgeLabel))
+                                    {
+                                        <span class="suite-card__tag">@suite.BadgeLabel</span>
+                                    }
+                                </div>
+
+                                <p class="suite-card__summary">@suite.Description</p>
+
+                                @if (suite.Amenities.Count > 0)
+                                {
+                                    <ul class="detail-list suite-card__details">
+                                        @foreach (var amenity in suite.Amenities)
+                                        {
+                                            <li>@amenity</li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
+        @* Band 3: Event Spaces Showcase *@
+        <section class="pricing-section pricing-shell event-spaces-section" aria-labelledby="spaces-heading">
+            <div class="section-heading">
+                <p class="eyebrow">Event Spaces</p>
+                <h2 id="spaces-heading">Detailed room breakdowns, refined for easier planning.</h2>
+                <p class="section-intro">
+                    Each space keeps capacity, included items, and planning notes together in a tighter editorial layout so the page stays informative without feeling repetitive.
+                </p>
+            </div>
+
+            @if (eventSpaces.Count == 0)
             {
                 <p class="empty-state">Venue spaces are being updated. Contact us to schedule a private tour.</p>
             }
             else
             {
-                <div class="card-grid">
-                    @foreach (var space in _snapshot.Spaces)
+                <div class="spaces-stack">
+                    @foreach (var space in eventSpaces)
                     {
-                        <article class="catalog-card">
-                            <div class="card-header">
-                                <h3>@space.Name</h3>
-                                <span class="capacity-pill">@space.CapacityMin–@space.CapacityMax Guests</span>
+                        var images = space.ImageUrls ?? [];
+                        var guestCountLabel = space.CapacityMin > 0 && space.CapacityMin != space.CapacityMax && string.IsNullOrWhiteSpace(space.BestFor)
+                            ? $"{space.CapacityMin}–{space.CapacityMax} guests"
+                            : $"{space.CapacityMax} guests";
+
+                        <article class="venue-card" id="@space.Slug">
+                            <div class="venue-card__media">
+                                @if (images.Count >= 2)
+                                {
+                                    <div class="venue-card__gallery">
+                                        <figure class="venue-card__gallery-frame venue-card__gallery-frame--1">
+                                            <img class="venue-card__gallery-image" src="@images[0]" alt="@($"{space.Name} reception view")" loading="lazy" />
+                                        </figure>
+                                        <figure class="venue-card__gallery-frame venue-card__gallery-frame--2">
+                                            <img class="venue-card__gallery-image" src="@images[1]" alt="@($"{space.Name} ceremony view")" loading="lazy" />
+                                        </figure>
+                                    </div>
+                                }
+                                else if (images.Count == 1)
+                                {
+                                    <img class="venue-card__image" src="@images[0]" alt="@space.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="venue-card__placeholder">
+                                        <small>Event Space</small>
+                                        <span>@space.Name</span>
+                                        <p>@space.CapacityMin–@space.CapacityMax guests</p>
+                                    </div>
+                                }
                             </div>
-                            <p class="card-description">@space.Description</p>
-                            @if (space.Amenities.Count > 0)
-                            {
-                                <ul class="feature-list">
-                                    @foreach (var amenity in space.Amenities)
+
+                            <div class="venue-card__content">
+                                <div class="venue-card__header">
+                                    <div>
+                                        @if (!string.IsNullOrWhiteSpace(space.AvailabilityLabel))
+                                        {
+                                            <p class="venue-card__eyebrow">@space.AvailabilityLabel</p>
+                                        }
+                                        <h3>@space.Name</h3>
+                                    </div>
+                                </div>
+
+                                <p class="venue-card__summary">@space.Description</p>
+
+                                <div class="venue-card__columns">
+                                    <div class="venue-card__column">
+                                        <div class="venue-card__fact-row">
+                                            <div class="venue-card__fact">
+                                                <span>Guest count</span>
+                                                <strong>@guestCountLabel</strong>
+                                            </div>
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(space.BestFor))
+                                        {
+                                            <section class="venue-card__section">
+                                                <p class="venue-card__label">Best for</p>
+                                                <p class="venue-card__fit">@space.BestFor</p>
+                                            </section>
+                                        }
+                                    </div>
+
+                                    @if (space.Amenities.Count > 0)
                                     {
-                                        <li>@amenity</li>
+                                        <div class="venue-card__column">
+                                            <section class="venue-card__panel">
+                                                <p class="venue-card__label">Included with this space</p>
+                                                <ul class="detail-list detail-list--compact">
+                                                    @foreach (var amenity in space.Amenities)
+                                                    {
+                                                        <li>@amenity</li>
+                                                    }
+                                                </ul>
+                                            </section>
+                                        </div>
                                     }
-                                </ul>
-                            }
+                                </div>
+                            </div>
                         </article>
                     }
                 </div>
             }
         </section>
 
-        <section class="catalog-section" aria-labelledby="packages-heading">
-            <h2 id="packages-heading">Event Packages</h2>
+        @* Band 4: Packages 4-Column Comparison Grid *@
+        <section class="pricing-section pricing-shell" aria-labelledby="packages-heading">
+            <div class="section-heading">
+                <p class="eyebrow">Packages</p>
+                <h2 id="packages-heading">Choose the package that fits your guest count and event flow.</h2>
+                <p class="section-intro">
+                    Each package is built around the rooms, support spaces, and event amenities most useful for your celebration.
+                </p>
+            </div>
+
             @if (_snapshot.Packages.Count == 0)
             {
                 <p class="empty-state">Custom packages are available upon inquiry.</p>
             }
             else
             {
-                <div class="card-grid">
+                <div class="comparison-grid">
                     @foreach (var package in _snapshot.Packages)
                     {
-                        <article class="catalog-card catalog-card--package">
-                            <div class="card-header">
+                        <article class="comparison-card">
+                            <div class="comparison-card__top">
                                 <div>
-                                    <p class="tier-label">@package.GuestTierLabel</p>
+                                    <p class="comparison-card__capacity">@package.GuestTierLabel</p>
                                     <h3>@package.Name</h3>
                                 </div>
-                                <span class="price-badge">@package.PriceDisplay</span>
+                                @if (package.PriceCents.HasValue && !string.IsNullOrWhiteSpace(package.PriceDisplay))
+                                {
+                                    <span class="price-badge">@package.PriceDisplay</span>
+                                }
                             </div>
 
-                            @if (package.IncludedSpaces.Count > 0)
+                            @if (!string.IsNullOrWhiteSpace(package.Summary))
                             {
-                                <p class="included-spaces">
-                                    <strong>Included Spaces:</strong> @string.Join(", ", package.IncludedSpaces)
-                                </p>
+                                <p class="comparison-card__fit">@package.Summary</p>
                             }
 
                             @if (package.Features.Count > 0)
                             {
-                                <ul class="feature-list">
+                                <ul class="package-includes">
                                     @foreach (var feature in package.Features)
                                     {
                                         <li>@feature</li>
                                     }
                                 </ul>
                             }
-
-                            <div class="card-actions">
-                                <a class="btn-primary" href="/book-a-tour">Inquire About This Package</a>
-                            </div>
                         </article>
                     }
                 </div>
+
+                @if (hasCallForPricing)
+                {
+                    <p class="package-pricing-note">Please call us for pricing.</p>
+                }
             }
         </section>
 
-        <aside class="policy-callout" aria-labelledby="deposit-policy-heading">
-            <h2 id="deposit-policy-heading">Reservation &amp; Deposit Policy</h2>
-            <p>
-                Reserve your date with a
-                <strong>@FormatCurrency(_snapshot.Profile.DepositAmountCents)</strong>
-                @(_snapshot.Profile.DepositNonRefundable ? "non-refundable deposit" : "deposit")
-                applied toward your event total. Final balance is due
-                <strong>@_snapshot.Profile.BalanceDueDaysBeforeEvent days</strong> prior to your event date.
-            </p>
-        </aside>
+        @* Band 5: Booking Terms (2-Step Cards) *@
+        <section class="pricing-section pricing-shell" aria-labelledby="booking-terms-heading">
+            <div class="section-heading">
+                <p class="eyebrow">Booking Terms</p>
+                <h2 id="booking-terms-heading">Transparent terms before you reserve.</h2>
+                <p class="section-intro">
+                    Deposit timing, payment expectations, and accepted payment methods are kept close to the close so the final steps feel clear and reassuring.
+                </p>
+            </div>
+
+            <div class="terms-grid">
+                <article class="terms-card terms-step-card">
+                    <p class="terms-step-card__step">Step 1</p>
+                    <p class="terms-kicker">Reserve Your Date</p>
+                    <h3>Secure the date with a signed contract and deposit.</h3>
+                    <p>
+                        A signed contract and deposit secure the date, and the remaining balance can be handled on a timeline that supports planning.
+                    </p>
+                </article>
+
+                <article class="terms-card terms-step-card">
+                    <p class="terms-step-card__step">Step 2</p>
+                    <p class="terms-kicker">Payment Details</p>
+                    <h3>Review the payment timeline before final confirmation.</h3>
+                    <ul class="terms-list">
+                        <li>@FormatCurrency(_snapshot.Profile.DepositAmountCents) @(_snapshot.Profile.DepositNonRefundable ? "non-refundable deposit" : "deposit") required to hold the date</li>
+                        <li>Deposit is applied toward the balance</li>
+                        <li>Payment plans can be arranged</li>
+                        <li>Balance pays out @_snapshot.Profile.BalanceDueDaysBeforeEvent days prior to the event</li>
+                        <li>Accepted payments: cash and credit card</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        @* Band 6: Closing CTA Panel *@
+        <section class="pricing-section pricing-shell pricing-section--closing" aria-labelledby="next-step-heading">
+            <div class="cta-panel">
+                <div class="cta-panel__content">
+                    <p class="eyebrow">Next Step</p>
+                    <h2 id="next-step-heading">Ready to match the right room to your date, guest count, and style?</h2>
+                    <p>
+                        Tour the venue, confirm availability, and talk through the room that fits your celebration best.
+                    </p>
+                    <div class="cta-panel__actions">
+                        <a class="btn-luxury" href="/book-a-tour">Book a Tour</a>
+                    </div>
+                </div>
+            </div>
+        </section>
     }
-</section>
+</div>
 
 @code {
     private StorefrontSnapshotResponse? _snapshot;
@@ -138,4 +484,24 @@
 
     private static string FormatCurrency(int cents) =>
         (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
+
+    private static string ComputeGuestRangeStat(
+        IReadOnlyList<VenueSpaceResponse> eventSpaces,
+        IReadOnlyList<EventPackageResponse> packages)
+    {
+        if (packages.Any(p => p.GuestTierLabel.Contains("500", StringComparison.OrdinalIgnoreCase))
+            && packages.Any(p => p.GuestTierLabel.Contains("50", StringComparison.OrdinalIgnoreCase)))
+        {
+            return "50-500";
+        }
+
+        if (eventSpaces.Count == 0)
+        {
+            return "50-500";
+        }
+
+        var min = eventSpaces.Min(s => s.CapacityMin);
+        var max = eventSpaces.Max(s => s.CapacityMax);
+        return $"{min}-{max}";
+    }
 }

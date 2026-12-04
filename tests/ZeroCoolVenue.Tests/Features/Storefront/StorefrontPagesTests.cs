@@ -184,4 +184,123 @@ public sealed class StorefrontPagesTests : TestContext
         cut.Markup.Should().Contain("Couple dancing under crystal chandeliers");
         cut.Markup.Should().Contain("/gallery?category=Weddings");
     }
+
+    [Fact]
+    public void WeddingsEvents_WhenOasisSnapshotReturned_RendersAllSixEditorialBandsAndCalendar()
+    {
+        // Arrange
+        var snapshot = CreateOasisSnapshot() with
+        {
+            Spaces =
+            [
+                new VenueSpaceResponse(Guid.NewGuid(), "bridal-suite", "Bridal Suite", 2, 12,
+                    "Calm getting-ready space.", ["Six stations for hair and makeup"], 1, true,
+                    SpaceCategories.Suite, "Available beginning at 9 am", "Included with select events", null,
+                    ["/uploads/tenants/oasis-grand-hall/homepage/bridal-suite.png"]),
+                new VenueSpaceResponse(Guid.NewGuid(), "grooms-room", "Groom's Room", 2, 12,
+                    "Private lounge space.", ["Television in room"], 2, true,
+                    SpaceCategories.Suite, "Available beginning at 9 am", "Included with select events", null,
+                    ["/uploads/tenants/oasis-grand-hall/homepage/grooms-room.png"]),
+                new VenueSpaceResponse(Guid.NewGuid(), "rock-garden-room", "Rock Garden Room", 100, 350,
+                    "Largest room offering.", ["Tables and chairs", "Dance floor"], 3, true,
+                    SpaceCategories.EventSpace, "Available 9 am to 11 pm", null, "Best for weddings and receptions",
+                    ["/uploads/tenants/oasis-grand-hall/homepage/rock-garden-room-new.png"]),
+                new VenueSpaceResponse(Guid.NewGuid(), "both-rooms", "Both Rooms", 200, 550,
+                    "Reserve both rooms together.", ["Combined room access"], 4, true,
+                    SpaceCategories.EventSpace, "Available 9 am to 11 pm", null, "Best for full-venue weddings",
+                    [
+                        "/uploads/tenants/oasis-grand-hall/homepage/both-rooms-daylight-reception.png",
+                        "/uploads/tenants/oasis-grand-hall/homepage/both-rooms-fireplace-ceremony.png"
+                    ])
+            ],
+            Packages =
+            [
+                new EventPackageResponse(Guid.NewGuid(), "platinum", "Platinum", "Up to 500 people",
+                    ["Ballroom"], ["Ballroom", "Fireside Room"], "Call for pricing", null, 1, true, "Full experience."),
+                new EventPackageResponse(Guid.NewGuid(), "gold", "Gold", "Up to 350 people",
+                    ["Ballroom"], ["Ballroom", "Kitchen"], "Call for pricing", null, 2, true, "Generous package."),
+                new EventPackageResponse(Guid.NewGuid(), "silver", "Silver", "Up to 150 people",
+                    ["Fireside room"], ["Fireside room"], "Call for pricing", null, 3, true, "Mid-sized celebrations."),
+                new EventPackageResponse(Guid.NewGuid(), "bronze", "Bronze", "50-75 people",
+                    ["Intimacy room"], ["Intimacy room"], "Call for pricing", null, 4, true, "Small get-togethers.")
+            ]
+        };
+
+        var catalogService = Substitute.For<IStorefrontCatalogService>();
+        catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Ok(snapshot));
+        Services.AddSingleton(catalogService);
+
+        // Act
+        var cut = RenderComponent<WeddingsEvents>();
+
+        // Assert
+        cut.Find("section.pricing-hero").TextContent.Should().Contain("Find Your Date.");
+        cut.Find("#pricing-availability-checker").Should().NotBeNull();
+        cut.Find("#pricing-calendar-grid").Should().NotBeNull();
+        cut.Find("#pricing-check-availability").TextContent.Should().Contain("Check Availability");
+        cut.Find("#pricing-availability-response").Should().NotBeNull();
+
+        cut.FindAll("section.getting-ready-section .suite-card").Should().HaveCount(2);
+        cut.FindAll("section.event-spaces-section .venue-card").Should().HaveCount(2);
+        cut.FindAll("section.event-spaces-section .venue-card__gallery img").Should().HaveCount(2);
+        cut.FindAll(".comparison-grid .comparison-card").Should().HaveCount(4);
+        cut.Markup.Should().Contain("Please call us for pricing.");
+        cut.FindAll(".terms-grid .terms-card").Should().HaveCount(2);
+        cut.Find(".cta-panel a[href='/book-a-tour']").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void WeddingsEvents_WhenTenantHasNoSuitesAndExplicitPrices_OmitsGettingReadyAndShowsPriceBadges()
+    {
+        // Arrange
+        var catalogService = Substitute.For<IStorefrontCatalogService>();
+        catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Ok(CreateOasisSnapshot()));
+        Services.AddSingleton(catalogService);
+
+        // Act
+        var cut = RenderComponent<WeddingsEvents>();
+
+        // Assert
+        cut.FindAll("section.getting-ready-section").Should().BeEmpty();
+        cut.FindAll(".comparison-card .price-badge").Should().HaveCount(2);
+        cut.FindAll(".venue-card__placeholder").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void WeddingsAvailabilityScript_WiresLiveAvailabilityEndpointsAndBlazorEnhancedLoad()
+    {
+        // Arrange
+        var repoRoot = FindRepoRoot();
+        var jsPath = Path.Combine(repoRoot, "src", "ZeroCoolVenue.Shared.UI", "wwwroot", "js", "weddings-availability.js");
+        var appRazorPath = Path.Combine(repoRoot, "src", "ZeroCoolVenue.Web", "Components", "App.razor");
+
+        // Act & Assert
+        File.Exists(jsPath).Should().BeTrue();
+        var js = File.ReadAllText(jsPath);
+        js.Should().Contain("/api/availability/month");
+        js.Should().Contain("/api/availability?date=");
+        js.Should().Contain("enhancedload");
+        js.Should().Contain("prefers-reduced-motion");
+
+        var appRazor = File.ReadAllText(appRazorPath);
+        appRazor.Should().Contain("weddings-availability.js");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (Directory.Exists(Path.Combine(current.FullName, "src", "ZeroCoolVenue.Shared.UI")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root.");
+    }
 }
