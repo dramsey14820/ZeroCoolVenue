@@ -1,4 +1,5 @@
 @page "/book-a-tour"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @using System.Globalization
 @inject ITourBookingService TourBookingService
 @inject IStorefrontCatalogService StorefrontCatalogService
@@ -7,7 +8,7 @@
 @if (_profile is not null)
 {
     <StorefrontSeoHead
-        Title="@($"Book a Private Tour | {_profile.VenueName}")"
+        Title="@($"Book a Tour | {_profile.VenueName}")"
         Description="@($"Schedule a private walkthrough of {_profile.VenueName}. View real-time tour slots and reserve your appointment.")"
         CanonicalPath="/book-a-tour"
         VenueProfile="_profile"
@@ -16,12 +17,12 @@
 
 <section class="tour-page" aria-labelledby="book-tour-heading">
     <header class="tour-hero">
-        <p class="eyebrow">Private Venue Walkthrough</p>
-        <h1 id="book-tour-heading">Book a Private Tour</h1>
+        <p class="eyebrow">Book a Tour</p>
+        <h1 id="book-tour-heading">Choose a venue walkthrough that fits your schedule.</h1>
         <p class="lead">
             @if (_profile is not null)
             {
-                <span>Experience @_profile.VenueName in person. @_profile.TourHoursSummary</span>
+                <span>Experience @_profile.VenueName in person. @FormatTourHoursSummary(_profile.TourHoursSummary)</span>
             }
             else
             {
@@ -39,7 +40,7 @@
     {
         <section class="confirmation-card" aria-labelledby="confirmation-heading" role="status">
             <h2 id="confirmation-heading">Private Tour Confirmed</h2>
-            <p class="confirmation-slot"><strong>@_confirmation.LocalTourLabel</strong></p>
+            <p class="confirmation-slot"><strong>@FormatTourHoursSummary(_confirmation.LocalTourLabel)</strong></p>
             <p>Thank you, <strong>@_confirmation.FullName</strong>. Your private tour is reserved.</p>
             <ul class="confirmation-meta">
                 <li><strong>Status:</strong> @_confirmation.Status</li>
@@ -56,22 +57,25 @@
         <section class="panel" aria-labelledby="date-slots-heading">
             <h2 id="date-slots-heading">1. Choose Date &amp; Time</h2>
 
-            <form method="get" action="/book-a-tour" class="date-picker-form">
+            <div class="date-picker-block">
                 <div class="form-field">
                     <label for="tour-date">Tour Date</label>
                     <input
                         id="tour-date"
                         name="date"
                         type="date"
-                        value="@_selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                        value="@_selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                        @onchange="HandleDateChangedAsync" />
                 </div>
-                <button type="submit" class="btn-secondary">Check Slots</button>
-            </form>
+                <p class="selected-date-label">
+                    @_selectedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture)
+                </p>
+            </div>
 
             @if (_daySlots is not null)
             {
                 <p class="rules-note">
-                    Times shown in <strong>@_daySlots.TimeZoneId</strong> &middot;
+                    Times shown in <strong>@FormatTimeZoneLabel(_daySlots.TimeZoneId)</strong> &middot;
                     @_daySlots.SlotDurationMinutes-minute private tours &middot;
                     @_daySlots.MinLeadHours-hour minimum advance notice.
                 </p>
@@ -87,16 +91,31 @@
                     <ul class="slot-grid" aria-label="Tour time slots">
                         @foreach (var slot in _daySlots.Slots)
                         {
-                            var cssClass = slot.IsAvailable ? "slot-chip slot-chip--available" : "slot-chip slot-chip--unavailable";
-                            <li class="@cssClass">
-                                <span class="slot-time">@slot.LocalStartLabel &ndash; @slot.LocalEndLabel</span>
-                                <span class="slot-state">
-                                    @(slot.IsAvailable
-                                        ? "Available"
-                                        : slot.UnavailableReason == TourSlotUnavailableReasons.AlreadyBooked
-                                            ? "Booked"
-                                            : "Notice Required")
-                                </span>
+                            var slotIso = slot.StartUtc.ToString("O", CultureInfo.InvariantCulture);
+                            var isSelected = slot.IsAvailable
+                                && string.Equals(_bookingInput.TourStartUtcIso, slotIso, StringComparison.Ordinal);
+                            var buttonClass = slot.IsAvailable
+                                ? isSelected
+                                    ? "slot-chip slot-chip--available slot-chip--selected"
+                                    : "slot-chip slot-chip--available"
+                                : "slot-chip slot-chip--unavailable";
+
+                            <li>
+                                <button
+                                    type="button"
+                                    class="@buttonClass"
+                                    disabled="@(!slot.IsAvailable)"
+                                    aria-pressed="@(isSelected ? "true" : "false")"
+                                    @onclick="() => SelectSlot(slot)">
+                                    <span class="slot-time">@slot.LocalStartLabel &ndash; @slot.LocalEndLabel</span>
+                                    <span class="slot-state">
+                                        @(slot.IsAvailable
+                                            ? isSelected ? "Selected" : "Available"
+                                            : slot.UnavailableReason == TourSlotUnavailableReasons.AlreadyBooked
+                                                ? "Booked"
+                                                : "Notice Required")
+                                    </span>
+                                </button>
                             </li>
                         }
                     </ul>
@@ -107,72 +126,74 @@
         <section class="panel" aria-labelledby="guest-details-heading">
             <h2 id="guest-details-heading">2. Reserve Your Appointment</h2>
 
-            @if (BookingInput is not null)
-            {
+            @{
                 var availableSlots = _daySlots?.Slots.Where(s => s.IsAvailable).ToList() ?? [];
+                var selectedSlot = SelectedSlot;
+            }
 
-                @if (availableSlots.Count == 0)
-                {
-                    <p class="empty-slots">No open slots are available on @_selectedDate.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture). Try selecting a later date.</p>
-                }
-                else
-                {
-                    <EditForm Model="BookingInput" FormName="book-tour" OnValidSubmit="HandleBookTourAsync" method="post" class="booking-form">
-                        <DataAnnotationsValidator />
-                        <ValidationSummary />
+            @if (availableSlots.Count == 0)
+            {
+                <p class="empty-slots">No open slots are available on @_selectedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture). Try selecting a later date.</p>
+            }
+            else
+            {
+                <EditForm Model="_bookingInput" OnValidSubmit="HandleBookTourAsync" class="booking-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
 
-                        <div class="form-grid">
-                            <div class="form-field form-field--full">
-                                <label for="tour-slot">Available Time Slot</label>
-                                <InputSelect id="tour-slot" @bind-Value="BookingInput.TourStartUtcIso">
-                                    @foreach (var slot in availableSlots)
-                                    {
-                                        <option value="@slot.StartUtc.ToString("O", CultureInfo.InvariantCulture)">
-                                            @slot.LocalStartLabel – @slot.LocalEndLabel
-                                        </option>
-                                    }
-                                </InputSelect>
-                            </div>
+                    <div class="tour-selection-current" aria-live="polite">
+                        <p class="tour-selection-current__label">Your Visit</p>
+                        <p class="tour-selection-current__value">
+                            <span>@_selectedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                            @if (selectedSlot is not null)
+                            {
+                                <span class="tour-selection-current__separator" aria-hidden="true">&middot;</span>
+                                <span class="tour-selection-current__time">@selectedSlot.LocalStartLabel &ndash; @selectedSlot.LocalEndLabel</span>
+                            }
+                        </p>
+                    </div>
 
-                            <div class="form-field">
-                                <label for="guest-name">Full Name</label>
-                                <InputText id="guest-name" @bind-Value="BookingInput.FullName" autocomplete="name" />
-                            </div>
-
-                            <div class="form-field">
-                                <label for="guest-email">Email Address</label>
-                                <InputText id="guest-email" @bind-Value="BookingInput.Email" type="email" autocomplete="email" />
-                            </div>
-
-                            <div class="form-field">
-                                <label for="guest-phone">Phone (E.164 for SMS, optional)</label>
-                                <InputText id="guest-phone" @bind-Value="BookingInput.Phone" placeholder="+14055550199" autocomplete="tel" />
-                            </div>
-
-                            <div class="form-field">
-                                <label for="event-type">Event Type</label>
-                                <InputText id="event-type" @bind-Value="BookingInput.EventType" placeholder="Wedding, Gala, Corporate" />
-                            </div>
-
-                            <div class="form-field">
-                                <label for="preferred-date">Preferred Event Date (optional)</label>
-                                <InputDate id="preferred-date" @bind-Value="BookingInput.PreferredEventDate" />
-                            </div>
-
-                            <div class="form-field">
-                                <label for="guest-count">Estimated Guest Count</label>
-                                <InputText id="guest-count" @bind-Value="BookingInput.GuestCountRange" placeholder="150–200" />
-                            </div>
-
-                            <div class="form-field form-field--full">
-                                <label for="tour-notes">Notes (optional)</label>
-                                <InputTextArea id="tour-notes" @bind-Value="BookingInput.Notes" rows="3" />
-                            </div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="guest-name">Full Name</label>
+                            <InputText id="guest-name" @bind-Value="_bookingInput.FullName" autocomplete="name" />
                         </div>
 
-                        <button type="submit" class="btn-primary">Confirm Private Tour</button>
-                    </EditForm>
-                }
+                        <div class="form-field">
+                            <label for="guest-email">Email Address</label>
+                            <InputText id="guest-email" @bind-Value="_bookingInput.Email" type="email" autocomplete="email" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="guest-phone">Phone (optional)</label>
+                            <InputText id="guest-phone" @bind-Value="_bookingInput.Phone" placeholder="+14055550199" autocomplete="tel" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="event-type">Event Type</label>
+                            <InputText id="event-type" @bind-Value="_bookingInput.EventType" placeholder="Wedding, Gala, Corporate" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="preferred-date">Preferred Event Date (optional)</label>
+                            <InputDate id="preferred-date" @bind-Value="_bookingInput.PreferredEventDate" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="guest-count">Estimated Guest Count</label>
+                            <InputText id="guest-count" @bind-Value="_bookingInput.GuestCountRange" placeholder="150–200" />
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="tour-notes">Notes (optional)</label>
+                            <InputTextArea id="tour-notes" @bind-Value="_bookingInput.Notes" rows="4" placeholder="Share what kind of event you are planning and anything we should know before the tour." />
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-luxury">Confirm Private Tour</button>
+                    </div>
+                </EditForm>
             }
         </section>
     </div>
@@ -182,19 +203,23 @@
     [SupplyParameterFromQuery(Name = "date")]
     private string? DateQuery { get; set; }
 
-    [SupplyParameterFromForm(FormName = "book-tour")]
-    private BookTourInput? BookingInput { get; set; }
-
+    private BookTourInput _bookingInput = new();
     private StorefrontVenueProfileResponse? _profile;
     private TourDaySlotsResponse? _daySlots;
     private TourBookingResponse? _confirmation;
     private DateOnly _selectedDate;
     private string? _errorMessage;
 
+    private TourSlotResponse? SelectedSlot =>
+        _daySlots?.Slots.FirstOrDefault(s =>
+            s.IsAvailable
+            && string.Equals(
+                s.StartUtc.ToString("O", CultureInfo.InvariantCulture),
+                _bookingInput.TourStartUtcIso,
+                StringComparison.Ordinal));
+
     protected override async Task OnInitializedAsync()
     {
-        BookingInput ??= new BookTourInput();
-
         _selectedDate = ParseDateOrDefault(DateQuery, TimeProvider);
 
         var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
@@ -204,6 +229,31 @@
         }
 
         await LoadSlotsAsync();
+    }
+
+    private async Task HandleDateChangedAsync(ChangeEventArgs args)
+    {
+        var rawValue = args.Value?.ToString();
+        if (!DateOnly.TryParseExact(rawValue, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+        {
+            return;
+        }
+
+        _selectedDate = parsedDate;
+        _errorMessage = null;
+        _bookingInput.TourStartUtcIso = string.Empty;
+        await LoadSlotsAsync();
+    }
+
+    private void SelectSlot(TourSlotResponse slot)
+    {
+        if (!slot.IsAvailable)
+        {
+            return;
+        }
+
+        _bookingInput.TourStartUtcIso = slot.StartUtc.ToString("O", CultureInfo.InvariantCulture);
+        _errorMessage = null;
     }
 
     private async Task LoadSlotsAsync()
@@ -216,25 +266,23 @@
         }
 
         _daySlots = slotsResult.Value;
-        var firstAvailable = _daySlots.Slots.FirstOrDefault(s => s.IsAvailable);
-        if (BookingInput is not null && string.IsNullOrWhiteSpace(BookingInput.TourStartUtcIso) && firstAvailable is not null)
+        var currentValid = SelectedSlot is not null;
+        if (!currentValid)
         {
-            BookingInput.TourStartUtcIso = firstAvailable.StartUtc.ToString("O", CultureInfo.InvariantCulture);
+            var firstAvailable = _daySlots.Slots.FirstOrDefault(s => s.IsAvailable);
+            _bookingInput.TourStartUtcIso = firstAvailable is not null
+                ? firstAvailable.StartUtc.ToString("O", CultureInfo.InvariantCulture)
+                : string.Empty;
         }
     }
 
     private async Task HandleBookTourAsync()
     {
-        if (BookingInput is null)
-        {
-            return;
-        }
-
         _errorMessage = null;
         _confirmation = null;
 
         if (!DateTimeOffset.TryParse(
-                BookingInput.TourStartUtcIso,
+                _bookingInput.TourStartUtcIso,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind,
                 out var tourStartUtc))
@@ -246,13 +294,13 @@
         var result = await TourBookingService.BookTourAsync(
             new BookTourRequest(
                 TourStartUtc: tourStartUtc,
-                FullName: BookingInput.FullName,
-                Email: BookingInput.Email,
-                Phone: BookingInput.Phone,
-                EventType: BookingInput.EventType,
-                PreferredEventDate: BookingInput.PreferredEventDate,
-                GuestCountRange: BookingInput.GuestCountRange,
-                Notes: BookingInput.Notes),
+                FullName: _bookingInput.FullName,
+                Email: _bookingInput.Email,
+                Phone: _bookingInput.Phone,
+                EventType: _bookingInput.EventType,
+                PreferredEventDate: _bookingInput.PreferredEventDate,
+                GuestCountRange: _bookingInput.GuestCountRange,
+                Notes: _bookingInput.Notes),
             CancellationToken.None);
 
         if (!result.Succeeded || result.Value is null)
@@ -263,7 +311,7 @@
         }
 
         _confirmation = result.Value;
-        BookingInput = new BookTourInput();
+        _bookingInput = new BookTourInput();
         await LoadSlotsAsync();
     }
 
@@ -276,6 +324,37 @@
         }
 
         return DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime.AddDays(3));
+    }
+
+    private static string FormatTimeZoneLabel(string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            return "Local Time";
+        }
+
+        return timeZoneId.Trim() switch
+        {
+            "America/Chicago" or "Central Standard Time" => "Central Time",
+            "America/New_York" or "Eastern Standard Time" => "Eastern Time",
+            "America/Denver" or "Mountain Standard Time" => "Mountain Time",
+            "America/Los_Angeles" or "Pacific Standard Time" => "Pacific Time",
+            var other => other
+        };
+    }
+
+    private static string FormatTourHoursSummary(string? summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary))
+        {
+            return string.Empty;
+        }
+
+        return summary
+            .Replace("America/Chicago", "Central Time", StringComparison.Ordinal)
+            .Replace("America/New_York", "Eastern Time", StringComparison.Ordinal)
+            .Replace("America/Denver", "Mountain Time", StringComparison.Ordinal)
+            .Replace("America/Los_Angeles", "Pacific Time", StringComparison.Ordinal);
     }
 
     private sealed class BookTourInput

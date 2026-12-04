@@ -1,5 +1,6 @@
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -10,38 +11,44 @@ namespace ZeroCoolVenue.Tests.Features.Tours;
 
 public sealed class BookTourUiTests : TestContext
 {
+    private static TourDaySlotsResponse CreateMondaySlots() => new(
+        Date: new DateOnly(2026, 12, 7),
+        TimeZoneId: "America/Chicago",
+        SlotDurationMinutes: 60,
+        MinLeadHours: 48,
+        IsClosedDay: false,
+        Slots:
+        [
+            new TourSlotResponse(
+                new DateTimeOffset(2026, 12, 7, 17, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2026, 12, 7, 18, 0, 0, TimeSpan.Zero),
+                "11:00 AM",
+                "12:00 PM",
+                true),
+            new TourSlotResponse(
+                new DateTimeOffset(2026, 12, 7, 18, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2026, 12, 7, 19, 0, 0, TimeSpan.Zero),
+                "12:00 PM",
+                "1:00 PM",
+                false,
+                TourSlotUnavailableReasons.AlreadyBooked),
+            new TourSlotResponse(
+                new DateTimeOffset(2026, 12, 7, 19, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2026, 12, 7, 20, 0, 0, TimeSpan.Zero),
+                "1:00 PM",
+                "2:00 PM",
+                true)
+        ]);
+
     [Fact]
-    public void BookTour_WhenSlotsAvailable_RendersSlotsAndBookingForm()
+    public void BookTour_WhenSlotsAvailable_RendersWalkthroughHeadingFriendlyTimeZoneDayOfWeekAndNoCheckSlots()
     {
         // Arrange
         var tourService = Substitute.For<ITourBookingService>();
         var storefrontService = Substitute.For<IStorefrontCatalogService>();
 
-        var daySlots = new TourDaySlotsResponse(
-            Date: new DateOnly(2026, 12, 4),
-            TimeZoneId: "America/Chicago",
-            SlotDurationMinutes: 60,
-            MinLeadHours: 48,
-            IsClosedDay: false,
-            Slots:
-            [
-                new TourSlotResponse(
-                    new DateTimeOffset(2026, 12, 4, 17, 0, 0, TimeSpan.Zero),
-                    new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero),
-                    "11:00 AM",
-                    "12:00 PM",
-                    true),
-                new TourSlotResponse(
-                    new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero),
-                    new DateTimeOffset(2026, 12, 4, 19, 0, 0, TimeSpan.Zero),
-                    "12:00 PM",
-                    "1:00 PM",
-                    false,
-                    TourSlotUnavailableReasons.AlreadyBooked)
-            ]);
-
         tourService.GetAvailableSlotsAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(TourResult.Ok(daySlots));
+            .Returns(TourResult.Ok(CreateMondaySlots()));
         storefrontService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
             .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not needed"));
 
@@ -49,15 +56,96 @@ public sealed class BookTourUiTests : TestContext
         Services.AddSingleton(storefrontService);
         Services.AddSingleton(TimeProvider.System);
 
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/book-a-tour?date=2026-12-07");
+
         // Act
         var cut = RenderComponent<BookTour>();
 
         // Assert
-        cut.Markup.Should().Contain("Book a Private Tour");
+        cut.Find("h1#book-tour-heading").TextContent.Trim()
+            .Should().Be("Choose a venue walkthrough that fits your schedule.");
+        cut.Markup.Should().Contain("Monday, December 7, 2026");
+        cut.Markup.Should().Contain("Central Time");
+        cut.Markup.Should().NotContain("America/Chicago");
+        cut.Markup.Should().NotContain("Check Slots");
         cut.Markup.Should().Contain("11:00 AM");
         cut.Markup.Should().Contain("12:00 PM");
         cut.Markup.Should().Contain("Booked");
         cut.Markup.Should().Contain("Confirm Private Tour");
+    }
+
+    [Fact]
+    public void BookTour_WhenUserClicksSlotButtonInCardOne_UpdatesYourVisitSummaryWithoutDropdown()
+    {
+        // Arrange
+        var tourService = Substitute.For<ITourBookingService>();
+        var storefrontService = Substitute.For<IStorefrontCatalogService>();
+
+        tourService.GetAvailableSlotsAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(TourResult.Ok(CreateMondaySlots()));
+        storefrontService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not needed"));
+
+        Services.AddSingleton(tourService);
+        Services.AddSingleton(storefrontService);
+        Services.AddSingleton(TimeProvider.System);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/book-a-tour?date=2026-12-07");
+
+        var cut = RenderComponent<BookTour>();
+
+        // Assert no dropdown
+        cut.FindAll("select#tour-slot").Should().BeEmpty();
+
+        // Act - click the 1:00 PM - 2:00 PM slot button
+        var availableButtons = cut.FindAll("button.slot-chip--available").ToList();
+        availableButtons.Should().HaveCount(2);
+        availableButtons[1].Click();
+
+        // Assert Your Visit summary updated
+        var summary = cut.Find(".tour-selection-current");
+        summary.TextContent.Should().Contain("Your Visit");
+        summary.TextContent.Should().Contain("Monday, December 7, 2026");
+        summary.TextContent.Should().Contain("1:00 PM");
+        summary.TextContent.Should().Contain("2:00 PM");
+    }
+
+    [Fact]
+    public void BookTourStyles_UseBorderlessHeroRoundedCardsOriginalFormInputsAndButtonSpacing()
+    {
+        // Arrange
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Features", "Tours", "BookTour.razor.css");
+        File.Exists(cssPath).Should().BeTrue();
+
+        // Act
+        var css = File.ReadAllText(cssPath);
+
+        // Assert
+        css.Should().MatchRegex(@"\.tour-hero\s*\{[^}]*border:\s*none;");
+        css.Should().Contain("border-radius: var(--card-radius, 28px);");
+        css.Should().Contain("::deep input");
+        css.Should().Contain("border-radius: 18px;");
+        css.Should().MatchRegex(@"\.form-field label\s*\{[^}]*text-transform:\s*uppercase;");
+        css.Should().Contain(".form-actions");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "ZeroCoolVenue.sln"))
+                || Directory.Exists(Path.Combine(current.FullName, "src", "ZeroCoolVenue.Shared.UI")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root.");
     }
 
     [Fact]
