@@ -25,6 +25,12 @@ public sealed class DatabaseBootstrapOptions
 
 public static partial class DatabaseInitializer
 {
+    public static readonly IReadOnlyList<string> NpgsqlPresentationColumnStatements =
+    [
+        "ALTER TABLE venue_spaces ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -47,11 +53,14 @@ public static partial class DatabaseInitializer
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DatabaseInitializer));
         var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
-        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync(cancellationToken);
-        if (pendingMigrations.Any())
+        if (dbContext.Database.GetMigrations().Any())
         {
-            LogApplyingMigrations(logger);
-            await dbContext.Database.MigrateAsync(cancellationToken);
+            var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync(cancellationToken);
+            if (pendingMigrations.Any())
+            {
+                LogApplyingMigrations(logger);
+                await dbContext.Database.MigrateAsync(cancellationToken);
+            }
         }
         else
         {
@@ -60,12 +69,10 @@ public static partial class DatabaseInitializer
 
         if (dbContext.Database.IsNpgsql())
         {
-            await dbContext.Database.ExecuteSqlRawAsync(
-                """
-                ALTER TABLE venue_spaces ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{}'::jsonb;
-                ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{}'::jsonb;
-                """,
-                cancellationToken);
+            foreach (var statement in NpgsqlPresentationColumnStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
         }
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
