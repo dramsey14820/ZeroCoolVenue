@@ -1,7 +1,8 @@
 # Slice XX: <Concise Feature Slice Title>
 
+- **Type**: `Logic` *(this template)* | `UI` *(use `slice-ui-template.md` instead: visual-fidelity track)*
 - **Status**: `Draft` | `Ready` | `In Progress` | `In Review` | `Done`
-- **Risk**: `High` | `Low` *(High = auth, SQL/data, new `I*Service` contracts, MAUI/WiX host, external HTTP, or Stage 5 escalation -> requires Stage 6 Pass-2 Gemini audit; Low = CSS/UI tweaks or established CRUD -> Pass-1 local review sufficient)*
+- **Risk**: `High` | `Low` *(High = auth, SQL/data, new `I*Service` contracts, MAUI/WiX host, external HTTP, or Stage 5 escalation -> requires Stage 6 Pass-2 Gemini audit; Low = established CRUD, copy changes, or UI work that **passed the visual gate** -> Pass-1 local review sufficient)*
 - **Owner / Stage**: Stage 2 (Gemini Mini-Spec) -> Stages 3–5 (Local Ollama) -> Stage 6 (Two-Tier Review)
 
 ---
@@ -81,6 +82,6 @@ Feature: <Feature Slice Name>
 - [ ] **Red**: Generate xUnit + FluentAssertions + NSubstitute tests covering all Gherkin scenarios (`qwen2.5-coder:7b`)
 - [ ] **Green**: Implement contracts, handler/service, data access, and DI registration (`qwen2.5-coder:7b`)
 - [ ] **Verify**: Pass `dotnet build -warnaserror` and `dotnet test` (local fixes via `qwen3.5:9b`, max 2 retries)
-- [ ] **Pass-1 Review**: Run local `qwen3.5:9b` review on `git diff --staged`
+- [ ] **Pass-1 Review**: Run local `qwen3.5:9b` review on `git diff --staged` (`run-stage.ps1 -Stage Review`; optional second opinion `-Stage Review2`)
 - [ ] **Pass-2 Audit**: Submit `git diff --staged` for Gemini architectural & security sign-off
 

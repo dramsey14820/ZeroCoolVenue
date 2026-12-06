@@ -1,0 +1,21 @@
+{
+  "name": "zerocool-ui-tools",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ZeroCool pipeline: reference capture, visual/computed-style diff and CSS lint (zero LLM tokens).",
+  "scripts": {
+    "capture": "node capture-reference.mjs",
+    "verify": "node verify-ui.mjs",
+    "lint:css": "stylelint --config .stylelintrc.json"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "pixelmatch": "^6.0.0",
+    "playwright": "^1.49.0",
+    "pngjs": "^7.0.0",
+    "stylelint": "^16.0.0",
+    "stylelint-config-recommended": "^14.0.0"
+  }
+}
+

@@ -7,6 +7,8 @@ description: Step-by-step workflow to implement a single vertical slice from .ai
 
 Follow this exact 5-step workflow to implement **one** vertical slice at a time. Never implement multiple slices in a single pass.
 
+> **Slice `Type: UI`?** Do not use Steps 2-4 below. UI slices are verified by the visual gate, not by xUnit/bUnit: use `.agents/skills/ui-fidelity/SKILL.md` (`.\.ai\ui\ui-loop.ps1 -SlicePath ...`). Step 5 (review & handoff) still applies. Local calls: `run-stage.ps1 -Apply` writes files directly (only to allowed paths); prefer it to pasting model output through the chat.
+
 ## Prerequisites
 
 - An approved vertical slice mini-spec exists at `.ai/slices/slice-XX.md`.

@@ -1,0 +1,34 @@
+{
+  "referenceUrl": "https://YOUR-PRODUCTION-SITE.example",
+  "appUrl": "http://localhost:5099",
+  "app": {
+    "start": "dotnet run --project src/YourApp.Web --no-launch-profile --urls http://localhost:5099",
+    "cwd": ".",
+    "readyPath": "/",
+    "timeoutSec": 180,
+    "reuseRunning": false
+  },
+  "build": { "enabled": true, "target": "" },
+  "routes": "auto",
+  "excludeRoutes": [],
+  "maxPages": 30,
+  "routeMap": {},
+  "viewports": [
+    { "name": "mobile", "width": 375, "height": 812 },
+    { "name": "tablet", "width": 768, "height": 1024 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "colorScheme": "light",
+  "browserChannel": "",
+  "blockHosts": ["google-analytics.com", "googletagmanager.com", "doubleclick.net", "facebook.net", "hotjar.com", "clarity.ms"],
+  "hideSelectors": [],
+  "elementMap": [],
+  "interactions": [],
+  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": true },
+  "report": { "maxLines": 70, "maxElements": 12, "bandHeight": 400, "crops": 3 },
+  "referenceDir": ".ai/ui/reference",
+  "outDir": ".ai/ui/out",
+  "fontUrlPrefix": "/fonts/",
+  "axe": { "enabled": true }
+}
+

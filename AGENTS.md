@@ -6,9 +6,11 @@ This repository uses the **ZeroCool AI Coding Pipeline**, a 6-stage hybrid workf
 
 - **Ollama Endpoint**: `http://localhost:11434`
 - **Hardware Ceiling**: NVIDIA GeForce RTX 4060 (8 GB VRAM), 16 GB system RAM
-- **Local Models**:
-  - `qwen2.5-coder:7b` — Primary unit/integration test & vertical-slice code generation (`num_ctx: 8192`)
-  - `qwen3.5:9b` — Local reasoning, compiler/test error patching, and Pass-1 diff review (`num_ctx: 8192`)
+- **Local Models** *(routing, `num_ctx`, output cap and `think` flag live in `.ai/models.json`)*:
+  - `qwen2.5-coder:7b` — Primary unit/integration test & vertical-slice code generation, UI implementation (`num_ctx: 8192`)
+  - `qwen3.5:9b` — Local reasoning, compiler/test error patching, UI repair, and Pass-1 diff review (`num_ctx: 8192`, `think: false`)
+  - `gemma4:e4b` — Second-family reviewer (`run-stage.ps1 -Stage Review2`, `think: false`)
+  - `qwen3.5:4b` — Cheap helper: summaries/log compression (`run-stage.ps1 -Stage Summarize`)
 
 ---
 
@@ -46,12 +48,29 @@ This repository uses the **ZeroCool AI Coding Pipeline**, a 6-stage hybrid workf
 
 ---
 
+## UI-Fidelity Track (Stages U0–U4) — for slices with `Type: UI`
+
+UI slices must match the **production reference site** (no framework source is available). They are verified by a deterministic visual gate, not by xUnit/bUnit. Follow `.agents/skills/ui-fidelity/SKILL.md`.
+
+| Stage | Name | Who / What |
+| :--- | :--- | :--- |
+| **U0** | Reference capture | `.ai/ui/capture-reference.ps1` (script, zero tokens, once; refresh on purpose) |
+| **U1** | Design-system synthesis | One **T2** frontier call: `app.css` from generated `tokens.css`/`fonts.css`, component inventory |
+| **U2** | UI slice spec | `.ai/slices/slice-ui-template.md` (route, scope blocks, target files) |
+| **U3/U4** | Implement + repair loop | `.ai/ui/ui-loop.ps1` — local models, auto-apply on a `ui/<slice>` safety branch, auto-revert on regressions, stall detection |
+| **Gate** | Visual gate | `.ai/ui/verify-ui.ps1` — build, stylelint, computed-style/box/pixel diff, regression lock, a11y advisory |
+| **Escalate** | Stalled loop | `.ai/escalation.md` -> fresh T2 chat, diff-only answer, then `lessons.md` entry |
+
+**Frontier-model rules for UI work**: never read screenshots/`site.css`/`elements.json` into chat; read only `.ai/last-ui-diff.txt` or `.ai/escalation.md`. Escalation budget: 1 T2 per UI slice, 1 T1 per milestone.
+
+---
+
 ## Strict Local Context Budget (`num_ctx: 8192`)
 
 To prevent VRAM spillover and context degradation on the RTX 4060 (8 GB VRAM), **every local Ollama session MUST stay strictly within `8192` tokens**:
 
 - **Include ONLY**:
-  1. `.ai/constitution.md` (<300 tokens)
+  1. `.ai/constitution.md` (~500 tokens) and `.ai/lessons.md` (capped)
   2. The active slice mini-spec (`.ai/slices/slice-XX.md`)
   3. The specific target source/test file(s) currently being created or edited
   4. Concise failing compiler diagnostics or failing test output (when in Stage 5)
@@ -74,6 +93,13 @@ To prevent VRAM spillover and context degradation on the RTX 4060 (8 GB VRAM), *
 - **WiX v7 + MAUI Packaging Standards**: `.agents/rules/wix-maui-packaging.md`
 - **Interactive Stage Guide**: `.agents/skills/pipeline-guide/SKILL.md` *(ask "Guide me through the next stage" to auto-detect and walk through Stages 1–6)*
 - **Slice Execution Workflow**: `.agents/skills/feature-slice/SKILL.md`
-- **Local Ollama Stage Runner**: `.ai/run-stage.ps1` *(invokes `http://localhost:11434` with `num_ctx: 8192` for Stages 3–5 and Stage 6 Pass-1)*
+- **Local Ollama Stage Runner**: `.ai/run-stage.ps1` *(Stages Tests/Implement/Fix/Review/Review2/UiImplement/UiFix/Summarize; routing in `.ai/models.json`; `-Apply` writes only allowed paths; auto-trims optional context; detects truncation; logs to `.ai/ledger.csv`)*
+- **Model Routing**: `.ai/models.json`
+- **Lessons Memory**: `.ai/lessons.md` *(included in local prompts; see `lessons-learned` skill)*
+- **Token Ledger**: `.ai/ledger.csv` *(per-call prompt/output tokens)*
+- **UI Tooling** `.ai/ui/`: `setup-ui.ps1`, `capture-reference.ps1`, `verify-ui.ps1`, `ui-loop.ps1`, `build-escalation.ps1`, `ui-bakeoff.ps1`, `ui.config.json`, reference in `.ai/ui/reference/`, regression lock in `.ai/ui/locked/`
+- **UI Skills**: `ui-fidelity`, `css-debug-playbook`, `ui-reference-capture`, `escalation-brief`, `lessons-learned` (under `.agents/skills/`)
+- **UI Slice Template**: `.ai/slices/slice-ui-template.md`
+- **Optional pre-commit gate**: `.ai/install-hooks.ps1 [-Ui]`
 - **Slice Spec Template**: `.ai/slices/slice-template.md`
 

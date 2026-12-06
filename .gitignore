@@ -424,3 +424,10 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ZeroCool AI Coding Pipeline (generated files)
+.ai/last-ui-diff.txt
+.ai/last-error.txt
+.ai/escalation.md
+.ai/out/
+.ai/repo-map.md

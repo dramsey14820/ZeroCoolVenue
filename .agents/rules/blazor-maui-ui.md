@@ -45,3 +45,17 @@ Load this rule file whenever a vertical slice creates or modifies UI components,
 - Use **`bUnit`** alongside `xUnit`, `FluentAssertions`, and `NSubstitute` to test Razor components in `*.Shared.UI`.
 - Register mocked `I*Service` dependencies via `Services.AddSingleton(mockService)` and assert rendered markup, user interactions, and service calls without requiring a running browser or emulator.
 
+
+## 5. Visual Fidelity to the Production Reference
+
+UI slices must match the live production site (the reference). The reference is captured by `.ai/ui/capture-reference.ps1` and checked by `.ai/ui/verify-ui.ps1`; follow the `ui-fidelity` skill. Rules for generated UI code:
+
+- **Values come from the reference.** Use the `expected` values in `.ai/last-ui-diff.txt` and the tokens in `wwwroot/css/app.css` (generated from `tokens.css`). Never "improve" spacing, colors, or type.
+- **Tokens first.** If a custom property (`var(--space-6)`) equals the needed value exactly, use it; otherwise use the literal value.
+- **CSS isolation**: styles in `Component.razor.css` reach only that component's own markup. Use `::deep` for child-component markup. Put global resets, `@font-face` (generated `fonts.css`) and tokens in `wwwroot/css/app.css`.
+- **No template leftovers**: no Bootstrap, no default `app.css`/`MainLayout.razor.css` rules that alter spacing, fonts, or `h1:focus`.
+- **Testability hooks**: add `data-testid="<kebab-name>"` to landmark elements and interactive controls (hero title, primary button, nav, cards, footer).
+- **Fonts self-hosted** in `wwwroot/fonts` (never a CDN) so WebView2/Android render the same as the reference.
+- **Viewport**: `100dvh` instead of `100vh`; honor `env(safe-area-inset-*)` on MAUI/Android.
+- **No inline `style=""`**; no `!important` unless the reference itself requires it.
+- **Scope discipline**: edit only the files listed in the slice's *Target Files*; the loop refuses writes elsewhere.

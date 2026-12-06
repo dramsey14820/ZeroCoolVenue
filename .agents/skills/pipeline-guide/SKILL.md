@@ -19,6 +19,7 @@ Before responding, inspect the repository state:
 3. Check `git status --short` (note any modified or staged files).
 
 Determine the active stage:
+- **Slice `Type: UI`** (latest numbered slice is not `Done`) -> **UI-fidelity track**: follow `.agents/skills/ui-fidelity/SKILL.md` (Stages U0-U4) instead of Stages 3-5. Check that `.ai/ui/reference/manifest.json` exists (else run U0 first: `.\.ai\ui\setup-ui.ps1`, then `.\.ai\ui\capture-reference.ps1`). UI slices use `.ai/slices/slice-ui-template.md`; Stage 6 Pass-1 review still applies.
 - **No `.ai/requirements.md`** -> **Stage 1 (Business Requirements Brief)**
 - **`.ai/requirements.md` exists, but no numbered slice (or latest slice is `Done`)** -> **Stage 2 (Vertical Slice Technical Mini-Spec)**
 - **Active slice is `Draft`** -> **Stage 2 (Finalize & Approve Slice Spec)**

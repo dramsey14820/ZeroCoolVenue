@@ -1,0 +1,14 @@
+{
+  "_comment": "Local Ollama routing for .ai/run-stage.ps1. think=null means 'do not send the think option' (required for non-thinking models). numCtx is the TOTAL window (prompt + output); the runner reserves numPredict for the answer.",
+  "stages": {
+    "Tests":       { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
+    "Implement":   { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
+    "Fix":         { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 2048, "think": false },
+    "Review":      { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 1024, "think": false },
+    "Review2":     { "model": "gemma4:e4b",       "numCtx": 8192, "numPredict": 1024, "think": false },
+    "UiImplement": { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
+    "UiFix":       { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 2560, "think": false },
+    "Summarize":   { "model": "qwen3.5:4b",       "numCtx": 8192, "numPredict": 600,  "think": false }
+  }
+}
+
