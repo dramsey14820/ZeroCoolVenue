@@ -1,0 +1,86 @@
+@if (Film is not null && Film.Enabled)
+{
+    var hasVideoEn = !string.IsNullOrWhiteSpace(Film.VideoUrlEn);
+    var hasVideoEs = !string.IsNullOrWhiteSpace(Film.VideoUrlEs);
+    var activeVideoUrl = hasVideoEn ? Film.VideoUrlEn : Film.VideoUrlEs;
+
+    <section class="home-film" aria-labelledby="home-film-heading">
+        <div class="home-film__inner">
+            <div class="home-film__media" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(activeVideoUrl))
+                {
+                    <video class="film-video"
+                           src="@activeVideoUrl"
+                           poster="@Film.PosterImageUrl"
+                           width="1920"
+                           height="1080"
+                           autoplay
+                           muted
+                           loop
+                           playsinline
+                           preload="auto"
+                           aria-label="@($"{VenueTitle} venue film")"
+                           data-autoplay-video>
+                        <source src="@activeVideoUrl" type="video/mp4" />
+                        Your browser cannot play this @VenueTitle video.
+                    </video>
+                    <button type="button"
+                            class="film-play"
+                            data-video-play-toggle
+                            aria-label="@($"Play {VenueTitle} film")"
+                            aria-pressed="false">
+                        <span class="sr-only">Play</span>
+                    </button>
+                    <button type="button"
+                            class="film-sound"
+                            data-video-mute-toggle
+                            aria-label="Turn commercial sound on"
+                            aria-pressed="true">
+                        <span class="film-sound__label" aria-hidden="true" data-video-mute-label>🔇 Sound off</span>
+                    </button>
+                    @if (hasVideoEn && hasVideoEs)
+                    {
+                        <div class="film-lang-controls" role="group" aria-label="Film language">
+                            <button type="button" class="film-pill is-active" data-video-lang="en" data-video-src="@Film.VideoUrlEn">EN</button>
+                            <button type="button" class="film-pill" data-video-lang="es" data-video-src="@Film.VideoUrlEs">ES</button>
+                        </div>
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(Film.PosterImageUrl))
+                {
+                    <img class="film-poster" src="@Film.PosterImageUrl" alt="@Film.Headline" loading="lazy" />
+                }
+            </div>
+
+            <div class="home-film__copy" data-reveal data-reveal-delay="100">
+                @if (!string.IsNullOrWhiteSpace(Film.Eyebrow))
+                {
+                    <p class="section-eyebrow">@Film.Eyebrow</p>
+                }
+                <h2 id="home-film-heading" class="section-heading">@Film.Headline</h2>
+                @if (!string.IsNullOrWhiteSpace(Film.Body))
+                {
+                    <p class="section-body">@Film.Body</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Film.CtaLabel))
+                {
+                    <a class="editorial-link" href="@ResolveHref(Film.CtaUrl, "/about")">
+                        @Film.CtaLabel
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeVenueFilmConfigDto? Film { get; set; }
+
+    [Parameter]
+    public string VenueTitle { get; set; } = "ZeroCoolVenue";
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+}

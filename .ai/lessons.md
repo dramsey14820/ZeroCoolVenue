@@ -10,4 +10,5 @@
 - [css] Keep `<header>` outer `color`/`padding` matched to the reference and apply inverse white text on inner wrappers so inherited `color`/`border-top-color` match.
 - [blazor] Razor strips whitespace between `@if` blocks and adjacent tags; add `@(" ")` when container `textContent` pairing expects a space.
 - [css] Match outer `<section>` `display`/`padding`/`color`/`background-color` to the reference and place inner padding and inverse white text on the inner wrapper; suppress Blazor `FocusOnNavigate` outline on hero `<h1>` with `:focus:not(:focus-visible) { outline: none; }`.
+- [css] Flex column containers with `align-items: center` shrink block children and blockify `inline-flex` links to `flex`; use `display: block; text-align: center;` when centered copy blocks must span full container width.
 
