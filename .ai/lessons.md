@@ -8,4 +8,6 @@
 - [css] Copy values from the UI diff report literally (`expected` column); never "improve" spacing or colors.
 - [ui-loop] Keep UI slice target files small (< ~250 lines) so full-file output fits inside the local 8192-token window; split monolithic layout CSS before running `ui-loop.ps1`.
 - [css] Keep `<header>` outer `color`/`padding` matched to the reference and apply inverse white text on inner wrappers so inherited `color`/`border-top-color` match.
+- [blazor] Razor strips whitespace between `@if` blocks and adjacent tags; add `@(" ")` when container `textContent` pairing expects a space.
+- [css] Match outer `<section>` `display`/`padding`/`color`/`background-color` to the reference and place inner padding and inverse white text on the inner wrapper; suppress Blazor `FocusOnNavigate` outline on hero `<h1>` with `:focus:not(:focus-visible) { outline: none; }`.
 

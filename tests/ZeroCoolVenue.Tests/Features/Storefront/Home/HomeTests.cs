@@ -395,7 +395,7 @@ public sealed class HomeTests : TestContext
     public void HomeStyles_UseWhiteKickerColorAndUppercaseHeroEvents()
     {
         // Arrange
-        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Features", "Storefront", "Home", "Home.razor.css");
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Features", "Storefront", "Home", "HomeHero.razor.css");
         File.Exists(cssPath).Should().BeTrue();
 
         // Act

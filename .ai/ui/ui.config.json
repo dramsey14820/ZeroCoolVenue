@@ -24,7 +24,7 @@
   "hideSelectors": [".site-utility"],
   "elementMap": [],
   "interactions": [],
-  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": false },
+  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": true },
   "report": { "maxLines": 70, "maxElements": 12, "bandHeight": 400, "crops": 3 },
   "referenceDir": ".ai/ui/reference",
   "outDir": ".ai/ui/out",

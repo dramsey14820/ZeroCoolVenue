@@ -1,0 +1,83 @@
+@if (Hero is not null)
+{
+    <section class="home-hero" aria-label="Venue hero">
+        @if (!string.IsNullOrWhiteSpace(Hero.BackgroundImageUrl))
+        {
+            <img class="home-hero__bg" src="@Hero.BackgroundImageUrl" alt="@Hero.BackgroundImageAlt" />
+        }
+        <div class="home-hero__scrim" aria-hidden="true"></div>
+        <div class="home-hero__content">
+            @if (!string.IsNullOrWhiteSpace(Hero.Kicker))
+            {
+                <p class="hero-kicker">@Hero.Kicker</p>
+            }
+            @(" ")
+            <h1 class="hero-title">@Hero.Headline</h1>
+            @if (!string.IsNullOrWhiteSpace(Hero.FormerlyLine))
+            {
+                <p class="hero-formerly">@Hero.FormerlyLine</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Hero.Subheadline))
+            {
+                <p class="hero-subheadline">@Hero.Subheadline</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Hero.EventTypesLine))
+            {
+                <p class="hero-events">@Hero.EventTypesLine</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Hero.AddressDisplay))
+            {
+                <p class="hero-address-line">
+                    @if (!string.IsNullOrWhiteSpace(MapsUrl))
+                    {
+                        <a class="hero-address" href="@MapsUrl" target="_blank" rel="noopener noreferrer">
+                            @Hero.AddressDisplay
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="hero-address">@Hero.AddressDisplay</span>
+                    }
+                </p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Hero.PrimaryCtaLabel))
+            {
+                <div class="hero-actions">
+                    <a class="btn-luxury btn-luxury--gold hero-cta" href="@ResolveHref(Hero.PrimaryCtaUrl, "/book-a-tour")">
+                        @Hero.PrimaryCtaLabel
+                    </a>
+                </div>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="home-hero home-hero--fallback" aria-label="Venue hero">
+        <div class="home-hero__scrim" aria-hidden="true"></div>
+        <div class="home-hero__content">
+            <h1 class="hero-title">@FallbackTitle</h1>
+            <p class="hero-subheadline">@FallbackSubheadline</p>
+            <div class="hero-actions">
+                <a class="btn-luxury btn-luxury--gold hero-cta" href="/book-a-tour">Book a Tour</a>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeHeroConfigDto? Hero { get; set; }
+
+    [Parameter]
+    public string? MapsUrl { get; set; }
+
+    [Parameter]
+    public string FallbackTitle { get; set; } = "ZeroCoolVenue";
+
+    [Parameter]
+    public string? FallbackSubheadline { get; set; }
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+}

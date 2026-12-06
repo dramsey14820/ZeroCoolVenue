@@ -29,53 +29,7 @@ else if (_homePage is not null)
 
     <div class="luxury-home">
         @* Band 1: Full-Bleed Hero *@
-        <section class="home-hero" aria-label="Venue hero">
-            @if (!string.IsNullOrWhiteSpace(hero.BackgroundImageUrl))
-            {
-                <img class="home-hero__bg" src="@hero.BackgroundImageUrl" alt="@hero.BackgroundImageAlt" />
-            }
-            <div class="home-hero__scrim" aria-hidden="true"></div>
-            <div class="home-hero__content">
-                @if (!string.IsNullOrWhiteSpace(hero.Kicker))
-                {
-                    <p class="hero-kicker">@hero.Kicker</p>
-                }
-                <h1 class="hero-title">@hero.Headline</h1>
-                @if (!string.IsNullOrWhiteSpace(hero.FormerlyLine))
-                {
-                    <p class="hero-formerly">@hero.FormerlyLine</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(hero.Subheadline))
-                {
-                    <p class="hero-subheadline">@hero.Subheadline</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(hero.EventTypesLine))
-                {
-                    <p class="hero-events">@hero.EventTypesLine</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(hero.AddressDisplay))
-                {
-                    if (!string.IsNullOrWhiteSpace(mapsUrl))
-                    {
-                        <a class="hero-address" href="@mapsUrl" target="_blank" rel="noopener noreferrer">
-                            @hero.AddressDisplay
-                        </a>
-                    }
-                    else
-                    {
-                        <p class="hero-address">@hero.AddressDisplay</p>
-                    }
-                }
-                @if (!string.IsNullOrWhiteSpace(hero.PrimaryCtaLabel))
-                {
-                    <div class="hero-actions">
-                        <a class="btn-luxury btn-luxury--gold hero-cta" href="@ResolveHref(hero.PrimaryCtaUrl, "/book-a-tour")">
-                            @hero.PrimaryCtaLabel
-                        </a>
-                    </div>
-                }
-            </div>
-        </section>
+        <HomeHero Hero="hero" MapsUrl="@mapsUrl" />
 
         @* Band 2: Venue Film / Showcase Video (Optional Toggle) *@
         @if (film.Enabled)
@@ -320,16 +274,8 @@ else if (_homePage is not null)
 }
 else
 {
-    <section class="home-hero home-hero--fallback" aria-label="Venue hero">
-        <div class="home-hero__scrim" aria-hidden="true"></div>
-        <div class="home-hero__content">
-            <h1 class="hero-title">@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")</h1>
-            <p class="hero-subheadline">@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)</p>
-            <div class="hero-actions">
-                <a class="btn-luxury btn-luxury--gold hero-cta" href="/book-a-tour">Book a Tour</a>
-            </div>
-        </div>
-    </section>
+    <HomeHero FallbackTitle="@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")"
+              FallbackSubheadline="@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)" />
 }
 
 @code {
