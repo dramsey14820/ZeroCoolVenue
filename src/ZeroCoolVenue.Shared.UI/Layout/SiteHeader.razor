@@ -1,0 +1,73 @@
+<header class="@HeaderCssClass">
+    <div class="site-header__inner">
+        <a class="site-brand" href="/">
+            @if (!string.IsNullOrWhiteSpace(LogoUrl))
+            {
+                <img class="site-brand__logo" src="@LogoUrl" alt="@VenueName" />
+            }
+            <span class="site-brand__text">
+                <span class="site-brand__title">@VenueName</span>
+                @if (!string.IsNullOrWhiteSpace(HeaderByline))
+                {
+                    <span class="site-brand__byline">@HeaderByline</span>
+                }
+            </span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary navigation"><a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a><a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a><a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a><a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a><a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a><span class="site-nav__indicator" aria-hidden="true"></span></nav>
+
+        <div class="site-actions">
+            <a class="site-cta btn-luxury" href="/book-a-tour">Book a Tour</a>
+
+            <details class="site-utility">
+                <summary class="site-utility__trigger" aria-label="Account and utility menu" title="Account">
+                    <svg class="site-utility__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" />
+                    </svg>
+                    <span class="sr-only">Account</span>
+                </summary>
+                <div class="site-utility__menu" role="menu">
+                    <a href="/availability" role="menuitem">Availability</a>
+                    <a href="/portal" role="menuitem">Portal</a>
+                    <a href="/login" role="menuitem">Sign In</a>
+                </div>
+            </details>
+
+            <button type="button"
+                    class="site-menu-toggle"
+                    aria-expanded="false"
+                    aria-controls="site-mobile-drawer"
+                    aria-label="Toggle navigation">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+                <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+                <span class="site-menu-toggle__bar" aria-hidden="true"></span>
+            </button>
+        </div>
+    </div>
+</header>
+
+@code {
+    [Parameter]
+    public string VenueName { get; set; } = "ZeroCoolVenue";
+
+    [Parameter]
+    public string? LogoUrl { get; set; }
+
+    [Parameter]
+    public string? HeaderByline { get; set; }
+
+    [Parameter]
+    public string HeaderCssClass { get; set; } = "site-header";
+
+    [Parameter]
+    public string CurrentPath { get; set; } = "/";
+
+    private bool IsActiveRoute(string href) =>
+        string.Equals(CurrentPath, href, StringComparison.OrdinalIgnoreCase);
+
+    private string? GetNavLinkClass(string href) => IsActiveRoute(href) ? "is-active" : null;
+
+    private string? GetAriaCurrent(string href) => IsActiveRoute(href) ? "page" : null;
+}

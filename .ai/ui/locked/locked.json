@@ -1,0 +1,23 @@
+{
+  "/|mobile": [
+    "header|oasis grand hallluxury wedding and event#0",
+    "a|oasis grand hallluxury wedding and event#0",
+    "button|toggle navigation#0"
+  ],
+  "/|tablet": [
+    "header|oasis grand hallluxury wedding and event#0",
+    "a|oasis grand hallluxury wedding and event#0",
+    "button|toggle navigation#0"
+  ],
+  "/|desktop": [
+    "header|oasis grand hallluxury wedding and event#0",
+    "a|oasis grand hallluxury wedding and event#0",
+    "nav|homeweddings & eventsgallerypaymentabout#0",
+    "a|home#0",
+    "a|weddings & events#0",
+    "a|gallery#0",
+    "a|payment#0",
+    "a|about#0",
+    "a|book a tour#0"
+  ]
+}

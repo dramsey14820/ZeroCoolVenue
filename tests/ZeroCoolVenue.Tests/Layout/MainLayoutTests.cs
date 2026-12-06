@@ -220,7 +220,7 @@ public sealed class MainLayoutTests : TestContext
     public void MainLayoutStyles_KeepActiveTextInheritedOnHomeAndAccentOnOtherTabsWithHoverScale()
     {
         // Arrange
-        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "MainLayout.razor.css");
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "SiteHeader.razor.css");
         File.Exists(cssPath).Should().BeTrue();
 
         // Act
@@ -282,7 +282,7 @@ public sealed class MainLayoutTests : TestContext
     public void MainLayoutStyles_HeaderBookATourCta_DoesNotOverrideUnscrolledBackgroundWithGoldGradient()
     {
         // Arrange
-        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "MainLayout.razor.css");
+        var cssPath = Path.Combine(FindRepoRoot(), "src", "ZeroCoolVenue.Shared.UI", "Layout", "SiteHeader.razor.css");
         File.Exists(cssPath).Should().BeTrue();
 
         // Act

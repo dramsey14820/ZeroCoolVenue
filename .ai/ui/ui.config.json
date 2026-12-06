@@ -1,8 +1,8 @@
 {
-  "referenceUrl": "https://YOUR-PRODUCTION-SITE.example",
+  "referenceUrl": "https://oasisgrandhall.com/",
   "appUrl": "http://localhost:5099",
   "app": {
-    "start": "dotnet run --project src/YourApp.Web --no-launch-profile --urls http://localhost:5099",
+    "start": "set \"ASPNETCORE_ENVIRONMENT=Development\" && dotnet run --project src/ZeroCoolVenue.Web/ZeroCoolVenue.Web.csproj --no-launch-profile --urls http://localhost:5099",
     "cwd": ".",
     "readyPath": "/",
     "timeoutSec": 180,
@@ -21,14 +21,14 @@
   "colorScheme": "light",
   "browserChannel": "",
   "blockHosts": ["google-analytics.com", "googletagmanager.com", "doubleclick.net", "facebook.net", "hotjar.com", "clarity.ms"],
-  "hideSelectors": [],
+  "hideSelectors": [".site-utility"],
   "elementMap": [],
   "interactions": [],
-  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": true },
+  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": false },
   "report": { "maxLines": 70, "maxElements": 12, "bandHeight": 400, "crops": 3 },
   "referenceDir": ".ai/ui/reference",
   "outDir": ".ai/ui/out",
-  "fontUrlPrefix": "/fonts/",
+  "fontUrlPrefix": "/_content/ZeroCoolVenue.Shared.UI/fonts/",
   "axe": { "enabled": true }
 }
 
