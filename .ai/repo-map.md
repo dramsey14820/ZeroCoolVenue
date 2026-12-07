@@ -174,6 +174,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeExperiences.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeGalleryPreview.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeHero.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeTourBanner.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeVenueFilm.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`
