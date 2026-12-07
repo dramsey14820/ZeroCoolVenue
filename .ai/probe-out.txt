@@ -1,0 +1,61 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5099
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\_GIT\ZeroCoolVenue\src\ZeroCoolVenue.Web
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (33ms) [Parameters=[@normalizedHost='?'], CommandType='Text', CommandTimeout='30']
+      SELECT t.id, t.host_name, t.is_primary, t.ssl_verified, t.tenant_id, t0.id, t0.address_line, t0.booking_rules_json, t0.city_state_zip, t0.contact_email, t0.contact_phone, t0.created_at_utc, t0.home_page_config_json, t0.is_active, t0.max_admin_seats, t0.name, t0.payment_rules_json, t0.provider_config_json, t0.slug, t0.theme_json, t0.time_zone_id
+      FROM tenant_domains AS t
+      INNER JOIN tenants AS t0 ON t.tenant_id = t0.id
+      WHERE t.host_name = @normalizedHost AND t0.is_active
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@normalizedSlug='?'], CommandType='Text', CommandTimeout='30']
+      SELECT t.id, t.address_line, t.booking_rules_json, t.city_state_zip, t.contact_email, t.contact_phone, t.created_at_utc, t.home_page_config_json, t.is_active, t.max_admin_seats, t.name, t.payment_rules_json, t.provider_config_json, t.slug, t.theme_json, t.time_zone_id
+      FROM tenants AS t
+      WHERE t.slug = @normalizedSlug AND t.is_active
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@tenantId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT t.id, t.address_line, t.booking_rules_json, t.city_state_zip, t.contact_email, t.contact_phone, t.created_at_utc, t.home_page_config_json, t.is_active, t.max_admin_seats, t.name, t.payment_rules_json, t.provider_config_json, t.slug, t.theme_json, t.time_zone_id
+      FROM tenants AS t
+      WHERE t.id = @tenantId AND t.is_active
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@tenantId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT t.id, t.address_line, t.booking_rules_json, t.city_state_zip, t.contact_email, t.contact_phone, t.created_at_utc, t.home_page_config_json, t.is_active, t.max_admin_seats, t.name, t.payment_rules_json, t.provider_config_json, t.slug, t.theme_json, t.time_zone_id
+      FROM tenants AS t
+      WHERE t.id = @tenantId AND t.is_active
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@tenantId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT t1.id, t1.address_line, t1.booking_rules_json, t1.city_state_zip, t1.contact_email, t1.contact_phone, t1.created_at_utc, t1.home_page_config_json, t1.is_active, t1.max_admin_seats, t1.name, t1.payment_rules_json, t1.provider_config_json, t1.slug, t1.theme_json, t1.time_zone_id, t0.id, t0.host_name, t0.is_primary, t0.ssl_verified, t0.tenant_id
+      FROM (
+          SELECT t.id, t.address_line, t.booking_rules_json, t.city_state_zip, t.contact_email, t.contact_phone, t.created_at_utc, t.home_page_config_json, t.is_active, t.max_admin_seats, t.name, t.payment_rules_json, t.provider_config_json, t.slug, t.theme_json, t.time_zone_id
+          FROM tenants AS t
+          WHERE t.id = @tenantId AND t.is_active
+          LIMIT 1
+      ) AS t1
+      LEFT JOIN tenant_domains AS t0 ON t1.id = t0.tenant_id
+      ORDER BY t1.id
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@ef_filter__HasValue2='?' (DbType = Boolean), @ef_filter__Value='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT v.id, v.amenities_json, v.capacity_max, v.capacity_min, v.description, v.is_active, v.name, v.presentation_json, v.slug, v.sort_order, v.tenant_id
+      FROM venue_spaces AS v
+      WHERE @ef_filter__HasValue2 AND v.tenant_id = @ef_filter__Value AND v.is_active
+      ORDER BY v.sort_order, v.name
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@ef_filter__HasValue2='?' (DbType = Boolean), @ef_filter__Value='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT e.id, e.features_json, e.guest_tier_label, e.included_spaces_json, e.is_active, e.name, e.presentation_json, e.price_cents, e.price_display, e.slug, e.sort_order, e.tenant_id
+      FROM event_packages AS e
+      WHERE @ef_filter__HasValue2 AND e.tenant_id = @ef_filter__Value AND e.is_active
+      ORDER BY e.sort_order, e.name
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@ef_filter__HasValue2='?' (DbType = Boolean), @ef_filter__Value='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT g.id, g.alt_text, g.category, g.created_at_utc, g.is_published, g.media_type, g.public_url, g.sort_order, g.storage_key, g.storage_provider, g.tenant_id, g.thumbnail_url, g.title
+      FROM gallery_media AS g
+      WHERE @ef_filter__HasValue2 AND g.tenant_id = @ef_filter__Value AND g.is_published

@@ -1,0 +1,20 @@
+:root {
+  --color-white: #ffffff;
+  --color-emerald-green: #093d2f;
+  --color-burgundy-wine: #600a0a;
+  --color-champagne-gold: #a98754;
+  --color-black: #000000;
+  --color-ink-soft: rgba(0, 0, 0, .72);
+  --color-line: rgba(10, 10, 10, .12);
+  --color-line-soft: rgba(169, 135, 84, .28);
+  --color-surface-gold: #f4ede3;
+  --color-surface-cream: #faf7f2;
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+  --shadow-soft: 0 18px 46px rgba(0, 0, 0, .08);
+  --shadow-lift: 0 28px 72px rgba(0, 0, 0, .16);
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --shell-gutter: 12px;
+  --shell: min(1180px, calc(100vw - (var(--shell-gutter) * 2)));
+}

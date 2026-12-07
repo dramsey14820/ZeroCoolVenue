@@ -1,0 +1,88 @@
+{
+  "referenceUrl": "https://oasisgrandhall.com",
+  "capturedAt": "2026-12-06T06:46:36.823Z",
+  "browser": "159.0.8154.6",
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 375,
+      "height": 812
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "routes": [
+    {
+      "path": "/",
+      "slug": "home"
+    },
+    {
+      "path": "/about",
+      "slug": "about"
+    },
+    {
+      "path": "/about/",
+      "slug": "about"
+    },
+    {
+      "path": "/book-a-tour",
+      "slug": "book-a-tour"
+    },
+    {
+      "path": "/book-a-tour/",
+      "slug": "book-a-tour"
+    },
+    {
+      "path": "/faq/",
+      "slug": "faq"
+    },
+    {
+      "path": "/gallery",
+      "slug": "gallery"
+    },
+    {
+      "path": "/gallery/",
+      "slug": "gallery"
+    },
+    {
+      "path": "/pay-retainer",
+      "slug": "pay-retainer"
+    },
+    {
+      "path": "/pay-retainer/",
+      "slug": "pay-retainer"
+    },
+    {
+      "path": "/payment/",
+      "slug": "payment"
+    },
+    {
+      "path": "/pricing",
+      "slug": "pricing"
+    },
+    {
+      "path": "/pricing/",
+      "slug": "pricing"
+    },
+    {
+      "path": "/private-events/",
+      "slug": "private-events"
+    },
+    {
+      "path": "/thank-you/",
+      "slug": "thank-you"
+    },
+    {
+      "path": "/weddings/",
+      "slug": "weddings"
+    }
+  ]
+}
