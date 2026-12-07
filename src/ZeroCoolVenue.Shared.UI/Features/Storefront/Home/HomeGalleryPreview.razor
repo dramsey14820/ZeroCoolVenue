@@ -1,0 +1,76 @@
+@if (GalleryPreview is not null)
+{
+    <section class="home-gallery" aria-labelledby="home-gallery-heading">
+        <div class="home-gallery__inner">
+            <div class="home-gallery__header" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(GalleryPreview.Eyebrow))
+                {
+                    <p class="section-eyebrow">@GalleryPreview.Eyebrow</p>@(" ")
+                }
+                <h2 id="home-gallery-heading" class="section-heading">@GalleryPreview.Headline</h2>@(" ")
+                @if (!string.IsNullOrWhiteSpace(GalleryPreview.Intro))
+                {
+                    <p class="section-body">@GalleryPreview.Intro</p>
+                }
+            </div>
+
+            @if (GalleryPreview.Slots.Count > 0)
+            {
+                <div class="gallery-bento">
+                    @for (var i = 0; i < GalleryPreview.Slots.Count; i++)
+                    {
+                        var slot = GalleryPreview.Slots[i];
+                        var variant = NormalizeGalleryVariant(slot.LayoutVariant);
+                        var delay = Math.Min(i * 75, 450);
+
+                        <figure class="gallery-card gallery-card--@variant" data-parallax-card data-reveal data-reveal-delay="@delay">
+                            <div class="gallery-card__media">
+                                <img src="@slot.ImageUrl" alt="@slot.AltText" loading="lazy" />
+                            </div>
+                            <figcaption class="gallery-card__caption">
+                                @if (!string.IsNullOrWhiteSpace(slot.CategoryLabel))
+                                {
+                                    <span class="gallery-card__category">@slot.CategoryLabel</span>@(" ")
+                                }
+                                <span class="gallery-card__headline">@slot.CaptionHeadline</span>
+                            </figcaption>
+                        </figure>
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(GalleryPreview.CtaLabel))
+            {
+                <div class="home-gallery__actions" data-reveal>
+                    <a class="btn-luxury" href="@ResolveHref(GalleryPreview.CtaUrl, "/gallery")">@GalleryPreview.CtaLabel</a>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeGalleryPreviewConfigDto? GalleryPreview { get; set; }
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+
+    private static string NormalizeGalleryVariant(string? variant)
+    {
+        if (string.IsNullOrWhiteSpace(variant))
+        {
+            return "standard";
+        }
+
+        return variant.Trim().ToLowerInvariant() switch
+        {
+            "hero" => "hero",
+            "ceremony" => "ceremony",
+            "suite" => "suite",
+            "space" => "space",
+            "details" => "details",
+            _ => "standard"
+        };
+    }
+}

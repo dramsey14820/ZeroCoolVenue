@@ -74,106 +74,6 @@
   transform: translateY(0);
 }
 
-/* Band 5: Curated Gallery Preview Bento Grid */
-.home-gallery {
-  background-color: var(--section-gallery-bg, var(--brand-secondary));
-  padding: 5.5rem 1.5rem;
-}
-
-.home-gallery__inner {
-  max-width: var(--container-max);
-  margin: 0 auto;
-}
-
-.home-gallery__header {
-  max-width: 680px;
-  margin-bottom: 2.75rem;
-}
-
-.gallery-bento {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 260px;
-  gap: 1.25rem;
-}
-
-.gallery-card {
-  position: relative;
-  margin: 0;
-  border-radius: var(--card-radius);
-  overflow: hidden;
-  background-color: var(--surface-warm);
-}
-
-.gallery-card--hero {
-  grid-row: span 2;
-}
-
-.gallery-card--details {
-  grid-column: span 2;
-}
-
-.gallery-card__media {
-  position: absolute;
-  inset: -18px;
-  transform: translateY(var(--parallax-y, 0px));
-  transition: transform 0.12s linear;
-}
-
-.gallery-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
-}
-
-.gallery-card__caption {
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 1.5rem;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.82) 100%);
-  color: #ffffff;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
-
-.gallery-card:hover .gallery-card__media img,
-.gallery-card:focus-within .gallery-card__media img {
-  transform: scale(1.08);
-  filter: brightness(0.76);
-}
-
-.gallery-card:hover .gallery-card__caption,
-.gallery-card:focus-within .gallery-card__caption {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.gallery-card__category {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--brand-accent-light);
-}
-
-.gallery-card__headline {
-  font-family: var(--font-heading);
-  font-size: 1.35rem;
-  line-height: 1.25;
-}
-
-.home-gallery__actions {
-  margin-top: 2.5rem;
-  display: flex;
-  justify-content: center;
-}
-
 /* Band 6: Full-Bleed Tour Banner CTA */
 .home-tour-banner {
   position: relative;
@@ -220,52 +120,17 @@
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1024px) {
-  .gallery-bento {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 240px;
-  }
-
-  .gallery-card--hero,
-  .gallery-card--details {
-    grid-column: span 1;
-    grid-row: span 1;
-  }
-}
-
 @media (max-width: 767px) {
   [data-reveal] {
     opacity: 1;
     transform: none;
     transition: none;
   }
-
-  .gallery-card__media {
-    inset: 0;
-    transform: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .gallery-bento {
-    grid-template-columns: 1fr;
-    grid-auto-rows: 240px;
-  }
-
-  .gallery-card__caption {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
     opacity: 1;
-    transform: none;
-  }
-
-  .gallery-card__media {
-    inset: 0;
     transform: none;
   }
 }
