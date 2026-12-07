@@ -1,0 +1,56 @@
+@if (Experiences is not null)
+{
+    <section class="home-experiences" aria-labelledby="home-experiences-heading">
+        <div class="home-experiences__inner">
+            <div class="home-experiences__header" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(Experiences.Eyebrow))
+                {
+                    <p class="section-eyebrow section-eyebrow--light">@Experiences.Eyebrow</p>@(" ")
+                }
+                <h2 id="home-experiences-heading" class="section-heading section-heading--light">@Experiences.Headline</h2>
+            </div>
+
+            @if (Experiences.Cards.Count > 0)
+            {
+                <div class="experiences-grid">
+                    @for (var i = 0; i < Experiences.Cards.Count; i++)
+                    {
+                        var card = Experiences.Cards[i];
+                        var cardClass = i == 0 ? "experience-card experience-card--featured" : "experience-card";
+                        var delay = Math.Min(i * 60, 420);
+                        var imgStyle = string.IsNullOrWhiteSpace(card.ObjectPosition)
+                            ? null
+                            : $"object-position: {card.ObjectPosition};";
+
+                        if (!string.IsNullOrWhiteSpace(card.LinkUrl))
+                        {
+                            <a class="@cardClass" href="@card.LinkUrl" data-reveal data-reveal-delay="@delay">
+                                <img src="@card.ImageUrl" alt="@card.AltText" style="@imgStyle" loading="lazy" />
+                                <span class="experience-card__scrim" aria-hidden="true"></span>
+                                <span class="experience-card__label">@card.Label</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <article class="@cardClass" data-reveal data-reveal-delay="@delay">
+                                <img src="@card.ImageUrl" alt="@card.AltText" style="@imgStyle" loading="lazy" />
+                                <div class="experience-card__scrim" aria-hidden="true"></div>
+                                <h3 class="experience-card__label">@card.Label</h3>
+                            </article>
+                        }
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Experiences.FooterText))
+            {
+                <p class="experiences-footer" data-reveal>@Experiences.FooterText</p>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeExperiencesConfigDto? Experiences { get; set; }
+}

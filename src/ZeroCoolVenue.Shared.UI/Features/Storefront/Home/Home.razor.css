@@ -74,96 +74,6 @@
   transform: translateY(0);
 }
 
-/* Band 4: Experiences Mosaic */
-.home-experiences {
-  background-color: var(--section-experiences-bg, var(--brand-accent));
-  padding: 5.5rem 1.5rem;
-  color: #ffffff;
-}
-
-.home-experiences__inner {
-  max-width: var(--container-max);
-  margin: 0 auto;
-}
-
-.home-experiences__header {
-  text-align: center;
-  margin-bottom: 2.75rem;
-}
-
-.experiences-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 230px;
-  gap: 1.25rem;
-}
-
-.experience-card {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  border-radius: var(--card-radius);
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  text-decoration: none;
-  color: #ffffff;
-  background-color: var(--brand-primary);
-  transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
-}
-
-.experience-card--featured {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-.experience-card img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.experience-card__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 35%, rgba(0, 0, 0, 0.72) 100%);
-  z-index: 1;
-}
-
-.experience-card__label {
-  position: relative;
-  z-index: 2;
-  margin: 0;
-  padding: 1.25rem 1.4rem;
-  font-family: var(--font-heading);
-  font-size: 1.65rem;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.experience-card:hover,
-.experience-card:focus-visible {
-  transform: translateY(-10px);
-  border-color: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.24);
-}
-
-.experience-card:hover img,
-.experience-card:focus-visible img {
-  transform: scale(1.05);
-}
-
-.experiences-footer {
-  margin: 2.25rem 0 0;
-  text-align: center;
-  font-family: var(--font-heading);
-  font-size: 1.65rem;
-  font-style: italic;
-  color: rgba(255, 255, 255, 0.94);
-}
-
 /* Band 5: Curated Gallery Preview Bento Grid */
 .home-gallery {
   background-color: var(--section-gallery-bg, var(--brand-secondary));
@@ -311,16 +221,6 @@
 
 /* Responsive Breakpoints */
 @media (max-width: 1024px) {
-  .experiences-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 210px;
-  }
-
-  .experience-card--featured {
-    grid-column: span 2;
-    grid-row: span 1;
-  }
-
   .gallery-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 240px;
@@ -347,14 +247,9 @@
 }
 
 @media (max-width: 720px) {
-  .experiences-grid,
   .gallery-bento {
     grid-template-columns: 1fr;
     grid-auto-rows: 240px;
-  }
-
-  .experience-card--featured {
-    grid-column: span 1;
   }
 
   .gallery-card__caption {
