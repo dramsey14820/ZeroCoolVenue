@@ -171,7 +171,7 @@ public sealed class HomeTests : TestContext
         var about = cut.Find("section.home-about");
         about.TextContent.Should().Contain("About Us");
         cut.Find("section.home-about .about-formerly").TextContent.Trim().Should().Be("Formerly Northwest Event Center");
-        cut.Find("section.home-about a[href='/about']").TextContent.Trim().Should().Be("Learn More");
+        cut.Find("section.home-about a[href='/about']").TextContent.Trim().Should().Contain("Learn More");
 
         // Assert - Band 4: Experiences Mosaic
         var experienceCards = cut.FindAll("section.home-experiences .experience-card").ToList();

@@ -1,0 +1,41 @@
+@if (About is not null)
+{
+    <section class="home-about" aria-labelledby="home-about-heading">
+        <div class="home-about__inner">
+            <div class="home-about__copy" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(About.Eyebrow))
+                {
+                    <p class="section-eyebrow">@About.Eyebrow</p>@(" ")
+                }
+                <h2 id="home-about-heading" class="section-heading about-heading">
+                    <span>@About.HeadlinePrefix</span>@if (!string.IsNullOrWhiteSpace(About.FormerlyCallout))
+                    {@(" ")<span class="about-formerly">@About.FormerlyCallout</span>}@if (!string.IsNullOrWhiteSpace(About.HeadlineSuffix))
+                    {@(" ")<span>@About.HeadlineSuffix</span>}
+                </h2>@(" ")
+                @if (!string.IsNullOrWhiteSpace(About.Body))
+                {
+                    <p class="section-body">@About.Body</p>@(" ")
+                }
+                @if (!string.IsNullOrWhiteSpace(About.CtaLabel))
+                {
+                    <a class="editorial-link" href="@ResolveHref(About.CtaUrl, "/about")">@About.CtaLabel@(" ")<span aria-hidden="true">&rarr;</span></a>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(About.ImageUrl))
+            {
+                <div class="home-about__media" data-reveal data-reveal-delay="140">
+                    <img src="@About.ImageUrl" alt="@About.ImageAlt" loading="lazy" />
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeAboutConfigDto? About { get; set; }
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+}

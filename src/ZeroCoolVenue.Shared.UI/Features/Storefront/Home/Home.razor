@@ -35,42 +35,7 @@ else if (_homePage is not null)
         <HomeVenueFilm Film="film" VenueTitle="@_homePage.Style.VenueTitle" />
 
         @* Band 3: About Us Editorial Split *@
-        <section class="home-about" aria-labelledby="home-about-heading">
-            <div class="home-about__inner">
-                <div class="home-about__copy" data-reveal>
-                    @if (!string.IsNullOrWhiteSpace(about.Eyebrow))
-                    {
-                        <p class="section-eyebrow">@about.Eyebrow</p>
-                    }
-                    <h2 id="home-about-heading" class="section-heading about-heading">
-                        <span>@about.HeadlinePrefix</span>
-                        @if (!string.IsNullOrWhiteSpace(about.FormerlyCallout))
-                        {
-                            <span class="about-formerly">@about.FormerlyCallout</span>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(about.HeadlineSuffix))
-                        {
-                            <span>@about.HeadlineSuffix</span>
-                        }
-                    </h2>
-                    @if (!string.IsNullOrWhiteSpace(about.Body))
-                    {
-                        <p class="section-body">@about.Body</p>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(about.CtaLabel))
-                    {
-                        <a class="editorial-link" href="@ResolveHref(about.CtaUrl, "/about")">@about.CtaLabel</a>
-                    }
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(about.ImageUrl))
-                {
-                    <div class="home-about__media" data-reveal data-reveal-delay="140">
-                        <img src="@about.ImageUrl" alt="@about.ImageAlt" loading="lazy" />
-                    </div>
-                }
-            </div>
-        </section>
+        <HomeAboutUs About="about" />
 
         @* Band 4: "What You Can Do..." Experiences Mosaic *@
         <section class="home-experiences" aria-labelledby="home-experiences-heading">

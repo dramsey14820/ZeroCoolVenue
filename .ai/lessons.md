@@ -11,4 +11,5 @@
 - [blazor] Razor strips whitespace between `@if` blocks and adjacent tags; add `@(" ")` when container `textContent` pairing expects a space.
 - [css] Match outer `<section>` `display`/`padding`/`color`/`background-color` to the reference and place inner padding and inverse white text on the inner wrapper; suppress Blazor `FocusOnNavigate` outline on hero `<h1>` with `:focus:not(:focus-visible) { outline: none; }`.
 - [css] Flex column containers with `align-items: center` shrink block children and blockify `inline-flex` links to `flex`; use `display: block; text-align: center;` when centered copy blocks must span full container width.
+- [css] Keep two-column editorial splits side-by-side on tablet (768px) and collapse to `1fr` at `<=720px`; include reference arrows (`&rarr;`) and `@(" ")` between adjacent Razor tags/conditionals so elements pair in `verify-ui`.
 
