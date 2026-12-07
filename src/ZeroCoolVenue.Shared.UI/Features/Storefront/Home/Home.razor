@@ -44,30 +44,7 @@ else if (_homePage is not null)
         <HomeGalleryPreview GalleryPreview="gallery" />
 
         @* Band 6: Full-Bleed Tour Banner CTA *@
-        <section class="home-tour-banner" aria-labelledby="home-tour-heading">
-            @if (!string.IsNullOrWhiteSpace(tourBanner.BackgroundImageUrl))
-            {
-                <img class="home-tour-banner__bg" src="@tourBanner.BackgroundImageUrl" alt="@tourBanner.BackgroundImageAlt" loading="lazy" />
-            }
-            <div class="home-tour-banner__scrim" aria-hidden="true"></div>
-            <div class="home-tour-banner__content" data-reveal>
-                @if (!string.IsNullOrWhiteSpace(tourBanner.Eyebrow))
-                {
-                    <p class="section-eyebrow section-eyebrow--light">@tourBanner.Eyebrow</p>
-                }
-                <h2 id="home-tour-heading" class="section-heading section-heading--light">@tourBanner.Headline</h2>
-                @if (!string.IsNullOrWhiteSpace(tourBanner.Body))
-                {
-                    <p class="tour-banner__body">@tourBanner.Body</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(tourBanner.CtaLabel))
-                {
-                    <a class="btn-luxury" href="@ResolveHref(tourBanner.CtaUrl, "/book-a-tour")">
-                        @tourBanner.CtaLabel
-                    </a>
-                }
-            </div>
-        </section>
+        <HomeTourBanner TourBanner="tourBanner" />
     </div>
 }
 else
@@ -97,7 +74,4 @@ else
             _snapshot = snapshotResult.Value;
         }
     }
-
-    private static string ResolveHref(string? url, string fallback) =>
-        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
 }

@@ -14,4 +14,5 @@
 - [css] Keep two-column editorial splits side-by-side on tablet (768px) and collapse to `1fr` at `<=720px`; include reference arrows (`&rarr;`) and `@(" ")` between adjacent Razor tags/conditionals so elements pair in `verify-ui`.
 - [css] For mosaic card grids with mixed-aspect cards, use `display: block` on cards, `position: static` on `<img>`, and explicit `grid-template-rows`/`grid-auto-rows` per breakpoint; always pass `-Routes` and `-Scope` to `ui-loop.ps1`.
 - [css] For bento gallery grids, match explicit desktop/tablet column/row tracks, parallax media inset (`inset: -18px 0 -54px 0` + `scale(1.03)`), and `<figcaption>` `max-width`/`line-height` per breakpoint; check both desktop (`-Scope 6`) and mobile/tablet (`-Scope 7`) blocks when a hidden mobile nav shifts block indices.
+- [css] For full-bleed CTA banners, keep outer `<section>` plain (`display: block; position: static; padding: 0; background: transparent; color: #000`), place `min-height`/flex-centering/background on an inner wrapper, and use `display: block; text-align: center;` on the content container so centered copy spans full width and `inline-flex` CTAs are not blockified.
 
