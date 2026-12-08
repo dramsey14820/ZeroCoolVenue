@@ -184,6 +184,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`
 - `src/ZeroCoolVenue.Web/Components/_Imports.razor`
 - `src/ZeroCoolVenue.Web/Components/App.razor`
