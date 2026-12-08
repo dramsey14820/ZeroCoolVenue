@@ -1,0 +1,130 @@
+<footer class="site-footer" id="contact">
+    <div class="site-footer__grid">
+        <div class="site-footer__brand">
+            <a class="site-footer__brand-link" href="/">
+                <span class="site-footer__lockup">
+                    <strong class="site-footer__title">@VenueName</strong>
+                    @if (!string.IsNullOrWhiteSpace(FooterTagline))
+                    {
+                        <small class="site-footer__tagline">@FooterTagline</small>
+                    }
+                </span>
+            </a>
+            @if (!string.IsNullOrWhiteSpace(FooterDescription))
+            {
+                <p class="site-footer__description">@FooterDescription</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(FooterLegacyName))
+            {
+                <p class="site-footer__legacy">@FooterLegacyName</p>
+            }
+        </div>
+
+        <div class="site-footer__column">
+            <h3 class="site-footer__heading">Company</h3>
+            <ul class="site-footer__links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/gallery">Gallery</a></li>
+                <li><a href="/weddings-events">Pricing</a></li>
+                <li><a href="/book-a-tour">Book a Tour</a></li>
+                <li><a href="/about">About</a></li>
+            </ul>
+        </div>
+
+        <div class="site-footer__column">
+            <h3 class="site-footer__heading">Contact Us</h3>
+            @if (!string.IsNullOrWhiteSpace(MapsUrl))
+            {
+                <p class="site-footer__contact-group">
+                    <a class="site-footer__contact-link"
+                       href="@MapsUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       aria-label="@($"Open {VenueName} address in maps")">
+                        @if (!string.IsNullOrWhiteSpace(AddressLine) && !string.IsNullOrWhiteSpace(CityStateZip))
+                        {
+                            @AddressLine<br />@CityStateZip
+                        }
+                        else
+                        {
+                            @FormattedAddress
+                        }
+                    </a>
+                </p>
+            }
+            @if (!string.IsNullOrWhiteSpace(TelHref) || !string.IsNullOrWhiteSpace(ContactEmail))
+            {
+                <p class="site-footer__contact-group">
+                    @if (!string.IsNullOrWhiteSpace(TelHref))
+                    {
+                        <a class="site-footer__contact-link" href="@TelHref">@ContactPhone</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(TelHref) && !string.IsNullOrWhiteSpace(ContactEmail))
+                    {
+                        <br />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(ContactEmail))
+                    {
+                        <a class="site-footer__contact-link" href="mailto:@ContactEmail">@ContactEmail</a>
+                    }
+                </p>
+            }
+        </div>
+    </div>
+
+    <div class="site-footer__bottom">
+        <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. All rights reserved.</p>
+        @if (!string.IsNullOrWhiteSpace(FooterAttribution))
+        {
+            <p class="site-footer__attribution">@FooterAttribution</p>
+        }
+    </div>
+</footer>
+
+@code {
+    [Parameter]
+    public string VenueName { get; set; } = "ZeroCoolVenue";
+
+    [Parameter]
+    public string? FooterTagline { get; set; }
+
+    [Parameter]
+    public string? FooterDescription { get; set; }
+
+    [Parameter]
+    public string? FooterLegacyName { get; set; }
+
+    [Parameter]
+    public string? FooterAttribution { get; set; }
+
+    [Parameter]
+    public string? AddressLine { get; set; }
+
+    [Parameter]
+    public string? CityStateZip { get; set; }
+
+    [Parameter]
+    public string? ContactPhone { get; set; }
+
+    [Parameter]
+    public string? ContactEmail { get; set; }
+
+    private string MapsUrl => ThemeCssBuilder.BuildGoogleMapsUrl(AddressLine, CityStateZip);
+
+    private string TelHref => ThemeCssBuilder.BuildTelHref(ContactPhone);
+
+    private string FormattedAddress
+    {
+        get
+        {
+            var address = AddressLine?.Trim();
+            var city = CityStateZip?.Trim();
+            if (!string.IsNullOrWhiteSpace(address) && !string.IsNullOrWhiteSpace(city))
+            {
+                return $"{address}, {city}";
+            }
+
+            return !string.IsNullOrWhiteSpace(address) ? address : (city ?? string.Empty);
+        }
+    }
+}
