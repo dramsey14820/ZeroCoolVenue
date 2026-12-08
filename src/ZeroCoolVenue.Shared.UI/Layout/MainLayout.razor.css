@@ -121,3 +121,15 @@
 .venue-shell.is-home .venue-main {
   padding: 0;
 }
+
+.venue-shell.is-about .venue-main {
+  display: block;
+  margin-top: 118px;
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .venue-shell.is-about .venue-main {
+    margin-top: 84px;
+  }
+}

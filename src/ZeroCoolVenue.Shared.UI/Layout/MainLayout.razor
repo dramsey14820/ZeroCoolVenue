@@ -92,14 +92,21 @@
 
     private bool IsHomeRoute => string.Equals(CurrentPath, "/", StringComparison.Ordinal);
 
+    private bool IsAboutRoute => string.Equals(CurrentPath, "/about", StringComparison.OrdinalIgnoreCase);
+
     private string ShellCssClass
     {
         get
         {
-            var classes = new List<string>(3) { "venue-shell" };
+            var classes = new List<string>(4) { "venue-shell" };
             if (IsHomeRoute)
             {
                 classes.Add("is-home");
+            }
+
+            if (IsAboutRoute)
+            {
+                classes.Add("is-about");
             }
 
             if (_theme is not null && !_theme.EnableAnimations)
