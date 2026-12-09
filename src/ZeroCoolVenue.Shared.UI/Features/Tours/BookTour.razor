@@ -15,22 +15,13 @@
         IncludeEventVenueJsonLd="false" />
 }
 
-<section class="tour-page" aria-labelledby="book-tour-heading">
-    <header class="tour-hero">
-        <p class="eyebrow">Book a Tour</p>
-        <h1 id="book-tour-heading">Choose a venue walkthrough that fits your schedule.</h1>
-        <p class="lead">
-            @if (_profile is not null)
-            {
-                <span>Experience @_profile.VenueName in person. @FormatTourHoursSummary(_profile.TourHoursSummary)</span>
-            }
-            else
-            {
-                <span>Select a date and available time slot to reserve your private venue tour.</span>
-            }
-        </p>
-    </header>
+<section class="page-hero shell tour-hero" aria-labelledby="book-tour-heading">
+    <p class="eyebrow">Book a Tour</p>@(" ")
+    <h1 id="book-tour-heading">Choose a venue walkthrough that fits your schedule.</h1>@(" ")
+    <p class="lead">Available tour times are checked live against our venue calendar so you can choose a date and time for your private walkthrough.</p>
+</section>
 
+<section class="tour-page shell" aria-labelledby="date-slots-heading">
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
         <p class="banner banner--error" role="alert">@_errorMessage</p>
@@ -54,8 +45,56 @@
     }
 
     <div class="tour-layout">
-        <section class="panel" aria-labelledby="date-slots-heading">
-            <h2 id="date-slots-heading">1. Choose Date &amp; Time</h2>
+        <article class="panel tour-calendar-card" aria-labelledby="date-slots-heading">
+            <div class="panel-header">
+                <p class="eyebrow">At a Glance</p>@(" ")
+                <h2 id="date-slots-heading">Find Your Tour Date.</h2>@(" ")
+                <p class="panel-intro">Start with the year and month, then choose a date to view open private walkthrough times.</p>
+            </div>
+
+            <div class="calendar-toolbar" role="group" aria-label="Calendar navigation">
+                <div class="calendar-toolbar__cell">
+                    <button type="button" class="calendar-pill" @onclick="() => StepYear(1)" aria-label="Selected year @_displayYear">@_displayYear</button>
+                </div>
+                <div class="calendar-toolbar__cell">
+                    <button type="button" class="calendar-pill calendar-pill--month" @onclick="() => NavigateMonth(1)" aria-label="Selected month @DisplayMonthName">@DisplayMonthName</button>
+                </div>
+            </div>
+
+            <div class="calendar-grid" role="group" aria-label="@($"{DisplayMonthName} {_displayYear}")">
+                @foreach (var weekday in WeekdayLabels)
+                {
+                    <span class="calendar-weekday" aria-hidden="true">@weekday</span>
+                }
+
+                @for (var i = 0; i < LeadingEmptyDays; i++)
+                {
+                    <span class="calendar-spacer" aria-hidden="true"></span>
+                }
+
+                @for (var day = 1; day <= DaysInDisplayMonth; day++)
+                {
+                    var currentDay = day;
+                    var cellDate = new DateOnly(_displayYear, _displayMonth, currentDay);
+                    var minBookableDate = DateOnly.FromDateTime(TimeProvider.GetUtcNow().UtcDateTime.AddDays(2));
+                    var isSelectedDay = cellDate == _selectedDate;
+                    var isMuted = cellDate.DayOfWeek == DayOfWeek.Sunday || cellDate < minBookableDate;
+                    var dayClass = isSelectedDay
+                        ? "calendar-day calendar-day--selected"
+                        : isMuted
+                            ? "calendar-day calendar-day--closed"
+                            : "calendar-day";
+
+                    <button
+                        type="button"
+                        class="@dayClass"
+                        aria-pressed="@(isSelectedDay ? "true" : "false")"
+                        aria-label="@cellDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture)"
+                        @onclick="() => SelectCalendarDayAsync(currentDay)">
+                        @currentDay
+                    </button>
+                }
+            </div>
 
             <div class="date-picker-block">
                 <div class="form-field">
@@ -121,10 +160,13 @@
                     </ul>
                 }
             }
-        </section>
+        </article>
 
-        <section class="panel" aria-labelledby="guest-details-heading">
-            <h2 id="guest-details-heading">2. Reserve Your Appointment</h2>
+        <article class="panel tour-form-card" aria-labelledby="guest-details-heading">
+            <div class="panel-header">
+                <p class="eyebrow">Reserve Your Visit</p>@(" ")
+                <h2 id="guest-details-heading">2. Reserve Your Appointment</h2>
+            </div>
 
             @{
                 var availableSlots = _daySlots?.Slots.Where(s => s.IsAvailable).ToList() ?? [];
@@ -195,6 +237,6 @@
                     </div>
                 </EditForm>
             }
-        </section>
+        </article>
     </div>
 </section>

@@ -1,51 +1,67 @@
-.tour-page {
-  display: grid;
-  gap: 1.75rem;
-  max-width: 1180px;
-  width: 100%;
+.shell {
+  width: var(--shell, min(1180px, calc(100vw - 24px)));
   margin: 0 auto;
-  padding: 1rem 0 3rem;
+}
+
+.page-hero {
+  display: block;
+  padding: clamp(118px, 13vw, 150px) 0 clamp(34px, 5vw, 48px);
+  text-align: left;
+  color: var(--color-black, #000000);
 }
 
 .tour-hero {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.25rem 0 0.5rem;
   background: transparent;
   border: none;
   border-radius: 0;
 }
 
 .eyebrow {
-  margin: 0;
+  margin: 0 0 12px;
+  font-family: var(--font-body);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 400;
+  line-height: 1.8;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--brand-accent, #a98754);
+  color: var(--color-champagne-gold, #a98754);
 }
 
 .tour-hero h1 {
   margin: 0;
   font-family: var(--font-heading, Georgia, serif);
-  color: var(--brand-primary, #093d2f);
-  font-size: clamp(2.35rem, 5vw, 4.1rem);
+  color: var(--color-black, #000000);
+  font-size: clamp(2.9rem, 8vw, 6.4rem);
   font-weight: 600;
   line-height: 0.98;
-  text-wrap: balance;
+  letter-spacing: normal;
+  max-width: none;
+}
+
+.tour-hero h1:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .lead {
-  margin: 0.25rem 0 0;
+  margin: 18px 0 0;
+  font-family: var(--font-body);
   font-size: clamp(1rem, 1.5vw, 1.12rem);
+  font-weight: 400;
   line-height: 1.8;
-  color: var(--brand-text-soft, rgba(0, 0, 0, 0.72));
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
   max-width: 62ch;
+}
+
+.tour-page {
+  display: grid;
+  gap: 28px;
+  padding: 0 0 88px;
+  color: var(--color-black, #000000);
 }
 
 .tour-layout {
   display: grid;
-  gap: 26px;
+  gap: 24px;
   grid-template-columns: 1fr;
   align-items: start;
 }
@@ -54,20 +70,184 @@
   display: grid;
   gap: 1.25rem;
   align-content: start;
-  padding: clamp(20px, 3vw, 28px);
-  background: #ffffff;
-  border: 1px solid rgba(10, 10, 10, 0.12);
+  padding: clamp(24px, 3vw, 30px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 243, 235, 0.92));
+  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
   border-radius: var(--card-radius, 28px);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
+}
+
+.panel-header {
+  display: grid;
+  gap: 8px;
 }
 
 .panel h2 {
   margin: 0;
   font-family: var(--font-heading, Georgia, serif);
-  color: var(--brand-primary, #093d2f);
-  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  color: var(--color-black, #000000);
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 0.98;
+  letter-spacing: normal;
+}
+
+.panel-intro {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.75;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+}
+
+.tour-calendar-card {
+  gap: 18px;
+  padding: 20px;
+  border-radius: 30px;
+  border-color: var(--color-line-soft, rgba(169, 135, 84, 0.28));
+  background: linear-gradient(160deg, var(--color-emerald-green, #093d2f), #062a20);
+  color: var(--color-white, #ffffff);
+}
+
+.tour-calendar-card .eyebrow {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tour-calendar-card h2 {
+  color: var(--color-white, #ffffff);
+  font-size: 1.8rem;
+  line-height: 1.02;
+}
+
+.tour-calendar-card .panel-intro,
+.tour-calendar-card .rules-note {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tour-calendar-card .selected-date-label {
+  color: var(--color-white, #ffffff);
+}
+
+.tour-calendar-card .form-field label {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.tour-calendar-card .calendar-weekday {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.calendar-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.calendar-pill {
+  appearance: none;
+  display: inline-block;
+  width: 100%;
+  padding: 0.58rem 36px 0.58rem 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white, #ffffff);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.calendar-pill:hover,
+.calendar-pill:focus-visible {
+  border-color: var(--color-champagne-gold, #a98754);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tour-calendar-card .calendar-day {
+  border-color: rgba(169, 135, 84, 0.28);
+  background: rgba(169, 135, 84, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.tour-calendar-card .calendar-day:hover,
+.tour-calendar-card .calendar-day:focus-visible {
+  border-color: rgba(169, 135, 84, 0.9);
+  background: rgba(169, 135, 84, 0.28);
+}
+
+.tour-calendar-card .calendar-day--selected {
+  border-color: rgba(169, 135, 84, 0.9);
+  background: transparent;
+  color: var(--color-white, #ffffff);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.tour-calendar-card .calendar-day--closed {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.26);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+  padding-bottom: 4px;
+}
+
+.calendar-day {
+  appearance: none;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border: 1px solid rgba(169, 135, 84, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-black, #000000);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.calendar-day:hover,
+.calendar-day:focus-visible {
+  border-color: var(--color-champagne-gold, #a98754);
+  background: #f6efe3;
+}
+
+.calendar-day--selected {
+  border-color: var(--color-emerald-green, #093d2f);
+  background: var(--color-emerald-green, #093d2f);
+  color: var(--color-white, #ffffff);
+  font-weight: 700;
+}
+
+.calendar-day--selected:hover,
+.calendar-day--selected:focus-visible {
+  background: var(--color-emerald-green, #093d2f);
+  color: var(--color-white, #ffffff);
+}
+
+.calendar-day--closed {
+  background: rgba(0, 0, 0, 0.03);
+  color: rgba(0, 0, 0, 0.42);
 }
 
 .date-picker-block {
@@ -80,7 +260,7 @@
   font-family: var(--font-heading, Georgia, serif);
   font-size: 1.35rem;
   font-weight: 600;
-  color: var(--brand-primary, #093d2f);
+  color: var(--color-emerald-green, #093d2f);
 }
 
 .rules-note,
@@ -89,7 +269,7 @@
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.7;
-  color: var(--brand-text-soft, rgba(0, 0, 0, 0.72));
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
 }
 
 .closed-notice {
@@ -101,7 +281,7 @@
 
 .slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.65rem;
   list-style: none;
   margin: 0;
@@ -120,9 +300,9 @@
   gap: 0.2rem;
   padding: 0.75rem 0.95rem;
   border-radius: 14px;
-  border: 1px solid rgba(10, 10, 10, 0.12);
-  background: var(--brand-secondary, #faf7f2);
-  color: var(--brand-text, #18130d);
+  border: 1px solid rgba(169, 135, 84, 0.24);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-black, #000000);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -138,9 +318,9 @@
 }
 
 .slot-chip--selected {
-  border-color: var(--brand-accent, #a98754);
+  border-color: var(--color-champagne-gold, #a98754);
   background: #f2e8d8;
-  box-shadow: 0 10px 20px rgba(37, 27, 10, 0.1), inset 0 0 0 1px var(--brand-accent, #a98754);
+  box-shadow: 0 10px 20px rgba(37, 27, 10, 0.1), inset 0 0 0 1px var(--color-champagne-gold, #a98754);
 }
 
 .slot-chip--unavailable {
@@ -161,7 +341,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--brand-primary, #093d2f);
+  color: var(--color-emerald-green, #093d2f);
 }
 
 .slot-chip--unavailable .slot-state {
@@ -172,9 +352,9 @@
   display: grid;
   gap: 6px;
   padding: 18px 20px;
-  border: 1px solid rgba(10, 10, 10, 0.12);
+  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
   border-radius: 18px;
-  background: var(--brand-secondary, #faf7f2);
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .tour-selection-current__label {
@@ -183,7 +363,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brand-text-soft, rgba(0, 0, 0, 0.72));
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
 }
 
 .tour-selection-current__value {
@@ -191,16 +371,16 @@
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--brand-text, #000000);
+  color: var(--color-black, #000000);
 }
 
 .tour-selection-current__separator {
   margin: 0 0.35rem;
-  color: var(--brand-primary, #093d2f);
+  color: var(--color-emerald-green, #093d2f);
 }
 
 .tour-selection-current__time {
-  color: var(--brand-primary, #093d2f);
+  color: var(--color-emerald-green, #093d2f);
 }
 
 .booking-form,
@@ -223,7 +403,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brand-text, #000000);
+  color: var(--color-black, #000000);
 }
 
 .form-field input,
@@ -236,7 +416,7 @@
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 18px;
   font: inherit;
-  color: var(--brand-text, #000000);
+  color: var(--color-black, #000000);
   background: #ffffff;
 }
 
@@ -250,7 +430,7 @@
 .form-field ::deep select:focus-visible,
 .form-field ::deep textarea:focus-visible {
   outline: none;
-  border-color: var(--brand-accent, #a98754);
+  border-color: var(--color-champagne-gold, #a98754);
   box-shadow: 0 0 0 3px rgba(169, 135, 84, 0.2);
 }
 
@@ -294,11 +474,13 @@
   padding-left: 1.25rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 960px) {
   .tour-layout {
-    grid-template-columns: 0.88fr 1.12fr;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   }
+}
 
+@media (min-width: 768px) {
   .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -308,10 +490,43 @@
   }
 }
 
+@media (max-width: 1024px) {
+  .shell {
+    width: calc(100% - 61px);
+  }
+}
+
 @media (max-width: 720px) {
+  .shell {
+    width: var(--shell, min(1180px, calc(100vw - 24px)));
+  }
+
+  .page-hero {
+    padding-top: 112px;
+  }
+
+  .tour-hero h1 {
+    font-size: clamp(2.9rem, 15vw, 4.1rem);
+    line-height: 0.96;
+  }
+
+  .tour-page {
+    gap: 20px;
+    padding-bottom: 72px;
+  }
+
+  .tour-calendar-card h2 {
+    font-size: clamp(2.1rem, 10vw, 2.5rem);
+    line-height: 1.02;
+  }
+
   .panel,
   .confirmation-card {
     border-radius: 20px;
+  }
+
+  .tour-calendar-card {
+    border-radius: 30px;
   }
 
   .form-actions ::deep .btn-luxury,
