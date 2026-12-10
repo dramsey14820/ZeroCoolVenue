@@ -1,0 +1,66 @@
+@if (Suites.Count > 0)
+{
+    <section class="pricing-section pricing-shell getting-ready-section" aria-labelledby="getting-ready-heading">
+        <div class="section-heading">
+            <p class="eyebrow">Getting Ready</p>
+            <h2 id="getting-ready-heading">Private suites that make the start of the day feel calm and polished.</h2>
+            <p class="section-intro">
+                The getting-ready spaces are separated out here to show the practical comforts and wedding-day rhythm without interrupting the event-room comparison flow.
+            </p>
+        </div>
+
+        <div class="suites-grid">
+            @foreach (var suite in Suites)
+            {
+                var suiteImage = suite.ImageUrls?.FirstOrDefault();
+                <article class="suite-card" id="@suite.Slug">
+                    <div class="suite-card__visual">
+                        @if (!string.IsNullOrWhiteSpace(suiteImage))
+                        {
+                            <img class="suite-card__image" src="@suiteImage" alt="@suite.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="suite-card__placeholder">
+                                <small>Private Suite</small>
+                                <span>@suite.Name</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="suite-card__body">
+                        <div class="suite-card__header">
+                            <div>
+                                @if (!string.IsNullOrWhiteSpace(suite.AvailabilityLabel))
+                                {
+                                    <p class="suite-card__availability">@suite.AvailabilityLabel</p>
+                                }
+                                <h3>@suite.Name</h3>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(suite.BadgeLabel))
+                            {
+                                <span class="suite-card__tag">@suite.BadgeLabel</span>
+                            }
+                        </div>
+
+                        <p class="suite-card__summary">@suite.Description</p>
+
+                        @if (suite.Amenities.Count > 0)
+                        {
+                            <ul class="detail-list suite-card__details">
+                                @foreach (var amenity in suite.Amenities)
+                                {
+                                    <li>@amenity</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<VenueSpaceResponse> Suites { get; set; } = [];
+}

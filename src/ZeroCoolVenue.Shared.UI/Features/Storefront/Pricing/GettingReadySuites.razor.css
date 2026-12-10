@@ -1,0 +1,180 @@
+.pricing-shell {
+  width: min(100%, 1380px);
+  margin: 0 auto;
+}
+
+.pricing-section {
+  position: relative;
+  padding-top: 2.75rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.section-heading {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 48rem;
+  margin-bottom: 1.5rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.4vw, 3.15rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--brand-primary);
+}
+
+.section-intro {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--brand-text-soft, #4b5551);
+  max-width: 44rem;
+}
+
+.detail-list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.detail-list li {
+  position: relative;
+  padding-left: 1.15rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--brand-text-soft, #4b5551);
+}
+
+.detail-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.72em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  transform: translateY(-50%);
+}
+
+.suites-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.suite-card {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.48fr) minmax(0, 0.52fr);
+  min-height: 350px;
+  overflow: hidden;
+  border: 1px solid rgba(9, 61, 47, 0.1);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 20px 50px rgba(9, 61, 47, 0.08);
+}
+
+.suite-card__visual {
+  position: relative;
+  min-height: 100%;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+  overflow: hidden;
+}
+
+.suite-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 310px;
+  object-fit: cover;
+}
+
+.suite-card__placeholder {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 2rem;
+  text-align: center;
+  color: #ffffff;
+}
+
+.suite-card__placeholder span {
+  font-family: var(--font-heading);
+  font-size: 1.8rem;
+}
+
+.suite-card__body {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding: clamp(1.4rem, 2.8vw, 2rem);
+}
+
+.suite-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.suite-card__availability {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.suite-card__header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.85rem;
+  color: var(--brand-primary);
+}
+
+.suite-card__tag {
+  padding: 0.55rem 0.85rem;
+  border-radius: 999px;
+  background: var(--surface-warm, #f4ede3);
+  color: var(--brand-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.suite-card__summary {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--brand-text-soft, #4b5551);
+}
+
+@media (max-width: 1080px) {
+  .suite-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .suite-card__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
