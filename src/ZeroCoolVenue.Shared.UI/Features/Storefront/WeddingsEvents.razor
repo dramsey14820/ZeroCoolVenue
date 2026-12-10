@@ -1,5 +1,6 @@
 @page "/weddings-events"
 @using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Storefront.Pricing
 @inject IStorefrontCatalogService StorefrontCatalogService
 
 @if (_snapshot is not null)
@@ -41,108 +42,12 @@
             : "starting package rate with transparent booking terms";
 
         @* Band 1: Pricing Hero Split + Interactive Availability Calendar *@
-        <section class="pricing-hero pricing-shell" aria-labelledby="weddings-heading">
-            <div class="pricing-hero__grid">
-                <div class="pricing-hero__copy">
-                    <p class="eyebrow">Weddings &amp; Events</p>
-                    <h1 id="weddings-heading">@_snapshot.Profile.VenueName packages for celebrations of every size.</h1>
-                    <p class="page-intro">
-                        Explore our package options, included amenities, suite access, and booking guidance in a format designed to make planning feel effortless.
-                    </p>
-
-                    <div class="overview-stats">
-                        <div class="overview-stat">
-                            <strong>@_snapshot.Packages.Count</strong>
-                            <p>package options for intimate gatherings through full-scale celebrations</p>
-                        </div>
-                        <div class="overview-stat">
-                            <strong>@guestRangeStat</strong>
-                            <p>guest range across our event package lineup</p>
-                        </div>
-                        <div class="overview-stat">
-                            <strong>@pricingStatValue</strong>
-                            <p>@pricingStatCopy</p>
-                        </div>
-                    </div>
-
-                    @if (hasCallForPricing)
-                    {
-                        <p class="pricing-hero__note">Please call us for pricing.</p>
-                    }
-                </div>
-
-                <aside class="pricing-hero__panel" aria-labelledby="find-date-heading">
-                    <p class="eyebrow eyebrow--light">At a glance</p>
-                    <h2 id="find-date-heading">Find Your Date.</h2>
-                    <p>
-                        Start with the year and month, then choose the day from the calendar to select the event date you want to inquire about.
-                    </p>
-
-                    <div class="availability-checker" id="pricing-availability-checker">
-                        <div class="availability-calendar">
-                            <div class="availability-calendar__header">
-                                <div class="availability-calendar__select">
-                                    <span>Year</span>
-                                    <div class="availability-picker" data-picker="year">
-                                        <button id="pricing-calendar-year-trigger"
-                                                class="availability-picker__trigger"
-                                                type="button"
-                                                aria-haspopup="listbox"
-                                                aria-expanded="false">
-                                            @DateTime.UtcNow.Year
-                                        </button>
-                                        <div id="pricing-calendar-year-menu"
-                                             class="availability-picker__menu"
-                                             role="listbox"
-                                             aria-label="Select year"></div>
-                                    </div>
-                                </div>
-
-                                <div class="availability-calendar__select">
-                                    <span>Month</span>
-                                    <div class="availability-picker" data-picker="month">
-                                        <button id="pricing-calendar-month-trigger"
-                                                class="availability-picker__trigger"
-                                                type="button"
-                                                aria-haspopup="listbox"
-                                                aria-expanded="false">
-                                            @DateTime.UtcNow.ToString("MMMM", CultureInfo.InvariantCulture)
-                                        </button>
-                                        <div id="pricing-calendar-month-menu"
-                                             class="availability-picker__menu"
-                                             role="listbox"
-                                             aria-label="Select month"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="availability-calendar__weekdays" aria-hidden="true">
-                                <span>Sun</span>
-                                <span>Mon</span>
-                                <span>Tue</span>
-                                <span>Wed</span>
-                                <span>Thu</span>
-                                <span>Fri</span>
-                                <span>Sat</span>
-                            </div>
-
-                            <div id="pricing-calendar-grid"
-                                 class="availability-calendar__grid"
-                                 role="grid"
-                                 aria-label="Date availability calendar"></div>
-                        </div>
-                    </div>
-
-                    <div id="pricing-availability-results" class="availability-results" aria-live="polite"></div>
-
-                    <div class="availability-checker__actions">
-                        <button class="btn-panel-check" id="pricing-check-availability" type="button">
-                            Check Availability
-                        </button>
-                    </div>
-                </aside>
-            </div>
-        </section>
+        <PricingHero VenueName="@_snapshot.Profile.VenueName"
+                     PackageCount="@_snapshot.Packages.Count"
+                     GuestRangeStat="@guestRangeStat"
+                     PricingStatValue="@pricingStatValue"
+                     PricingStatCopy="@pricingStatCopy"
+                     HasCallForPricing="@hasCallForPricing" />
 
         @* Band 1b: Expandable Live Availability Response *@
         <section class="availability-response pricing-shell" id="pricing-availability-response" hidden aria-live="polite">

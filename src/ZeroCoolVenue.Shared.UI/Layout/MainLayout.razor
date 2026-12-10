@@ -100,11 +100,13 @@
 
     private bool IsPaymentRoute => string.Equals(CurrentPath, "/payment", StringComparison.OrdinalIgnoreCase);
 
+    private bool IsWeddingsEventsRoute => string.Equals(CurrentPath, "/weddings-events", StringComparison.OrdinalIgnoreCase);
+
     private string ShellCssClass
     {
         get
         {
-            var classes = new List<string>(6) { "venue-shell" };
+            var classes = new List<string>(7) { "venue-shell" };
             if (IsHomeRoute)
             {
                 classes.Add("is-home");
@@ -128,6 +130,11 @@
             if (IsPaymentRoute)
             {
                 classes.Add("is-payment");
+            }
+
+            if (IsWeddingsEventsRoute)
+            {
+                classes.Add("is-weddings-events");
             }
 
             if (_theme is not null && !_theme.EnableAnimations)

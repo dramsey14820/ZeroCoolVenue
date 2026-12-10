@@ -12,7 +12,10 @@
   "routes": "auto",
   "excludeRoutes": [],
   "maxPages": 30,
-  "routeMap": {},
+  "routeMap": {
+    "/pricing": "/weddings-events",
+    "/pricing/": "/weddings-events"
+  },
   "viewports": [
     { "name": "mobile", "width": 375, "height": 812 },
     { "name": "tablet", "width": 768, "height": 1024 },
