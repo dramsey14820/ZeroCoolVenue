@@ -96,6 +96,8 @@
 
     private bool IsBookTourRoute => string.Equals(CurrentPath, "/book-a-tour", StringComparison.OrdinalIgnoreCase);
 
+    private bool IsGalleryRoute => string.Equals(CurrentPath, "/gallery", StringComparison.OrdinalIgnoreCase);
+
     private string ShellCssClass
     {
         get
@@ -114,6 +116,11 @@
             if (IsBookTourRoute)
             {
                 classes.Add("is-book-a-tour");
+            }
+
+            if (IsGalleryRoute)
+            {
+                classes.Add("is-gallery");
             }
 
             if (_theme is not null && !_theme.EnableAnimations)

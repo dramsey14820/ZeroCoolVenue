@@ -19,3 +19,5 @@
 - [razor] Never reference DTO properties not shown in the file/spec; on full-bleed storefront subpages, clear `.venue-main` padding (`display: block; padding: 0; margin-top: header-height`) and match reference image `aspect-ratio` + element-scoped selector specificity.
 - [ui-loop] Extract large `@code` blocks into `.razor.cs` code-behind before running `ui-loop.ps1` so Razor + CSS fit inside the 8192-token local budget; use `role="group"` instead of `role="grid"` on flat CSS Grid button calendars to avoid `aria-required-children`.
 
+
+- [css] Reset button font (`font: inherit;`) on image thumbnail buttons so child `<img>` elements inherit body typography instead of browser-default Arial 13.33px; constrain centered CTA card width on the card container (`max-width`) rather than centering children with auto margins.

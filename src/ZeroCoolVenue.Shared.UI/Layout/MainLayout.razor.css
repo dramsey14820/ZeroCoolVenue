@@ -123,7 +123,8 @@
 }
 
 .venue-shell.is-about .venue-main,
-.venue-shell.is-book-a-tour .venue-main {
+.venue-shell.is-book-a-tour .venue-main,
+.venue-shell.is-gallery .venue-main {
   display: block;
   margin-top: 118px;
   padding: 0;
@@ -131,7 +132,8 @@
 
 @media (max-width: 720px) {
   .venue-shell.is-about .venue-main,
-  .venue-shell.is-book-a-tour .venue-main {
+  .venue-shell.is-book-a-tour .venue-main,
+  .venue-shell.is-gallery .venue-main {
     margin-top: 84px;
   }
 }
