@@ -21,3 +21,4 @@
 
 
 - [css] Reset button font (`font: inherit;`) on image thumbnail buttons so child `<img>` elements inherit body typography instead of browser-default Arial 13.33px; constrain centered CTA card width on the card container (`max-width`) rather than centering children with auto margins.
+- [css] Inherit `font-family`/`font-weight` on radio inputs inside styled labels, use HTML `form="id"` when a sidebar submit button sits outside `EditForm`, and place vertical offsets on subsection wrappers rather than `margin-top` on child headings/labels.
