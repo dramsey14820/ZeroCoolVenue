@@ -1,0 +1,107 @@
+<section class="pricing-section pricing-shell event-spaces-section" aria-labelledby="spaces-heading">
+    <div class="section-heading">
+        <p class="eyebrow">Event Spaces</p>
+        <h2 id="spaces-heading">Detailed room breakdowns, refined for easier planning.</h2>
+        <p class="section-intro">
+            Each space keeps capacity, included items, and planning notes together in a tighter editorial layout so the page stays informative without feeling repetitive.
+        </p>
+    </div>
+
+    @if (Spaces.Count == 0)
+    {
+        <p class="empty-state">Venue spaces are being updated. Contact us to schedule a private tour.</p>
+    }
+    else
+    {
+        <div class="spaces-stack">
+            @foreach (var space in Spaces)
+            {
+                var images = space.ImageUrls ?? [];
+                var guestCountLabel = space.CapacityMin > 0 && space.CapacityMin != space.CapacityMax && string.IsNullOrWhiteSpace(space.BestFor)
+                    ? $"{space.CapacityMin}–{space.CapacityMax} guests"
+                    : $"{space.CapacityMax} guests";
+
+                <article class="venue-card" id="@space.Slug">
+                    <div class="venue-card__media">
+                        @if (images.Count >= 2)
+                        {
+                            <div class="venue-card__gallery">
+                                <figure class="venue-card__gallery-frame venue-card__gallery-frame--1">
+                                    <img class="venue-card__gallery-image" src="@images[0]" alt="@($"{space.Name} reception view")" loading="lazy" />
+                                </figure>
+                                <figure class="venue-card__gallery-frame venue-card__gallery-frame--2">
+                                    <img class="venue-card__gallery-image" src="@images[1]" alt="@($"{space.Name} ceremony view")" loading="lazy" />
+                                </figure>
+                            </div>
+                        }
+                        else if (images.Count == 1)
+                        {
+                            <img class="venue-card__image" src="@images[0]" alt="@space.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="venue-card__placeholder">
+                                <small>Event Space</small>
+                                <span>@space.Name</span>
+                                <p>@space.CapacityMin–@space.CapacityMax guests</p>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="venue-card__content">
+                        <div class="venue-card__header">
+                            <div>
+                                @if (!string.IsNullOrWhiteSpace(space.AvailabilityLabel))
+                                {
+                                    <p class="venue-card__eyebrow">@space.AvailabilityLabel</p>
+                                }
+                                <h3>@space.Name</h3>
+                            </div>
+                        </div>
+
+                        <p class="venue-card__summary">@space.Description</p>
+
+                        <div class="venue-card__columns">
+                            <div class="venue-card__column">
+                                <div class="venue-card__fact-row">
+                                    <div class="venue-card__fact">
+                                        <span>Guest count</span>
+                                        <strong>@guestCountLabel</strong>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(space.BestFor))
+                                {
+                                    <section class="venue-card__section">
+                                        <p class="venue-card__label">Best for</p>
+                                        <p class="venue-card__fit">@space.BestFor</p>
+                                    </section>
+                                }
+                            </div>
+
+                            @if (space.Amenities.Count > 0)
+                            {
+                                <div class="venue-card__column">
+                                    <section class="venue-card__panel">
+                                        <p class="venue-card__label">Included with this space</p>
+                                        <ul class="detail-list detail-list--compact">
+                                            @foreach (var amenity in space.Amenities)
+                                            {
+                                                <li>@amenity</li>
+                                            }
+                                        </ul>
+                                    </section>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<VenueSpaceResponse> Spaces { get; set; } = [];
+}
