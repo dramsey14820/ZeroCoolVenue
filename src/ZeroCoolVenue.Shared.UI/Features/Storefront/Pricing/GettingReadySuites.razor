@@ -17,7 +17,7 @@
                     <div class="suite-card__visual">
                         @if (!string.IsNullOrWhiteSpace(suiteImage))
                         {
-                            <img class="suite-card__image" src="@suiteImage" alt="@suite.Name" loading="lazy" />
+                            <img class="suite-card__image" src="@suiteImage" alt="@GetSuiteImageAlt(suite)" loading="lazy" />
                         }
                         else
                         {
@@ -32,13 +32,13 @@
                             <div>
                                 @if (!string.IsNullOrWhiteSpace(suite.AvailabilityLabel))
                                 {
-                                    <p class="suite-card__availability">@suite.AvailabilityLabel</p>
+                                    <p class="suite-card__availability">@suite.AvailabilityLabel</p>@(" ")
                                 }
                                 <h3>@suite.Name</h3>
                             </div>
                             @if (!string.IsNullOrWhiteSpace(suite.BadgeLabel))
                             {
-                                <span class="suite-card__tag">@suite.BadgeLabel</span>
+                                @(" ")<span class="suite-card__tag">@suite.BadgeLabel</span>
                             }
                         </div>
 
@@ -63,4 +63,11 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<VenueSpaceResponse> Suites { get; set; } = [];
+
+    private static string GetSuiteImageAlt(VenueSpaceResponse suite) => suite.Slug switch
+    {
+        "bridal-suite" => "Bridal suite with vanity mirrors, salon seating, and bright getting-ready lighting",
+        "grooms-room" => "Rustic groom's room lounge with bar seating, sofa, and warm lighting",
+        _ => suite.Name
+    };
 }

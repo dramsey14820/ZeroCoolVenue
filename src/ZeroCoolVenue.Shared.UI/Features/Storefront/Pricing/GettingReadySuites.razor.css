@@ -1,50 +1,51 @@
 .pricing-shell {
-  width: min(100%, 1380px);
+  width: min(1200px, calc(100% - 2 * clamp(12px, 4vw, 40px)));
   margin: 0 auto;
 }
 
 .pricing-section {
   position: relative;
-  padding-top: 2.75rem;
+  padding-top: 42px;
 }
 
 .eyebrow {
-  margin: 0 0 0.65rem;
+  margin: 0 0 12px;
   font-family: var(--font-body);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--brand-accent);
+  color: var(--color-champagne-gold, #a98754);
 }
 
 .section-heading {
   display: grid;
   gap: 0.65rem;
-  max-width: 48rem;
-  margin-bottom: 1.5rem;
+  max-width: 74rem;
+  margin-bottom: 21px;
 }
 
 .section-heading h2 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(2rem, 3.4vw, 3.15rem);
+  font-size: clamp(2rem, 3.2vw, 3.15rem);
   font-weight: 600;
-  line-height: 1.05;
-  color: var(--brand-primary);
+  line-height: 1.02;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
 }
 
 .section-intro {
   margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.7;
-  color: var(--brand-text-soft, #4b5551);
-  max-width: 44rem;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
 }
 
 .detail-list {
-  display: grid;
-  gap: 0.5rem;
+  display: block;
+  gap: 10px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -53,9 +54,9 @@
 .detail-list li {
   position: relative;
   padding-left: 1.15rem;
-  font-size: 0.93rem;
-  line-height: 1.55;
-  color: var(--brand-text-soft, #4b5551);
+  font-size: 1rem;
+  line-height: normal;
+  color: var(--color-black, #000000);
 }
 
 .detail-list li::before {
@@ -79,18 +80,20 @@
 .suite-card {
   display: grid;
   grid-template-columns: minmax(260px, 0.48fr) minmax(0, 0.52fr);
-  min-height: 350px;
+  height: 360px;
   overflow: hidden;
-  border: 1px solid rgba(9, 61, 47, 0.1);
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 20px 50px rgba(9, 61, 47, 0.08);
+  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
 }
 
 .suite-card__visual {
   position: relative;
-  min-height: 100%;
+  height: 360px;
   background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+  color: #ffffff;
+  text-align: center;
   overflow: hidden;
 }
 
@@ -98,7 +101,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 310px;
   object-fit: cover;
 }
 
@@ -119,9 +121,9 @@
 
 .suite-card__body {
   display: grid;
-  align-content: center;
+  align-content: start;
   gap: 1rem;
-  padding: clamp(1.4rem, 2.8vw, 2rem);
+  padding: 28px;
 }
 
 .suite-card__header {
@@ -132,9 +134,10 @@
 }
 
 .suite-card__availability {
-  margin: 0 0 0.25rem;
-  font-size: 0.72rem;
+  margin: 0;
+  font-size: 0.74rem;
   font-weight: 700;
+  line-height: 1.8;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brand-accent);
@@ -143,8 +146,11 @@
 .suite-card__header h3 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 1.85rem;
-  color: var(--brand-primary);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
 }
 
 .suite-card__tag {
@@ -162,17 +168,45 @@
 .suite-card__summary {
   margin: 0;
   font-size: 0.96rem;
-  line-height: 1.65;
-  color: var(--brand-text-soft, #4b5551);
+  line-height: 1.8;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
 }
 
 @media (max-width: 1080px) {
+  .section-heading {
+    max-width: 42rem;
+    margin-bottom: 21px;
+  }
+
+  .section-intro {
+    font-size: 0.98rem;
+    max-width: 38rem;
+  }
+
   .suite-card {
     grid-template-columns: 1fr;
+    grid-template-rows: 151px 1fr;
+    height: 360px;
+  }
+
+  .suite-card__visual {
+    height: 151px;
+  }
+
+  .suite-card__image {
+    height: 310px;
   }
 }
 
 @media (max-width: 720px) {
+  .pricing-shell {
+    width: calc(100% - 24px);
+  }
+
+  .pricing-section {
+    padding-top: 36px;
+  }
+
   .suite-card__header {
     flex-direction: column;
     align-items: flex-start;
