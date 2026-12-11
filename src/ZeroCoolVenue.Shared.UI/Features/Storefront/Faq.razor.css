@@ -1,0 +1,89 @@
+.shell {
+  width: var(--shell, min(1180px, calc(100vw - 24px)));
+  margin: 0 auto;
+}
+
+.status-error {
+  color: #600a0a;
+  font-weight: 600;
+  padding: 16px 0;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--color-champagne-gold, #a98754);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.page-hero {
+  display: block;
+  padding: clamp(118px, 13vw, 150px) 0 clamp(34px, 5vw, 48px);
+  text-align: left;
+  color: var(--color-black, #000000);
+}
+
+.page-hero h1 {
+  margin: 0;
+  max-width: 12ch;
+  font-family: var(--font-heading);
+  font-size: clamp(2.9rem, 8vw, 6.4rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
+}
+
+.page-hero h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.page-intro {
+  margin: 18px 0 0;
+  max-width: 62ch;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+.faq-page {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 88px;
+  color: var(--color-black, #000000);
+}
+
+.faq-page__item {
+  display: block;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--color-line, rgba(10, 10, 10, 0.12));
+  border-radius: 28px;
+  background: var(--color-white, #ffffff);
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
+}
+
+.faq-page h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
+}
+
+.faq-page p {
+  margin: 0;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.8;
+}

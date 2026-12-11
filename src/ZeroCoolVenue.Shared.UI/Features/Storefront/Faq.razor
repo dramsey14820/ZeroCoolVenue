@@ -1,0 +1,47 @@
+@page "/faq"
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"FAQ | {_profile.VenueName}")"
+        Description="@($"Frequently asked questions about tours, pricing, bookings, and hosting events at {_profile.VenueName} in Oklahoma City.")"
+        CanonicalPath="/faq"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="true" />
+}
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-error shell" role="alert">@_errorMessage</p>
+}
+
+<section class="page-hero shell" aria-labelledby="faq-heading">
+    <p class="eyebrow">FAQ</p>@(" ")
+    <h1 id="faq-heading">Answers that reduce friction for prospective couples and hosts.</h1>@(" ")
+    <p class="page-intro">Clear details before you tour or reserve your date.</p>
+</section>
+
+<section class="faq-page shell" aria-label="Frequently asked questions">
+    <article class="faq-page__item">
+        <h3>How do I schedule a tour?</h3>@(" ")
+        <p>Use the Book a Tour page to choose an available walkthrough time.</p>
+    </article>
+</section>
+
+@code {
+    private StorefrontVenueProfileResponse? _profile;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue details.";
+            return;
+        }
+
+        _profile = result.Value.Profile;
+    }
+}
