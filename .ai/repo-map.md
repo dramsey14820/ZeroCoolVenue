@@ -185,6 +185,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
