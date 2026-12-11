@@ -1,0 +1,116 @@
+.shell {
+  width: var(--shell, min(1180px, calc(100vw - 24px)));
+  margin: 0 auto;
+}
+
+.status-error {
+  color: #600a0a;
+  font-weight: 600;
+  padding: 16px 0;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--color-champagne-gold, #a98754);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.page-hero {
+  display: block;
+  padding: clamp(118px, 13vw, 150px) 0 clamp(34px, 5vw, 48px);
+  text-align: left;
+  color: var(--color-black, #000000);
+}
+
+.page-hero h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.9rem, 8vw, 6.4rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
+}
+
+.page-hero h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.page-intro {
+  margin: 18px 0 0;
+  max-width: 62ch;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+.weddings-page {
+  display: block;
+  padding-bottom: 88px;
+  color: var(--color-black, #000000);
+}
+
+.weddings-page__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.weddings-page__card {
+  padding: 30px;
+  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 243, 235, 0.92));
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
+}
+
+.weddings-page h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 2vw, 1.85rem);
+  font-weight: 600;
+  line-height: 0.98;
+  color: var(--color-black, #000000);
+}
+
+.weddings-page p {
+  margin: 0;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    width: calc(100% - 61px);
+  }
+
+  .weddings-page__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    width: var(--shell, min(1180px, calc(100vw - 24px)));
+  }
+
+  .page-hero {
+    padding-top: 112px;
+  }
+
+  .page-hero h1 {
+    font-size: clamp(2.9rem, 15vw, 4.1rem);
+    line-height: 0.96;
+  }
+}
