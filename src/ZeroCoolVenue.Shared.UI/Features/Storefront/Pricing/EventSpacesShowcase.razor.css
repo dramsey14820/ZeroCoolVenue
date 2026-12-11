@@ -22,7 +22,7 @@
 .section-heading {
   display: grid;
   gap: 0.65rem;
-  max-width: 74rem;
+  max-width: 1146px;
   margin-bottom: 21px;
 }
 
@@ -59,9 +59,9 @@
 .detail-list li {
   position: relative;
   padding-left: 1.15rem;
-  font-size: 0.93rem;
-  line-height: 1.55;
-  color: var(--brand-text-soft, #4b5551);
+  font-size: 1rem;
+  line-height: normal;
+  color: var(--color-black, #000000);
 }
 
 .detail-list li::before {
@@ -78,17 +78,18 @@
 
 .venue-card__eyebrow,
 .venue-card__label {
-  margin: 0 0 0.25rem;
+  margin: 0;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  line-height: 1.85;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--brand-accent);
 }
 
 .spaces-stack {
   display: grid;
-  gap: 1.35rem;
+  gap: 1.25rem;
 }
 
 .venue-card {
@@ -96,11 +97,11 @@
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  min-height: clamp(440px, 50vw, 620px);
+  min-height: clamp(440px, 50vw, 640px);
   border: 1px solid rgba(9, 61, 47, 0.12);
-  border-radius: 30px;
-  background: var(--brand-primary);
-  box-shadow: 0 22px 54px rgba(9, 61, 47, 0.1);
+  border-radius: 32px;
+  background: rgba(9, 61, 47, 0.18);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.08);
 }
 
 .venue-card__media {
@@ -174,7 +175,7 @@
   gap: 1.15rem;
   width: min(100%, 54%);
   margin-left: auto;
-  padding: clamp(1.4rem, 2.8vw, 2rem);
+  padding: 1.75rem;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(244, 237, 227, 0.78));
   border-left: 1px solid rgba(255, 255, 255, 0.34);
   backdrop-filter: blur(18px) saturate(140%);
@@ -192,30 +193,41 @@
   transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.venue-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
 .venue-card__header h3 {
   margin: 0;
   font-family: var(--font-heading);
   font-size: 2rem;
-  color: var(--brand-primary);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
 }
 
 .venue-card__summary {
   margin: 0;
   font-size: 0.96rem;
-  line-height: 1.65;
+  line-height: 1.8;
   color: var(--brand-text-soft, #3f4a46);
 }
 
 .venue-card__columns {
   display: grid;
-  grid-template-columns: minmax(190px, 0.42fr) minmax(0, 0.58fr);
-  gap: 1rem;
+  grid-template-columns: 280px 169px;
+  justify-content: start;
+  gap: 18px;
   align-items: start;
 }
 
 .venue-card__column {
   display: grid;
-  gap: 1rem;
+  gap: 20px;
   align-content: start;
 }
 
@@ -242,34 +254,49 @@
 }
 
 .venue-card__section {
-  padding-inline: 0.4rem;
+  padding-inline: 18px;
 }
 
 .venue-card__fit {
-  margin: 0.35rem 0 0;
-  font-size: 0.94rem;
-  line-height: 1.6;
+  margin: 10px 0 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  text-align: right;
   color: var(--brand-text-soft, #3f4a46);
 }
 
 .venue-card__panel {
-  padding: 1.15rem;
+  padding: 20px;
   border-radius: 22px;
-  background: rgba(255, 248, 240, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 248, 240, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.32);
 }
 
 @media (max-width: 1080px) {
+  .section-heading {
+    max-width: 42rem;
+  }
+
+  .section-intro {
+    max-width: 38rem;
+  }
+
   .venue-card__columns {
     grid-template-columns: 1fr;
   }
 
   .venue-card {
+    grid-template-columns: 1fr;
     min-height: 520px;
   }
 
   .venue-card__content {
     width: min(100%, 640px);
+  }
+
+  .venue-card__fit {
+    max-width: 18rem;
+    text-align: left;
   }
 }
 
@@ -285,6 +312,8 @@
 @media (max-width: 720px) {
   .pricing-shell {
     width: calc(100% - 24px);
+    margin: 0 auto;
+    padding-inline: 0;
   }
 
   .pricing-section {
@@ -296,17 +325,12 @@
   }
 
   .venue-card {
-    flex-direction: column;
     min-height: 0;
-  }
-
-  .venue-card__media {
-    position: relative;
-    min-height: 260px;
   }
 
   .venue-card__content {
     width: 100%;
+    padding: 20px;
     border-left: 0;
     border-top: 1px solid rgba(255, 255, 255, 0.24);
   }
