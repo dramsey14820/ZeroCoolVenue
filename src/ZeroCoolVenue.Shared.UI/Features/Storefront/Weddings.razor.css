@@ -65,11 +65,10 @@
 }
 
 .weddings-page__card {
-  padding: 30px;
-  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
-  border-radius: 30px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 243, 235, 0.92));
-  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
+  padding: 20px;
+  border: 1px solid var(--color-line, rgba(10, 10, 10, 0.12));
+  border-radius: 20px;
+  background-color: #ffffff;
 }
 
 .weddings-page h2 {
