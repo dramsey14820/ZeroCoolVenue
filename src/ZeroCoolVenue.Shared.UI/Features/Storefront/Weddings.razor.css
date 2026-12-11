@@ -30,6 +30,7 @@
 
 .page-hero h1 {
   margin: 0;
+  max-width: 12ch;
   font-family: var(--font-heading);
   font-size: clamp(2.9rem, 8vw, 6.4rem);
   font-weight: 600;
@@ -53,30 +54,29 @@
 }
 
 .weddings-page {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
   padding-bottom: 88px;
   color: var(--color-black, #000000);
 }
 
-.weddings-page__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-}
-
 .weddings-page__card {
-  padding: 20px;
+  display: block;
+  padding: clamp(20px, 3vw, 28px);
   border: 1px solid var(--color-line, rgba(10, 10, 10, 0.12));
-  border-radius: 20px;
-  background-color: #ffffff;
+  border-radius: 28px;
+  background: var(--color-white, #ffffff);
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
 }
 
-.weddings-page h2 {
-  margin: 0 0 8px;
+.weddings-page h3 {
+  margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(1.3rem, 2vw, 1.85rem);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
   font-weight: 600;
   line-height: 0.98;
+  letter-spacing: normal;
   color: var(--color-black, #000000);
 }
 
@@ -94,8 +94,10 @@
     width: calc(100% - 61px);
   }
 
-  .weddings-page__grid {
+  .weddings-page {
     grid-template-columns: 1fr;
+    gap: 18px;
+    padding-bottom: 64px;
   }
 }
 
@@ -111,5 +113,14 @@
   .page-hero h1 {
     font-size: clamp(2.9rem, 15vw, 4.1rem);
     line-height: 0.96;
+  }
+
+  .weddings-page {
+    gap: 16px;
+    padding-bottom: 48px;
+  }
+
+  .weddings-page__card {
+    border-radius: 20px;
   }
 }
