@@ -182,6 +182,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/GettingReadySuites.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingHero.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingPackagesAndTerms.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PrivateEvents.razor`: @page "/private-events" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService
