@@ -13,15 +13,6 @@
   margin: 0 auto;
 }
 
-.pricing-section {
-  position: relative;
-  padding-top: 2.75rem;
-}
-
-.pricing-section--closing {
-  padding-top: 3.25rem;
-}
-
 /* Shared Editorial Typography */
 .eyebrow {
   margin: 0 0 0.65rem;
@@ -35,40 +26,6 @@
 
 .eyebrow--light {
   color: var(--brand-accent-light, #d4b483);
-}
-
-.section-heading {
-  display: grid;
-  gap: 0.65rem;
-  max-width: 48rem;
-  margin-bottom: 1.5rem;
-}
-
-.section-heading h2 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(2rem, 3.4vw, 3.15rem);
-  font-weight: 600;
-  line-height: 1.05;
-  color: var(--brand-primary);
-}
-
-.section-intro,
-.page-intro {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.7;
-  color: var(--brand-text-soft, #4b5551);
-  max-width: 44rem;
-}
-
-.comparison-card,
-.terms-card,
-.cta-panel {
-  border: 1px solid rgba(9, 61, 47, 0.1);
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 20px 50px rgba(9, 61, 47, 0.08);
 }
 
 /* Band 1b: Expandable Availability Response */
@@ -238,206 +195,13 @@
   background: var(--brand-secondary);
 }
 
-/* Bullet Lists */
-.detail-list,
-.terms-list,
-.package-includes {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.detail-list li,
-.terms-list li,
-.package-includes li {
-  position: relative;
-  padding-left: 1.15rem;
-  font-size: 0.93rem;
-  line-height: 1.55;
-  color: var(--brand-text-soft, #4b5551);
-}
-
-.detail-list li::before,
-.terms-list li::before,
-.package-includes li::before {
-  content: "";
-  position: absolute;
-  top: 0.72em;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--brand-accent);
-  transform: translateY(-50%);
-}
-
-.comparison-card__capacity,
-.terms-kicker {
-  margin: 0 0 0.25rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--brand-accent);
-}
-
-/* Band 4: Packages 4-Column Comparison Grid */
-.comparison-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.comparison-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  padding: 1.4rem;
-}
-
-.comparison-card__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.comparison-card h3 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 1.65rem;
-  color: var(--brand-primary);
-}
-
-.price-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: var(--surface-warm, #f4ede3);
-  color: var(--brand-primary);
-  font-size: 0.84rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.comparison-card__fit {
-  margin: 0;
-  min-height: 3.2em;
-  font-size: 0.93rem;
-  line-height: 1.6;
-  color: var(--brand-text-soft, #4b5551);
-}
-
-.package-pricing-note {
-  margin: 1.2rem 0 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.3rem, 2vw, 1.7rem);
-  font-weight: 600;
-  color: var(--brand-primary);
-}
-
-/* Band 5: Booking Terms */
-.terms-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  align-items: stretch;
-}
-
-.terms-card {
-  display: grid;
-  align-content: start;
-  gap: 0.7rem;
-  padding: 1.75rem;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 243, 235, 0.92));
-}
-
-.terms-step-card__step {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--brand-primary);
-}
-
-.terms-card h3 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 1.5rem;
-  color: var(--brand-primary);
-}
-
-.terms-card p {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.65;
-  color: var(--brand-text-soft, #4b5551);
-}
-
-/* Band 6: Closing CTA Panel */
-.cta-panel {
-  padding: clamp(1.75rem, 3.6vw, 2.75rem);
-  background:
-    radial-gradient(circle at top right, rgba(169, 135, 84, 0.2), transparent 36%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(244, 237, 227, 0.96));
-}
-
-.cta-panel__content h2 {
-  margin: 0 0 0.75rem;
-  font-family: var(--font-heading);
-  font-size: clamp(1.9rem, 3vw, 2.9rem);
-  line-height: 1.08;
-  color: var(--brand-primary);
-}
-
-.cta-panel__content p:not(.eyebrow) {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--brand-text-soft, #4b5551);
-  max-width: 48rem;
-}
-
-.cta-panel__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.6rem;
-}
-
 .status-error {
   color: var(--brand-error, #991b1b);
   font-weight: 600;
 }
 
-.empty-state {
-  margin: 0;
-  color: var(--brand-text-soft, #4b5551);
-}
-
 /* Responsive Breakpoints */
-@media (max-width: 1180px) {
-  .comparison-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1080px) {
-  .terms-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 720px) {
-  .comparison-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .comparison-card__top,
   .availability-response__actions {
     flex-direction: column;
     align-items: flex-start;

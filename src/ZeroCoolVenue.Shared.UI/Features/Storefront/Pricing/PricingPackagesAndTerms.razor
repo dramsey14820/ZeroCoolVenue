@@ -22,21 +22,16 @@
                 <article class="comparison-card">
                     <div class="comparison-card__top">
                         <div>
-                            <p class="comparison-card__capacity">@package.GuestTierLabel</p>
-                            <h3>@package.Name</h3>
+                            <p class="comparison-card__capacity">@package.GuestTierLabel</p>@(" ")<h3>@package.Name</h3>
                         </div>
                         @if (package.PriceCents.HasValue && !string.IsNullOrWhiteSpace(package.PriceDisplay))
                         {
-                            <span class="price-badge">@package.PriceDisplay</span>
+                            @(" ")<span class="price-badge">@package.PriceDisplay</span>
                         }
-                    </div>
-
-                    @if (!string.IsNullOrWhiteSpace(package.Summary))
+                    </div>@(" ")@if (!string.IsNullOrWhiteSpace(package.Summary))
                     {
                         <p class="comparison-card__fit">@package.Summary</p>
-                    }
-
-                    @if (package.Features.Count > 0)
+                    }@(" ")@if (package.Features.Count > 0)
                     {
                         <ul class="package-includes">
                             @foreach (var feature in package.Features)
