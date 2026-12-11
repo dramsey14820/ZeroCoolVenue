@@ -1,0 +1,128 @@
+@using System.Globalization
+
+@* Band 4: Packages 4-Column Comparison Grid *@
+<section class="pricing-section pricing-shell" aria-labelledby="packages-heading">
+    <div class="section-heading">
+        <p class="eyebrow">Packages</p>
+        <h2 id="packages-heading">Choose the package that fits your guest count and event flow.</h2>
+        <p class="section-intro">
+            Each package is built around the rooms, support spaces, and event amenities most useful for your celebration.
+        </p>
+    </div>
+
+    @if (Packages.Count == 0)
+    {
+        <p class="empty-state">Custom packages are available upon inquiry.</p>
+    }
+    else
+    {
+        <div class="comparison-grid">
+            @foreach (var package in Packages)
+            {
+                <article class="comparison-card">
+                    <div class="comparison-card__top">
+                        <div>
+                            <p class="comparison-card__capacity">@package.GuestTierLabel</p>
+                            <h3>@package.Name</h3>
+                        </div>
+                        @if (package.PriceCents.HasValue && !string.IsNullOrWhiteSpace(package.PriceDisplay))
+                        {
+                            <span class="price-badge">@package.PriceDisplay</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(package.Summary))
+                    {
+                        <p class="comparison-card__fit">@package.Summary</p>
+                    }
+
+                    @if (package.Features.Count > 0)
+                    {
+                        <ul class="package-includes">
+                            @foreach (var feature in package.Features)
+                            {
+                                <li>@feature</li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+
+        @if (HasCallForPricing)
+        {
+            <p class="package-pricing-note">Please call us for pricing.</p>
+        }
+    }
+</section>
+
+@* Band 5: Booking Terms (2-Step Cards) *@
+<section class="pricing-section pricing-shell" aria-labelledby="booking-terms-heading">
+    <div class="section-heading">
+        <p class="eyebrow">Booking Terms</p>
+        <h2 id="booking-terms-heading">Transparent terms before you reserve.</h2>
+        <p class="section-intro">
+            Deposit timing, payment expectations, and accepted payment methods are kept close to the close so the final steps feel clear and reassuring.
+        </p>
+    </div>
+
+    <div class="terms-grid">
+        <article class="terms-card terms-step-card">
+            <p class="terms-step-card__step">Step 1</p>
+            <p class="terms-kicker">Reserve Your Date</p>
+            <h3>Secure the date with a signed contract and deposit.</h3>
+            <p>
+                A signed contract and deposit secure the date, and the remaining balance can be handled on a timeline that supports planning.
+            </p>
+        </article>
+
+        <article class="terms-card terms-step-card">
+            <p class="terms-step-card__step">Step 2</p>
+            <p class="terms-kicker">Payment Details</p>
+            <h3>Review the payment timeline before final confirmation.</h3>
+            <ul class="terms-list">
+                <li>@FormatCurrency(DepositAmountCents) @(DepositNonRefundable ? "non-refundable deposit" : "deposit") required to hold the date</li>
+                <li>Deposit is applied toward the balance</li>
+                <li>Payment plans can be arranged</li>
+                <li>Balance pays out @BalanceDueDaysBeforeEvent days prior to the event</li>
+                <li>Accepted payments: cash and credit card</li>
+            </ul>
+        </article>
+    </div>
+</section>
+
+@* Band 6: Closing CTA Panel *@
+<section class="pricing-section pricing-shell pricing-section--closing" aria-labelledby="next-step-heading">
+    <div class="cta-panel">
+        <div class="cta-panel__content">
+            <p class="eyebrow">Next Step</p>
+            <h2 id="next-step-heading">Ready to match the right room to your date, guest count, and style?</h2>
+            <p>
+                Tour the venue, confirm availability, and talk through the room that fits your celebration best.
+            </p>
+            <div class="cta-panel__actions">
+                <a class="btn-luxury" href="/book-a-tour">Book a Tour</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EventPackageResponse> Packages { get; set; } = [];
+
+    [Parameter]
+    public bool HasCallForPricing { get; set; }
+
+    [Parameter]
+    public int DepositAmountCents { get; set; }
+
+    [Parameter]
+    public bool DepositNonRefundable { get; set; }
+
+    [Parameter]
+    public int BalanceDueDaysBeforeEvent { get; set; }
+
+    private static string FormatCurrency(int cents) =>
+        (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
+}
