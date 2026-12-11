@@ -28,3 +28,4 @@
 - [css] Use `display: grid` (without `align-content: start`) on equal-height comparison/step cards so shorter cards stretch rows to match taller siblings, and add `@(" ")` around `@if` blocks inside cards so `<article>` textContent pairs.
 - [css] When a reference card grid places `<article>` cards directly inside `<section>`, apply `display: grid` and `gap` directly on `<section>` (no inner wrapper `<div>`), set explicit `border-radius` (`28px` desktop/tablet, `20px` `<=720px`) when `--radius-card` differs, and cap subpage hero `<h1>` with `max-width: 12ch`.
 - [ui-loop] Seed minimal compiling stub `.razor`/`.razor.css` files in U2 prep when creating a brand-new storefront subpage so `ui-loop.ps1` starts in `UiFix` with a live diff instead of reverting failed `UiImplement` builds.
+- [ui-loop] When seeding U2 subpage stubs, include the reference section copy and card count so local `UiFix` can match computed styles instead of stalling on missing elements.

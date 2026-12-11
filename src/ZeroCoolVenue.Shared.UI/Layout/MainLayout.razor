@@ -106,11 +106,13 @@
 
     private bool IsPrivateEventsRoute => string.Equals(CurrentPath, "/private-events", StringComparison.OrdinalIgnoreCase);
 
+    private bool IsFaqRoute => string.Equals(CurrentPath, "/faq", StringComparison.OrdinalIgnoreCase);
+
     private string ShellCssClass
     {
         get
         {
-            var classes = new List<string>(9) { "venue-shell" };
+            var classes = new List<string>(10) { "venue-shell" };
             if (IsHomeRoute)
             {
                 classes.Add("is-home");
@@ -149,6 +151,11 @@
             if (IsPrivateEventsRoute)
             {
                 classes.Add("is-private-events");
+            }
+
+            if (IsFaqRoute)
+            {
+                classes.Add("is-faq");
             }
 
             if (_theme is not null && !_theme.EnableAnimations)
