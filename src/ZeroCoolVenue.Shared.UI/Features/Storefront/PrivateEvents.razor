@@ -1,0 +1,55 @@
+@page "/private-events"
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Private Events | {_profile.VenueName}")"
+        Description="@($"Host birthdays, galas, quinceañeras, and private celebrations at {_profile.VenueName} in Oklahoma City.")"
+        CanonicalPath="/private-events"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="true" />
+}
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-error shell" role="alert">@_errorMessage</p>
+}
+
+<section class="page-hero shell" aria-labelledby="private-events-heading">
+    <p class="eyebrow">Private Events</p>@(" ")
+    <h1 id="private-events-heading">Host birthdays, galas, quinceañeras, and community celebrations with style.</h1>@(" ")
+    <p class="page-intro">Oasis Grand Hall adapts beautifully to milestone birthdays, nonprofit events, family gatherings, and cultural celebrations.</p>
+</section>
+
+<section class="private-events-page shell" aria-label="Private event highlights">
+    <article class="private-events-page__card">
+        <h3>Quinceañeras</h3>@(" ")
+        <p>Bring traditions, bold entrances, and a packed dance floor together in a venue that feels special from the first photo to the final song.</p>
+    </article>@(" ")
+    <article class="private-events-page__card">
+        <h3>Corporate and nonprofit evenings</h3>@(" ")
+        <p>Create polished guest experiences for fundraisers, appreciation dinners, and private receptions without a generic ballroom feel.</p>
+    </article>@(" ")
+    <article class="private-events-page__card">
+        <h3>Family milestones</h3>@(" ")
+        <p>Celebrate anniversaries, baby showers, and elegant birthdays in a setting that is upscale, welcoming, and easy to personalize.</p>
+    </article>
+</section>
+
+@code {
+    private StorefrontVenueProfileResponse? _profile;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue details.";
+            return;
+        }
+
+        _profile = result.Value.Profile;
+    }
+}
