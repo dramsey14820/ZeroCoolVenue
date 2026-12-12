@@ -288,6 +288,69 @@ public sealed class StorefrontPagesTests : TestContext
         appRazor.Should().Contain("weddings-availability.js");
     }
 
+    [Fact]
+    public void ThankYou_WhenSnapshotReturned_RendersTenantContactAndSeoHead()
+    {
+        // Arrange
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var baseSnapshot = CreateOasisSnapshot();
+        var tenantSnapshot = baseSnapshot with
+        {
+            Profile = baseSnapshot.Profile with
+            {
+                VenueName = "Silver Oak Manor",
+                PrimaryHost = "silveroakmanor.example",
+                ContactEmail = "concierge@silveroakmanor.example",
+                ContactPhone = "(214) 555-0199",
+                CityStateZip = "Dallas, TX 75201"
+            }
+        };
+
+        var catalogService = Substitute.For<IStorefrontCatalogService>();
+        catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Ok(tenantSnapshot));
+        Services.AddSingleton(catalogService);
+
+        // Act
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<ThankYou>(1);
+            builder.CloseComponent();
+        });
+
+        // Assert
+        cut.Find("h1#thank-you-heading").TextContent.Should().Contain("Your request has been received.");
+        cut.FindAll("section.thank-you-next article.thank-you-next__card").Should().HaveCount(3);
+        cut.Markup.Should().Contain("concierge@silveroakmanor.example");
+        cut.Markup.Should().Contain("(214) 555-0199");
+        cut.Markup.Should().NotContain("events@oasisgrandhall.com");
+        cut.Markup.Should().NotContain("(405) 506-0289");
+        cut.Find("link[rel='canonical']").GetAttribute("href").Should().Be("https://silveroakmanor.example/thank-you");
+        cut.Find("meta[name='description']").GetAttribute("content").Should().Contain("Dallas, TX 75201");
+        cut.Find("script[type='application/ld+json']").TextContent.Should().Contain("Silver Oak Manor");
+    }
+
+    [Fact]
+    public void ThankYou_WhenSnapshotFails_RendersErrorAlertWithoutLeakingDefaultContact()
+    {
+        // Arrange
+        var catalogService = Substitute.For<IStorefrontCatalogService>();
+        catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(503, "Catalog unavailable."));
+        Services.AddSingleton(catalogService);
+
+        // Act
+        var cut = RenderComponent<ThankYou>();
+
+        // Assert
+        cut.Find("p.status-error[role='alert']").TextContent.Should().Contain("Catalog unavailable.");
+        cut.Markup.Should().Contain("Reach out to our venue team directly for assistance.");
+        cut.Markup.Should().NotContain("events@oasisgrandhall.com");
+        cut.Markup.Should().NotContain("(405) 506-0289");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

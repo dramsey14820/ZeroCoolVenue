@@ -5,7 +5,7 @@
 {
     <StorefrontSeoHead
         Title="@($"Thank You | {_profile.VenueName}")"
-        Description="@($"Thank you for reaching out to {_profile.VenueName} in Oklahoma City. Here is what happens next.")"
+        Description="@(string.IsNullOrWhiteSpace(_profile.CityStateZip) ? $"Thank you for reaching out to {_profile.VenueName}. Here is what happens next." : $"Thank you for reaching out to {_profile.VenueName} in {_profile.CityStateZip}. Here is what happens next.")"
         CanonicalPath="/thank-you"
         VenueProfile="_profile"
         IncludeEventVenueJsonLd="true" />
@@ -29,7 +29,14 @@
     </article>@(" ")
     <article class="thank-you-next__card">
         <h3>Reference</h3>@(" ")
-        <p>Need help sooner? Email events@oasisgrandhall.com or call (405) 506-0289.</p>
+        @if (!string.IsNullOrWhiteSpace(_profile?.ContactEmail) && !string.IsNullOrWhiteSpace(_profile?.ContactPhone))
+        {
+            <p>Need help sooner? Email @_profile.ContactEmail or call @_profile.ContactPhone.</p>
+        }
+        else
+        {
+            <p>Need help sooner? Reach out to our venue team directly for assistance.</p>
+        }
     </article>@(" ")
     <article class="thank-you-next__card">
         <h3>Keep exploring</h3>@(" ")

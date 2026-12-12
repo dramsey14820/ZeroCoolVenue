@@ -95,6 +95,17 @@
   text-decoration: none;
 }
 
+.thank-you-next__card a:hover,
+.thank-you-next__card a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.thank-you-next__card a:focus-visible {
+  outline: 2px solid var(--color-emerald-green, #093d2f);
+  outline-offset: 2px;
+}
+
 @media (max-width: 1024px) {
   .shell {
     width: calc(100% - 61px);

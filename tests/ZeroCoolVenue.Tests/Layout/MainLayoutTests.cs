@@ -325,6 +325,33 @@ public sealed class MainLayoutTests : TestContext
         mapsLink.InnerHtml.Should().Contain("<br");
     }
 
+    [Fact]
+    public void MainLayout_WhenOnThankYouRoute_AppliesIsThankYouShellClass()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/thank-you");
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var shell = cut.Find(".venue-shell");
+        shell.ClassList.Should().Contain("is-thank-you");
+        shell.ClassList.Should().NotContain("is-home");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
