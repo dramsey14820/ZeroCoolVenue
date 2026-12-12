@@ -129,7 +129,8 @@
 .venue-shell.is-weddings-events .venue-main,
 .venue-shell.is-weddings .venue-main,
 .venue-shell.is-private-events .venue-main,
-.venue-shell.is-faq .venue-main {
+.venue-shell.is-faq .venue-main,
+.venue-shell.is-thank-you .venue-main {
   display: block;
   margin-top: 118px;
   padding: 0;
@@ -143,7 +144,8 @@
   .venue-shell.is-weddings-events .venue-main,
   .venue-shell.is-weddings .venue-main,
   .venue-shell.is-private-events .venue-main,
-  .venue-shell.is-faq .venue-main {
+  .venue-shell.is-faq .venue-main,
+  .venue-shell.is-thank-you .venue-main {
     margin-top: 84px;
   }
 }

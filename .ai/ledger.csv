@@ -81,3 +81,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-10T19:59:07,slice-47,UiFix,qwen3.5:9b,5067,1305,30.2,trimmed:previous+css-playbook+lessons+ui-rules
 2026-12-10T19:59:55,slice-47,UiFix,qwen3.5:9b,5067,1305,29.8,trimmed:previous+css-playbook+lessons+ui-rules
 2026-12-10T20:04:49,slice-47,Review,qwen3.5:9b,6513,2,3.3,
+2026-12-12T14:33:14,slice-48,UiFix,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:33:56,slice-48,UiFix,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:34:38,slice-48,UiFix,hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:35:20,slice-48,UiFix,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:36:06,slice-48,UiFix,qwen3.5:9b,0,0,42,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:36:48,slice-48,UiFix,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T14:37:30,slice-48,UiFix,hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-12T15:10:51,slice-48,UiFix,qwen3.5:9b,5664,1699,159.6,trimmed:css-playbook+lessons+ui-rules;slice:UI
+2026-12-12T15:11:52,slice-48,UiFix,qwen3.5:9b,5664,1699,39.1,trimmed:previous+css-playbook+lessons+ui-rules;slice:UI
+2026-12-12T15:12:49,slice-48,UiFix,qwen3.5:9b,5664,1699,39.3,trimmed:previous+css-playbook+lessons+ui-rules;slice:UI
+2026-12-12T15:22:18,slice-48,UiFix,hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-12T15:22:47,slice-48,UiFix,qwen3.5:9b,3923,1211,29.4,attempt:4;slice:UI
+2026-12-12T15:39:00,slice-48,T2Escalation,gemini-4-neon-medium,0,0,0,escalation:ui-t2-resolved
+2026-12-12T15:40:57,slice-48,Review,qwen3:8b,7216,60,62.9,slice:UI
