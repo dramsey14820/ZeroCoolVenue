@@ -1,0 +1,50 @@
+@page "/thank-you"
+@inject IStorefrontCatalogService StorefrontCatalogService
+
+@if (_profile is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Thank You | {_profile.VenueName}")"
+        Description="@($"Thank you for reaching out to {_profile.VenueName} in Oklahoma City. Here is what happens next.")"
+        CanonicalPath="/thank-you"
+        VenueProfile="_profile"
+        IncludeEventVenueJsonLd="true" />
+}
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-error shell" role="alert">@_errorMessage</p>
+}
+
+<div class="page-hero shell" role="region" aria-labelledby="thank-you-heading">
+    <p class="eyebrow">Thank You</p>@(" ")
+    <h1 id="thank-you-heading">Your request has been received.</h1>@(" ")
+    <p class="page-intro">Our venue team has your details and will follow up promptly with next steps.</p>
+</div>
+
+<section class="thank-you-next shell" aria-labelledby="thank-you-next-heading">
+    <article class="thank-you-next__card">
+        <h2 id="thank-you-next-heading">What happens next</h2>@(" ")
+        <p>You will receive follow-up from our team regarding your tour, event details, or retainer.</p>@(" ")
+        <div class="thank-you-next__actions">
+            <a class="thank-you-next__cta" href="/">Return Home</a>
+        </div>
+    </article>
+</section>
+
+@code {
+    private StorefrontVenueProfileResponse? _profile;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue details.";
+            return;
+        }
+
+        _profile = result.Value.Profile;
+    }
+}
