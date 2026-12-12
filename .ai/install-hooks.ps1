@@ -39,7 +39,7 @@ $lines = @(
 )
 if ($Ui) {
     $lines += 'if git diff --cached --name-only | grep -E "\.(razor|css)$" > /dev/null; then'
-    $lines += "  $ps .ai/ui/verify-ui.ps1 -SkipBuild || { echo 'pre-commit: UI gate failed (see .ai/last-ui-diff.txt). Bypass: git commit --no-verify'; exit 1; }"
+    $lines += "  $ps .ai/ui/verify-ui.ps1 -SkipBuild -SkipIfDisabled || { echo 'pre-commit: UI gate failed (see .ai/last-ui-diff.txt). Bypass: git commit --no-verify'; exit 1; }"
     $lines += 'fi'
 }
 New-Item -ItemType Directory -Force -Path (Split-Path $hook) | Out-Null

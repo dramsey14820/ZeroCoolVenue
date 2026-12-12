@@ -43,6 +43,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\common.ps1"
+$refStatus = Get-UiReferenceStatus
+if (-not $refStatus.Enabled -and -not $refStatus.HasCapture) {
+    throw "UI comparison loop requires an accessible reference website ($($refStatus.Reason)). For greenfield UI without a reference site, use standard feature-slice (Stages 3-5) with -IncludeUiRules."
+}
 Assert-UiTools
 $started = Get-Date
 
@@ -154,12 +158,13 @@ while (-not $passed -and $iter -lt $MaxIterations) {
 
     Write-Host "`nIteration $iter/$MaxIterations - $stage (best score so far: $best)" -ForegroundColor Cyan
     $rp = @{
-        Stage        = $stage
-        SlicePath    = $SlicePath
-        AllowedPaths = $allowed
-        UiDiff       = '.ai\last-ui-diff.txt'
-        Apply        = $true
-        OutputPath   = (Join-Path $iterDir 'model-output.md')
+        Stage          = $stage
+        SlicePath      = $SlicePath
+        AllowedPaths   = $allowed
+        UiDiff         = '.ai\last-ui-diff.txt'
+        Apply          = $true
+        NonInteractive = $true
+        OutputPath     = (Join-Path $iterDir 'model-output.md')
     }
     if ($existingTargets.Count) { $rp['TargetFiles'] = $existingTargets }
     if ((Test-Path $attemptNote) -and $stage -eq 'UiFix') { $rp['PreviousAttempt'] = $attemptNote }

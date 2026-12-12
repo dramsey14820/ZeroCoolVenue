@@ -7,13 +7,13 @@ description: Step-by-step workflow to implement a single vertical slice from .ai
 
 Follow this exact 5-step workflow to implement **one** vertical slice at a time. Never implement multiple slices in a single pass.
 
-> **Slice `Type: UI`?** Do not use Steps 2-4 below. UI slices are verified by the visual gate, not by xUnit/bUnit: use `.agents/skills/ui-fidelity/SKILL.md` (`.\.ai\ui\ui-loop.ps1 -SlicePath ...`). Step 5 (review & handoff) still applies. Local calls: `run-stage.ps1 -Apply` writes files directly (only to allowed paths); prefer it to pasting model output through the chat.
+> **Slice `Type: UI` with an active Reference Website?** When `.ai/ui/ui.config.json` has `"enabled": true` (accessible `referenceUrl`), do not use Steps 2-4 below—use `.agents/skills/ui-fidelity/SKILL.md` (`.\.ai\ui\ui-loop.ps1 -SlicePath ...`). When there is **no** reference website (`enabled: false`), keep using Steps 1-5 below with `-IncludeUiRules` and `bUnit`. Local calls: `run-stage.ps1 -Apply` writes files directly (only to allowed paths); prefer it to pasting model output through the chat.
 
 ## Prerequisites
 
 - An approved vertical slice mini-spec exists at `.ai/slices/slice-XX.md`.
-- Local Ollama server is running at `http://localhost:11434` with `qwen2.5-coder:7b` and `qwen3.5:9b`.
-- **Context Guardrail**: Keep all local Ollama prompts strictly under `8192` tokens (`num_ctx: 8192`). Pass only `.ai/constitution.md`, the active `slice-XX.md`, target file(s), and failing output.
+- Local Ollama server is running at `http://localhost:11434` with `qwen2.5-coder:7b`, `qwen3:8b`, and `qwen3.5:9b` (routing & fallback chains in `.ai/models.json`).
+- **Context Guardrail**: Keep local Ollama prompts within `8192` tokens (`16384` automatically for UI Implement/Review via `.ai/models.json`; `Tests` stays `8192`). Pass only `.ai/constitution.md`, the active `slice-XX.md`, target file(s), and failing output.
 
 ---
 
@@ -39,8 +39,8 @@ Follow this exact 5-step workflow to implement **one** vertical slice at a time.
 
 ## Step 3: Implement the Vertical Slice (Green Phase)
 
-- **Model**: Local Ollama `qwen2.5-coder:7b` (`num_ctx: 8192`).
-- Implement the target files listed in `.ai/slices/slice-XX.md` against the defined DTOs, interfaces, and SQL schema.
+- **Model**: Logic slices ? Local Ollama `qwen2.5-coder:7b` (`num_ctx: 8192`). UI slices ? **Claude Sonnet 5.5 (High)** in chat (or local `-Stage Implement` at `num_ctx: 16384` for zero frontier tokens).
+- Implement the target files listed in `.ai/slices/slice-XX.md` against the defined DTOs, interfaces, design tokens (`app.css`), and SQL schema.
 - Enforce all constraints:
   - Modern C# (.NET 10+ LTS), nullable reference types enabled, file-scoped namespaces.
   - Explicit `Program` class with `static void Main` (no top-level statements).
@@ -48,23 +48,21 @@ Follow this exact 5-step workflow to implement **one** vertical slice at a time.
 
 ---
 
-## Step 4: Deterministic Build/Test Gate & Local Repair Loop
+## Step 4: Deterministic Build/Test/CSS/Visual Gate & Local Repair Loop
 
-1. Run the deterministic verification commands:
+1. Run the deterministic verification helper (build `-warnaserror`, tests, deterministic CSS checks, and Playwright visual gate on UI slices with a captured reference):
    ```powershell
-   dotnet build -warnaserror
-   dotnet test
+   .\.ai\verify-slice.ps1
    ```
-2. If either command fails:
-   - **Model**: Local Ollama `qwen3.5:9b` (`num_ctx: 8192`).
-   - Provide **only** the concise compiler error/warning or failing test stack trace plus the affected file(s) and slice contract.
-   - Apply the targeted fix and re-run `dotnet build -warnaserror` and `dotnet test`.
-3. **Retry Cap (Max 2 Local Attempts)**:
-   - Track local repair attempts (`Attempt 1/2`, `Attempt 2/2`).
-   - If the build or tests remain red after **2 local attempts**, **STOP** local retries immediately and escalate to **Gemini (High/Medium)** with:
-     - The active slice ID
-     - The exact compiler/test error output
-     - A summary of the 2 attempted local fixes and current `git diff`
+2. If any gate fails:
+   - **Build / test / CSS failure**: Local Ollama `Fix` (`qwen3:8b`, `think: true`, with fallback chain in `.ai/models.json`) against `.ai/last-error.txt`.
+   - **Visual gate failure (UI slices)**: Follow `.agents/skills/ui-fix/SKILL.md` — `run-stage.ps1 -Stage UiFix -VisualDiff .ai\last-visual-diff.txt` (`qwen3.5:9b`, lean prompt: diff + `.razor.css` + tokens only).
+   - Apply the targeted fix and re-run `.\.ai\verify-slice.ps1`.
+3. **Retry Cap & Expert Fix**:
+   - Logic slices: max **2** local attempts (`-Attempt 1`, `-Attempt 2`).
+   - UI slices (when the visual gate exists): max **3** local attempts (`-Attempt 1..3`); without the visual gate, use the logic cap of 2.
+   - **Expert Fix** (`-Attempt 3` logic / `-Attempt 4` UI): one free attempt on `qwen3-coder:30b` Q2_K (slow, memory-checked by `.ai/check-memory.ps1`) before spending frontier tokens.
+   - If still red after the Expert Fix, **STOP** local retries immediately and escalate to a frontier model (Logic: **Gemini High/Medium**; UI: **Claude Sonnet 5.5 High**) with the active slice ID, `.ai/last-error.txt` (or `.ai/escalation.md`), and current `git diff`.
 
 ---
 
@@ -77,13 +75,13 @@ Follow this exact 5-step workflow to implement **one** vertical slice at a time.
    git add <slice-target-files>
    git diff --staged
    ```
-3. **Pass-1 Local Diff Review (`qwen3.5:9b`)**:
-   - Feed `git diff --staged` + `.ai/slices/slice-XX.md` (within 8192 tokens) to `qwen3.5:9b`.
+3. **Pass-1 Local Diff Review (`qwen3:8b`, optional `Review2` `gemma4:e4b` and `Review3` `llama3.1:8b`)**:
+   - Run `.\.ai\run-stage.ps1 -Stage Review -SlicePath .ai\slices\slice-XX.md` (`num_ctx: 16384` automatically for UI slices; runs after the deterministic CSS checks pass).
    - Check for:
      - Missed Gherkin acceptance criteria or edge cases
-     - C# standard violations (top-level statements, missing `CancellationToken`, nullability suppressions, swallowed exceptions)
+     - C# / Blazor standard violations (top-level statements, missing `CancellationToken`, nullability suppressions, swallowed exceptions)
      - Obvious logic bugs or unparameterized SQL
-   - If Pass-1 finds issues, fix them, re-run `dotnet build -warnaserror` and `dotnet test`, and re-stage.
-4. **Pass-2 Gemini Architectural & Security Audit**:
-   - Present the clean `git diff --staged`, the deterministic build/test pass summary, and any Pass-1 review notes to **Gemini (High/Medium)** for final architectural and security sign-off before committing.
+   - If Pass-1 finds issues, fix them, re-run `.\.ai\verify-slice.ps1`, and re-stage.
+4. **Pass-2 Architectural & Security Audit**:
+   - Present the clean `git diff --staged`, the deterministic gate pass summary, and any Pass-1 review notes to **Gemini (High/Medium)** *(Logic, risk-gated)* or **Claude Opus 5.5 (High)** *(UI)* for final architectural and security sign-off before committing.
 

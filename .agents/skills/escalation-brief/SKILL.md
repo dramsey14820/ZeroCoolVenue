@@ -5,17 +5,17 @@ description: Build and use the minimal escalation packet when the local loop sta
 
 # Escalation brief
 
-Escalate only after the local loop stalls (`ui-loop.ps1` exit code 3, or Stage 5 red after 2 retries). Never send whole files or chat history.
+Escalate only after the local loop stalls (`ui-loop.ps1` exit code 3, or Stage 5 red after local retries + the 1 free Expert Fix `qwen3-coder:30b` Q2_K attempt: Logic cap 2 + Expert, UI with visual gate cap 3 + Expert). Never send whole files or chat history.
 
 ## UI track
 
 ```powershell
 .\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-XX.md          # also written automatically by ui-loop
-# optional: compress a long attempt log locally with qwen3.5:4b
-.\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-XX.md -Compress
+# optional: compress a long attempt log locally with qwen3.5:4b, and/or describe crops locally with gemma3:4b
+.\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-XX.md -Compress -CropCheck
 ```
 
-1. Start a **fresh chat** with a **T2** model. Give it only `.ai/escalation.md` and the crop images it lists (`.ai/ui/out/crops/*.png`, each = reference | app | diff).
+1. Start a **fresh chat** with a **T2** model (Claude Sonnet 5.5 High for UI; see the degraded-mode ladder in `pipeline-guide` if quota is hit). Give it only `.ai/escalation.md` and the crop images it lists (`.ai/ui/out/crops/*.png`, each = reference | app | diff).
 2. The packet instructs: answer with **one unified diff** touching only the listed files, plus one `LESSON:` line.
 3. Apply it: `git apply <diff>` (or paste). Run `.\.ai\ui\verify-ui.ps1`.
 4. Append the `LESSON:` text to `.ai/lessons.md` (see `lessons-learned`).

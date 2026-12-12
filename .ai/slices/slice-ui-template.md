@@ -3,7 +3,7 @@
 - **Type**: `UI`
 - **Status**: `Draft` | `Ready` | `In Progress` | `In Review` | `Done`
 - **Risk**: `Low` while the visual gate passes; `High` if it adds/changes an `I*Service`, auth, data access, or the MAUI/WiX host.
-- **Track**: UI fidelity (Stages U0-U4). Gate = `.\.ai\ui\verify-ui.ps1`, not xUnit/bUnit.
+- **Owner / Stage**: Stage 2 (Claude Opus 5.5 High) -> Stage 3 Red (`qwen2.5-coder:7b`, `8192`) -> Stage 4 Green (Claude Sonnet 5.5 High, or `ui-loop.ps1`) -> Stage 5 (`verify-slice.ps1` CSS+visual gate, `qwen3.5:9b` max 3 retries + Expert Fix) -> Stage 6 (`qwen3:8b` `16384` -> Claude Opus 5.5 High)
 
 ---
 
@@ -54,10 +54,11 @@ Feature: <Component>
 
 ## 4. Subtasks
 
-- [ ] **U2**: slice scoped (route, blocks, files)
-- [ ] **U3/U4**: `.\.ai\ui\ui-loop.ps1 -SlicePath .ai\slices\slice-XX.md` converged (exit 0)
-- [ ] **Behavior tests** (interactive components only): bUnit green
-- [ ] **Pass-1 review**: `run-stage.ps1 -Stage Review` (and `-Stage Review2` for a second opinion)
+- [ ] **U2 / Stage 2**: slice scoped (route, blocks, files, `app.css` tokens)
+- [ ] **Stage 3 (Red)**: bUnit tests (`qwen2.5-coder:7b`, `num_ctx: 8192`) if interactive
+- [ ] **Stage 4–5 / U3–U4**: implemented (Claude Sonnet 5.5 High or `.\.ai\ui\ui-loop.ps1 -SlicePath .ai\slices\slice-XX.md`) and `.\.ai\verify-slice.ps1` (build, test, CSS checks, visual gate) green
+- [ ] **Pass-1 review**: `run-stage.ps1 -Stage Review` (`num_ctx: 16384` auto; optional `-Stage Review2` / `-Stage Review3`)
+- [ ] **Pass-2 audit**: Claude Opus 5.5 (High) audit on `git diff --staged`
 - [ ] **Lessons**: `.ai/lessons.md` updated if the loop escalated
 
 ## 5. Budget

@@ -57,3 +57,31 @@ function Invoke-Git {
     } finally { $ErrorActionPreference = $prev }
     return [pscustomobject]@{ ExitCode = $code; Output = (($out | ForEach-Object { $_.ToString() }) -join "`n") }
 }
+
+# Returns [pscustomobject]@{ Enabled; Url; HasCapture; Reason }
+function Get-UiReferenceStatus {
+    param([switch]$CheckReachable)
+    $p = '.ai\ui\ui.config.json'
+    if (-not (Test-Path -Path $p -PathType Leaf)) {
+        return [pscustomobject]@{ Enabled = $false; Url = ''; HasCapture = $false; Reason = 'No .ai\ui\ui.config.json found.' }
+    }
+    $cfg = (Read-Utf8 -Path $p) | ConvertFrom-Json
+    $url = if ($cfg.PSObject.Properties['referenceUrl']) { ([string]$cfg.referenceUrl).Trim() } else { '' }
+    $flag = if ($cfg.PSObject.Properties['enabled']) { [bool]$cfg.enabled } else { (-not [string]::IsNullOrWhiteSpace($url) -and $url -notmatch 'YOUR-PRODUCTION-SITE') }
+    $hasCap = Test-Path -Path '.ai\ui\reference\manifest.json' -PathType Leaf
+
+    if (-not $flag -or [string]::IsNullOrWhiteSpace($url) -or $url -match 'YOUR-PRODUCTION-SITE' -or $url -notmatch '^https?://') {
+        return [pscustomobject]@{ Enabled = $false; Url = $url; HasCapture = $hasCap; Reason = 'No reference website configured (ui.config.json enabled=false or referenceUrl empty).' }
+    }
+    if ($CheckReachable) {
+        try {
+            $resp = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 10 -UseBasicParsing -ErrorAction Stop
+            if ([int]$resp.StatusCode -ge 400) {
+                return [pscustomobject]@{ Enabled = $false; Url = $url; HasCapture = $hasCap; Reason = "Reference website returned HTTP $([int]$resp.StatusCode): $url" }
+            }
+        } catch {
+            return [pscustomobject]@{ Enabled = $false; Url = $url; HasCapture = $hasCap; Reason = "Reference website is not accessible ($url): $($_.Exception.Message)" }
+        }
+    }
+    return [pscustomobject]@{ Enabled = $true; Url = $url; HasCapture = $hasCap; Reason = 'OK' }
+}

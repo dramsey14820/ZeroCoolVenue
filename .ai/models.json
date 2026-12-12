@@ -1,14 +1,86 @@
 {
-  "_comment": "Local Ollama routing for .ai/run-stage.ps1. think=null means 'do not send the think option' (required for non-thinking models). numCtx is the TOTAL window (prompt + output); the runner reserves numPredict for the answer.",
+  "_comment": "Local Ollama routing for .ai/run-stage.ps1 (v3). Routing lives HERE; logic lives in run-stage.ps1 (always overwritten on re-deploy, this file is preserved unless -Force). think=null means 'do not send the think option' (required for non-thinking models). numCtx is the TOTAL window (prompt + output); the runner reserves numPredict for the answer.",
+  "_ui": "A stage's optional 'ui' block overrides numCtx/numPredict/think when the slice file says Type: UI (16384 for Implement/UiImplement/Review*; Tests stays 8192).",
+  "_fallbacks": "Each stage may list ordered 'fallbacks' (quality order; the last entry is the smallest model that can still do the job). A fallback inherits numCtx/numPredict/think from its stage and may override them. 'when' is a string or array: 'ollama-error' = Ollama unreachable, model not pulled, HTTP 429/500, timeout, or empty/inconclusive output; 'retries-exhausted' = used FIRST when run-stage -Attempt is greater than retryCaps for the slice type (Expert Fix). A build that is still red after a model answered is NOT an ollama-error: that stays under the Stage 5 retry cap. needsRamGB = total memory (VRAM + system RAM) the model needs at its num_ctx; needsVramGB = the VRAM share. Both feed .ai/check-memory.ps1. NEVER add the 19 GB qwen3-coder:30b Q4_K_M here: it needs ~13 GB free RAM and a 16 GB box cannot provide it (revisit after a RAM upgrade to 32 GB).",
+  "retryCaps": { "logic": 2, "ui": 3 },
   "stages": {
-    "Tests":       { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
-    "Implement":   { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
-    "Fix":         { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 2048, "think": false },
-    "Review":      { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 1024, "think": false },
-    "Review2":     { "model": "gemma4:e4b",       "numCtx": 8192, "numPredict": 1024, "think": false },
-    "UiImplement": { "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null },
-    "UiFix":       { "model": "qwen3.5:9b",       "numCtx": 8192, "numPredict": 2560, "think": false },
-    "Summarize":   { "model": "qwen3.5:4b",       "numCtx": 8192, "numPredict": 600,  "think": false }
+    "Tests": {
+      "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null,
+      "fallbacks": [
+        { "model": "qwen3:8b",   "think": false, "when": "ollama-error" },
+        { "model": "qwen3.5:9b", "numCtx": 8192, "think": false, "when": "ollama-error" }
+      ]
+    },
+    "Implement": {
+      "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null,
+      "ui": { "numCtx": 16384 },
+      "fallbacks": [
+        { "model": "qwen3:8b",   "think": false, "when": "ollama-error" },
+        { "model": "qwen3.5:9b", "numCtx": 8192, "think": false, "when": "ollama-error" }
+      ]
+    },
+    "Fix": {
+      "model": "qwen3:8b", "numCtx": 8192, "numPredict": 3072, "think": true,
+      "fallbacks": [
+        { "model": "qwen3.5:9b", "numPredict": 2048, "think": false, "when": "ollama-error" },
+        { "model": "hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K",
+          "numCtx": 8192, "numPredict": 2048, "think": false,
+          "when": ["retries-exhausted", "ollama-error"], "needsRamGB": 12, "needsVramGB": 8 },
+        { "model": "qwen2.5-coder:7b", "numPredict": 2048, "think": null, "when": "ollama-error" }
+      ]
+    },
+    "Review": {
+      "model": "qwen3:8b", "numCtx": 8192, "numPredict": 1024, "think": false,
+      "ui": { "numCtx": 16384 },
+      "fallbacks": [
+        { "model": "qwen3.5:9b", "numCtx": 8192, "when": "ollama-error" },
+        { "model": "gemma4:e4b", "when": "ollama-error" }
+      ]
+    },
+    "Review2": {
+      "model": "gemma4:e4b", "numCtx": 8192, "numPredict": 1024, "think": false,
+      "ui": { "numCtx": 16384 },
+      "fallbacks": [
+        { "model": "qwen3.5:9b", "numCtx": 8192, "when": "ollama-error" },
+        { "model": "qwen3.5:4b", "when": "ollama-error" }
+      ]
+    },
+    "Review3": {
+      "model": "llama3.1:8b", "numCtx": 8192, "numPredict": 1024, "think": null,
+      "ui": { "numCtx": 16384 },
+      "fallbacks": [
+        { "model": "qwen3:8b", "numCtx": 8192, "think": false, "when": "ollama-error" }
+      ]
+    },
+    "UiImplement": {
+      "model": "qwen2.5-coder:7b", "numCtx": 8192, "numPredict": 3072, "think": null,
+      "ui": { "numCtx": 16384 },
+      "fallbacks": [
+        { "model": "qwen3:8b",   "think": false, "when": "ollama-error" },
+        { "model": "qwen3.5:9b", "numCtx": 8192, "think": false, "when": "ollama-error" }
+      ]
+    },
+    "UiFix": {
+      "model": "qwen3.5:9b", "numCtx": 8192, "numPredict": 2560, "think": false,
+      "fallbacks": [
+        { "model": "qwen3:8b", "think": false, "when": "ollama-error" },
+        { "model": "hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K",
+          "numCtx": 8192, "numPredict": 2048, "think": false,
+          "when": ["retries-exhausted", "ollama-error"], "needsRamGB": 12, "needsVramGB": 8 },
+        { "model": "qwen2.5-coder:7b", "think": null, "when": "ollama-error" }
+      ]
+    },
+    "Summarize": {
+      "model": "qwen3.5:4b", "numCtx": 8192, "numPredict": 600, "think": false,
+      "fallbacks": [
+        { "model": "gemma4:e4b", "when": "ollama-error" }
+      ]
+    },
+    "CropCheck": {
+      "model": "gemma3:4b", "numCtx": 4096, "numPredict": 400, "think": null,
+      "fallbacks": [
+        { "model": "qwen3.5:4b", "think": false, "when": "ollama-error" }
+      ]
+    }
   }
 }
-

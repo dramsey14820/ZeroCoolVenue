@@ -171,6 +171,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortal.razor`: @page "/portal" | @inject ICustomerPortalService CustomerPortalService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Faq.razor`: @page "/faq" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject IHomePageService HomePageService | @inject ITenantThemeService TenantThemeService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeAboutUs.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeExperiences.razor`

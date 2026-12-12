@@ -9,14 +9,17 @@
     Requires a clean working tree (the reset only ever happens on the bake-off branch).
 
 .EXAMPLE
-    .\.ai\ui\ui-bakeoff.ps1 -SlicePath .ai\slices\slice-03.md -Models qwen2.5-coder:7b,qwen3.5:9b,gemma4:e4b
+    .\.ai\ui\ui-bakeoff.ps1 -SlicePath .ai\slices\slice-03.md
+    # Default comparison list includes qwen2.5-coder:7b, qwen3:8b, qwen3.5:9b, gemma4:e4b, and deepseek-coder-v2:16b (bakeoff-only candidate)
+
+.EXAMPLE
+    .\.ai\ui\ui-bakeoff.ps1 -SlicePath .ai\slices\slice-03.md -Models qwen2.5-coder:7b,deepseek-coder-v2:16b,qwen3:8b
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string]$SlicePath,
-    [Parameter(Mandatory = $true)]
-    [string[]]$Models,
+    [string[]]$Models = @('qwen2.5-coder:7b', 'qwen3:8b', 'qwen3.5:9b', 'gemma4:e4b', 'deepseek-coder-v2:16b'),
     [string[]]$Routes = @(),
     [string]$Scope = '',
     [string[]]$TargetFiles = @(),

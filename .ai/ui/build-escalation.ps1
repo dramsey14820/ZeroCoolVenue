@@ -5,10 +5,11 @@
 .DESCRIPTION
     Contains: instructions (diff-only answer), the slice contract, the latest concise UI diff report, the attempt
     log, the current content of the target files, lessons, and a list of cropped evidence images
-    (reference | app | diff) to attach. Optionally compresses a long attempt log with the local qwen3.5:4b model.
+    (reference | app | diff) to attach. Optionally compresses a long attempt log with the local qwen3.5:4b model
+    (-Compress) or runs a local vision triage on the crop PNGs with gemma3:4b (-CropCheck) before frontier escalation.
 
 .EXAMPLE
-    .\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-03.md
+    .\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-03.md -CropCheck
 #>
 [CmdletBinding()]
 param(
@@ -16,7 +17,9 @@ param(
     [string]$SlicePath,
     [string[]]$TargetFiles = @(),
     [string]$OutputPath = '.ai\escalation.md',
-    [switch]$Compress
+    [string]$OllamaUrl = 'http://localhost:11434',
+    [switch]$Compress,
+    [switch]$CropCheck
 )
 
 Set-StrictMode -Version Latest
@@ -52,6 +55,61 @@ $fileBlocks = foreach ($f in $TargetFiles) {
 $crops = @()
 if (Test-Path '.ai\ui\out\crops') { $crops = @(Get-ChildItem '.ai\ui\out\crops' -Filter *.png | Sort-Object Name | ForEach-Object { '.ai\ui\out\crops\' + $_.Name }) }
 
+# Optional local vision crop check (gemma3:4b from models.json CropCheck) before frontier escalation
+$cropNotes = @()
+if ($CropCheck -and $crops.Count -gt 0) {
+    $cropModel = 'gemma3:4b'
+    $cropCtx = 4096
+    $cropPredict = 400
+    if (Test-Path -Path '.ai\models.json' -PathType Leaf) {
+        try {
+            $mj = (Read-Utf8 -Path '.ai\models.json') | ConvertFrom-Json
+            if ($mj.PSObject.Properties['stages'] -and $mj.stages.PSObject.Properties['CropCheck']) {
+                $cc = $mj.stages.CropCheck
+                if ($cc.PSObject.Properties['model']) { $cropModel = [string]$cc.model }
+                if ($cc.PSObject.Properties['numCtx']) { $cropCtx = [int]$cc.numCtx }
+                if ($cc.PSObject.Properties['numPredict']) { $cropPredict = [int]$cc.numPredict }
+            }
+        } catch { }
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    foreach ($crop in ($crops | Select-Object -First 3)) {
+        try {
+            $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $crop).Path))
+            $body = [ordered]@{
+                model      = $cropModel
+                stream     = $false
+                keep_alive = '10m'
+                options    = [ordered]@{ num_ctx = $cropCtx; num_predict = $cropPredict; temperature = 0.1 }
+                messages   = @(
+                    @{
+                        role    = 'user'
+                        content = 'This image shows three side-by-side panels: reference (left), app (middle), and pixel diff (right). In 2-3 short factual bullet points, describe the concrete visual differences between reference and app (alignment, size, spacing, color, missing elements). No preamble.'
+                        images  = @($b64)
+                    }
+                )
+            }
+            $payload = $body | ConvertTo-Json -Depth 6
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $web = Invoke-WebRequest -Uri "$OllamaUrl/api/chat" -Method Post -ContentType 'application/json; charset=utf-8' -Body ($utf8NoBom.GetBytes($payload)) -UseBasicParsing -TimeoutSec 300
+            $sw.Stop()
+            $resp = [System.Text.Encoding]::UTF8.GetString($web.RawContentStream.ToArray()) | ConvertFrom-Json
+            $desc = ([string]$resp.message.content).Trim()
+            if ($desc) { $cropNotes += "### $crop ($cropModel)`n$desc" }
+            # Log to ledger.csv
+            $sliceId = if ($SlicePath -match '(slice-[A-Za-z0-9]+)') { $Matches[1] } else { 'n/a' }
+            $pTok = if ($resp.PSObject.Properties['prompt_eval_count']) { [int]$resp.prompt_eval_count } else { 0 }
+            $oTok = if ($resp.PSObject.Properties['eval_count']) { [int]$resp.eval_count } else { 0 }
+            $ledger = '.ai\ledger.csv'
+            if (-not (Test-Path -Path $ledger -PathType Leaf)) { [System.IO.File]::WriteAllText((Join-Path (Get-Location).Path $ledger), "timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note`r`n", $utf8NoBom) }
+            $row = '{0},{1},{2},{3},{4},{5},{6},{7}' -f (Get-Date -Format 's'), $sliceId, 'CropCheck', $cropModel, $pTok, $oTok, [math]::Round($sw.Elapsed.TotalSeconds, 1), (Split-Path -Leaf $crop)
+            [System.IO.File]::AppendAllText((Join-Path (Get-Location).Path $ledger), $row + "`r`n", $utf8NoBom)
+        } catch {
+            Write-Warning "CropCheck ($cropModel) skipped for '$crop': $($_.Exception.Message)"
+        }
+    }
+}
+
 $lines = @()
 $lines += '# Escalation packet'
 $lines += ''
@@ -78,6 +136,11 @@ $lines += ($fileBlocks -join "`n`n")
 $lines += ''
 $lines += '## Evidence images (attach only these; each is reference | app | diff)'
 $lines += $(if ($crops.Count) { ($crops | ForEach-Object { "- $_" }) -join "`n" } else { '- (none generated)' })
+if ($cropNotes.Count -gt 0) {
+    $lines += ''
+    $lines += '## Local vision crop check (pre-escalation triage)'
+    $lines += ($cropNotes -join "`n`n")
+}
 $lines += ''
 $lines += '## Lessons already learned'
 $lines += $(if ($lessons) { $lessons.Trim() } else { '(none)' })

@@ -1,37 +1,82 @@
 {
-  "referenceUrl": "https://oasisgrandhall.com/",
-  "appUrl": "http://localhost:5099",
-  "app": {
-    "start": "set \"ASPNETCORE_ENVIRONMENT=Development\" && dotnet run --project src/ZeroCoolVenue.Web/ZeroCoolVenue.Web.csproj --no-launch-profile --urls http://localhost:5099",
-    "cwd": ".",
-    "readyPath": "/",
-    "timeoutSec": 180,
-    "reuseRunning": false
-  },
-  "build": { "enabled": true, "target": "" },
-  "routes": "auto",
-  "excludeRoutes": [],
-  "maxPages": 30,
-  "routeMap": {
-    "/pricing": "/weddings-events",
-    "/pricing/": "/weddings-events"
-  },
-  "viewports": [
-    { "name": "mobile", "width": 375, "height": 812 },
-    { "name": "tablet", "width": 768, "height": 1024 },
-    { "name": "desktop", "width": 1280, "height": 800 }
-  ],
-  "colorScheme": "light",
-  "browserChannel": "",
-  "blockHosts": ["google-analytics.com", "googletagmanager.com", "doubleclick.net", "facebook.net", "hotjar.com", "clarity.ms"],
-  "hideSelectors": [".site-utility"],
-  "elementMap": [],
-  "interactions": [],
-  "tolerance": { "length": 1, "box": 2, "track": 2, "bandPercent": 0.5, "pageHeight": 4, "pixelThreshold": 0.1, "pixelGate": true },
-  "report": { "maxLines": 70, "maxElements": 12, "bandHeight": 400, "crops": 3 },
-  "referenceDir": ".ai/ui/reference",
-  "outDir": ".ai/ui/out",
-  "fontUrlPrefix": "/_content/ZeroCoolVenue.Shared.UI/fonts/",
-  "axe": { "enabled": true }
-}
+    "referenceUrl":  "https://oasisgrandhall.com/",
+    "appUrl":  "http://localhost:5099",
+    "app":  {
+                "start":  "set \"ASPNETCORE_ENVIRONMENT=Development\" \u0026\u0026 dotnet run --project src/ZeroCoolVenue.Web/ZeroCoolVenue.Web.csproj --no-launch-profile --urls http://localhost:5099",
+                "cwd":  ".",
+                "readyPath":  "/",
+                "timeoutSec":  180,
+                "reuseRunning":  false
+            },
+    "build":  {
+                  "enabled":  true,
+                  "target":  ""
+              },
+    "routes":  "auto",
+    "excludeRoutes":  [
 
+                      ],
+    "maxPages":  30,
+    "routeMap":  {
+                     "/pricing":  "/weddings-events",
+                     "/pricing/":  "/weddings-events"
+                 },
+    "viewports":  [
+                      {
+                          "name":  "mobile",
+                          "width":  375,
+                          "height":  812
+                      },
+                      {
+                          "name":  "tablet",
+                          "width":  768,
+                          "height":  1024
+                      },
+                      {
+                          "name":  "desktop",
+                          "width":  1280,
+                          "height":  800
+                      }
+                  ],
+    "colorScheme":  "light",
+    "browserChannel":  "",
+    "blockHosts":  [
+                       "google-analytics.com",
+                       "googletagmanager.com",
+                       "doubleclick.net",
+                       "facebook.net",
+                       "hotjar.com",
+                       "clarity.ms"
+                   ],
+    "hideSelectors":  [
+                          ".site-utility"
+                      ],
+    "elementMap":  [
+
+                   ],
+    "interactions":  [
+
+                     ],
+    "tolerance":  {
+                      "length":  1,
+                      "box":  2,
+                      "track":  2,
+                      "bandPercent":  0.5,
+                      "pageHeight":  4,
+                      "pixelThreshold":  0.1,
+                      "pixelGate":  true
+                  },
+    "report":  {
+                   "maxLines":  70,
+                   "maxElements":  12,
+                   "bandHeight":  400,
+                   "crops":  3
+               },
+    "referenceDir":  ".ai/ui/reference",
+    "outDir":  ".ai/ui/out",
+    "fontUrlPrefix":  "/_content/ZeroCoolVenue.Shared.UI/fonts/",
+    "axe":  {
+                "enabled":  true
+            },
+    "enabled":  true
+}

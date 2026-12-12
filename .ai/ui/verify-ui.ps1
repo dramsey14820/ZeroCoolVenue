@@ -26,12 +26,25 @@ param(
     [switch]$SkipLint,
     [switch]$NoAxe,
     [switch]$NoStart,
+    [switch]$SkipIfDisabled,
     [string]$Target = ''
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
 . "$PSScriptRoot\common.ps1"
+
+$refStatus = Get-UiReferenceStatus
+if (-not $refStatus.Enabled -and -not $refStatus.HasCapture) {
+    if ($SkipIfDisabled) {
+        Write-Host 'UI reference comparison is disabled (no reference website configured) - skipping visual diff.' -ForegroundColor DarkGray
+        exit 0
+    }
+    Write-Host "UI VERIFY SKIPPED: $($refStatus.Reason)" -ForegroundColor Yellow
+    Write-Host 'Use standard feature-slice + verify-slice.ps1 when there is no reference website, or configure ui.config.json and run capture-reference.ps1.' -ForegroundColor Yellow
+    exit 2
+}
+
 Assert-UiTools
 $cfg = Get-UiConfig
 $reportPath = '.ai\last-ui-diff.txt'

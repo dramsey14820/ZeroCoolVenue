@@ -5,6 +5,8 @@ description: Automated UI-fidelity track (Stages U0-U4) for matching the product
 
 # UI Fidelity Track (zero-token loop)
 
+> **Prerequisite Gate — Reference Website Required**: Run this track **ONLY** when an accessible reference/example website is configured (`.ai/ui/ui.config.json` has `"enabled": true` and a reachable `"referenceUrl"`, or `.ai/ui/reference/manifest.json` already exists). If there is **no** reference website (or it cannot be reached), **stop and skip all comparison tasks** (`setup-ui`, `capture-reference`, `verify-ui`, `ui-loop`) and build UI slices via the standard `feature-slice` workflow (`-IncludeUiRules` + `bUnit`).
+
 The production site is the executable specification. **Run scripts; do not eyeball screenshots.** The scripts compare computed styles, element boxes and pixels, then write a short text report that local models can act on.
 
 ## Rules for you (the frontier-model agent)

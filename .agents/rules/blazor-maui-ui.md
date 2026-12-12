@@ -46,9 +46,11 @@ Load this rule file whenever a vertical slice creates or modifies UI components,
 - Register mocked `I*Service` dependencies via `Services.AddSingleton(mockService)` and assert rendered markup, user interactions, and service calls without requiring a running browser or emulator.
 
 
-## 5. Visual Fidelity to the Production Reference
+## 5. Visual Fidelity to a Production Reference *(Only When Enabled)*
 
-UI slices must match the live production site (the reference). The reference is captured by `.ai/ui/capture-reference.ps1` and checked by `.ai/ui/verify-ui.ps1`; follow the `ui-fidelity` skill. Rules for generated UI code:
+> **Conditional**: Apply this section **only** when `.ai/ui/ui.config.json` has `"enabled": true` with an accessible `"referenceUrl"` (or an existing `.ai/ui/reference/manifest.json`). When building greenfield UI with **no** reference website, skip Playwright capture/comparison tasks and rely on Sections 1–4 above (`CSS Grid`/`Flexbox` + `bUnit`).
+
+When a reference site is enabled, it is captured by `.ai/ui/capture-reference.ps1` and checked by `.ai/ui/verify-ui.ps1`; follow the `ui-fidelity` skill. Rules for generated UI code:
 
 - **Values come from the reference.** Use the `expected` values in `.ai/last-ui-diff.txt` and the tokens in `wwwroot/css/app.css` (generated from `tokens.css`). Never "improve" spacing, colors, or type.
 - **Tokens first.** If a custom property (`var(--space-6)`) equals the needed value exactly, use it; otherwise use the literal value.

@@ -1,56 +1,70 @@
 # ZeroCool AI Coding Pipeline — Agent Routing & Execution Guide
 
-This repository uses the **ZeroCool AI Coding Pipeline**, a 6-stage hybrid workflow that pairs **Gemini** (cloud reasoning, architecture, and final audit) with **local Ollama models** (fast, zero-cost TDD code generation, local error patching, and Pass-1 diff review).
+This repository uses the **ZeroCool AI Coding Pipeline (v3)**, a 6-stage hybrid workflow that pairs **frontier models** (**Gemini** and **Claude Sonnet 5.5 / Opus 5.5**, routed by slice type) with **local Ollama models** (zero-cost TDD code generation, local error patching, deterministic gates, fallback chains, and multi-family Pass-1 diff review).
+
+Priorities: **token usage first, quality second, speed last.**
 
 ## Local Runtime & Hardware Profile
 
 - **Ollama Endpoint**: `http://localhost:11434`
-- **Hardware Ceiling**: NVIDIA GeForce RTX 4060 (8 GB VRAM), 16 GB system RAM
-- **Local Models** *(routing, `num_ctx`, output cap and `think` flag live in `.ai/models.json`)*:
-  - `qwen2.5-coder:7b` — Primary unit/integration test & vertical-slice code generation, UI implementation (`num_ctx: 8192`)
-  - `qwen3.5:9b` — Local reasoning, compiler/test error patching, UI repair, and Pass-1 diff review (`num_ctx: 8192`, `think: false`)
+- **Hardware Ceiling**: AMD Ryzen 7 7700, 16 GB system RAM, NVIDIA GeForce RTX 4060 (8 GB VRAM)
+- **Local Models** *(per-stage routing, `num_ctx`, output cap, `think` flag, and ordered fallback chains live in `.ai/models.json`; RAM/VRAM preflight in `.ai/check-memory.ps1`)*:
+  - `qwen2.5-coder:7b` — Primary test generation (`Tests`, `num_ctx: 8192`) and logic implementation (`Implement`)
+  - `qwen3:8b` — Primary local `Fix` (`think: true`) and Pass-1 `Review` (`think: false`, `num_ctx: 16384` on UI slices)
+  - `qwen3.5:9b` — Primary `UiFix` (`think: false`) and first fallback for `Fix`/`Review`
   - `gemma4:e4b` — Second-family reviewer (`run-stage.ps1 -Stage Review2`, `think: false`)
+  - `llama3.1:8b` — Optional third-family reviewer (`run-stage.ps1 -Stage Review3`)
+  - `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K` — **Expert Fix** (attempt after retry cap, ~5–10 tok/s, memory-checked via `.ai/check-memory.ps1`; *never* use the 19 GB Q4_K_M build on this 16 GB machine)
   - `qwen3.5:4b` — Cheap helper: summaries/log compression (`run-stage.ps1 -Stage Summarize`)
+  - `gemma3:4b` — Optional local vision escalation-crop check (`build-escalation.ps1 -CropCheck`)
 
 ---
 
-## 6-Stage Hybrid Routing Rules
+## 6-Stage Hybrid Routing Rules (by Slice Type)
 
-| Stage | Name | Assigned Model | Primary Artifact / Output |
-| :--- | :--- | :--- | :--- |
-| **1** | Business Requirements Brief | **Gemini (High/Medium)** | Problem statement, constraints, non-goals, user flows |
-| **2** | Vertical Slice Technical Mini-Spec | **Gemini (High/Medium)** | `.ai/slices/slice-XX.md` (contracts, schema, Gherkin, subtasks) |
-| **3** | Unit & Integration Test Generation | **Ollama `qwen2.5-coder:7b`** | Failing xUnit tests mapped to slice Gherkin scenarios |
-| **4** | Vertical Slice Implementation | **Ollama `qwen2.5-coder:7b`** | Production code implementing the slice contracts |
-| **5** | Build & Test Error Fixes | **Ollama `qwen3.5:9b`** (max 2 retries) | Green `dotnet build -warnaserror` and `dotnet test` |
-| **6** | Two-Tier Quality Gate & Code Review | **CLI + `qwen3.5:9b` + Gemini** | Pass-1 local diff review -> Pass-2 Gemini architectural/security audit |
+A slice is a **UI slice** (`Type: UI`) if it touches `.razor`, `.razor.css`, `app.css`, or any Astro-derived layout; everything else is a **Logic slice** (`Type: Logic`). Stage 2 tags the slice type in `.ai/slices/slice-XX.md` so later stages and `run-stage.ps1` read it automatically.
+
+| Stage | Name | Logic Slice Model | UI Slice Model | Primary Artifact / Output |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | Business Requirements Brief | **Gemini (High/Medium)** | **Gemini (High)** | `.ai/requirements.md` |
+| **2** | Vertical Slice Technical Mini-Spec | **Gemini (High/Medium)** | **Claude Opus 5.5 (High)** | `.ai/slices/slice-XX.md` (`Type: UI\|Logic`, contracts, Gherkin) |
+| **3** | Unit & Integration Test Generation | **Ollama `qwen2.5-coder:7b`** (`8192`) | **Ollama `qwen2.5-coder:7b`** (`8192`) | Failing xUnit/bUnit tests mapped to Gherkin |
+| **4** | Vertical Slice Implementation | **Ollama `qwen2.5-coder:7b`** (`8192`) | **Claude Sonnet 5.5 (High)** *(or local `16384`)* | Production code / `.razor` + `.razor.css` using tokens |
+| **5** | Deterministic Gate & Local Repair | **CLI + `qwen3:8b`** (max 2 + Expert Fix) | **CLI + CSS/Visual Gate + `qwen3.5:9b`** (max 3* + Expert Fix) | Green build, tests, CSS checks, visual diff |
+| **6** | Two-Tier Quality Gate & Code Review | **`qwen3:8b` (+`Review2`/`3`) → Gemini** *(risk-gated)* | **CSS checks + `qwen3:8b` (`16384`) → Claude Opus 5.5 (High)** | Pass-1 local review → Pass-2 architectural/security audit |
+
+*\*UI retry cap of 3 applies only once the Playwright visual gate exists (accessible reference site + `setup-ui.ps1` + capture); otherwise the logic cap (2) applies. Do not route everything to Opus — Sonnet is the UI workhorse, Opus is the architect/auditor.*
 
 ### Stage Details
 
-1. **Stage 1 — Business Requirements Brief (Gemini High/Medium)**
-   - Clarify business outcomes, edge cases, non-functional requirements, and explicit out-of-scope items before writing code.
-2. **Stage 2 — Vertical Slice Technical Mini-Spec (Gemini High/Medium)**
-   - Break features into small, independent vertical slices using `.ai/slices/slice-template.md`.
+1. **Stage 1 — Business Requirements Brief (Gemini High / High-Medium)**
+   - Clarify business outcomes, edge cases, non-functional requirements, reference website status, and explicit out-of-scope items before writing code.
+2. **Stage 2 — Vertical Slice Technical Mini-Spec (Logic: Gemini · UI: Claude Opus 5.5 High)**
+   - For the first UI slice of an app with Astro source or a captured reference, run `.agents/skills/style-extraction/SKILL.md` once to produce `wwwroot/css/app.css` tokens and `.ai/ui/component-inventory.md`.
+   - Break features into small, independent vertical slices using `.ai/slices/slice-template.md` (`Type: Logic`) or `.ai/slices/slice-ui-template.md` (`Type: UI`).
    - Save each slice as `.ai/slices/slice-XX.md` with exact target file paths, interfaces/DTOs, SQL schema changes, 3–6 compact Gherkin scenarios, and an implementation checklist.
-3. **Stage 3 — Unit & Integration Test Generation (Ollama `qwen2.5-coder:7b`)**
-   - Translate the slice's Gherkin scenarios directly into failing xUnit tests (using FluentAssertions and NSubstitute).
-4. **Stage 4 — Slice Implementation (Ollama `qwen2.5-coder:7b`)**
-   - Implement the production code for the listed target files strictly adhering to `.ai/constitution.md` and `.agents/rules/csharp-standards.md`.
-5. **Stage 5 — Build & Test Error Fixes (Ollama `qwen3.5:9b`, Max 2 Local Retries)**
-   - Run `dotnet build -warnaserror` and `dotnet test`.
-   - On failure, feed **only** the concise compiler/test errors and the affected file(s) to `qwen3.5:9b`.
-   - **Hard Escalation Cap**: Maximum **2 local retry attempts**. If the build or tests are still red after attempt 2, stop local retries and escalate to **Gemini (High/Medium)** with the exact error output and minimal diff.
+3. **Stage 3 — Unit & Integration Test Generation (Ollama `qwen2.5-coder:7b`, `num_ctx: 8192`)**
+   - Translate the slice's Gherkin scenarios directly into failing xUnit/bUnit tests (using FluentAssertions and NSubstitute).
+4. **Stage 4 — Slice Implementation (Logic: `qwen2.5-coder:7b` · UI: Claude Sonnet 5.5 High)**
+   - Implement the production code for the listed target files strictly adhering to `.ai/constitution.md`, `.agents/rules/csharp-standards.md`, and `.agents/rules/blazor-maui-ui.md` (using `app.css` design tokens).
+5. **Stage 5 — Deterministic Gate & Local Repair (Logic: max 2 · UI w/ visual gate: max 3 → Expert Fix → Frontier)**
+   - Run `.\.ai\verify-slice.ps1`: executes `dotnet build -warnaserror`, `dotnet test`, **deterministic CSS checks** (no inline styles, no hard-coded hex/px spacing, all `var(--...)` defined in `app.css`, no Bootstrap/Tailwind classes), and (for UI slices with a captured reference) the **Playwright visual gate** writing `.ai/last-visual-diff.txt`.
+   - On build/test/CSS failure: run `.ai/run-stage.ps1 -Stage Fix` against `.ai/last-error.txt`. On visual failure: run `.ai/run-stage.ps1 -Stage UiFix -VisualDiff .ai\last-visual-diff.txt` (lean prompt: diff + `.razor.css` + tokens only).
+   - **Expert Fix & Escalation Cap**: After the local cap (2 logic / 3 UI with visual gate), `-Attempt 3` (logic) or `-Attempt 4` (UI) invokes **Expert Fix** (`qwen3-coder:30b` Q2_K, memory-checked via `.ai/check-memory.ps1`). If still red, stop local retries and escalate to a frontier model (fresh chat).
 6. **Stage 6 — Two-Tier Quality Gate & Code Review**
-   - **Deterministic Gate**: `dotnet build -warnaserror` (with `Directory.Build.props` Roslyn analyzers) and `dotnet test` must both pass with zero warnings and zero failures.
-   - **Pass-1 Local Diff Review (`qwen3.5:9b`)**: Review filtered `git diff --staged` via `.ai/run-stage.ps1 -Stage Review` against `.agents/rules/csharp-standards.md` and the active slice's Gherkin scenarios.
-   - **Pass-2 Architectural & Security Audit (Gemini High/Medium — Risk-Gated)**: Required for `Risk: High` slices (auth, SQL/data, new `I*Service` contracts, MAUI/WiX host changes, external HTTP, or Stage 5 escalations). Low-risk slices (CSS/layout tweaks, copy, or established CRUD) can commit after Pass-1 and be audited in a milestone batch.
-   - **Post-Commit**: Run `.ai/update-repo-map.ps1` to refresh `.ai/repo-map.md`, and start a fresh Gemini chat for the next slice.
+   - **Deterministic Gate**: `verify-slice.ps1` (build, test, CSS checks, and visual gate for UI) must pass before model review.
+   - **Pass-1 Local Diff Review (`qwen3:8b`, plus optional `Review2` `gemma4:e4b` and `Review3` `llama3.1:8b`)**: Review filtered `git diff --staged` via `.ai/run-stage.ps1 -Stage Review` (`num_ctx: 16384` automatically for UI slices).
+   - **Pass-2 Architectural & Security Audit (Logic: Gemini High/Medium risk-gated · UI: Claude Opus 5.5 High)**: Required for `Risk: High` slices (auth, SQL/data, new `I*Service` contracts, MAUI/WiX host changes, external HTTP, or Stage 5 escalations) and UI audits.
+   - **Post-Commit**: Run `.ai/update-repo-map.ps1` to refresh `.ai/repo-map.md`, and start a fresh frontier chat for the next slice.
+   - **Frontier Quota Degraded Mode**: Follow the degraded-mode ladder in `.agents/skills/pipeline-guide/SKILL.md` (never silently downgrade; log switches to `.ai/ledger.csv`).
 
 ---
 
-## UI-Fidelity Track (Stages U0–U4) — for slices with `Type: UI`
+## UI-Fidelity Track (Stages U0–U4) — Conditional on an Accessible Reference Website
 
-UI slices must match the **production reference site** (no framework source is available). They are verified by a deterministic visual gate, not by xUnit/bUnit. Follow `.agents/skills/ui-fidelity/SKILL.md`.
+> **When active**: Only run this track when `.ai/ui/ui.config.json` has `"enabled": true` and a reachable `"referenceUrl"` (configured during `deploy-pipeline.ps1` or Stage 1). If there is **no** reference website (or it is inaccessible), skip all UI comparison tasks (`setup-ui`, `capture-reference`, `verify-ui`, `ui-loop`) and build UI slices via standard Stages 2–6 (`-IncludeUiRules` + `bUnit`).
+
+When active, UI slices (`Type: UI`) match the **production reference site** (no framework source needed) and are verified by a deterministic visual gate instead of xUnit/bUnit. Follow `.agents/skills/ui-fidelity/SKILL.md`.
 
 | Stage | Name | Who / What |
 | :--- | :--- | :--- |
@@ -65,9 +79,9 @@ UI slices must match the **production reference site** (no framework source is a
 
 ---
 
-## Strict Local Context Budget (`num_ctx: 8192`)
+## Strict Local Context Budget (`num_ctx: 8192` default / `16384` UI Implement & Review)
 
-To prevent VRAM spillover and context degradation on the RTX 4060 (8 GB VRAM), **every local Ollama session MUST stay strictly within `8192` tokens**:
+To prevent VRAM spillover and context degradation on the RTX 4060 (8 GB VRAM), **local Ollama sessions use `8192` tokens by default** (`Tests` always stays `8192`), raising to **`16384` only for UI `Implement` / `UiImplement` / `Review*` stages** via `.ai/models.json`:
 
 - **Include ONLY**:
   1. `.ai/constitution.md` (~500 tokens) and `.ai/lessons.md` (capped)
@@ -87,18 +101,19 @@ To prevent VRAM spillover and context degradation on the RTX 4060 (8 GB VRAM), *
 - **Deterministic Build Analyzers**: `Directory.Build.props` & `.editorconfig`
 - **Compact Repo Signature Index**: `.ai/repo-map.md` *(regenerated via `.ai/update-repo-map.ps1`)*
 - **Golden Slice Reference**: `.ai/golden-slice-example.md` *(pass `-IncludeGoldenExample` on early slices)*
-- **Stage 5 Verification Helper**: `.ai/verify-slice.ps1` *(runs build/tests & writes concise `.ai/last-error.txt`)*
+- **Stage 5 Verification Helper**: `.ai/verify-slice.ps1` *(runs build, tests, deterministic CSS checks, and Playwright visual gate; writes `.ai/last-error.txt` / `.ai/last-visual-diff.txt`)*
+- **RAM / VRAM Preflight Helper**: `.ai/check-memory.ps1` *(called automatically by `run-stage.ps1` before large/offloaded models)*
 - **C# / .NET Standards**: `.agents/rules/csharp-standards.md`
 - **Blazor & MAUI UI Standards**: `.agents/rules/blazor-maui-ui.md`
 - **WiX v7 + MAUI Packaging Standards**: `.agents/rules/wix-maui-packaging.md`
-- **Interactive Stage Guide**: `.agents/skills/pipeline-guide/SKILL.md` *(ask "Guide me through the next stage" to auto-detect and walk through Stages 1–6)*
+- **Interactive Stage Guide**: `.agents/skills/pipeline-guide/SKILL.md` *(ask "Guide me through the next stage" — includes v3 slice-type routing & frontier degraded-mode ladder)*
 - **Slice Execution Workflow**: `.agents/skills/feature-slice/SKILL.md`
-- **Local Ollama Stage Runner**: `.ai/run-stage.ps1` *(Stages Tests/Implement/Fix/Review/Review2/UiImplement/UiFix/Summarize; routing in `.ai/models.json`; `-Apply` writes only allowed paths; auto-trims optional context; detects truncation; logs to `.ai/ledger.csv`)*
-- **Model Routing**: `.ai/models.json`
+- **Local Ollama Stage Runner**: `.ai/run-stage.ps1` *(Stages Tests/Implement/Fix/Review/Review2/Review3/UiImplement/UiFix/Summarize; fallback chains & UI `num_ctx: 16384` in `.ai/models.json`; `-NonInteractive`, `-Attempt`, `-VisualDiff`, `-Apply`; logs to `.ai/ledger.csv`)*
+- **Model Routing & Fallback Chains**: `.ai/models.json`
 - **Lessons Memory**: `.ai/lessons.md` *(included in local prompts; see `lessons-learned` skill)*
-- **Token Ledger**: `.ai/ledger.csv` *(per-call prompt/output tokens)*
+- **Token Ledger**: `.ai/ledger.csv` *(per-call prompt/output tokens, fallback/degraded notes)*
 - **UI Tooling** `.ai/ui/`: `setup-ui.ps1`, `capture-reference.ps1`, `verify-ui.ps1`, `ui-loop.ps1`, `build-escalation.ps1`, `ui-bakeoff.ps1`, `ui.config.json`, reference in `.ai/ui/reference/`, regression lock in `.ai/ui/locked/`
-- **UI Skills**: `ui-fidelity`, `css-debug-playbook`, `ui-reference-capture`, `escalation-brief`, `lessons-learned` (under `.agents/skills/`)
+- **UI Skills**: `style-extraction`, `visual-verify`, `ui-fix`, `ui-fidelity`, `css-debug-playbook`, `ui-reference-capture`, `escalation-brief`, `lessons-learned` (under `.agents/skills/`)
 - **UI Slice Template**: `.ai/slices/slice-ui-template.md`
 - **Optional pre-commit gate**: `.ai/install-hooks.ps1 [-Ui]`
 - **Slice Spec Template**: `.ai/slices/slice-template.md`
