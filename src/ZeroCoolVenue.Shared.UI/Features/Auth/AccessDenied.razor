@@ -1,7 +1,15 @@
 @page "/access-denied"
 
 <section class="access-denied" aria-labelledby="access-denied-heading">
-    <h1 id="access-denied-heading">Access Denied</h1>
-    <p>You do not have permission to view this resource for this venue.</p>
-    <p><a href="/">Return to Home</a></p>
+    <div class="access-denied__card">
+        <p class="access-denied__eyebrow">Restricted Area</p>
+        <h1 id="access-denied-heading">Access Denied</h1>
+        <p class="access-denied__message">
+            You do not have permission to view this resource for this venue. Sign in with an authorized account or return to the storefront.
+        </p>
+        <div class="access-denied__actions">
+            <a class="btn-luxury" href="/">Return to Home</a>
+            <a class="btn-luxury btn-luxury--outline" href="/login">Sign In</a>
+        </div>
+    </div>
 </section>

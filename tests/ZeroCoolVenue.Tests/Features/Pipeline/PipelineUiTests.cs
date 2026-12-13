@@ -41,6 +41,41 @@ public sealed class PipelineUiTests : TestContext
         cut.Markup.Should().Contain("Nearby Available Dates");
         cut.Markup.Should().Contain("Jun 18, 2027");
         cut.Markup.Should().Contain("Send Venue Request");
+        cut.Find("form.inquiry-form button[type='submit']").ClassList.Should().Contain("btn-luxury");
+    }
+
+    [Fact]
+    public void Availability_WhenDateAvailable_RendersLuxuryCtas()
+    {
+        // Arrange
+        var pipelineService = Substitute.For<IPipelineService>();
+        var storefrontService = Substitute.For<IStorefrontCatalogService>();
+
+        pipelineService.CheckDateAvailabilityAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(PipelineResult.Ok(new DateAvailabilityResponse(
+                RequestedDate: new DateOnly(2027, 7, 10),
+                IsAvailable: true,
+                UnavailableReason: null,
+                NearbyAvailableDates: [],
+                TimeZoneId: "America/Chicago")));
+
+        storefrontService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not needed"));
+
+        Services.AddSingleton(pipelineService);
+        Services.AddSingleton(storefrontService);
+        Services.AddSingleton(TimeProvider.System);
+
+        // Act
+        var cut = RenderComponent<Availability>();
+
+        // Assert
+        cut.Markup.Should().Contain("is Available!");
+        var tourLink = cut.Find("a[href='/book-a-tour']");
+        tourLink.ClassList.Should().Contain("btn-luxury");
+
+        var registerLink = cut.Find("a[href='/register']");
+        registerLink.ClassList.Should().Contain("btn-luxury");
     }
 
     [Fact]
