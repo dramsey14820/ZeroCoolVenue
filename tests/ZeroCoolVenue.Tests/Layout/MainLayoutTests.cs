@@ -352,6 +352,116 @@ public sealed class MainLayoutTests : TestContext
         shell.ClassList.Should().NotContain("is-home");
     }
 
+    [Fact]
+    public void MainLayout_WhenOnPayRetainerRoute_AppliesIsPaymentShellClassAndActiveNav()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/pay-retainer");
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var shell = cut.Find(".venue-shell");
+        shell.ClassList.Should().Contain("is-payment");
+        shell.ClassList.Should().NotContain("is-home");
+
+        var paymentLink = cut.Find("nav.site-nav a[href='/payment']");
+        paymentLink.GetAttribute("aria-current").Should().Be("page");
+        paymentLink.ClassList.Should().Contain("is-active");
+    }
+
+    [Fact]
+    public void MainLayout_WhenOnPricingRoute_AppliesIsWeddingsEventsShellClassAndActiveNav()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/pricing");
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var shell = cut.Find(".venue-shell");
+        shell.ClassList.Should().Contain("is-weddings-events");
+        shell.ClassList.Should().NotContain("is-home");
+
+        var pricingLink = cut.Find("nav.site-nav a[href='/weddings-events']");
+        pricingLink.GetAttribute("aria-current").Should().Be("page");
+        pricingLink.ClassList.Should().Contain("is-active");
+    }
+
+    [Fact]
+    public void MainLayout_WhenDrawerIsClosed_SetsInertAndAriaHiddenOnMobileDrawer()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var drawer = cut.Find("#site-mobile-drawer");
+        drawer.GetAttribute("aria-hidden").Should().Be("true");
+        drawer.HasAttribute("inert").Should().BeTrue();
+    }
+
+    [Fact]
+    public void MainLayout_FooterMapsLink_UsesTitleWithoutMismatchedAriaLabel()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        var mapsLink = cut.Find("footer a.site-footer__contact-link[href^='https://www.google.com/maps/search/?api=1&query=']");
+        mapsLink.GetAttribute("aria-label").Should().BeNull();
+        mapsLink.GetAttribute("title").Should().Contain("Open Oasis Grand Hall address in maps");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

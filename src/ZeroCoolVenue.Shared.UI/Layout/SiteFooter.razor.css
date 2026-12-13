@@ -19,6 +19,7 @@
 }
 
 .site-footer__brand-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   margin-top: 18px;
@@ -160,19 +161,24 @@
     grid-template-columns: 1fr;
     row-gap: 24px;
   }
-
-  .site-footer__bottom {
-    display: block;
-  }
 }
 
 @media (max-width: 720px) {
   .site-footer {
-    padding: 48px 0 28px;
+    padding: 48px 0 24px;
   }
 
   .site-footer__grid,
   .site-footer__bottom {
     width: var(--shell);
+  }
+
+  .site-footer__bottom {
+    display: block;
+  }
+
+  .site-footer__tagline {
+    font-size: 0.56rem;
+    letter-spacing: 0.18em;
   }
 }

@@ -15,10 +15,10 @@
                 LogoUrl="@_theme?.LogoUrl"
                 HeaderByline="@_theme?.HeaderByline"
                 HeaderCssClass="@HeaderCssClass"
-                CurrentPath="@CurrentPath" />
+                CurrentPath="@ActiveNavPath" />
 
     <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
-    <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+    <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
         <div class="mobile-drawer__header">
             <span class="mobile-drawer__brand">@VenueName</span>
             <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
@@ -98,9 +98,20 @@
 
     private bool IsGalleryRoute => string.Equals(CurrentPath, "/gallery", StringComparison.OrdinalIgnoreCase);
 
-    private bool IsPaymentRoute => string.Equals(CurrentPath, "/payment", StringComparison.OrdinalIgnoreCase);
+    private bool IsPaymentRoute =>
+        string.Equals(CurrentPath, "/payment", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CurrentPath, "/pay-retainer", StringComparison.OrdinalIgnoreCase);
 
-    private bool IsWeddingsEventsRoute => string.Equals(CurrentPath, "/weddings-events", StringComparison.OrdinalIgnoreCase);
+    private bool IsWeddingsEventsRoute =>
+        string.Equals(CurrentPath, "/weddings-events", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CurrentPath, "/pricing", StringComparison.OrdinalIgnoreCase);
+
+    private string ActiveNavPath => CurrentPath switch
+    {
+        var path when string.Equals(path, "/pay-retainer", StringComparison.OrdinalIgnoreCase) => "/payment",
+        var path when string.Equals(path, "/pricing", StringComparison.OrdinalIgnoreCase) => "/weddings-events",
+        _ => CurrentPath
+    };
 
     private bool IsWeddingsRoute => string.Equals(CurrentPath, "/weddings", StringComparison.OrdinalIgnoreCase);
 
@@ -174,7 +185,7 @@
         }
     }
 
-    private string HeaderCssClass => IsHomeRoute ? "site-header" : "site-header is-scrolled";
+    private string HeaderCssClass => IsHomeRoute ? "site-header" : "site-header is-subpage";
 
     protected override async Task OnInitializedAsync()
     {
@@ -188,7 +199,7 @@
     }
 
     private bool IsActiveRoute(string href) =>
-        string.Equals(CurrentPath, href, StringComparison.OrdinalIgnoreCase);
+        string.Equals(ActiveNavPath, href, StringComparison.OrdinalIgnoreCase);
 
     private string? GetNavLinkClass(string href) => IsActiveRoute(href) ? "is-active" : null;
 

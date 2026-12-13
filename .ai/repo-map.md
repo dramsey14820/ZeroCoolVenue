@@ -162,7 +162,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageImageField.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/VenueAdminHomepage.razor`: @page "/admin/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Notifications/VenueAdminNotifications.razor`: @page "/admin/notifications" | @inject INotificationService NotificationService
-- `src/ZeroCoolVenue.Shared.UI/Features/Payments/PaymentPage.razor`: @page "/payment" | @inject IPaymentService PaymentService | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Payments/PaymentPage.razor`: @page "/payment" | @page "/pay-retainer" | @inject IPaymentService PaymentService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Payments/VenueAdminPayments.razor`: @page "/admin/payments" | @inject IPaymentService PaymentService
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/Availability.razor`: @page "/availability" | @inject IPipelineService PipelineService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
@@ -189,7 +189,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/ThankYou.razor`: @page "/thank-you" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings" | @inject IStorefrontCatalogService StorefrontCatalogService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @page "/pricing" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService

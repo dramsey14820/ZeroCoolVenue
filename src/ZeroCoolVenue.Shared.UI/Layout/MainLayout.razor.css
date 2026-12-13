@@ -1,10 +1,14 @@
 .venue-shell {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
   min-height: 100vh;
   background-color: var(--brand-secondary);
   color: var(--brand-text);
   font-family: var(--font-body);
+}
+
+.venue-shell.is-home {
+  grid-template-rows: 1fr auto;
 }
 
 /* Mobile Slide-In Drawer */
@@ -37,12 +41,16 @@
   color: var(--brand-primary);
   box-shadow: -16px 0 40px rgba(0, 0, 0, 0.2);
   transform: translateX(100%);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
   overflow-y: auto;
 }
 
 .mobile-drawer.is-open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .mobile-drawer__header {
@@ -115,10 +123,11 @@
 .venue-main {
   display: grid;
   align-content: start;
-  padding: calc(var(--header-height) + 1.5rem) 1.5rem 2.5rem;
+  padding: 1.5rem 1.5rem 2.5rem;
 }
 
 .venue-shell.is-home .venue-main {
+  display: block;
   padding: 0;
 }
 
@@ -132,20 +141,6 @@
 .venue-shell.is-faq .venue-main,
 .venue-shell.is-thank-you .venue-main {
   display: block;
-  margin-top: 118px;
+  margin-top: 0;
   padding: 0;
-}
-
-@media (max-width: 720px) {
-  .venue-shell.is-about .venue-main,
-  .venue-shell.is-book-a-tour .venue-main,
-  .venue-shell.is-gallery .venue-main,
-  .venue-shell.is-payment .venue-main,
-  .venue-shell.is-weddings-events .venue-main,
-  .venue-shell.is-weddings .venue-main,
-  .venue-shell.is-private-events .venue-main,
-  .venue-shell.is-faq .venue-main,
-  .venue-shell.is-thank-you .venue-main {
-    margin-top: 84px;
-  }
 }

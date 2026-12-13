@@ -3,11 +3,8 @@
         <div class="site-footer__brand">
             <a class="site-footer__brand-link" href="/">
                 <span class="site-footer__lockup">
-                    <strong class="site-footer__title">@VenueName</strong>
-                    @if (!string.IsNullOrWhiteSpace(FooterTagline))
-                    {
-                        <small class="site-footer__tagline">@FooterTagline</small>
-                    }
+                    <strong class="site-footer__title">@VenueName</strong>@if (!string.IsNullOrWhiteSpace(FooterTagline))
+                    {@(" ")<small class="site-footer__tagline">@FooterTagline</small>}
                 </span>
             </a>
             @if (!string.IsNullOrWhiteSpace(FooterDescription))
@@ -40,7 +37,7 @@
                        href="@MapsUrl"
                        target="_blank"
                        rel="noopener noreferrer"
-                       aria-label="@($"Open {VenueName} address in maps")">
+                       title="@($"Open {VenueName} address in maps")">
                         @if (!string.IsNullOrWhiteSpace(AddressLine) && !string.IsNullOrWhiteSpace(CityStateZip))
                         {
                             @AddressLine<br />@CityStateZip
@@ -61,7 +58,7 @@
                     }
                     @if (!string.IsNullOrWhiteSpace(TelHref) && !string.IsNullOrWhiteSpace(ContactEmail))
                     {
-                        <br />
+                        <br />@(" ")
                     }
                     @if (!string.IsNullOrWhiteSpace(ContactEmail))
                     {

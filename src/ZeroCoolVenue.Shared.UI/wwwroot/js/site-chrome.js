@@ -29,7 +29,7 @@
     const utility = document.querySelector('details.site-utility');
     const utilityOpen = utility ? utility.hasAttribute('open') : false;
 
-    if (!isHome || currentY > SCROLL_THRESHOLD) {
+    if (currentY > SCROLL_THRESHOLD) {
       header.classList.add('is-scrolled');
     } else {
       header.classList.remove('is-scrolled');
@@ -104,6 +104,7 @@
 
     drawer.classList.toggle('is-open', isOpen);
     drawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    drawer.inert = !isOpen;
 
     if (backdrop) {
       backdrop.classList.toggle('is-open', isOpen);

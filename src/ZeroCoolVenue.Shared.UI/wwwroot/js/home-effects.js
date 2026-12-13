@@ -145,7 +145,7 @@
     const syncButtons = () => {
       if (muteBtn) {
         muteBtn.setAttribute('aria-pressed', video.muted ? 'true' : 'false');
-        muteBtn.setAttribute('aria-label', video.muted ? 'Turn commercial sound on' : 'Turn commercial sound off');
+        muteBtn.setAttribute('aria-label', video.muted ? 'Sound off — turn commercial sound on' : 'Sound on — turn commercial sound off');
         const muteLabel = muteBtn.querySelector('[data-video-mute-label]');
         const labelText = video.muted ? '🔇 Sound off' : '🔊 Sound on';
         if (muteLabel) {

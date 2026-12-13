@@ -484,6 +484,11 @@
     min-height: 88px;
   }
 
+  .payment-field--amount ::deep input {
+    font-size: 28.8px;
+    line-height: 28.8px;
+  }
+
   .payment-summary-aside {
     position: static;
   }
@@ -511,6 +516,7 @@
 @media (max-width: 720px) {
   .payment-page {
     width: calc(100% - 24px);
+    padding-bottom: 40px;
   }
 
   .payment-intro {
@@ -524,6 +530,7 @@
 
   .payment-card {
     padding: 20px;
+    border-radius: 22px;
   }
 
   .payment-choice {
