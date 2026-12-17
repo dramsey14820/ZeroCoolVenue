@@ -3,9 +3,12 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IPaymentService PaymentService
 
+<PageTitle>Venue Admin | Stripe Payments &amp; History</PageTitle>
+
 <section class="payments-admin" aria-labelledby="admin-payments-heading">
-    <header class="payments-header">
-        <div>
+    <header class="payments-header" data-testid="venue-admin-payments-hero">
+        <div class="payments-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="admin-payments-heading">Stripe Payments &amp; History</h1>
             <p class="payments-subtitle">
                 Configure Stripe Connect or per-tenant encrypted Stripe API keys and review processed deposits and balances.
@@ -14,7 +17,10 @@
 
         @if (_config is not null)
         {
-            <span class="provider-badge">Mode: <strong>@_config.Provider</strong></span>
+            <div class="provider-badge" aria-label="Active payment mode">
+                <span>Payment Mode</span>
+                <strong>@_config.Provider</strong>
+            </div>
         }
     </header>
 
@@ -83,7 +89,9 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-primary">Save Payment Configuration</button>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-luxury">Save Payment Configuration</button>
+                    </div>
                 </EditForm>
             }
         </section>
@@ -105,7 +113,7 @@
                                 <strong>@FormatCents(item.AmountCents)</strong> &middot; @item.PaymentType (@item.Provider)
                                 <p class="muted">@item.ExternalCheckoutId</p>
                             </div>
-                            <span class="badge badge--@item.Status.ToLowerInvariant()">@item.Status</span>
+                            <span class="status-badge status-badge--@item.Status.ToLowerInvariant()">@item.Status</span>
                         </article>
                     }
                 </div>

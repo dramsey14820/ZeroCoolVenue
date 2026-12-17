@@ -88,5 +88,10 @@ public sealed class PaymentUiTests : TestContext
         cut.Markup.Should().Contain("$500.00");
         cut.Markup.Should().Contain("cs_test_1001");
         cut.Markup.Should().Contain(PaymentStatuses.Succeeded);
+        cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
+        cut.Find("[data-testid='venue-admin-payments-hero']").Should().NotBeNull();
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(9);
+        cut.Find("button.btn-luxury[type='submit']").TextContent.Should().Contain("Save Payment Configuration");
+        cut.Find(".status-badge").TextContent.Should().Contain(PaymentStatuses.Succeeded);
     }
 }

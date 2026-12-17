@@ -2,9 +2,12 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject INotificationService NotificationService
 
+<PageTitle>Venue Admin | Email &amp; SMS Notifications</PageTitle>
+
 <section class="notifications-admin" aria-labelledby="notifications-heading">
-    <header class="notifications-header">
-        <div>
+    <header class="notifications-header" data-testid="venue-admin-notifications-hero">
+        <div class="notifications-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="notifications-heading">Email &amp; SMS Notifications</h1>
             <p class="notifications-subtitle">
                 Configure MailDev local SMTP or Azure Communication Services (ACS) Email &amp; SMS providers and inspect recent delivery logs.
@@ -14,8 +17,14 @@
         @if (_config is not null)
         {
             <div class="provider-badges" aria-label="Active notification providers">
-                <span class="provider-badge">Email: <strong>@_config.EmailProvider</strong></span>
-                <span class="provider-badge">SMS: <strong>@_config.SmsProvider</strong></span>
+                <div class="provider-badge">
+                    <span>Email Provider</span>
+                    <strong>@_config.EmailProvider</strong>
+                </div>
+                <div class="provider-badge">
+                    <span>SMS Provider</span>
+                    <strong>@_config.SmsProvider</strong>
+                </div>
             </div>
         }
     </header>
@@ -101,7 +110,9 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-primary">Save Notification Settings</button>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-luxury">Save Notification Settings</button>
+                    </div>
                 </EditForm>
             }
         </section>
@@ -141,7 +152,9 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-primary">Send Test Notification</button>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-luxury">Send Test Notification</button>
+                    </div>
                 </EditForm>
             }
         </section>

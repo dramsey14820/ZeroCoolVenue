@@ -4,11 +4,16 @@
 @inject IHomePageService HomePageService
 @inject IGalleryMediaService GalleryMediaService
 
+<PageTitle>Venue Admin | Homepage &amp; Style Studio</PageTitle>
+
 <section class="venue-homepage-admin" aria-labelledby="homepage-admin-heading">
-    <header class="venue-homepage-admin__header">
-        <div>
+    <header class="venue-homepage-admin__header" data-testid="venue-admin-homepage-hero">
+        <div class="venue-homepage-admin__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="homepage-admin-heading">Homepage &amp; Style Studio</h1>
-            <p>Configure your venue&apos;s luxury homepage sections, colors, typography, and tenant-scoped images.</p>
+            <p class="venue-homepage-admin__subtitle">
+                Configure your venue&apos;s luxury homepage sections, colors, typography, and tenant-scoped images.
+            </p>
         </div>
         <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
     </header>

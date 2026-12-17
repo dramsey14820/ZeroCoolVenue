@@ -19,12 +19,12 @@
                 </div>
                 <div class="studio-toolbar__actions">
                     <button type="button"
-                            class="studio-btn studio-btn--secondary"
+                            class="btn-luxury btn-luxury--outline"
                             data-action="reset-oasis-preset"
                             @onclick="HandleResetOasisPreset">
                         Reset to Oasis Preset
                     </button>
-                    <button type="submit" class="studio-btn studio-btn--primary" disabled="@_isSaving">
+                    <button type="submit" class="btn-luxury" disabled="@_isSaving">
                         @(_isSaving ? "Saving..." : "Save Homepage & Style")
                     </button>
                 </div>
@@ -375,21 +375,21 @@
                                     <strong>Card @(idx + 1) @(idx == 0 ? "(Featured 2×2)" : string.Empty)</strong>
                                     <div class="collection-card__actions">
                                         <button type="button"
-                                                class="studio-btn studio-btn--ghost"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--compact"
                                                 data-action="@($"move-experience-up-{idx}")"
                                                 disabled="@(idx == 0)"
                                                 @onclick="@(() => MoveExperienceCard(idx, -1))">
                                             Up
                                         </button>
                                         <button type="button"
-                                                class="studio-btn studio-btn--ghost"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--compact"
                                                 data-action="@($"move-experience-down-{idx}")"
                                                 disabled="@(idx == _model.ExperienceCards.Count - 1)"
                                                 @onclick="@(() => MoveExperienceCard(idx, 1))">
                                             Down
                                         </button>
                                         <button type="button"
-                                                class="studio-btn studio-btn--danger"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--danger btn-luxury--compact"
                                                 data-action="@($"remove-experience-{idx}")"
                                                 @onclick="@(() => RemoveExperienceCard(idx))">
                                             Remove
@@ -426,7 +426,7 @@
                     </div>
 
                     <button type="button"
-                            class="studio-btn studio-btn--secondary"
+                            class="btn-luxury btn-luxury--outline"
                             data-action="add-experience"
                             @onclick="AddExperienceCard">
                         + Add Experience Card
@@ -473,19 +473,19 @@
                                     <strong>Gallery Slot @(idx + 1)</strong>
                                     <div class="collection-card__actions">
                                         <button type="button"
-                                                class="studio-btn studio-btn--ghost"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--compact"
                                                 disabled="@(idx == 0)"
                                                 @onclick="@(() => MoveGallerySlot(idx, -1))">
                                             Up
                                         </button>
                                         <button type="button"
-                                                class="studio-btn studio-btn--ghost"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--compact"
                                                 disabled="@(idx == _model.GallerySlots.Count - 1)"
                                                 @onclick="@(() => MoveGallerySlot(idx, 1))">
                                             Down
                                         </button>
                                         <button type="button"
-                                                class="studio-btn studio-btn--danger"
+                                                class="btn-luxury btn-luxury--outline btn-luxury--danger btn-luxury--compact"
                                                 @onclick="@(() => RemoveGallerySlot(idx))">
                                             Remove
                                         </button>
@@ -526,7 +526,7 @@
                     </div>
 
                     <button type="button"
-                            class="studio-btn studio-btn--secondary"
+                            class="btn-luxury btn-luxury--outline"
                             data-action="add-gallery-slot"
                             @onclick="AddGallerySlot">
                         + Add Gallery Slot
@@ -600,7 +600,7 @@
             </details>
 
             <div class="studio-footer-actions">
-                <button type="submit" class="studio-btn studio-btn--primary" disabled="@_isSaving">
+                <button type="submit" class="btn-luxury" disabled="@_isSaving">
                     @(_isSaving ? "Saving..." : "Save Homepage & Style")
                 </button>
             </div>
