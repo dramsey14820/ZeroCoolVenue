@@ -344,7 +344,7 @@ public sealed class AuthFlowAndCrossTenantTests : IAsyncLifetime, IAsyncDisposab
 
         loginPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         loginHtml.Should().Contain("Oasis Grand Hall");
-        loginHtml.Should().Contain("--brand-primary: #1B365D");
+        loginHtml.Should().Contain("--brand-primary: #093d2f");
 
         registerPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         registerHtml.Should().Contain("Oasis Grand Hall");

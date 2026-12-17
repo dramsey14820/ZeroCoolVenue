@@ -268,7 +268,7 @@ public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
         getReq.Headers.Add("Cookie", adminCookie);
         var getResp = await client.SendAsync(getReq);
         var settings = await getResp.Content.ReadFromJsonAsync<VenueSettingsResponse>();
-        settings!.Branding.PrimaryColor.Should().Be("#1B365D");
+        settings!.Branding.PrimaryColor.Should().Be("#093d2f");
     }
 
     [Fact]

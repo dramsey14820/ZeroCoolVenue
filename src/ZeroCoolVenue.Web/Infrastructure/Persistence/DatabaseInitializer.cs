@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
+using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Persistence;
 
@@ -24,6 +25,12 @@ public sealed class DatabaseBootstrapOptions
 
 public static partial class DatabaseInitializer
 {
+    public static readonly IReadOnlyList<string> NpgsqlPresentationColumnStatements =
+    [
+        "ALTER TABLE venue_spaces ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -46,15 +53,26 @@ public static partial class DatabaseInitializer
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DatabaseInitializer));
         var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
-        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync(cancellationToken);
-        if (pendingMigrations.Any())
+        if (dbContext.Database.GetMigrations().Any())
         {
-            LogApplyingMigrations(logger);
-            await dbContext.Database.MigrateAsync(cancellationToken);
+            var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync(cancellationToken);
+            if (pendingMigrations.Any())
+            {
+                LogApplyingMigrations(logger);
+                await dbContext.Database.MigrateAsync(cancellationToken);
+            }
         }
         else
         {
             await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        }
+
+        if (dbContext.Database.IsNpgsql())
+        {
+            foreach (var statement in NpgsqlPresentationColumnStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
         }
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
@@ -63,6 +81,25 @@ public static partial class DatabaseInitializer
         if (options.SeedOasisReferenceTenant)
         {
             await OasisGrandHallSeeder.SeedAsync(dbContext, timeProvider, cancellationToken);
+
+            var mediaOptions = scope.ServiceProvider.GetRequiredService<IOptions<MediaStorageOptions>>().Value;
+            var hostEnvironment = scope.ServiceProvider.GetService<IWebHostEnvironment>();
+            var contentRoot = hostEnvironment?.ContentRootPath ?? Directory.GetCurrentDirectory();
+            var localRoot = Path.IsPathRooted(mediaOptions.LocalRootPath)
+                ? mediaOptions.LocalRootPath
+                : Path.Combine(contentRoot, mediaOptions.LocalRootPath);
+
+            var candidateAssetsDir = Path.GetFullPath(Path.Combine(contentRoot, "..", "..", "assets", OasisGrandHallSeeder.OasisSlug));
+            if (!Directory.Exists(candidateAssetsDir))
+            {
+                candidateAssetsDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "assets", OasisGrandHallSeeder.OasisSlug));
+            }
+
+            await OasisSeedAssetBootstrapper.EnsureSeedAssetsAsync(
+                candidateAssetsDir,
+                localRoot,
+                OasisGrandHallSeeder.OasisSlug,
+                cancellationToken);
         }
 
         if (options.SeedDemoUsers)

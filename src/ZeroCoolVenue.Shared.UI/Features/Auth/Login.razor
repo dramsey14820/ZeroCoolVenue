@@ -4,7 +4,11 @@
 
 <section class="auth-page" aria-labelledby="login-heading">
     <div class="auth-card">
-        <h1 id="login-heading">Sign In</h1>
+        <header class="auth-header">
+            <p class="auth-eyebrow">Client &amp; Venue Portal</p>
+            <h1 id="login-heading">Sign In</h1>
+            <p class="auth-lead">Access your event inquiries, private tour bookings, and reservation details.</p>
+        </header>
 
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
         {
@@ -32,7 +36,7 @@
                     <span>Remember me</span>
                 </label>
 
-                <button type="submit" class="auth-submit">Sign In</button>
+                <button type="submit" class="btn-luxury auth-submit">Sign In</button>
             </EditForm>
         }
 

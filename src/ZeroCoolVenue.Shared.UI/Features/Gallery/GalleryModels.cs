@@ -72,8 +72,12 @@ public interface IGalleryMediaService
         string? category = null, CancellationToken cancellationToken = default);
     Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetAdminGalleryAsync(
         CancellationToken cancellationToken = default);
+    Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetTenantGalleryAsync(
+        Guid tenantId, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaAsync(
         UploadGalleryMediaRequest request, Stream content, CancellationToken cancellationToken = default);
+    Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
+        Guid tenantId, UploadGalleryMediaRequest request, Stream content, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UpdateMediaAsync(
         Guid mediaId, UpdateGalleryMediaRequest request, CancellationToken cancellationToken = default);
     Task<GalleryResult> DeleteMediaAsync(Guid mediaId, CancellationToken cancellationToken = default);

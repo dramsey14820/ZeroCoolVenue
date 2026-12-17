@@ -48,7 +48,7 @@
                         type="date"
                         value="@_selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
                 </div>
-                <button type="submit" class="btn-primary">Check Availability</button>
+                <button type="submit" class="btn-luxury">Check Availability</button>
             </form>
 
             @if (_availability is not null)
@@ -59,8 +59,8 @@
                         <h3>@_availability.RequestedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture) is Available!</h3>
                         <p>This date is currently open on our calendar. Reserve a private tour or submit your event details below.</p>
                         <div class="cta-row">
-                            <a class="btn-primary" href="/book-a-tour">Book a Private Tour</a>
-                            <a class="btn-secondary" href="/register">Create Customer Account</a>
+                            <a class="btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Private Tour</a>
+                            <a class="btn-luxury btn-luxury--outline" href="/register">Create Customer Account</a>
                         </div>
                     </div>
                 }
@@ -90,7 +90,7 @@
                         }
 
                         <div class="cta-row">
-                            <a class="btn-secondary" href="/book-a-tour">Book a Private Tour</a>
+                            <a class="btn-luxury btn-luxury--outline" href="/book-a-tour">Book a Private Tour</a>
                         </div>
                     </div>
                 }
@@ -143,7 +143,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-primary">Send Venue Request</button>
+                    <button type="submit" class="btn-luxury">Send Venue Request</button>
                 </EditForm>
             }
         </section>

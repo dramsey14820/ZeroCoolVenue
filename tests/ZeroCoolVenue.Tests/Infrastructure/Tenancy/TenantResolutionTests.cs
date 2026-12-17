@@ -137,7 +137,7 @@ public sealed class TenantResolutionTests : IAsyncLifetime, IAsyncDisposable
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         html.Should().Contain("Oasis Grand Hall");
-        html.Should().Contain("--brand-primary: #1B365D");
+        html.Should().Contain("--brand-primary: #093d2f");
     }
 
     [Fact]

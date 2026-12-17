@@ -12,58 +12,118 @@
         IncludeEventVenueJsonLd="false" />
 }
 
-<section class="public-gallery-page" aria-labelledby="public-gallery-heading">
-    <header class="gallery-hero">
-        <p class="eyebrow">Venue Showcase</p>
-        <h1 id="public-gallery-heading">@(_profile?.VenueName ?? "Venue") Gallery</h1>
-        <p class="lead">Explore recent weddings, ceremonies, and curated event setups.</p>
-    </header>
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-error shell" role="alert">@_errorMessage</p>
+}
 
-    <nav class="category-filters" aria-label="Gallery category filters">
-        <a class="filter-chip @(string.IsNullOrWhiteSpace(Category) ? "filter-chip--active" : string.Empty)" href="/gallery">All</a>
-        @foreach (var cat in _categories)
-        {
-            var isActive = string.Equals(Category, cat, StringComparison.OrdinalIgnoreCase);
-            <a class="filter-chip @(isActive ? "filter-chip--active" : string.Empty)" href="@($"/gallery?category={Uri.EscapeDataString(cat)}")">@cat</a>
-        }
-    </nav>
-
-    @if (!string.IsNullOrWhiteSpace(_errorMessage))
-    {
-        <p class="status-error" role="alert">@_errorMessage</p>
-    }
-    else if (_items.Count == 0)
-    {
-        <p class="empty-state">No published gallery items found for this category.</p>
-    }
-    else
-    {
-        <div class="gallery-grid">
-            @foreach (var item in _items)
-            {
-                <figure class="gallery-card">
-                    @if (string.Equals(item.MediaType, "Video", StringComparison.OrdinalIgnoreCase))
-                    {
-                        <video controls preload="metadata" class="gallery-media" aria-label="@item.AltText">
-                            <source src="@item.PublicUrl" />
-                        </video>
-                    }
-                    else
-                    {
-                        <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" class="gallery-media" />
-                    }
-                    <figcaption class="gallery-caption">
-                        <strong>@item.Title</strong>
-                        <span class="gallery-category">@item.Category</span>
-                    </figcaption>
-                </figure>
-            }
+<section class="page-hero gallery-hero" aria-labelledby="public-gallery-heading">
+    <div class="shell">
+        <div class="gallery-hero__copy">
+            <p class="eyebrow">Gallery</p>@(" ")
+            <h1 id="public-gallery-heading">Explore Oasis Grand Hall</h1>@(" ")
+            <p class="page-intro">Step through a curated collection of weddings, receptions, ceremonies, private suites, and signature setups hosted inside Oasis Grand Hall in Oklahoma City.</p>
         </div>
-    }
+    </div>
+</section>
+
+<section class="gallery-showcase" aria-label="Venue photo gallery">
+    <div class="shell">
+        @if (ShowFilteredEmptyState)
+        {
+            <p class="empty-state">No published gallery items found for this category.</p>
+        }
+        else
+        {
+            <div class="gallery-stage">
+                @for (var i = 0; i < _slides.Count; i++)
+                {
+                    var slide = _slides[i];
+                    var isActive = i == _activeIndex;
+                    <figure class="gallery-slide @(isActive ? "is-active" : string.Empty)">
+                        @if (slide.IsVideo)
+                        {
+                            <video controls preload="metadata" class="gallery-slide__media" aria-label="@slide.AltText">
+                                <source src="@slide.ImageUrl" />
+                            </video>
+                        }
+                        else
+                        {
+                            <img src="@slide.ImageUrl" alt="@slide.AltText" class="gallery-slide__media" loading="@(i == 0 ? "eager" : "lazy")" />
+                        }
+                        <figcaption class="gallery-slide__caption">
+                            <span class="gallery-slide__title">@slide.Title</span>@(" ")
+                            <p>@slide.Caption</p>
+                        </figcaption>
+                    </figure>
+                }
+            </div>
+
+            <div class="gallery-controls">
+                <button type="button" class="gallery-nav-btn" aria-label="Previous photo" @onclick="SelectPrevious">&larr;</button>
+                <button type="button" class="gallery-nav-btn" aria-label="Next photo" @onclick="SelectNext">&rarr;</button>
+            </div>
+
+            <div class="gallery-thumbs" role="group" aria-label="Gallery thumbnails">
+                @for (var i = 0; i < _slides.Count; i++)
+                {
+                    var index = i;
+                    var slide = _slides[i];
+                    var isActive = index == _activeIndex;
+                    <button type="button"
+                            class="gallery-thumb @(isActive ? "is-active" : string.Empty)"
+                            aria-label="@($"Show photo {index + 1}: {slide.Title}")"
+                            aria-pressed="@(isActive ? "true" : "false")"
+                            @onclick="() => SelectSlide(index)">
+                        <img src="@slide.ImageUrl" alt="@slide.ThumbName" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+
+        <nav class="sr-only" aria-label="Gallery category filters">
+            <a href="/gallery">All</a>
+            @foreach (var cat in _categories)
+            {
+                <a href="@($"/gallery?category={Uri.EscapeDataString(cat)}")">@cat</a>
+            }
+        </nav>
+    </div>
+</section>
+
+<section class="gallery-cta" aria-labelledby="gallery-cta-heading">
+    <div class="shell">
+        <div class="gallery-cta__card">
+            <p class="eyebrow">Plan Your Visit</p>@(" ")
+            <h2 id="gallery-cta-heading">Ready to see the venue beyond the photographs?</h2>@(" ")
+            <p class="gallery-cta__copy">Walk the rooms, experience the flow in person, and start planning a celebration that feels effortless from the first impression to the final toast.</p>@(" ")
+            <div class="gallery-cta__actions">
+                <a class="button button-primary" href="/availability">Check Availability</a>
+                <a class="button button-secondary" href="/book-a-tour">Book a Tour</a>
+            </div>
+        </div>
+    </div>
 </section>
 
 @code {
+    private sealed record GallerySlide(string Title, string Caption, string ImageUrl, string AltText, string ThumbName, bool IsVideo = false);
+
     private static readonly string[] DefaultCategories = ["Weddings", "Spaces", "Ceremony", "Reception"];
+
+    private static readonly IReadOnlyList<GallerySlide> CuratedSlides =
+    [
+        new("Reception glow", "Wedding reception styling at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/home-hero-reception.png", "Wedding reception styling at Oasis Grand Hall", "home-hero-reception.png"),
+        new("Editorial styling", "Wedding head table and draped ceiling inside Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/rock-garden-room-new.png", "Wedding head table and draped ceiling inside Oasis Grand Hall", "rock-garden-room-new.png"),
+        new("Daylight reception", "Reception layout with floral centerpieces in daylight at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/both-rooms-daylight-reception.png", "Reception layout with floral centerpieces in daylight at Oasis Grand Hall", "both-rooms-daylight-reception.png"),
+        new("Evening ambiance", "Warm reception arrangement in the Rock Garden Room at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/rock-garden-room-new.png", "Warm reception arrangement in the Rock Garden Room at Oasis Grand Hall", "rock-garden-room.jpg"),
+        new("Fireplace ceremony", "Indoor ceremony layout near the fireplace at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/both-rooms-fireplace-ceremony.png", "Indoor ceremony layout near the fireplace at Oasis Grand Hall", "both-rooms-fireplace-ceremony.png"),
+        new("Guest-ready layout", "Ceremony seating arrangement across both rooms at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/both-rooms-daylight-reception.png", "Ceremony seating arrangement across both rooms at Oasis Grand Hall", "both-rooms-ceremony.png"),
+        new("Getting-ready suite", "Bridal suite vanity and seating at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/bridal-suite.png", "Bridal suite vanity and seating at Oasis Grand Hall", "bridal-suite.png"),
+        new("Private lounge", "Lounge-style groom's room at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/grooms-room.png", "Lounge-style groom's room at Oasis Grand Hall", "grooms-room.png"),
+        new("Fireside Room", "Fireside Room with fireplace and reception setup at Oasis Grand Hall", "/uploads/tenants/oasis-grand-hall/homepage/fireside-room.png", "Fireside Room with fireplace and reception setup at Oasis Grand Hall", "fireside-room.png"),
+        new("Royal blue banquet", "Banquet setup at Oasis Grand Hall with royal blue accents, draped ceiling fabric, and illuminated marquee letters", "/uploads/tenants/oasis-grand-hall/homepage/gallery-black-blue-banquet.png", "Banquet setup at Oasis Grand Hall with royal blue accents, draped ceiling fabric, and illuminated marquee letters", "gallery-black-blue-banquet.png"),
+        new("Floral reception", "Elegant wedding reception setting at Oasis Grand Hall with floral centerpieces, draped ceiling fabric, and a decorated head table", "/uploads/tenants/oasis-grand-hall/homepage/experience-weddings.jpg", "Elegant wedding reception setting at Oasis Grand Hall with floral centerpieces, draped ceiling fabric, and a decorated head table", "elegant-wedding-reception-florals.png")
+    ];
 
     [Parameter]
     [SupplyParameterFromQuery(Name = "category")]
@@ -71,8 +131,13 @@
 
     private StorefrontVenueProfileResponse? _profile;
     private IReadOnlyList<GalleryMediaItemResponse> _items = [];
+    private IReadOnlyList<GallerySlide> _slides = CuratedSlides;
     private IReadOnlyList<string> _categories = DefaultCategories;
     private string? _errorMessage;
+    private int _activeIndex;
+
+    private bool ShowFilteredEmptyState =>
+        !string.IsNullOrWhiteSpace(Category) && _items.Count == 0 && string.IsNullOrWhiteSpace(_errorMessage);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -82,14 +147,15 @@
             _profile = snapshotResult.Value.Profile;
         }
 
-        var galleryResult = await GalleryMediaService.GetPublishedGalleryAsync(
-            string.IsNullOrWhiteSpace(Category) ? null : Category.Trim(),
-            CancellationToken.None);
+        var trimmedCategory = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim();
+        var galleryResult = await GalleryMediaService.GetPublishedGalleryAsync(trimmedCategory, CancellationToken.None);
 
         if (!galleryResult.Succeeded || galleryResult.Value is null)
         {
             _errorMessage = galleryResult.ErrorMessage ?? "Unable to load venue gallery.";
             _items = [];
+            _slides = CuratedSlides;
+            _activeIndex = 0;
             return;
         }
 
@@ -102,12 +168,59 @@
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (!string.IsNullOrWhiteSpace(Category) &&
-            !discoveredCategories.Contains(Category.Trim(), StringComparer.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(trimmedCategory) &&
+            !discoveredCategories.Contains(trimmedCategory, StringComparer.OrdinalIgnoreCase))
         {
-            discoveredCategories.Add(Category.Trim());
+            discoveredCategories.Add(trimmedCategory);
         }
 
         _categories = discoveredCategories;
+
+        if (!string.IsNullOrWhiteSpace(trimmedCategory))
+        {
+            _slides = _items
+                .Select(i => new GallerySlide(
+                    Title: i.Title,
+                    Caption: i.AltText,
+                    ImageUrl: i.PublicUrl,
+                    AltText: i.AltText,
+                    ThumbName: Path.GetFileName(i.PublicUrl),
+                    IsVideo: string.Equals(i.MediaType, "Video", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+        else
+        {
+            _slides = CuratedSlides;
+        }
+
+        _activeIndex = 0;
+    }
+
+    private void SelectSlide(int index)
+    {
+        if (index >= 0 && index < _slides.Count)
+        {
+            _activeIndex = index;
+        }
+    }
+
+    private void SelectPrevious()
+    {
+        if (_slides.Count == 0)
+        {
+            return;
+        }
+
+        _activeIndex = (_activeIndex - 1 + _slides.Count) % _slides.Count;
+    }
+
+    private void SelectNext()
+    {
+        if (_slides.Count == 0)
+        {
+            return;
+        }
+
+        _activeIndex = (_activeIndex + 1) % _slides.Count;
     }
 }

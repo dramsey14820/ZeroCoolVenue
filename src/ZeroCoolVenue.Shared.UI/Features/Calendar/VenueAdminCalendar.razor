@@ -2,9 +2,12 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject ICalendarSyncService CalendarSyncService
 
+<PageTitle>Venue Admin | Calendar Sync Integration</PageTitle>
+
 <section class="calendar-admin" aria-labelledby="calendar-heading">
-    <header class="calendar-header">
-        <div>
+    <header class="calendar-header" data-testid="venue-admin-calendar-hero">
+        <div class="calendar-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="calendar-heading">Calendar Sync Integration</h1>
             <p class="calendar-subtitle">
                 Connect Google Calendar or Microsoft 365 (Graph) to block external busy slots and automatically sync confirmed private tours.
@@ -14,10 +17,15 @@
         @if (_config is not null)
         {
             <div class="provider-badges" aria-label="Active calendar provider">
-                <span class="provider-badge">Provider: <strong>@_config.Provider</strong></span>
+                <div class="provider-badge">
+                    <span>Calendar Provider</span>
+                    <strong>@_config.Provider</strong>
+                </div>
             </div>
         }
     </header>
+
+    <VenueAdminNav />
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
@@ -76,7 +84,9 @@
                         </label>
                     </div>
 
-                    <button type="submit" class="btn-primary">Save Calendar Settings</button>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-luxury">Save Calendar Settings</button>
+                    </div>
                 </EditForm>
             }
         </section>
@@ -89,7 +99,7 @@
 
             <form method="post" @formname="calendar-test" @onsubmit="HandleTestConnectionAsync">
                 <AntiforgeryToken />
-                <button type="submit" class="btn-secondary">Test Calendar Connection</button>
+                <button type="submit" class="btn-luxury btn-luxury--outline">Test Calendar Connection</button>
             </form>
 
             @if (_testResult is not null)

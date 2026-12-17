@@ -124,13 +124,13 @@ public sealed class TenantResolver : ITenantResolver
     {
         var themeConfig = JsonSerializer.Deserialize<TenantThemeConfig>(tenant.ThemeJson, JsonOptions)
             ?? new TenantThemeConfig(
-                Tagline: "Timeless Elegance for Unforgettable Celebrations",
-                PrimaryColor: "#1B365D",
-                SecondaryColor: "#F8F5F0",
-                AccentColor: "#C5A059",
-                TextColor: "#222222",
-                HeadingFont: "'Cormorant Garamond', serif",
-                BodyFont: "'Plus Jakarta Sans', sans-serif");
+                Tagline: "Where Milestones Become Masterpieces.",
+                PrimaryColor: "#093d2f",
+                SecondaryColor: "#faf7f2",
+                AccentColor: "#a98754",
+                TextColor: "#000000",
+                HeadingFont: "\"Cormorant Garamond\", Georgia, serif",
+                BodyFont: "\"Inter\", \"Segoe UI\", sans-serif");
 
         var snapshot = new TenantThemeSnapshot(
             VenueName: tenant.Name,
@@ -140,7 +140,21 @@ public sealed class TenantResolver : ITenantResolver
             AccentColor: themeConfig.AccentColor,
             TextColor: themeConfig.TextColor,
             HeadingFont: themeConfig.HeadingFont,
-            BodyFont: themeConfig.BodyFont);
+            BodyFont: themeConfig.BodyFont,
+            HeaderByline: string.IsNullOrWhiteSpace(themeConfig.HeaderByline) ? "Luxury Wedding and Event Venue" : themeConfig.HeaderByline,
+            SurfaceWarmColor: string.IsNullOrWhiteSpace(themeConfig.SurfaceWarmColor) ? "#f4ede3" : themeConfig.SurfaceWarmColor,
+            ErrorColor: string.IsNullOrWhiteSpace(themeConfig.ErrorColor) ? "#600a0a" : themeConfig.ErrorColor,
+            ButtonShape: string.IsNullOrWhiteSpace(themeConfig.ButtonShape) ? ButtonShapes.Pill : themeConfig.ButtonShape,
+            EnableAnimations: themeConfig.EnableAnimations,
+            HeroOverlayOpacity: themeConfig.HeroOverlayOpacity,
+            TourBannerOverlayOpacity: themeConfig.TourBannerOverlayOpacity,
+            FilmSectionBg: themeConfig.FilmSectionBg,
+            AboutSectionBg: themeConfig.AboutSectionBg,
+            ExperiencesSectionBg: themeConfig.ExperiencesSectionBg,
+            GallerySectionBg: themeConfig.GallerySectionBg,
+            FooterBg: themeConfig.FooterBg,
+            LogoUrl: themeConfig.LogoUrl,
+            FaviconUrl: themeConfig.FaviconUrl);
 
         return new ResolvedTenant(
             TenantId: tenant.Id,

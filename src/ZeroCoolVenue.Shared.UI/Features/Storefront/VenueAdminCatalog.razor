@@ -2,14 +2,19 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IStorefrontCatalogService StorefrontCatalogService
 
+<PageTitle>Venue Admin | Spaces &amp; Packages</PageTitle>
+
 <section class="catalog-admin-page" aria-labelledby="catalog-admin-heading">
-    <header class="catalog-admin-header">
-        <div>
+    <header class="catalog-admin-header" data-testid="venue-admin-catalog-hero">
+        <div class="catalog-admin-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="catalog-admin-heading">Spaces &amp; Packages Catalog</h1>
             <p class="subtitle">Manage venue spaces, capacities, event packages, and storefront visibility.</p>
         </div>
-        <a class="btn-secondary" href="/weddings-events">View Public Storefront</a>
+        <a class="btn-luxury btn-luxury--outline" href="/weddings-events">View Public Storefront</a>
     </header>
+
+    <VenueAdminNav />
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
@@ -55,7 +60,7 @@
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary">Add Space</button>
+                    <button type="submit" class="btn-luxury">Add Space</button>
                 </div>
             </EditForm>
         }
@@ -111,7 +116,7 @@
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary">Add Package</button>
+                    <button type="submit" class="btn-luxury">Add Package</button>
                 </div>
             </EditForm>
         }

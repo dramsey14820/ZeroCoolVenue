@@ -1,44 +1,207 @@
 @inherits LayoutComponentBase
 @inject ITenantThemeService TenantThemeService
+@inject IHomePageService HomePageService
+@inject NavigationManager NavigationManager
 
-<div class="venue-shell" style="@GetBrandStyles()">
-    <header class="venue-header">
-        <a class="venue-brand" href="/">@_theme?.VenueName</a>
-        <nav class="venue-nav" aria-label="Primary navigation">
-            <a href="/">Home</a>
-            <a href="/weddings-events">Weddings &amp; Events</a>
-            <a href="/gallery">Gallery</a>
-            <a href="/about">About</a>
+@if (!string.IsNullOrWhiteSpace(_theme?.FaviconUrl))
+{
+    <HeadContent>
+        <link rel="icon" href="@_theme.FaviconUrl" />
+    </HeadContent>
+}
+
+<div class="@ShellCssClass" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
+    <SiteHeader VenueName="@VenueName"
+                LogoUrl="@_theme?.LogoUrl"
+                HeaderByline="@_theme?.HeaderByline"
+                HeaderCssClass="@HeaderCssClass"
+                CurrentPath="@ActiveNavPath" />
+
+    <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
+    <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__brand">@VenueName</span>
+            <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
+            <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
+            <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
+            <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
+            <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
+            <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
+        </nav>
+
+        <div class="mobile-drawer__utility">
             <a href="/availability">Availability</a>
-            <a href="/book-a-tour">Book a Tour</a>
-            <a href="/payment">Payments</a>
             <a href="/portal">Portal</a>
             <a href="/login">Sign In</a>
-        </nav>
-    </header>
+        </div>
+
+        <a class="mobile-drawer__cta btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Tour</a>
+    </aside>
+
     <main class="venue-main">
         @Body
     </main>
-    <footer class="venue-footer">
-        <p>&copy; @_theme?.VenueName</p>
-    </footer>
+
+    <SiteFooter VenueName="@VenueName"
+                FooterTagline="@FooterTagline"
+                FooterDescription="@FooterDescription"
+                FooterLegacyName="@FooterLegacyName"
+                FooterAttribution="@FooterAttribution"
+                AddressLine="@AddressLine"
+                CityStateZip="@CityStateZip"
+                ContactPhone="@_homePage?.ContactPhone"
+                ContactEmail="@_homePage?.ContactEmail" />
 </div>
 
 @code {
     private TenantThemeSnapshot? _theme;
+    private HomePageResponse? _homePage;
+
+    private string VenueName => _homePage?.Style.VenueTitle ?? _theme?.VenueName ?? "ZeroCoolVenue";
+
+    private string? FooterTagline => _homePage?.Content.Footer.Tagline ?? _theme?.Tagline;
+
+    private string? FooterDescription => _homePage?.Content.Footer.Description;
+
+    private string? FooterLegacyName => _homePage?.Content.Footer.LegacyName;
+
+    private string? FooterAttribution => _homePage?.Content.Footer.AttributionText;
+
+    private string? AddressLine => _homePage?.AddressLine?.Trim();
+
+    private string? CityStateZip => _homePage?.CityStateZip?.Trim();
+
+    private string CurrentPath
+    {
+        get
+        {
+            var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var queryIndex = relative.IndexOfAny(['?', '#']);
+            if (queryIndex >= 0)
+            {
+                relative = relative[..queryIndex];
+            }
+
+            var trimmed = relative.Trim('/');
+            return string.IsNullOrEmpty(trimmed) ? "/" : $"/{trimmed}";
+        }
+    }
+
+    private bool IsHomeRoute => string.Equals(CurrentPath, "/", StringComparison.Ordinal);
+
+    private bool IsAboutRoute => string.Equals(CurrentPath, "/about", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsBookTourRoute => string.Equals(CurrentPath, "/book-a-tour", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsGalleryRoute => string.Equals(CurrentPath, "/gallery", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsPaymentRoute =>
+        string.Equals(CurrentPath, "/payment", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CurrentPath, "/pay-retainer", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsWeddingsEventsRoute =>
+        string.Equals(CurrentPath, "/weddings-events", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CurrentPath, "/pricing", StringComparison.OrdinalIgnoreCase);
+
+    private string ActiveNavPath => CurrentPath switch
+    {
+        var path when string.Equals(path, "/pay-retainer", StringComparison.OrdinalIgnoreCase) => "/payment",
+        var path when string.Equals(path, "/pricing", StringComparison.OrdinalIgnoreCase) => "/weddings-events",
+        _ => CurrentPath
+    };
+
+    private bool IsWeddingsRoute => string.Equals(CurrentPath, "/weddings", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsPrivateEventsRoute => string.Equals(CurrentPath, "/private-events", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsFaqRoute => string.Equals(CurrentPath, "/faq", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsThankYouRoute => string.Equals(CurrentPath, "/thank-you", StringComparison.OrdinalIgnoreCase);
+
+    private string ShellCssClass
+    {
+        get
+        {
+            var classes = new List<string>(11) { "venue-shell" };
+            if (IsHomeRoute)
+            {
+                classes.Add("is-home");
+            }
+
+            if (IsAboutRoute)
+            {
+                classes.Add("is-about");
+            }
+
+            if (IsBookTourRoute)
+            {
+                classes.Add("is-book-a-tour");
+            }
+
+            if (IsGalleryRoute)
+            {
+                classes.Add("is-gallery");
+            }
+
+            if (IsPaymentRoute)
+            {
+                classes.Add("is-payment");
+            }
+
+            if (IsWeddingsEventsRoute)
+            {
+                classes.Add("is-weddings-events");
+            }
+
+            if (IsWeddingsRoute)
+            {
+                classes.Add("is-weddings");
+            }
+
+            if (IsPrivateEventsRoute)
+            {
+                classes.Add("is-private-events");
+            }
+
+            if (IsFaqRoute)
+            {
+                classes.Add("is-faq");
+            }
+
+            if (IsThankYouRoute)
+            {
+                classes.Add("is-thank-you");
+            }
+
+            if (_theme is not null && !_theme.EnableAnimations)
+            {
+                classes.Add("no-animations");
+            }
+
+            return string.Join(' ', classes);
+        }
+    }
+
+    private string HeaderCssClass => IsHomeRoute ? "site-header" : "site-header is-subpage";
 
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
-    }
 
-    private string GetBrandStyles()
-    {
-        if (_theme is null)
+        var homeResult = await HomePageService.GetPublicHomePageAsync(CancellationToken.None);
+        if (homeResult.Succeeded && homeResult.Value is not null)
         {
-            return string.Empty;
+            _homePage = homeResult.Value;
         }
-
-        return $"--brand-primary: {_theme.PrimaryColor}; --brand-secondary: {_theme.SecondaryColor}; --brand-accent: {_theme.AccentColor}; --brand-text: {_theme.TextColor}; --font-heading: {_theme.HeadingFont}; --font-body: {_theme.BodyFont};";
     }
+
+    private bool IsActiveRoute(string href) =>
+        string.Equals(ActiveNavPath, href, StringComparison.OrdinalIgnoreCase);
+
+    private string? GetNavLinkClass(string href) => IsActiveRoute(href) ? "is-active" : null;
+
+    private string? GetAriaCurrent(string href) => IsActiveRoute(href) ? "page" : null;
 }

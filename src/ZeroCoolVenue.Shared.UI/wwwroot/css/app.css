@@ -1,19 +1,42 @@
 :root {
-  --brand-primary: #1B365D;
-  --brand-secondary: #F8F5F0;
-  --brand-accent: #C5A059;
-  --brand-text: #222222;
-  --font-heading: 'Cormorant Garamond', serif;
-  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --brand-primary: #093d2f;
+  --brand-secondary: #faf7f2;
+  --brand-accent: #a98754;
+  --brand-accent-light: #c8a46c;
+  --brand-accent-dark: #8e6d3f;
+  --brand-text: #000000;
+  --brand-text-soft: rgba(0, 0, 0, 0.72);
+  --surface-warm: #f4ede3;
+  --brand-error: #600a0a;
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+  --btn-radius: 999px;
+  --card-radius: 28px;
+  --hero-overlay-opacity: 0.45;
+  --tour-banner-overlay-opacity: 0.42;
+  --section-film-bg: var(--brand-secondary);
+  --section-about-bg: #ffffff;
+  --section-experiences-bg: var(--brand-accent);
+  --section-gallery-bg: var(--brand-secondary);
+  --section-footer-bg: var(--brand-primary);
+  --container-max: 1280px;
+  --header-height: 88px;
+  --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 1rem;
   --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --transition-smooth: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -23,6 +46,8 @@ body {
   font-family: var(--font-body);
   color: var(--brand-text);
   background-color: var(--brand-secondary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -32,4 +57,82 @@ h4,
 h5,
 h6 {
   font-family: var(--font-heading);
+  margin-top: 0;
+  letter-spacing: -0.01em;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+.btn-luxury {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.7rem 1.5rem;
+  border-radius: var(--btn-radius);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  transition: transform var(--transition-smooth), background var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+.btn-luxury:hover,
+.btn-luxury:focus-visible {
+  background: linear-gradient(135deg, var(--brand-accent-light) 0%, var(--brand-accent) 52%, var(--brand-accent-dark) 100%);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(9, 61, 47, 0.22);
+}
+
+.btn-luxury--gold {
+  background: linear-gradient(135deg, var(--brand-accent-light) 0%, var(--brand-accent) 52%, var(--brand-accent-dark) 100%);
+  color: #ffffff;
+}
+
+.btn-luxury--outline {
+  background: transparent;
+  border-color: currentColor;
+  color: var(--brand-primary);
+}
+
+.btn-luxury--outline:hover,
+.btn-luxury--outline:focus-visible {
+  border-color: transparent;
+}
+
+.no-animations *,
+.no-animations *::before,
+.no-animations *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

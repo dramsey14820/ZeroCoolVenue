@@ -33,6 +33,22 @@ public static class PipelineEndpoints
         })
         .AllowAnonymous();
 
+        endpoints.MapGet("/api/availability/month", async (
+            int? year,
+            int? month,
+            IPipelineService pipelineService,
+            TimeProvider timeProvider,
+            CancellationToken cancellationToken) =>
+        {
+            var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+            var targetYear = year ?? utcNow.Year;
+            var targetMonth = month ?? utcNow.Month;
+
+            var result = await pipelineService.GetMonthAvailabilityAsync(targetYear, targetMonth, cancellationToken);
+            return ToHttpResult(result);
+        })
+        .AllowAnonymous();
+
         endpoints.MapPost("/api/inquiries", async (
             SubmitInquiryRequest request,
             IPipelineService pipelineService,

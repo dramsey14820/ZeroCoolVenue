@@ -1,0 +1,16 @@
+.tenant-homepage-panel {
+    display: grid;
+    gap: var(--space-md);
+    width: 100%;
+}
+
+.tenant-homepage-panel__error {
+    margin: 0;
+    padding: var(--space-md) var(--space-lg);
+    border-radius: calc(var(--card-radius) * 0.55);
+    background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+    border: 1px solid color-mix(in srgb, var(--brand-error) 32%, transparent);
+    color: var(--brand-error);
+    font-weight: 500;
+    line-height: 1.5;
+}

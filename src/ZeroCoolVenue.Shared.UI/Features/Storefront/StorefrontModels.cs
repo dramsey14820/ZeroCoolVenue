@@ -2,6 +2,12 @@ using ZeroCoolVenue.Shared.UI.Features.Gallery;
 
 namespace ZeroCoolVenue.Shared.UI.Features.Storefront;
 
+public static class SpaceCategories
+{
+    public const string EventSpace = "EventSpace";
+    public const string Suite = "Suite";
+}
+
 public sealed record VenueSpaceResponse(
     Guid Id,
     string Slug,
@@ -11,7 +17,12 @@ public sealed record VenueSpaceResponse(
     string Description,
     IReadOnlyList<string> Amenities,
     int SortOrder,
-    bool IsActive);
+    bool IsActive,
+    string Category = SpaceCategories.EventSpace,
+    string? AvailabilityLabel = null,
+    string? BadgeLabel = null,
+    string? BestFor = null,
+    IReadOnlyList<string>? ImageUrls = null);
 
 public sealed record UpsertVenueSpaceRequest(
     string Slug,
@@ -21,7 +32,12 @@ public sealed record UpsertVenueSpaceRequest(
     string Description,
     IReadOnlyList<string> Amenities,
     int SortOrder = 0,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Category = null,
+    string? AvailabilityLabel = null,
+    string? BadgeLabel = null,
+    string? BestFor = null,
+    IReadOnlyList<string>? ImageUrls = null);
 
 public sealed record EventPackageResponse(
     Guid Id,
@@ -33,7 +49,8 @@ public sealed record EventPackageResponse(
     string PriceDisplay,
     int? PriceCents,
     int SortOrder,
-    bool IsActive);
+    bool IsActive,
+    string? Summary = null);
 
 public sealed record UpsertEventPackageRequest(
     string Slug,
@@ -44,7 +61,8 @@ public sealed record UpsertEventPackageRequest(
     string PriceDisplay,
     int? PriceCents,
     int SortOrder = 0,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Summary = null);
 
 public sealed record StorefrontVenueProfileResponse(
     string VenueName,

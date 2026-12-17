@@ -69,5 +69,12 @@ public sealed class VenueAdminNotificationsTests : TestContext
         cut.Markup.Should().Contain("+14055550101");
         cut.Markup.Should().Contain("Sent");
         cut.Markup.Should().Contain("Failed");
+        cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
+        cut.Find("[data-testid='venue-admin-notifications-hero']").Should().NotBeNull();
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(9);
+        cut.FindAll("button.btn-luxury[type='submit']")
+            .Select(b => b.TextContent.Trim())
+            .Should()
+            .Contain(["Save Notification Settings", "Send Test Notification"]);
     }
 }

@@ -62,6 +62,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var bookingProp = entity.Property(e => e.BookingRulesJson).HasColumnName("booking_rules_json").IsRequired();
             var paymentProp = entity.Property(e => e.PaymentRulesJson).HasColumnName("payment_rules_json").IsRequired();
             var providerProp = entity.Property(e => e.ProviderConfigJson).HasColumnName("provider_config_json").IsRequired();
+            var homePageProp = entity.Property(e => e.HomePageConfigJson).HasColumnName("home_page_config_json").IsRequired();
 
             if (isNpgsql)
             {
@@ -69,6 +70,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 bookingProp.HasColumnType("jsonb");
                 paymentProp.HasColumnType("jsonb");
                 providerProp.HasColumnType("jsonb");
+                homePageProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -151,9 +153,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.CapacityMax).HasColumnName("capacity_max").IsRequired();
             entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000).IsRequired();
             var amenitiesProp = entity.Property(e => e.AmenitiesJson).HasColumnName("amenities_json").IsRequired();
+            var spacePresentationProp = entity.Property(e => e.PresentationJson).HasColumnName("presentation_json").IsRequired();
             if (isNpgsql)
             {
                 amenitiesProp.HasColumnType("jsonb");
+                spacePresentationProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
@@ -179,10 +183,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.GuestTierLabel).HasColumnName("guest_tier_label").HasMaxLength(100).IsRequired();
             var includedSpacesProp = entity.Property(e => e.IncludedSpacesJson).HasColumnName("included_spaces_json").IsRequired();
             var featuresProp = entity.Property(e => e.FeaturesJson).HasColumnName("features_json").IsRequired();
+            var packagePresentationProp = entity.Property(e => e.PresentationJson).HasColumnName("presentation_json").IsRequired();
             if (isNpgsql)
             {
                 includedSpacesProp.HasColumnType("jsonb");
                 featuresProp.HasColumnType("jsonb");
+                packagePresentationProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.PriceDisplay).HasColumnName("price_display").HasMaxLength(100).IsRequired();

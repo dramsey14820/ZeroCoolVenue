@@ -27,7 +27,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ICalendarProviderFactory _providerFactory;
     private readonly CalendarOptions _options;
@@ -36,7 +36,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
     private readonly ILogger<CalendarSyncService> _logger;
 
     public CalendarSyncService(
-        AppDbContext dbContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICalendarProviderFactory providerFactory,
         IOptions<CalendarOptions> options,
@@ -44,7 +44,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         TimeProvider timeProvider,
         ILogger<CalendarSyncService> logger)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(providerFactory);
         ArgumentNullException.ThrowIfNull(options);
@@ -52,7 +52,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _providerFactory = providerFactory;
         _options = options.Value;
@@ -64,7 +64,8 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
     public async Task<CalendarResult<CalendarConfigResponse>> GetConfigAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
         if (tenant is null)
         {
             return CalendarResult.Fail<CalendarConfigResponse>(
@@ -82,7 +83,8 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: false, cancellationToken);
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: false, cancellationToken);
         if (tenant is null)
         {
             return CalendarResult.Fail<CalendarConfigResponse>(
@@ -137,7 +139,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
             ProtectedAccessToken: protectedToken);
 
         tenant.ProviderConfigJson = MergeCalendarSection(tenant.ProviderConfigJson, updatedConfig);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return CalendarResult.Ok(MapConfig(updatedConfig));
     }
@@ -147,7 +149,12 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         DateTimeOffset rangeEndUtc,
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return [];
@@ -177,7 +184,12 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return new CalendarSyncEventResponse(_options.DefaultProvider, false, null, "Active tenant not resolved.");
@@ -210,7 +222,12 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
             return false;
         }
 
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return false;
@@ -232,7 +249,12 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
     public async Task<CalendarResult<CalendarTestConnectionResponse>> TestConnectionAsync(
         CancellationToken cancellationToken = default)
     {
-        var tenant = await GetActiveTenantAsync(asNoTracking: true, cancellationToken);
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
         if (tenant is null)
         {
             return CalendarResult.Fail<CalendarTestConnectionResponse>(
@@ -266,7 +288,10 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         }
     }
 
-    private async Task<Tenant?> GetActiveTenantAsync(bool asNoTracking, CancellationToken cancellationToken)
+    private async Task<Tenant?> GetActiveTenantAsync(
+        AppDbContext dbContext,
+        bool asNoTracking,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
@@ -274,7 +299,7 @@ public sealed partial class CalendarSyncService : ICalendarSyncService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        IQueryable<Tenant> query = _dbContext.Tenants;
+        IQueryable<Tenant> query = dbContext.Tenants;
         if (asNoTracking)
         {
             query = query.AsNoTracking();

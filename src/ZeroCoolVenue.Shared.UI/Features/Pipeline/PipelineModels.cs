@@ -22,6 +22,12 @@ public sealed record DateAvailabilityResponse(
     IReadOnlyList<DateOnly> NearbyAvailableDates,
     string TimeZoneId);
 
+public sealed record MonthAvailabilityResponse(
+    int Year,
+    int Month,
+    IReadOnlyList<DateOnly> ReservedDates,
+    string TimeZoneId);
+
 public sealed record SubmitInquiryRequest(
     string FullName,
     string Email,
@@ -104,6 +110,11 @@ public interface IPipelineService
 {
     Task<PipelineResult<DateAvailabilityResponse>> CheckDateAvailabilityAsync(
         DateOnly date,
+        CancellationToken cancellationToken = default);
+
+    Task<PipelineResult<MonthAvailabilityResponse>> GetMonthAvailabilityAsync(
+        int year,
+        int month,
         CancellationToken cancellationToken = default);
 
     Task<PipelineResult<InquiryResponse>> SubmitInquiryAsync(

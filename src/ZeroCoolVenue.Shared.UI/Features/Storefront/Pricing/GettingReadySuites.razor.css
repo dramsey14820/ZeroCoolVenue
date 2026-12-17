@@ -1,0 +1,214 @@
+.pricing-shell {
+  width: min(1200px, calc(100% - 2 * clamp(12px, 4vw, 40px)));
+  margin: 0 auto;
+}
+
+.pricing-section {
+  position: relative;
+  padding-top: 42px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-champagne-gold, #a98754);
+}
+
+.section-heading {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 74rem;
+  margin-bottom: 21px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.2vw, 3.15rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
+}
+
+.section-intro {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+}
+
+.detail-list {
+  display: block;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.detail-list li {
+  position: relative;
+  padding-left: 1.15rem;
+  font-size: 1rem;
+  line-height: normal;
+  color: var(--color-black, #000000);
+}
+
+.detail-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.72em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  transform: translateY(-50%);
+}
+
+.suites-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.suite-card {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.48fr) minmax(0, 0.52fr);
+  height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--color-line-soft, rgba(169, 135, 84, 0.28));
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow-soft, 0 18px 46px rgba(0, 0, 0, 0.08));
+}
+
+.suite-card__visual {
+  position: relative;
+  height: 360px;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+  color: #ffffff;
+  text-align: center;
+  overflow: hidden;
+}
+
+.suite-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.suite-card__placeholder {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 2rem;
+  text-align: center;
+  color: #ffffff;
+}
+
+.suite-card__placeholder span {
+  font-family: var(--font-heading);
+  font-size: 1.8rem;
+}
+
+.suite-card__body {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 28px;
+}
+
+.suite-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.suite-card__availability {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.8;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.suite-card__header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: normal;
+  color: var(--color-black, #000000);
+}
+
+.suite-card__tag {
+  padding: 0.55rem 0.85rem;
+  border-radius: 999px;
+  background: var(--surface-warm, #f4ede3);
+  color: var(--brand-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.suite-card__summary {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.8;
+  color: var(--color-ink-soft, rgba(0, 0, 0, 0.72));
+}
+
+@media (max-width: 1080px) {
+  .section-heading {
+    max-width: 42rem;
+    margin-bottom: 21px;
+  }
+
+  .section-intro {
+    font-size: 0.98rem;
+    max-width: 38rem;
+  }
+
+  .suite-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: 151px 1fr;
+    height: 360px;
+  }
+
+  .suite-card__visual {
+    height: 151px;
+  }
+
+  .suite-card__image {
+    height: 310px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pricing-shell {
+    width: calc(100% - 24px);
+  }
+
+  .pricing-section {
+    padding-top: 36px;
+  }
+
+  .suite-card__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -3,15 +3,41 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueCustomer)]
 @inject ICustomerPortalService CustomerPortalService
 
+<PageTitle>Customer Portal | @(_overview?.VenueName ?? "Event Portal")</PageTitle>
+
 <section class="customer-portal" aria-labelledby="portal-heading">
-    <header class="portal-hero">
-        <p class="eyebrow">Customer Portal</p>
-        <h1 id="portal-heading">Welcome, @(_overview?.CustomerFullName ?? "Event Host")</h1>
+    <header class="portal-hero" data-testid="portal-hero">
+        <div class="portal-hero__intro">
+            <p class="eyebrow">Customer Portal</p>
+            <h1 id="portal-heading">Welcome, @(_overview?.CustomerFullName ?? "Event Host")</h1>
+            @if (_overview is not null)
+            {
+                <p class="lead">
+                    Manage your event requests, private tours, reservations, and payments for <strong>@_overview.VenueName</strong>.
+                </p>
+            }
+        </div>
+
         @if (_overview is not null)
         {
-            <p class="lead">
-                Manage your event requests, private tours, reservations, and payments for <strong>@_overview.VenueName</strong>.
-            </p>
+            <dl class="portal-summary" data-testid="portal-summary" aria-label="Account summary">
+                <div class="summary-stat">
+                    <dt>Tours</dt>
+                    <dd>@_overview.Tours.Count</dd>
+                </div>
+                <div class="summary-stat">
+                    <dt>Reservations</dt>
+                    <dd>@_overview.Reservations.Count</dd>
+                </div>
+                <div class="summary-stat">
+                    <dt>Requests</dt>
+                    <dd>@_overview.Requests.Count</dd>
+                </div>
+                <div class="summary-stat">
+                    <dt>Payments</dt>
+                    <dd>@_overview.Payments.Count</dd>
+                </div>
+            </dl>
         }
     </header>
 
@@ -28,10 +54,10 @@
     @if (_overview is not null)
     {
         <div class="portal-grid">
-            <section class="panel" aria-labelledby="my-tours-heading">
+            <section class="panel" aria-labelledby="my-tours-heading" data-testid="portal-tours-panel">
                 <div class="panel-header">
                     <h2 id="my-tours-heading">My Private Tours (@_overview.Tours.Count)</h2>
-                    <a class="btn-secondary" href="/book-a-tour">Book Another Tour</a>
+                    <a class="btn-luxury btn-luxury--outline" href="/book-a-tour">Book Another Tour</a>
                 </div>
 
                 @if (_overview.Tours.Count == 0)
@@ -45,14 +71,14 @@
                         {
                             <article class="portal-card">
                                 <div class="card-top">
-                                    <strong>@tour.LocalTourLabel</strong>
+                                    <strong class="card-title">@tour.LocalTourLabel</strong>
                                     <span class="badge badge--@tour.Status.ToLowerInvariant()">@tour.Status</span>
                                 </div>
                                 @if (tour.CanCancel)
                                 {
                                     <form method="post" @formname="@($"portal-cancel-tour-{tour.BookingId:N}")" @onsubmit="@(() => HandleCancelTourAsync(tour.BookingId))">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="btn-danger">Cancel Tour</button>
+                                        <button type="submit" class="btn-portal-danger">Cancel Tour</button>
                                     </form>
                                 }
                                 else if (string.Equals(tour.Status, TourBookingStatuses.Confirmed, StringComparison.Ordinal))
@@ -65,10 +91,10 @@
                 }
             </section>
 
-            <section class="panel" aria-labelledby="my-reservations-heading">
+            <section class="panel" aria-labelledby="my-reservations-heading" data-testid="portal-reservations-panel">
                 <div class="panel-header">
                     <h2 id="my-reservations-heading">My Event Reservations (@_overview.Reservations.Count)</h2>
-                    <a class="btn-secondary" href="/availability">Check Dates</a>
+                    <a class="btn-luxury btn-luxury--outline" href="/availability">Check Dates</a>
                 </div>
 
                 @if (_overview.Reservations.Count == 0)
@@ -82,28 +108,40 @@
                         {
                             <article class="portal-card">
                                 <div class="card-top">
-                                    <div>
+                                    <div class="card-heading-group">
                                         <h3>@res.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.InvariantCulture)</h3>
                                         <p class="muted">@res.PackageName</p>
                                     </div>
                                     <span class="badge badge--@res.Status.ToLowerInvariant()">@res.Status</span>
                                 </div>
 
-                                <p class="meta">
-                                    <strong>Total:</strong> @FormatCents(res.TotalContractCents) &middot;
-                                    <strong>Paid:</strong> @FormatCents(res.DepositPaidCents) &middot;
-                                    <strong>Remaining:</strong> @FormatCents(res.RemainingBalanceCents)
+                                <dl class="financial-grid">
+                                    <div class="financial-item">
+                                        <dt>Total</dt>
+                                        <dd>@FormatCents(res.TotalContractCents)</dd>
+                                    </div>
+                                    <div class="financial-item">
+                                        <dt>Paid</dt>
+                                        <dd>@FormatCents(res.DepositPaidCents)</dd>
+                                    </div>
+                                    <div class="financial-item">
+                                        <dt>Remaining</dt>
+                                        <dd>@FormatCents(res.RemainingBalanceCents)</dd>
+                                    </div>
                                     @if (res.BalanceDueDate.HasValue)
                                     {
-                                        <span> &middot; <strong>Due:</strong> @res.BalanceDueDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                        <div class="financial-item">
+                                            <dt>Due</dt>
+                                            <dd>@res.BalanceDueDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</dd>
+                                        </div>
                                     }
-                                </p>
+                                </dl>
 
                                 @if (res.RemainingBalanceCents > 0)
                                 {
                                     <form method="post" @formname="@($"portal-pay-{res.Id:N}")" @onsubmit="@(() => HandlePayBalanceAsync(res.Id))">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="btn-primary">Pay Remaining Balance (@FormatCents(res.RemainingBalanceCents))</button>
+                                        <button type="submit" class="btn-luxury btn-luxury--gold">Pay Remaining Balance (@FormatCents(res.RemainingBalanceCents))</button>
                                     </form>
                                 }
                             </article>
@@ -112,8 +150,10 @@
                 }
             </section>
 
-            <section class="panel" aria-labelledby="my-requests-heading">
-                <h2 id="my-requests-heading">My Venue Requests (@_overview.Requests.Count)</h2>
+            <section class="panel" aria-labelledby="my-requests-heading" data-testid="portal-requests-panel">
+                <div class="panel-header">
+                    <h2 id="my-requests-heading">My Venue Requests (@_overview.Requests.Count)</h2>
+                </div>
 
                 @if (_overview.Requests.Count == 0)
                 {
@@ -126,19 +166,26 @@
                         {
                             <article class="portal-card">
                                 <div class="card-top">
-                                    <strong>@(req.EventType ?? "Event Inquiry")</strong>
+                                    <strong class="card-title">@(req.EventType ?? "Event Inquiry")</strong>
                                     <span class="badge badge--@req.Status.ToLowerInvariant()">@req.Status</span>
                                 </div>
-                                <p class="meta">
-                                    @if (req.PreferredEventDate.HasValue)
-                                    {
-                                        <span><strong>Preferred Date:</strong> @req.PreferredEventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(req.GuestCountRange))
-                                    {
-                                        <span> &middot; <strong>Guests:</strong> @req.GuestCountRange</span>
-                                    }
-                                </p>
+                                @if (req.PreferredEventDate.HasValue || !string.IsNullOrWhiteSpace(req.GuestCountRange))
+                                {
+                                    <p class="meta">
+                                        @if (req.PreferredEventDate.HasValue)
+                                        {
+                                            <span><strong>Preferred Date:</strong> @req.PreferredEventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                        }
+                                        @if (req.PreferredEventDate.HasValue && !string.IsNullOrWhiteSpace(req.GuestCountRange))
+                                        {
+                                            <span> &middot; </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(req.GuestCountRange))
+                                        {
+                                            <span><strong>Guests:</strong> @req.GuestCountRange</span>
+                                        }
+                                    </p>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(req.Notes))
                                 {
                                     <p class="muted">@req.Notes</p>
@@ -149,8 +196,10 @@
                 }
             </section>
 
-            <section class="panel" aria-labelledby="my-payments-heading">
-                <h2 id="my-payments-heading">Payment History &amp; Receipts (@_overview.Payments.Count)</h2>
+            <section class="panel" aria-labelledby="my-payments-heading" data-testid="portal-payments-panel">
+                <div class="panel-header">
+                    <h2 id="my-payments-heading">Payment History &amp; Receipts (@_overview.Payments.Count)</h2>
+                </div>
 
                 @if (_overview.Payments.Count == 0)
                 {
@@ -163,7 +212,7 @@
                         {
                             <article class="portal-card">
                                 <div class="card-top">
-                                    <strong>@FormatCents(pay.AmountCents) &middot; @pay.PaymentType</strong>
+                                    <strong class="card-title">@FormatCents(pay.AmountCents) &middot; @pay.PaymentType</strong>
                                     <span class="badge badge--@pay.Status.ToLowerInvariant()">@pay.Status</span>
                                 </div>
                                 <p class="muted">Ref: @(pay.ExternalPaymentId ?? pay.ExternalCheckoutId)</p>

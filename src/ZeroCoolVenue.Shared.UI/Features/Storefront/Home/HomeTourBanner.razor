@@ -1,0 +1,35 @@
+@if (TourBanner is not null)
+{
+    <section class="home-tour-banner" aria-labelledby="home-tour-heading">
+        <div class="home-tour-banner__inner">
+            @if (!string.IsNullOrWhiteSpace(TourBanner.BackgroundImageUrl))
+            {
+                <img class="home-tour-banner__bg" src="@TourBanner.BackgroundImageUrl" alt="@TourBanner.BackgroundImageAlt" loading="lazy" />
+            }
+            <div class="home-tour-banner__scrim" aria-hidden="true"></div>
+            <div class="home-tour-banner__content" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(TourBanner.Eyebrow))
+                {
+                    <p class="section-eyebrow">@TourBanner.Eyebrow</p>@(" ")
+                }
+                <h2 id="home-tour-heading" class="section-heading">@TourBanner.Headline</h2>@(" ")
+                @if (!string.IsNullOrWhiteSpace(TourBanner.Body))
+                {
+                    <p class="tour-banner__body">@TourBanner.Body</p>@(" ")
+                }
+                @if (!string.IsNullOrWhiteSpace(TourBanner.CtaLabel))
+                {
+                    <a class="tour-banner__cta btn-luxury" href="@ResolveHref(TourBanner.CtaUrl, "/book-a-tour")">@TourBanner.CtaLabel</a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public HomeTourBannerConfigDto? TourBanner { get; set; }
+
+    private static string ResolveHref(string? url, string fallback) =>
+        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+}

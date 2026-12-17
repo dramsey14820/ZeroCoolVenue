@@ -30,14 +30,16 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
 
-    public StorefrontCatalogService(AppDbContext dbContext, ITenantContext tenantContext)
+    public StorefrontCatalogService(
+        IDbContextFactory<AppDbContext> dbContextFactory,
+        ITenantContext tenantContext)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
     }
 
@@ -49,8 +51,9 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "No active venue tenant resolved.");
         }
 
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
@@ -60,21 +63,21 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Venue tenant not found.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
             .ToListAsync(cancellationToken);
 
-        var packages = await _dbContext.EventPackages
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
-        var publishedGallery = await _dbContext.GalleryMedia
+        var publishedGallery = await dbContext.GalleryMedia
             .AsNoTracking()
             .Where(g => g.IsPublished)
             .ToListAsync(cancellationToken);
@@ -103,7 +106,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<VenueSpaceResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder)
@@ -122,7 +126,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<EventPackageResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var packages = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
@@ -143,8 +148,9 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<string>(404, "No active venue tenant resolved.");
         }
 
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await _dbContext.Tenants
+        var tenant = await dbContext.Tenants
             .AsNoTracking()
             .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
@@ -193,7 +199,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<VenueSpaceResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var spaces = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var spaces = await dbContext.VenueSpaces
             .AsNoTracking()
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
@@ -220,7 +227,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(400, validationError);
         }
 
-        var slugExists = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var slugExists = await dbContext.VenueSpaces
             .AsNoTracking()
             .AnyAsync(s => s.Slug == normalizedSlug, cancellationToken);
 
@@ -239,12 +247,13 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             CapacityMax = request.CapacityMax,
             Description = request.Description.Trim(),
             AmenitiesJson = JsonSerializer.Serialize(cleanedAmenities),
+            PresentationJson = SerializeSpacePresentation(request),
             SortOrder = request.SortOrder,
             IsActive = request.IsActive
         };
 
-        _dbContext.VenueSpaces.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.VenueSpaces.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return StorefrontResult.Ok(MapSpace(entity), 201);
     }
@@ -267,7 +276,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(400, validationError);
         }
 
-        var entity = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.VenueSpaces
             .FirstOrDefaultAsync(s => s.Id == spaceId, cancellationToken);
 
         if (entity is null)
@@ -275,7 +285,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<VenueSpaceResponse>(404, "Venue space not found.");
         }
 
-        var slugTaken = await _dbContext.VenueSpaces
+        var slugTaken = await dbContext.VenueSpaces
             .AsNoTracking()
             .AnyAsync(s => s.Slug == normalizedSlug && s.Id != spaceId, cancellationToken);
 
@@ -290,10 +300,11 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.CapacityMax = request.CapacityMax;
         entity.Description = request.Description.Trim();
         entity.AmenitiesJson = JsonSerializer.Serialize(cleanedAmenities);
+        entity.PresentationJson = SerializeSpacePresentation(request);
         entity.SortOrder = request.SortOrder;
         entity.IsActive = request.IsActive;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(MapSpace(entity));
     }
 
@@ -306,7 +317,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "No active venue tenant resolved.");
         }
 
-        var entity = await _dbContext.VenueSpaces
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.VenueSpaces
             .FirstOrDefaultAsync(s => s.Id == spaceId, cancellationToken);
 
         if (entity is null)
@@ -314,8 +326,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "Venue space not found.");
         }
 
-        _dbContext.VenueSpaces.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.VenueSpaces.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(204);
     }
 
@@ -327,7 +339,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<IReadOnlyList<EventPackageResponse>>(404, "No active venue tenant resolved.");
         }
 
-        var packages = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var packages = await dbContext.EventPackages
             .AsNoTracking()
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
@@ -359,7 +372,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(400, validationError);
         }
 
-        var slugExists = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var slugExists = await dbContext.EventPackages
             .AsNoTracking()
             .AnyAsync(p => p.Slug == normalizedSlug, cancellationToken);
 
@@ -377,14 +391,15 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             GuestTierLabel = request.GuestTierLabel.Trim(),
             IncludedSpacesJson = JsonSerializer.Serialize(cleanedSpaces),
             FeaturesJson = JsonSerializer.Serialize(cleanedFeatures),
+            PresentationJson = SerializePackagePresentation(request),
             PriceDisplay = request.PriceDisplay.Trim(),
             PriceCents = request.PriceCents,
             SortOrder = request.SortOrder,
             IsActive = request.IsActive
         };
 
-        _dbContext.EventPackages.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.EventPackages.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return StorefrontResult.Ok(MapPackage(entity), 201);
     }
@@ -412,7 +427,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(400, validationError);
         }
 
-        var entity = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.EventPackages
             .FirstOrDefaultAsync(p => p.Id == packageId, cancellationToken);
 
         if (entity is null)
@@ -420,7 +436,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail<EventPackageResponse>(404, "Event package not found.");
         }
 
-        var slugTaken = await _dbContext.EventPackages
+        var slugTaken = await dbContext.EventPackages
             .AsNoTracking()
             .AnyAsync(p => p.Slug == normalizedSlug && p.Id != packageId, cancellationToken);
 
@@ -434,12 +450,13 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.GuestTierLabel = request.GuestTierLabel.Trim();
         entity.IncludedSpacesJson = JsonSerializer.Serialize(cleanedSpaces);
         entity.FeaturesJson = JsonSerializer.Serialize(cleanedFeatures);
+        entity.PresentationJson = SerializePackagePresentation(request);
         entity.PriceDisplay = request.PriceDisplay.Trim();
         entity.PriceCents = request.PriceCents;
         entity.SortOrder = request.SortOrder;
         entity.IsActive = request.IsActive;
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(MapPackage(entity));
     }
 
@@ -452,7 +469,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "No active venue tenant resolved.");
         }
 
-        var entity = await _dbContext.EventPackages
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var entity = await dbContext.EventPackages
             .FirstOrDefaultAsync(p => p.Id == packageId, cancellationToken);
 
         if (entity is null)
@@ -460,8 +478,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             return StorefrontResult.Fail(404, "Event package not found.");
         }
 
-        _dbContext.EventPackages.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.EventPackages.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
         return StorefrontResult.Ok(204);
     }
 
@@ -633,8 +651,14 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         return $"{days}, {start}–{end} ({timeZoneId})";
     }
 
-    private static VenueSpaceResponse MapSpace(VenueSpace entity) =>
-        new(
+    private static VenueSpaceResponse MapSpace(VenueSpace entity)
+    {
+        var presentation = DeserializeOrDefault(entity.PresentationJson, SpacePresentationMetadata.Empty);
+        var category = string.Equals(presentation.Category, SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase)
+            ? SpaceCategories.Suite
+            : SpaceCategories.EventSpace;
+
+        return new VenueSpaceResponse(
             Id: entity.Id,
             Slug: entity.Slug,
             Name: entity.Name,
@@ -643,10 +667,18 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             Description: entity.Description,
             Amenities: DeserializeStringList(entity.AmenitiesJson),
             SortOrder: entity.SortOrder,
-            IsActive: entity.IsActive);
+            IsActive: entity.IsActive,
+            Category: category,
+            AvailabilityLabel: presentation.AvailabilityLabel,
+            BadgeLabel: presentation.BadgeLabel,
+            BestFor: presentation.BestFor,
+            ImageUrls: presentation.ImageUrls is { Count: > 0 } ? presentation.ImageUrls : null);
+    }
 
-    private static EventPackageResponse MapPackage(EventPackage entity) =>
-        new(
+    private static EventPackageResponse MapPackage(EventPackage entity)
+    {
+        var presentation = DeserializeOrDefault(entity.PresentationJson, PackagePresentationMetadata.Empty);
+        return new EventPackageResponse(
             Id: entity.Id,
             Slug: entity.Slug,
             Name: entity.Name,
@@ -656,7 +688,65 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             PriceDisplay: entity.PriceDisplay,
             PriceCents: entity.PriceCents,
             SortOrder: entity.SortOrder,
-            IsActive: entity.IsActive);
+            IsActive: entity.IsActive,
+            Summary: presentation.Summary);
+    }
+
+    private static string SerializeSpacePresentation(UpsertVenueSpaceRequest request)
+    {
+        var category = string.Equals(request.Category?.Trim(), SpaceCategories.Suite, StringComparison.OrdinalIgnoreCase)
+            ? SpaceCategories.Suite
+            : SpaceCategories.EventSpace;
+        var imageUrls = request.ImageUrls?
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Select(u => u.Trim())
+            .Where(u => u.StartsWith('/') || u.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            .Take(4)
+            .ToList();
+
+        var metadata = new SpacePresentationMetadata(
+            Category: category,
+            AvailabilityLabel: NormalizeOptionalText(request.AvailabilityLabel, 120),
+            BadgeLabel: NormalizeOptionalText(request.BadgeLabel, 120),
+            BestFor: NormalizeOptionalText(request.BestFor, 300),
+            ImageUrls: imageUrls is { Count: > 0 } ? imageUrls : null);
+
+        return JsonSerializer.Serialize(metadata);
+    }
+
+    private static string SerializePackagePresentation(UpsertEventPackageRequest request)
+    {
+        var metadata = new PackagePresentationMetadata(
+            Summary: NormalizeOptionalText(request.Summary, 400));
+
+        return JsonSerializer.Serialize(metadata);
+    }
+
+    private static string? NormalizeOptionalText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
+    private sealed record SpacePresentationMetadata(
+        string? Category,
+        string? AvailabilityLabel,
+        string? BadgeLabel,
+        string? BestFor,
+        List<string>? ImageUrls)
+    {
+        public static SpacePresentationMetadata Empty { get; } = new(null, null, null, null, null);
+    }
+
+    private sealed record PackagePresentationMetadata(string? Summary)
+    {
+        public static PackagePresentationMetadata Empty { get; } = new((string?)null);
+    }
 
     private static GalleryMediaItemResponse MapGalleryItem(GalleryMedia entity) =>
         new(

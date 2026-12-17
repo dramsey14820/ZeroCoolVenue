@@ -1,5 +1,4 @@
 @page "/about"
-@using System.Globalization
 @inject IStorefrontCatalogService StorefrontCatalogService
 
 @if (_profile is not null)
@@ -12,47 +11,122 @@
         IncludeEventVenueJsonLd="true" />
 }
 
-<section class="about-page" aria-labelledby="about-heading">
-    <header class="about-hero">
-        <p class="eyebrow">About Our Venue</p>
-        <h1 id="about-heading">@(_profile?.VenueName ?? "About Us")</h1>
-        <p class="lead">@(_profile?.Tagline ?? "A premier destination for weddings, galas, and private celebrations.")</p>
-    </header>
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-error shell" role="alert">@_errorMessage</p>
+}
 
-    @if (!string.IsNullOrWhiteSpace(_errorMessage))
-    {
-        <p class="status-error" role="alert">@_errorMessage</p>
-    }
-    else if (_profile is not null)
-    {
-        <div class="info-grid">
-            <article class="info-card">
-                <h2>Location &amp; Contact</h2>
-                <address class="venue-address">
-                    <p>@_profile.AddressLine</p>
-                    <p>@_profile.CityStateZip</p>
-                </address>
-                <p><strong>Phone:</strong> <a href="@($"tel:{_profile.ContactPhone}")">@_profile.ContactPhone</a></p>
-                <p><strong>Email:</strong> <a href="@($"mailto:{_profile.ContactEmail}")">@_profile.ContactEmail</a></p>
+<section class="page-hero shell page-hero--about" aria-labelledby="about-heading">
+    <p class="eyebrow">About</p>@(" ")
+    <h1 id="about-heading"><span class="page-hero__title-line">The same trusted venue,</span><span class="page-hero__title-line">reintroduced with a refined point of view.</span></h1>@(" ")
+    <p class="page-intro">Oasis Grand Hall brings together polished surroundings, warm hospitality, and flexible event spaces designed for meaningful celebrations.</p>
+</section>
+
+<section class="about-page shell" aria-labelledby="our-story-heading">
+    <div class="about-page__story">
+        <div class="about-page__copy">
+            <p class="eyebrow">Our Story</p>@(" ")
+            <h2 id="our-story-heading">Oasis Grand Hall, reimagined with intention.</h2>@(" ")
+            <p>Oasis Grand Hall is the same venue families and couples already know, now presented with a refreshed brand and a more elevated guest experience.</p>@(" ")
+            <p>You will find the same location and the same commitment to hospitality focused on making every celebration feel seamless, polished, and memorable.</p>@(" ")
+            <p>From wedding receptions and quinceaneras to private parties and corporate gatherings, the venue is designed for hosts who want beauty, warmth, and a setting that feels special from the first arrival to the final goodbye.</p>
+        </div>
+        <div class="about-page__visual">
+            <img src="/uploads/tenants/oasis-grand-hall/homepage/home-about-rings.jpg" alt="Bride and groom showing wedding rings over a floral bouquet" loading="lazy" />
+        </div>
+    </div>
+
+    <div class="about-page__pillars">
+        <article class="about-page__card">
+            <h3>Elevated but welcoming</h3>@(" ")
+            <p>The venue is designed to feel polished and memorable while still staying comfortable for families, guests, and milestone celebrations.</p>
+        </article>
+        <article class="about-page__card">
+            <h3>Built for different event styles</h3>@(" ")
+            <p>From weddings and quinceaneras to private parties and corporate gatherings, Oasis Grand Hall adapts beautifully to a wide range of formats.</p>
+        </article>
+        <article class="about-page__card">
+            <h3>Focused on guest experience</h3>@(" ")
+            <p>Every decision, from room flow to booking support, is meant to make planning smoother and the event day feel effortless.</p>
+        </article>
+    </div>
+
+    <section class="google-reviews-section" aria-labelledby="google-reviews-title">
+        <div class="google-reviews-section__header">
+            <div class="google-reviews-section__copy">
+                <p class="eyebrow">Guest Experiences</p>@(" ")
+                <h2 id="google-reviews-title">Trusted by families, couples, and hosts across Oklahoma City.</h2>@(" ")
+                <p>Real celebrations, real experiences, and the kind words guests have shared after hosting at Oasis Grand Hall.</p>
+            </div>
+            <div class="google-rating-card" aria-label="Rated 4.4 out of 5 stars on Google">
+                <span class="google-rating-card__label">Google reviews</span>
+                <div class="google-rating-card__score">
+                    <strong>4.4</strong>
+                    <span class="review-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                </div>
+                <p>68 Google reviews</p>
+                <a class="google-rating-card__link" href="https://www.google.com/search?q=Oasis+Grand+Hall+reviews" target="_blank" rel="noopener noreferrer">View on Google</a>
+            </div>
+        </div>
+
+        <div class="google-review-grid">
+            <article class="google-review-card">
+                <div class="google-review-card__topline">
+                    <div class="review-stars" aria-label="Rated 5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>@(" ")
+                    <time class="google-review-card__date">Recent</time>
+                </div>@(" ")
+                <p class="google-review-card__quote">"It's awesome place to have a special occasion the management there great people"</p>@(" ")
+                <div class="google-review-card__meta">
+                    <span class="google-review-card__avatar" aria-hidden="true">A</span>
+                    <span>A.</span>
+                </div>
             </article>
 
-            <article class="info-card">
-                <h2>Private Tour Hours</h2>
-                <p>@_profile.TourHoursSummary</p>
-                <p>Private venue walkthroughs are scheduled by appointment so our team can give your event our undivided attention.</p>
-                <a class="btn-primary" href="/book-a-tour">Schedule a Private Tour</a>
+            <article class="google-review-card">
+                <div class="google-review-card__topline">
+                    <div class="review-stars" aria-label="Rated 5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>@(" ")
+                    <time class="google-review-card__date">Recent</time>
+                </div>@(" ")
+                <p class="google-review-card__quote">"There was space to operate and prep and had a great experience."</p>@(" ")
+                <div class="google-review-card__meta">
+                    <span class="google-review-card__avatar" aria-hidden="true">G</span>
+                    <span>G.</span>
+                </div>
             </article>
 
-            <article class="info-card">
-                <h2>Booking &amp; Deposit Policy</h2>
-                <p>
-                    Dates are secured with a <strong>@FormatCurrency(_profile.DepositAmountCents)</strong>
-                    @(_profile.DepositNonRefundable ? "non-refundable deposit" : "deposit")
-                    applied directly to your final event balance.
-                </p>
-                <p>Final balance is due <strong>@_profile.BalanceDueDaysBeforeEvent days</strong> prior to the event date.</p>
+            <article class="google-review-card">
+                <div class="google-review-card__topline">
+                    <div class="review-stars" aria-label="Rated 5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>@(" ")
+                    <time class="google-review-card__date">Recent</time>
+                </div>@(" ")
+                <p class="google-review-card__quote">"Adjoining room included two raised stages and made for very nice reception."</p>@(" ")
+                <div class="google-review-card__meta">
+                    <span class="google-review-card__avatar" aria-hidden="true">R</span>
+                    <span>R.</span>
+                </div>
             </article>
         </div>
+
+        <div class="google-reviews-section__actions">
+            <a class="button button-secondary" href="https://www.google.com/search?q=Oasis+Grand+Hall+reviews" target="_blank" rel="noopener noreferrer">Read More Reviews</a>
+        </div>
+    </section>
+
+    <div class="about-page__cta">
+        <p class="eyebrow">Visit In Person</p>@(" ")
+        <h2>See how the space feels before your date is on the calendar.</h2>@(" ")
+        <p>Touring the venue is the best way to picture room flow, guest experience, and the atmosphere you want for your celebration.</p>@(" ")
+        <a class="button button-primary" href="/book-a-tour">Book a Tour</a>
+    </div>
+
+    @if (_profile is not null)
+    {
+        <aside class="sr-only" aria-label="Venue details">
+            <p>@_profile.AddressLine, @_profile.CityStateZip</p>
+            <p>@_profile.ContactPhone</p>
+            <p>@_profile.ContactEmail</p>
+            <p>@_profile.TourHoursSummary</p>
+        </aside>
     }
 </section>
 
@@ -71,7 +145,4 @@
 
         _profile = result.Value.Profile;
     }
-
-    private static string FormatCurrency(int cents) =>
-        (cents / 100m).ToString("C0", CultureInfo.GetCultureInfo("en-US"));
 }

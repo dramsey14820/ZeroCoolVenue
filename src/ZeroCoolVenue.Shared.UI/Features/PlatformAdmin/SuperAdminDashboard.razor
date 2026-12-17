@@ -2,12 +2,22 @@
 @attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
 @inject IPlatformAdminService PlatformAdminService
 
+<PageTitle>Platform Administration | ZeroCoolVenue</PageTitle>
+
 <section class="superadmin-page" aria-labelledby="superadmin-heading">
-    <header class="superadmin-header">
-        <div>
+    <header class="superadmin-header" data-testid="superadmin-dashboard-hero">
+        <div class="superadmin-header__intro">
+            <p class="eyebrow">Platform Administration</p>
             <h1 id="superadmin-heading">Platform Administration</h1>
             <p class="superadmin-subtitle">Manage venue tenants, domains, seat quotas, and platform health.</p>
         </div>
+        @if (_overview is not null)
+        {
+            <div class="platform-badge">
+                <span>Active Venues</span>
+                <strong>@_overview.ActiveTenants / @_overview.TotalTenants</strong>
+            </div>
+        }
     </header>
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
@@ -80,7 +90,7 @@
                             </dl>
 
                             <div class="tenant-card__actions">
-                                <a class="btn-secondary" href="/superadmin/tenants/@tenant.Id">Manage Tenant</a>
+                                <a class="btn-luxury btn-luxury--outline" href="/superadmin/tenants/@tenant.Id">Manage Tenant</a>
                             </div>
                         </article>
                     }
@@ -138,7 +148,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary">Provision Tenant</button>
+                    <button type="submit" class="btn-luxury">Provision Tenant</button>
                 </div>
             </EditForm>
         }

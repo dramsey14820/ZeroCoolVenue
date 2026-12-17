@@ -7,51 +7,140 @@
   font-family: var(--font-body);
 }
 
-.venue-header {
+.venue-shell.is-home {
+  grid-template-rows: 1fr auto;
+}
+
+/* Mobile Slide-In Drawer */
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(9, 61, 47, 0.45);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.mobile-drawer-backdrop.is-open {
+  opacity: 1;
+}
+
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1300;
+  width: min(340px, 88vw);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--brand-secondary);
+  color: var(--brand-primary);
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.2);
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
+  overflow-y: auto;
+}
+
+.mobile-drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mobile-drawer__header {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 1.5rem;
-  background-color: var(--brand-primary);
-  color: #ffffff;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(169, 135, 84, 0.25);
 }
 
-.venue-brand {
+.mobile-drawer__brand {
   font-family: var(--font-heading);
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 600;
-  color: #ffffff;
-  text-decoration: none;
 }
 
-.venue-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-
-.venue-nav a {
+.mobile-drawer__close {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 0.5rem;
-  color: #ffffff;
-  text-decoration: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(9, 61, 47, 0.2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-primary);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.venue-main {
-  display: grid;
-  padding: 1.5rem;
+.mobile-drawer__nav,
+.mobile-drawer__utility {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-.venue-footer {
+.mobile-drawer__nav a,
+.mobile-drawer__utility a {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 1rem 1.5rem;
-  background-color: var(--brand-primary);
-  color: #ffffff;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.mobile-drawer__nav a.is-active,
+.mobile-drawer__nav a:hover,
+.mobile-drawer__utility a:hover {
+  background: var(--surface-warm);
+  color: var(--brand-accent-dark);
+}
+
+.mobile-drawer__utility {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(169, 135, 84, 0.25);
+}
+
+.mobile-drawer__cta {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* Main Content Area */
+.venue-main {
+  display: grid;
+  align-content: start;
+  padding: 1.5rem 1.5rem 2.5rem;
+}
+
+.venue-shell.is-home .venue-main {
+  display: block;
+  padding: 0;
+}
+
+.venue-shell.is-about .venue-main,
+.venue-shell.is-book-a-tour .venue-main,
+.venue-shell.is-gallery .venue-main,
+.venue-shell.is-payment .venue-main,
+.venue-shell.is-weddings-events .venue-main,
+.venue-shell.is-weddings .venue-main,
+.venue-shell.is-private-events .venue-main,
+.venue-shell.is-faq .venue-main,
+.venue-shell.is-thank-you .venue-main {
+  display: block;
+  margin-top: 0;
+  padding: 0;
 }

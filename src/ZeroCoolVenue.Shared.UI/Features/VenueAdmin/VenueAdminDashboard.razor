@@ -2,9 +2,12 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IVenueAdminService VenueAdminService
 
+<PageTitle>Venue Admin | @(_settings?.Name ?? "Administration")</PageTitle>
+
 <section class="venue-admin-page" aria-labelledby="venue-admin-heading">
-    <header class="venue-admin-header">
-        <div>
+    <header class="venue-admin-header" data-testid="venue-admin-hero">
+        <div class="venue-admin-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="venue-admin-heading">@(_settings?.Name ?? "Venue Administration")</h1>
             <p class="venue-admin-subtitle">Customize storefront branding, booking rules, payment policies, and admin team seats.</p>
         </div>
@@ -17,16 +20,7 @@
         }
     </header>
 
-    <nav class="admin-quick-nav" aria-label="Venue admin sections">
-        <a href="/admin">Settings &amp; Team</a>
-        <a href="/admin/catalog">Spaces &amp; Packages</a>
-        <a href="/admin/gallery">Gallery</a>
-        <a href="/admin/tours">Tours</a>
-        <a href="/admin/pipeline">Leads &amp; Pipeline</a>
-        <a href="/admin/payments">Payments</a>
-        <a href="/admin/calendar">Calendar Sync</a>
-        <a href="/admin/notifications">Email &amp; SMS</a>
-    </nav>
+    <VenueAdminNav />
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
@@ -132,7 +126,7 @@
                 </label>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary">Save Settings</button>
+                    <button type="submit" class="btn-luxury">Save Settings</button>
                 </div>
             </EditForm>
         </section>
@@ -160,7 +154,7 @@
                             </span>
                             <form method="post" @formname="@($"toggle-member-{member.UserId}")" @onsubmit="@(() => HandleToggleMemberAsync(member.UserId, !member.IsActive))">
                                 <AntiforgeryToken />
-                                <button type="submit" class="btn-secondary">@(member.IsActive ? "Deactivate" : "Activate")</button>
+                                <button type="submit" class="btn-luxury btn-luxury--outline">@(member.IsActive ? "Deactivate" : "Activate")</button>
                             </form>
                         </div>
                     </li>
@@ -189,7 +183,7 @@
                     </div>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn-primary">Add Venue Admin</button>
+                        <button type="submit" class="btn-luxury">Add Venue Admin</button>
                     </div>
                 </EditForm>
             }

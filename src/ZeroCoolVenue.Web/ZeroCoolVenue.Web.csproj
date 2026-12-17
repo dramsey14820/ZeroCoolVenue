@@ -18,4 +18,9 @@
     <ProjectReference Include="..\ZeroCoolVenue.Shared.UI\ZeroCoolVenue.Shared.UI.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Runtime tenant uploads must be served by UseStaticFiles() (not MapStaticAssets) for RFC-compliant MP4 byte-range streaming -->
+    <Content Remove="wwwroot\uploads\**" />
+  </ItemGroup>
+
 </Project>
