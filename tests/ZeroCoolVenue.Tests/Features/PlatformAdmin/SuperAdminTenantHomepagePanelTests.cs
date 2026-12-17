@@ -82,9 +82,32 @@ public sealed class SuperAdminTenantHomepagePanelTests : TestContext
         cut.Find("form.homepage-editor-form").Submit();
 
         // Assert
+        cut.Find("[data-testid='superadmin-tenant-homepage-panel']").Should().NotBeNull();
         capturedTenantId.Should().Be(targetTenantId);
         capturedRequest.Should().NotBeNull();
         capturedRequest!.Style.VenueTitle.Should().Be("Grandview Manor Estate");
         cut.Find("[role='status']").TextContent.Should().Contain("Homepage and style settings saved");
+    }
+
+    [Fact]
+    public void SuperAdminTenantHomepagePanel_WhenLoadFails_RendersStyledErrorBanner()
+    {
+        // Arrange
+        var targetTenantId = Guid.NewGuid();
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetTenantHomePageAsync(targetTenantId, Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Fail<HomePageResponse>(500, "Failed to load homepage config."));
+
+        var galleryService = Substitute.For<IGalleryMediaService>();
+        Services.AddSingleton(homePageService);
+        Services.AddSingleton(galleryService);
+
+        // Act
+        var cut = RenderComponent<SuperAdminTenantHomepagePanel>(parameters =>
+            parameters.Add(p => p.TenantId, targetTenantId));
+
+        // Assert
+        cut.Find("[data-testid='superadmin-tenant-homepage-panel']").Should().NotBeNull();
+        cut.Find(".tenant-homepage-panel__error[role='alert']").TextContent.Should().Contain("Failed to load homepage config.");
     }
 }

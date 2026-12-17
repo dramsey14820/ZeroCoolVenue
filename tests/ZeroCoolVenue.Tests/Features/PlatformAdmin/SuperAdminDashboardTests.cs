@@ -60,5 +60,9 @@ public sealed class SuperAdminDashboardTests : TestContext
         cut.Markup.Should().Contain("Active");
         cut.Markup.Should().Contain("Suspended");
         cut.Markup.Should().Contain("18");
+        cut.Find("[data-testid='superadmin-dashboard-hero']").Should().NotBeNull();
+        cut.Find(".eyebrow").TextContent.Should().Contain("Platform Administration");
+        cut.FindAll("a.btn-luxury.btn-luxury--outline").Should().HaveCount(2);
+        cut.Find("button.btn-luxury[type='submit']").TextContent.Should().Contain("Provision Tenant");
     }
 }

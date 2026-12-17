@@ -4,17 +4,19 @@
 @inject IHomePageService HomePageService
 @inject IGalleryMediaService GalleryMediaService
 
-@if (!string.IsNullOrWhiteSpace(_loadError))
-{
-    <p class="detail-banner detail-banner--error" role="alert">@_loadError</p>
-}
-else if (_homePage is not null)
-{
-    <HomePageEditorPanel InitialHomePage="_homePage"
-                         MediaLibrary="_mediaLibrary"
-                         OnSaveAsync="HandleSaveHomePageAsync"
-                         OnUploadMediaAsync="HandleUploadMediaAsync" />
-}
+<div class="tenant-homepage-panel" data-testid="superadmin-tenant-homepage-panel">
+    @if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="tenant-homepage-panel__error" role="alert">@_loadError</p>
+    }
+    else if (_homePage is not null)
+    {
+        <HomePageEditorPanel InitialHomePage="_homePage"
+                             MediaLibrary="_mediaLibrary"
+                             OnSaveAsync="HandleSaveHomePageAsync"
+                             OnUploadMediaAsync="HandleUploadMediaAsync" />
+    }
+</div>
 
 @code {
     private HomePageResponse? _homePage;

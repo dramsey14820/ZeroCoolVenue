@@ -39,6 +39,12 @@ public sealed class PaymentUiTests : TestContext
         cut.Markup.Should().Contain("$500.00");
         cut.Markup.Should().Contain("non-refundable");
         cut.Markup.Should().Contain("Proceed to Payment");
+        cut.Find("[data-testid='payment-page-hero']").Should().NotBeNull();
+        cut.Find("h1#payment-heading").TextContent.Should().Contain("Simple, secure payment");
+        cut.Find(".payment-eyebrow").TextContent.Should().Contain("Venue Payment");
+        var submitButton = cut.Find("button.btn-luxury[type='submit']");
+        submitButton.TextContent.Should().Contain("Pay Now");
+        submitButton.GetAttribute("title").Should().Be("Proceed to Payment");
     }
 
     [Fact]
