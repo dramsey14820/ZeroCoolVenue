@@ -2,15 +2,18 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject ITourBookingService TourBookingService
 
+<PageTitle>Venue Admin | Private Tour Bookings</PageTitle>
+
 <section class="tours-admin" aria-labelledby="admin-tours-heading">
-    <header class="tours-admin-header">
-        <div>
+    <header class="tours-admin-header" data-testid="venue-admin-tours-hero">
+        <div class="tours-admin-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="admin-tours-heading">Private Tour Bookings</h1>
             <p class="tours-admin-subtitle">
                 Review upcoming private walkthroughs and cancel bookings to release slots immediately.
             </p>
         </div>
-        <a class="btn-secondary" href="/admin">Back to Admin</a>
+        <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
     </header>
 
     <VenueAdminNav />
@@ -75,7 +78,7 @@
                     {
                         <form method="post" @formname="@($"cancel-tour-{booking.BookingId:N}")" @onsubmit="@(() => HandleCancelAsync(booking.BookingId))">
                             <AntiforgeryToken />
-                            <button type="submit" class="btn-danger">Cancel Tour</button>
+                            <button type="submit" class="btn-luxury btn-luxury--outline btn-luxury--danger">Cancel Tour</button>
                         </form>
                     }
                 </article>

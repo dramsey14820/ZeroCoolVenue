@@ -111,6 +111,7 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/TenantSettingsModels.cs`: public sealed record TenantThemeConfig(; public sealed record TenantBookingRules(; public sealed record TenantPaymentRules(; public sealed record ResolvedTenant(; public sealed class TenancyOptions
 - `src/ZeroCoolVenue.Web/Program.cs`: public class Program
 - `tests/ZeroCoolVenue.Tests/Features/Auth/AuthFlowAndCrossTenantTests.cs`: public sealed class AuthFlowAndCrossTenantTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Auth/AuthPagesUiTests.cs`: public sealed class AuthPagesUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/CalendarEndpointsTests.cs`: public sealed class CalendarEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/VenueAdminCalendarTests.cs`: public sealed class VenueAdminCalendarTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
@@ -134,6 +135,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/Home/HomeTests.cs`: public sealed class HomeTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/StorefrontEndpointsTests.cs`: public sealed class StorefrontEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Storefront/StorefrontPagesTests.cs`: public sealed class StorefrontPagesTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Storefront/VenueAdminCatalogTests.cs`: public sealed class VenueAdminCatalogTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Theming/ThemeCssBuilderTests.cs`: public sealed class ThemeCssBuilderTests
 - `tests/ZeroCoolVenue.Tests/Features/Tours/BookTourUiTests.cs`: public sealed class BookTourUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Tours/TourEndpointsTests.cs`: public sealed class TourEndpointsTests : IAsyncLifetime, IAsyncDisposable
@@ -193,6 +195,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`

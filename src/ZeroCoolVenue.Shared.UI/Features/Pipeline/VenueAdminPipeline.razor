@@ -3,15 +3,18 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IPipelineService PipelineService
 
+<PageTitle>Venue Admin | Leads &amp; Pipeline</PageTitle>
+
 <section class="pipeline-admin" aria-labelledby="pipeline-heading">
-    <header class="pipeline-header">
-        <div>
+    <header class="pipeline-header" data-testid="venue-admin-pipeline-hero">
+        <div class="pipeline-header__intro">
+            <p class="eyebrow">Venue Administration</p>
             <h1 id="pipeline-heading">Leads &amp; Event Reservations Pipeline</h1>
             <p class="pipeline-subtitle">
                 Track incoming inquiries, tour leads, and date-held or contracted event reservations.
             </p>
         </div>
-        <a class="btn-secondary" href="/admin">Back to Admin</a>
+        <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
     </header>
 
     <VenueAdminNav />
@@ -45,7 +48,7 @@
                                     <h3>@lead.FullName</h3>
                                     <p class="muted">@lead.Email @(!string.IsNullOrWhiteSpace(lead.Phone) ? $"• {lead.Phone}" : string.Empty)</p>
                                 </div>
-                                <span class="badge badge--@lead.Status.ToLowerInvariant()">@lead.Status</span>
+                                <span class="status-badge status-badge--@lead.Status.ToLowerInvariant()">@lead.Status</span>
                             </div>
 
                             <p class="meta">
@@ -65,14 +68,14 @@
                                 {
                                     <form method="post" @formname="@($"lead-proposal-{lead.Id:N}")" @onsubmit="@(() => UpdateLeadStatusAsync(lead.Id, LeadStatuses.ProposalSent))">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="btn-small">Mark Proposal Sent</button>
+                                        <button type="submit" class="btn-luxury">Mark Proposal Sent</button>
                                     </form>
                                 }
                                 @if (!string.Equals(lead.Status, LeadStatuses.Closed, StringComparison.Ordinal))
                                 {
                                     <form method="post" @formname="@($"lead-close-{lead.Id:N}")" @onsubmit="@(() => UpdateLeadStatusAsync(lead.Id, LeadStatuses.Closed))">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="btn-small btn-small--muted">Close</button>
+                                        <button type="submit" class="btn-luxury btn-luxury--outline">Close</button>
                                     </form>
                                 }
                             </div>
@@ -100,7 +103,7 @@
                                     <h3>@res.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.InvariantCulture)</h3>
                                     <p class="muted">@res.GuestFullName (@res.GuestEmail)</p>
                                 </div>
-                                <span class="badge badge--@res.Status.ToLowerInvariant()">@res.Status</span>
+                                <span class="status-badge status-badge--@res.Status.ToLowerInvariant()">@res.Status</span>
                             </div>
 
                             <p class="meta">
