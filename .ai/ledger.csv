@@ -97,3 +97,9 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-12T15:40:57,slice-48,Review,qwen3:8b,7216,60,62.9,slice:UI
 2026-12-12T16:24:00,slice-48,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-4-neon-xhigh,0,0,0,pass2-audit:fixes-applied
 2026-12-12T20:46:01,slice-49,Review,qwen3:8b,12679,316,63.3,slice:UI
+2026-12-12T21:32:31,slice-50,Tests,qwen2.5-coder:7b,4746,837,70.5,trimmed:lessons;slice:UI
+2026-12-13T02:21:34,slice-50,Review,qwen3:8b,8194,2,49.9,slice:UI
+2026-12-13T14:03:57,slice-51,Review,qwen3:8b,14465,1024,84.6,slice:UI
+2026-12-13T15:18:50,slice-52,Review,qwen3:8b,15288,1024,85.8,slice:UI
+2026-12-16T21:31:19,slice-54,Review,qwen3:8b,8194,2,52.2,trimmed:lessons;slice:UI
+2026-12-16T22:24:31,slice-56,Review,qwen3:8b,7176,1024,91.8,slice:UI

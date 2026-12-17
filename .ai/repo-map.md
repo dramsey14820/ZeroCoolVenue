@@ -112,6 +112,7 @@
 - `src/ZeroCoolVenue.Web/Program.cs`: public class Program
 - `tests/ZeroCoolVenue.Tests/Features/Auth/AuthFlowAndCrossTenantTests.cs`: public sealed class AuthFlowAndCrossTenantTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/AuthPagesUiTests.cs`: public sealed class AuthPagesUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Auth/RouterFallbackUiTests.cs`: public sealed class RouterFallbackUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/CalendarEndpointsTests.cs`: public sealed class CalendarEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/VenueAdminCalendarTests.cs`: public sealed class VenueAdminCalendarTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
@@ -129,6 +130,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminHomepageEndpointsTests.cs`: public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantDetailTests.cs`: public sealed class SuperAdminTenantDetailTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantHomepagePanelTests.cs`: public sealed class SuperAdminTenantHomepagePanelTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Portal/CustomerPortalEndpointsTests.cs`: public sealed class CustomerPortalEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Portal/CustomerPortalUiTests.cs`: public sealed class CustomerPortalUiTests : TestContext
@@ -158,6 +160,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AccessDenied.razor`: @page "/access-denied"
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Login.razor`: @page "/login" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Register.razor`: @page "/register" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Features/Auth/SignInRequired.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/VenueAdminCalendar.razor`: @page "/admin/calendar" | @inject ICalendarSyncService CalendarSyncService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorPanel.razor`
@@ -197,6 +200,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Layout/PageNotFound.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`
 - `src/ZeroCoolVenue.Web/Components/_Imports.razor`
