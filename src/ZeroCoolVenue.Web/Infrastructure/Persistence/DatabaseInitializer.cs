@@ -66,6 +66,15 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_cms_pages_tenant_status_enabled ON cms_pages (tenant_id, status, is_enabled, sort_order);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlMediaLibraryColumnStatements =
+    [
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS usage_scope character varying(20) NOT NULL DEFAULT 'Gallery';",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS video_provider character varying(20) NULL;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS embed_url character varying(1000) NULL;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS poster_storage_key character varying(500) NULL;",
+        "CREATE INDEX IF NOT EXISTS ix_gallery_media_tenant_scope_published ON gallery_media (tenant_id, usage_scope, is_published, sort_order);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -115,6 +124,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlCmsSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlMediaLibraryColumnStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

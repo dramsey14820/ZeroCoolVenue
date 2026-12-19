@@ -138,9 +138,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.AltText).HasColumnName("alt_text").HasMaxLength(250).IsRequired();
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.Property(e => e.IsPublished).HasColumnName("is_published").HasDefaultValue(true);
+            entity.Property(e => e.UsageScope).HasColumnName("usage_scope").HasMaxLength(20).HasDefaultValue("Gallery").IsRequired();
+            entity.Property(e => e.VideoProvider).HasColumnName("video_provider").HasMaxLength(20);
+            entity.Property(e => e.EmbedUrl).HasColumnName("embed_url").HasMaxLength(1000);
+            entity.Property(e => e.PosterStorageKey).HasColumnName("poster_storage_key").HasMaxLength(500);
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
 
             entity.HasIndex(e => new { e.TenantId, e.IsPublished, e.SortOrder });
+            entity.HasIndex(e => new { e.TenantId, e.UsageScope, e.IsPublished, e.SortOrder }, "ix_gallery_media_tenant_scope_published");
             entity.HasIndex(e => new { e.TenantId, e.StorageKey }).IsUnique();
 
             entity.HasOne(e => e.Tenant)

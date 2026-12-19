@@ -373,6 +373,7 @@ public static class OasisGrandHallSeeder
                 AltText = descriptor.AltText,
                 SortOrder = descriptor.SortOrder,
                 IsPublished = true,
+                UsageScope = MediaUsageScopes.Both,
                 CreatedAtUtc = now
             });
         }
