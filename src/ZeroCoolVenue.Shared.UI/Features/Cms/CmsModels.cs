@@ -206,4 +206,52 @@ public interface ICmsService
 
     Task<CmsResult<SiteNavigationResponse>> PublishNavigationAsync(
         CancellationToken cancellationToken = default);
+
+    Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetTenantPagesAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<CmsPageDetailResponse>> GetTenantPageByIdAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<CmsPageDetailResponse>> CreateTenantPageAsync(
+        Guid tenantId,
+        CreateCmsPageRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<CmsPageDetailResponse>> SaveTenantPageDraftAsync(
+        Guid tenantId,
+        Guid pageId,
+        SaveCmsPageDraftRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<CmsPageDetailResponse>> PublishTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<CmsPageDetailResponse>> UnpublishTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult> DeleteTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<SiteNavigationResponse>> GetTenantNavigationAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<SiteNavigationResponse>> SaveTenantNavigationDraftAsync(
+        Guid tenantId,
+        UpdateSiteNavigationRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<CmsResult<SiteNavigationResponse>> PublishTenantNavigationAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
 }

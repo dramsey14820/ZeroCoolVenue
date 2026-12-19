@@ -113,6 +113,11 @@
             <h2 id="homepage-studio-heading">Homepage, Style Studio &amp; Tenant Media</h2>
             <SuperAdminTenantHomepagePanel TenantId="TenantId" />
         </section>
+
+        <section class="panel" aria-labelledby="cms-studio-heading">
+            <h2 id="cms-studio-heading">CMS Pages, Navigation &amp; Site-Wide Design Studio</h2>
+            <SuperAdminTenantCmsPanel TenantId="TenantId" TenantSlug="@_tenant.Slug" />
+        </section>
     }
 </section>
 

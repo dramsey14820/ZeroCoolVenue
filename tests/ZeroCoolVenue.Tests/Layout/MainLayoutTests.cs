@@ -704,6 +704,56 @@ public sealed class MainLayoutTests : TestContext
             "About");
     }
 
+    [Fact]
+    public void MainLayout_WhenHeaderAndFooterVariantsConfigured_AppliesExpectedChromeClassesWithoutAffectingDefaults()
+    {
+        // Arrange — Part 1: default Oasis floating header + classic footer
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var defaultCut = RenderComponent<MainLayout>();
+        var defaultHeader = defaultCut.Find("header");
+        var defaultFooter = defaultCut.Find("footer");
+        defaultHeader.ClassList.Should().Contain("site-header");
+        defaultHeader.ClassList.Should().NotContain("site-header--solid");
+        defaultHeader.ClassList.Should().NotContain("site-header--centered");
+        defaultFooter.ClassList.Should().Contain("site-footer");
+        defaultFooter.ClassList.Should().NotContain("site-footer--compact");
+        defaultFooter.ClassList.Should().NotContain("site-footer--centered");
+
+        // Arrange — Part 2: solid header + centered footer
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme() with
+            {
+                HeaderVariant = HeaderVariants.Solid,
+                FooterVariant = FooterVariants.Centered
+            });
+
+        var solidCut = RenderComponent<MainLayout>();
+        solidCut.Find("header").ClassList.Should().Contain("site-header--solid");
+        solidCut.Find("footer").ClassList.Should().Contain("site-footer--centered");
+
+        // Arrange — Part 3: centered header + compact footer
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme() with
+            {
+                HeaderVariant = HeaderVariants.Centered,
+                FooterVariant = FooterVariants.Compact
+            });
+
+        var centeredCut = RenderComponent<MainLayout>();
+        centeredCut.Find("header").ClassList.Should().Contain("site-header--centered");
+        centeredCut.Find("footer").ClassList.Should().Contain("site-footer--compact");
+    }
+
     private static string FindRepoRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

@@ -7,6 +7,34 @@ public static class ButtonShapes
     public const string Square = "square";
 }
 
+public static class HeaderVariants
+{
+    public const string Floating = "floating";
+    public const string Solid = "solid";
+    public const string Centered = "centered";
+
+    public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Floating,
+        Solid,
+        Centered
+    };
+}
+
+public static class FooterVariants
+{
+    public const string Classic = "classic";
+    public const string Compact = "compact";
+    public const string Centered = "centered";
+
+    public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Classic,
+        Compact,
+        Centered
+    };
+}
+
 public sealed record TenantThemeSnapshot(
     string VenueName,
     string Tagline,
@@ -30,4 +58,6 @@ public sealed record TenantThemeSnapshot(
     string? FooterBg = null,
     string? LogoUrl = null,
     string? FaviconUrl = null,
-    bool IsPlatformRoot = false);
+    bool IsPlatformRoot = false,
+    string HeaderVariant = HeaderVariants.Floating,
+    string FooterVariant = FooterVariants.Classic);

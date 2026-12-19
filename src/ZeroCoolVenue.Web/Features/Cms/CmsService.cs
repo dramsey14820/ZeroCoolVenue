@@ -131,17 +131,294 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(includeDraftPreview ? envelope.Draft : envelope.Published);
     }
 
-    public async Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetAdminPagesAsync(
+    public Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetAdminPagesAsync(
         CancellationToken cancellationToken = default)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
         {
-            return CmsResult.Fail<IReadOnlyList<CmsPageSummaryResponse>>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return Task.FromResult(CmsResult.Fail<IReadOnlyList<CmsPageSummaryResponse>>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return GetPagesForTenantCoreAsync(_tenantContext.TenantId.Value, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> GetAdminPageByIdAsync(
+        Guid pageId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<CmsPageDetailResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return GetPageByIdForTenantCoreAsync(_tenantContext.TenantId.Value, pageId, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> CreatePageAsync(
+        CreateCmsPageRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<CmsPageDetailResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return CreatePageForTenantCoreAsync(_tenantContext.TenantId.Value, request, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> SavePageDraftAsync(
+        Guid pageId,
+        SaveCmsPageDraftRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<CmsPageDetailResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return SavePageDraftForTenantCoreAsync(_tenantContext.TenantId.Value, pageId, request, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> PublishPageAsync(
+        Guid pageId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<CmsPageDetailResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return PublishPageForTenantCoreAsync(_tenantContext.TenantId.Value, pageId, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> UnpublishPageAsync(
+        Guid pageId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<CmsPageDetailResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return UnpublishPageForTenantCoreAsync(_tenantContext.TenantId.Value, pageId, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult> DeletePageAsync(
+        Guid pageId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return DeletePageForTenantCoreAsync(_tenantContext.TenantId.Value, pageId, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<CmsResult<SiteNavigationResponse>> GetAdminNavigationAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<SiteNavigationResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return GetTenantNavigationAsync(_tenantContext.TenantId.Value, cancellationToken);
+    }
+
+    public Task<CmsResult<SiteNavigationResponse>> SaveNavigationDraftAsync(
+        UpdateSiteNavigationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<SiteNavigationResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return SaveTenantNavigationDraftAsync(_tenantContext.TenantId.Value, request, cancellationToken);
+    }
+
+    public Task<CmsResult<SiteNavigationResponse>> PublishNavigationAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(CmsResult.Fail<SiteNavigationResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return PublishTenantNavigationAsync(_tenantContext.TenantId.Value, cancellationToken);
+    }
+
+    public Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetTenantPagesAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default) =>
+        GetPagesForTenantCoreAsync(tenantId, verifyTenantExists: true, cancellationToken);
+
+    public Task<CmsResult<CmsPageDetailResponse>> GetTenantPageByIdAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default) =>
+        GetPageByIdForTenantCoreAsync(tenantId, pageId, verifyTenantExists: true, cancellationToken);
+
+    public Task<CmsResult<CmsPageDetailResponse>> CreateTenantPageAsync(
+        Guid tenantId,
+        CreateCmsPageRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return CreatePageForTenantCoreAsync(tenantId, request, verifyTenantExists: true, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> SaveTenantPageDraftAsync(
+        Guid tenantId,
+        Guid pageId,
+        SaveCmsPageDraftRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return SavePageDraftForTenantCoreAsync(tenantId, pageId, request, verifyTenantExists: true, cancellationToken);
+    }
+
+    public Task<CmsResult<CmsPageDetailResponse>> PublishTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default) =>
+        PublishPageForTenantCoreAsync(tenantId, pageId, verifyTenantExists: true, cancellationToken);
+
+    public Task<CmsResult<CmsPageDetailResponse>> UnpublishTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default) =>
+        UnpublishPageForTenantCoreAsync(tenantId, pageId, verifyTenantExists: true, cancellationToken);
+
+    public Task<CmsResult> DeleteTenantPageAsync(
+        Guid tenantId,
+        Guid pageId,
+        CancellationToken cancellationToken = default) =>
+        DeletePageForTenantCoreAsync(tenantId, pageId, verifyTenantExists: true, cancellationToken);
+
+    public async Task<CmsResult<SiteNavigationResponse>> GetTenantNavigationAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+        }
+
+        var envelope = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
+        return CmsResult.Ok(MapNavigationResponse(envelope));
+    }
+
+    public async Task<CmsResult<SiteNavigationResponse>> SaveTenantNavigationDraftAsync(
+        Guid tenantId,
+        UpdateSiteNavigationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var validationError = ValidateNavigationRequest(request, out var cleanedConfig);
+        if (validationError is not null)
+        {
+            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+        }
+
+        var current = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
+        var updated = current with
+        {
+            Draft = cleanedConfig,
+            UpdatedAtUtc = _timeProvider.GetUtcNow()
+        };
+
+        tenant.SiteNavigationJson = JsonSerializer.Serialize(updated);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return CmsResult.Ok(MapNavigationResponse(updated));
+    }
+
+    public async Task<CmsResult<SiteNavigationResponse>> PublishTenantNavigationAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+        }
+
+        var current = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
+        var now = _timeProvider.GetUtcNow();
+        var published = current with
+        {
+            Published = current.Draft,
+            UpdatedAtUtc = now,
+            PublishedAtUtc = now
+        };
+
+        tenant.SiteNavigationJson = JsonSerializer.Serialize(published);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return CmsResult.Ok(MapNavigationResponse(published));
+    }
+
+    private async Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetPagesForTenantCoreAsync(
+        Guid tenantId,
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
+        {
+            return CmsResult.Fail<IReadOnlyList<CmsPageSummaryResponse>>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+        }
+
         var pages = await dbContext.CmsPages
+            .IgnoreQueryFilters()
             .AsNoTracking()
+            .Where(p => p.TenantId == tenantId)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Title)
             .ToListAsync(cancellationToken);
@@ -150,19 +427,22 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(summaries);
     }
 
-    public async Task<CmsResult<CmsPageDetailResponse>> GetAdminPageByIdAsync(
+    private async Task<CmsResult<CmsPageDetailResponse>> GetPageByIdForTenantCoreAsync(
+        Guid tenantId,
         Guid pageId,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
         {
-            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.CmsPages
+            .IgnoreQueryFilters()
             .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == pageId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.Id == pageId && p.TenantId == tenantId, cancellationToken);
 
         if (entity is null)
         {
@@ -172,17 +452,12 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(MapDetail(entity));
     }
 
-    public async Task<CmsResult<CmsPageDetailResponse>> CreatePageAsync(
+    private async Task<CmsResult<CmsPageDetailResponse>> CreatePageForTenantCoreAsync(
+        Guid tenantId,
         CreateCmsPageRequest request,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
-        {
-            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
-        }
-
         var validationError = ValidatePageMetadataAndBlocks(
             request.Slug,
             request.Title,
@@ -197,9 +472,15 @@ public sealed partial class CmsService : ICmsService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
+        {
+            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+        }
+
         var slugExists = await dbContext.CmsPages
+            .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(p => p.Slug == normalizedSlug, cancellationToken);
+            .AnyAsync(p => p.TenantId == tenantId && p.Slug == normalizedSlug, cancellationToken);
 
         if (slugExists)
         {
@@ -212,7 +493,7 @@ public sealed partial class CmsService : ICmsService
         var entity = new CmsPage
         {
             Id = Guid.NewGuid(),
-            TenantId = _tenantContext.TenantId.Value,
+            TenantId = tenantId,
             Slug = normalizedSlug,
             Title = request.Title.Trim(),
             MetaDescription = NormalizeOptionalText(request.MetaDescription, MaxMetaDescriptionLength),
@@ -236,8 +517,9 @@ public sealed partial class CmsService : ICmsService
         catch (DbUpdateException)
         {
             var conflictExists = await dbContext.CmsPages
+                .IgnoreQueryFilters()
                 .AsNoTracking()
-                .AnyAsync(p => p.Slug == normalizedSlug, cancellationToken);
+                .AnyAsync(p => p.TenantId == tenantId && p.Slug == normalizedSlug, cancellationToken);
             if (conflictExists)
             {
                 return CmsResult.Fail<CmsPageDetailResponse>(
@@ -251,21 +533,22 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(MapDetail(entity), StatusCodes.Status201Created);
     }
 
-    public async Task<CmsResult<CmsPageDetailResponse>> SavePageDraftAsync(
+    private async Task<CmsResult<CmsPageDetailResponse>> SavePageDraftForTenantCoreAsync(
+        Guid tenantId,
         Guid pageId,
         SaveCmsPageDraftRequest request,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
         {
-            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.CmsPages
-            .FirstOrDefaultAsync(p => p.Id == pageId, cancellationToken);
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == pageId && p.TenantId == tenantId, cancellationToken);
 
         if (entity is null)
         {
@@ -296,8 +579,9 @@ public sealed partial class CmsService : ICmsService
         if (!string.Equals(entity.Slug, normalizedSlug, StringComparison.Ordinal))
         {
             var slugTaken = await dbContext.CmsPages
+                .IgnoreQueryFilters()
                 .AsNoTracking()
-                .AnyAsync(p => p.Slug == normalizedSlug && p.Id != pageId, cancellationToken);
+                .AnyAsync(p => p.TenantId == tenantId && p.Slug == normalizedSlug && p.Id != pageId, cancellationToken);
 
             if (slugTaken)
             {
@@ -327,8 +611,9 @@ public sealed partial class CmsService : ICmsService
         catch (DbUpdateException)
         {
             var conflictExists = await dbContext.CmsPages
+                .IgnoreQueryFilters()
                 .AsNoTracking()
-                .AnyAsync(p => p.Slug == normalizedSlug && p.Id != pageId, cancellationToken);
+                .AnyAsync(p => p.TenantId == tenantId && p.Slug == normalizedSlug && p.Id != pageId, cancellationToken);
             if (conflictExists)
             {
                 return CmsResult.Fail<CmsPageDetailResponse>(
@@ -342,18 +627,21 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(MapDetail(entity));
     }
 
-    public async Task<CmsResult<CmsPageDetailResponse>> PublishPageAsync(
+    private async Task<CmsResult<CmsPageDetailResponse>> PublishPageForTenantCoreAsync(
+        Guid tenantId,
         Guid pageId,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
         {
-            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.CmsPages
-            .FirstOrDefaultAsync(p => p.Id == pageId, cancellationToken);
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == pageId && p.TenantId == tenantId, cancellationToken);
 
         if (entity is null)
         {
@@ -370,18 +658,21 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(MapDetail(entity));
     }
 
-    public async Task<CmsResult<CmsPageDetailResponse>> UnpublishPageAsync(
+    private async Task<CmsResult<CmsPageDetailResponse>> UnpublishPageForTenantCoreAsync(
+        Guid tenantId,
         Guid pageId,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
         {
-            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return CmsResult.Fail<CmsPageDetailResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.CmsPages
-            .FirstOrDefaultAsync(p => p.Id == pageId, cancellationToken);
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == pageId && p.TenantId == tenantId, cancellationToken);
 
         if (entity is null)
         {
@@ -397,18 +688,21 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(MapDetail(entity));
     }
 
-    public async Task<CmsResult> DeletePageAsync(
+    private async Task<CmsResult> DeletePageForTenantCoreAsync(
+        Guid tenantId,
         Guid pageId,
-        CancellationToken cancellationToken = default)
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
     {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists && !await TenantExistsAsync(dbContext, tenantId, cancellationToken))
         {
-            return CmsResult.Fail(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            return CmsResult.Fail(StatusCodes.Status404NotFound, "Venue tenant not found.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.CmsPages
-            .FirstOrDefaultAsync(p => p.Id == pageId, cancellationToken);
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == pageId && p.TenantId == tenantId, cancellationToken);
 
         if (entity is null)
         {
@@ -427,101 +721,8 @@ public sealed partial class CmsService : ICmsService
         return CmsResult.Ok(StatusCodes.Status204NoContent);
     }
 
-    public async Task<CmsResult<SiteNavigationResponse>> GetAdminNavigationAsync(
-        CancellationToken cancellationToken = default)
-    {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
-        }
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await dbContext.Tenants
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
-
-        if (tenant is null)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
-        }
-
-        var envelope = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
-        return CmsResult.Ok(MapNavigationResponse(envelope));
-    }
-
-    public async Task<CmsResult<SiteNavigationResponse>> SaveNavigationDraftAsync(
-        UpdateSiteNavigationRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
-        }
-
-        var validationError = ValidateNavigationRequest(request, out var cleanedConfig);
-        if (validationError is not null)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status400BadRequest, validationError);
-        }
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await dbContext.Tenants
-            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
-
-        if (tenant is null)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
-        }
-
-        var current = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
-        var updated = current with
-        {
-            Draft = cleanedConfig,
-            UpdatedAtUtc = _timeProvider.GetUtcNow()
-        };
-
-        tenant.SiteNavigationJson = JsonSerializer.Serialize(updated);
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return CmsResult.Ok(MapNavigationResponse(updated));
-    }
-
-    public async Task<CmsResult<SiteNavigationResponse>> PublishNavigationAsync(
-        CancellationToken cancellationToken = default)
-    {
-        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
-        }
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await dbContext.Tenants
-            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
-
-        if (tenant is null)
-        {
-            return CmsResult.Fail<SiteNavigationResponse>(StatusCodes.Status404NotFound, "Venue tenant not found.");
-        }
-
-        var current = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
-        var now = _timeProvider.GetUtcNow();
-        var published = current with
-        {
-            Published = current.Draft,
-            UpdatedAtUtc = now,
-            PublishedAtUtc = now
-        };
-
-        tenant.SiteNavigationJson = JsonSerializer.Serialize(published);
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return CmsResult.Ok(MapNavigationResponse(published));
-    }
+    private static Task<bool> TenantExistsAsync(AppDbContext dbContext, Guid tenantId, CancellationToken cancellationToken) =>
+        dbContext.Tenants.AsNoTracking().AnyAsync(t => t.Id == tenantId, cancellationToken);
 
     private static string? ValidatePageMetadataAndBlocks(
         string? rawSlug,

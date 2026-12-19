@@ -96,7 +96,7 @@ public sealed class PaymentUiTests : TestContext
         cut.Markup.Should().Contain(PaymentStatuses.Succeeded);
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         cut.Find("[data-testid='venue-admin-payments-hero']").Should().NotBeNull();
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(12);
         cut.Find("button.btn-luxury[type='submit']").TextContent.Should().Contain("Save Payment Configuration");
         cut.Find(".status-badge").TextContent.Should().Contain(PaymentStatuses.Succeeded);
     }

@@ -165,7 +165,7 @@ public sealed class VenueAdminPagesTests : TestContext
         // Assert initial render
         cut.Find("[data-testid='venue-admin-pages-hero']").Should().NotBeNull();
         var nav = cut.Find("[data-testid='venue-admin-nav']");
-        nav.QuerySelectorAll("a").Should().HaveCount(11);
+        nav.QuerySelectorAll("a").Should().HaveCount(12);
         nav.QuerySelector("a[href='/admin/pages']").Should().NotBeNull();
 
         cut.FindAll("[data-testid='cms-page-row']").Should().HaveCount(2);

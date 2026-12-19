@@ -367,6 +367,9 @@
     public bool LockMediaType { get; set; }
 
     [Parameter]
+    public Guid? TenantId { get; set; }
+
+    [Parameter]
     public EventCallback<GalleryMediaItemResponse> OnSelected { get; set; }
 
     [Parameter]
@@ -486,7 +489,9 @@
                 MediaType: string.IsNullOrWhiteSpace(_typeFilter) ? null : _typeFilter,
                 Search: string.IsNullOrWhiteSpace(_searchFilter) ? null : _searchFilter.Trim());
 
-            var result = await GalleryMediaService.QueryAdminMediaAsync(filter, CancellationToken.None);
+            var result = TenantId.HasValue
+                ? await GalleryMediaService.QueryTenantMediaAsync(TenantId.Value, filter, CancellationToken.None)
+                : await GalleryMediaService.QueryAdminMediaAsync(filter, CancellationToken.None);
             if (result is { Succeeded: true, Value: not null })
             {
                 _items = result.Value;
@@ -598,16 +603,26 @@
                     CmsPageEditorLimits.MaxImageUploadBytes,
                     CancellationToken.None);
 
-                result = await GalleryMediaService.UploadMediaWithPosterAsync(
-                    request,
-                    primaryStream,
-                    posterRequest,
-                    posterStream,
-                    CancellationToken.None);
+                result = TenantId.HasValue
+                    ? await GalleryMediaService.UploadTenantMediaWithPosterAsync(
+                        TenantId.Value,
+                        request,
+                        primaryStream,
+                        posterRequest,
+                        posterStream,
+                        CancellationToken.None)
+                    : await GalleryMediaService.UploadMediaWithPosterAsync(
+                        request,
+                        primaryStream,
+                        posterRequest,
+                        posterStream,
+                        CancellationToken.None);
             }
             else
             {
-                result = await GalleryMediaService.UploadMediaAsync(request, primaryStream, CancellationToken.None);
+                result = TenantId.HasValue
+                    ? await GalleryMediaService.UploadTenantMediaAsync(TenantId.Value, request, primaryStream, CancellationToken.None)
+                    : await GalleryMediaService.UploadMediaAsync(request, primaryStream, CancellationToken.None);
             }
 
             if (result is not { Succeeded: true, Value: not null })
@@ -671,7 +686,9 @@
         _isSubmitting = true;
         try
         {
-            var result = await GalleryMediaService.CreateVideoEmbedAsync(request, CancellationToken.None);
+            var result = TenantId.HasValue
+                ? await GalleryMediaService.CreateTenantVideoEmbedAsync(TenantId.Value, request, CancellationToken.None)
+                : await GalleryMediaService.CreateVideoEmbedAsync(request, CancellationToken.None);
             if (result is not { Succeeded: true, Value: not null })
             {
                 _errorMessage = result?.ErrorMessage ?? "Unable to save video embed.";

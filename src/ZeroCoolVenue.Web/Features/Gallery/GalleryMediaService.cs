@@ -135,17 +135,32 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return GalleryResult.Ok(items);
     }
 
-    public async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryAdminMediaAsync(
+    public Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryAdminMediaAsync(
         MediaLibraryFilter? filter = null,
         CancellationToken cancellationToken = default)
     {
         if (!_tenantContext.TenantId.HasValue)
         {
-            return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+            return Task.FromResult(GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
                 StatusCodes.Status404NotFound,
-                "Active venue tenant was not resolved.");
+                "Active venue tenant was not resolved."));
         }
 
+        return QueryMediaForTenantCoreAsync(_tenantContext.TenantId.Value, filter, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryTenantMediaAsync(
+        Guid tenantId,
+        MediaLibraryFilter? filter = null,
+        CancellationToken cancellationToken = default) =>
+        QueryMediaForTenantCoreAsync(tenantId, filter, verifyTenantExists: true, cancellationToken);
+
+    private async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryMediaForTenantCoreAsync(
+        Guid tenantId,
+        MediaLibraryFilter? filter,
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
+    {
         string? normalizedScope = null;
         if (!string.IsNullOrWhiteSpace(filter?.UsageScope))
         {
@@ -169,7 +184,23 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        IQueryable<GalleryMedia> query = dbContext.GalleryMedia.AsNoTracking();
+        if (verifyTenantExists)
+        {
+            var tenantExists = await dbContext.Tenants
+                .AsNoTracking()
+                .AnyAsync(t => t.Id == tenantId, cancellationToken);
+            if (!tenantExists)
+            {
+                return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                    StatusCodes.Status404NotFound,
+                    "Venue tenant was not found.");
+            }
+        }
+
+        IQueryable<GalleryMedia> query = dbContext.GalleryMedia
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId);
 
         if (normalizedScope == MediaUsageScopes.Gallery)
         {
@@ -279,10 +310,19 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return await UploadForTenantAsync(tenant, request, content, posterRequest, posterContent, cancellationToken);
     }
 
-    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
+    public Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
         Guid tenantId,
         UploadGalleryMediaRequest request,
         Stream content,
+        CancellationToken cancellationToken = default) =>
+        UploadTenantMediaWithPosterAsync(tenantId, request, content, posterRequest: null, posterContent: null, cancellationToken);
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaWithPosterAsync(
+        Guid tenantId,
+        UploadGalleryMediaRequest request,
+        Stream content,
+        UploadMediaPosterRequest? posterRequest,
+        Stream? posterContent,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -303,7 +343,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Venue tenant was not found.");
         }
 
-        return await UploadForTenantAsync(tenant, request, content, posterRequest: null, posterContent: null, cancellationToken);
+        return await UploadForTenantAsync(tenant, request, content, posterRequest, posterContent, cancellationToken);
     }
 
     public async Task<GalleryResult<GalleryMediaItemResponse>> CreateVideoEmbedAsync(
@@ -325,6 +365,39 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Active venue tenant was not found.");
         }
 
+        return await CreateVideoEmbedForTenantAsync(tenant, request, cancellationToken);
+    }
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> CreateTenantVideoEmbedAsync(
+        Guid tenantId,
+        CreateVideoEmbedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await dbContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+        }
+
+        if (tenant is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Venue tenant was not found.");
+        }
+
+        return await CreateVideoEmbedForTenantAsync(tenant, request, cancellationToken);
+    }
+
+    private async Task<GalleryResult<GalleryMediaItemResponse>> CreateVideoEmbedForTenantAsync(
+        Tenant tenant,
+        CreateVideoEmbedRequest request,
+        CancellationToken cancellationToken)
+    {
         var metadataError = ValidateMetadata(request.Title, request.Category, request.AltText);
         if (metadataError is not null)
         {

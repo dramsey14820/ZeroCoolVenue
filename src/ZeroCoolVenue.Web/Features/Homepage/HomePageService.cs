@@ -127,6 +127,105 @@ public sealed partial class HomePageService : IHomePageService
         var normalizedStyle = NormalizeStyle(request.Style);
         var normalizedContent = NormalizeContent(request.Content);
 
+        ApplyStyleToTenant(tenant, normalizedStyle);
+        tenant.HomePageConfigJson = JsonSerializer.Serialize(normalizedContent);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        EvictTenantCaches(tenant);
+
+        return HomePageResult.Ok(MapToResponse(tenant));
+    }
+
+    public async Task<HomePageResult<HomePageStyleDto>> GetAdminStyleAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return HomePageResult.Fail<HomePageStyleDto>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved.");
+        }
+
+        return await GetTenantStyleAsync(_tenantContext.TenantId.Value, cancellationToken);
+    }
+
+    public Task<HomePageResult<HomePageStyleDto>> UpdateAdminStyleAsync(
+        HomePageStyleDto style,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(HomePageResult.Fail<HomePageStyleDto>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved."));
+        }
+
+        return UpdateTenantStyleAsync(_tenantContext.TenantId.Value, style, cancellationToken);
+    }
+
+    public async Task<HomePageResult<HomePageStyleDto>> GetTenantStyleAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return HomePageResult.Fail<HomePageStyleDto>(StatusCodes.Status404NotFound, "Tenant not found.");
+        }
+
+        return HomePageResult.Ok(MapStyle(tenant, DeserializeTheme(tenant.ThemeJson)));
+    }
+
+    public async Task<HomePageResult<HomePageStyleDto>> UpdateTenantStyleAsync(
+        Guid tenantId,
+        HomePageStyleDto style,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+
+        var validationError = ValidateStyle(style);
+        if (validationError is not null)
+        {
+            return HomePageResult.Fail<HomePageStyleDto>(StatusCodes.Status400BadRequest, validationError);
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await dbContext.Tenants
+            .Include(t => t.Domains)
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null)
+        {
+            return HomePageResult.Fail<HomePageStyleDto>(StatusCodes.Status404NotFound, "Tenant not found.");
+        }
+
+        var normalizedStyle = NormalizeStyle(style);
+        ApplyStyleToTenant(tenant, normalizedStyle);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        EvictTenantCaches(tenant);
+
+        return HomePageResult.Ok(MapStyle(tenant, DeserializeTheme(tenant.ThemeJson)));
+    }
+
+    private void EvictTenantCaches(Tenant tenant)
+    {
+        _tenantResolver.EvictSlug(tenant.Slug);
+        foreach (var domain in tenant.Domains)
+        {
+            _tenantResolver.EvictHost(domain.HostName);
+        }
+    }
+
+    private static void ApplyStyleToTenant(Tenant tenant, HomePageStyleDto normalizedStyle)
+    {
         tenant.Name = normalizedStyle.VenueTitle;
         tenant.ThemeJson = JsonSerializer.Serialize(new TenantThemeConfig(
             Tagline: normalizedStyle.Tagline,
@@ -149,19 +248,9 @@ public sealed partial class HomePageService : IHomePageService
             AboutSectionBg: normalizedStyle.AboutSectionBg,
             ExperiencesSectionBg: normalizedStyle.ExperiencesSectionBg,
             GallerySectionBg: normalizedStyle.GallerySectionBg,
-            FooterBg: normalizedStyle.FooterBg));
-
-        tenant.HomePageConfigJson = JsonSerializer.Serialize(normalizedContent);
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        _tenantResolver.EvictSlug(tenant.Slug);
-        foreach (var domain in tenant.Domains)
-        {
-            _tenantResolver.EvictHost(domain.HostName);
-        }
-
-        return HomePageResult.Ok(MapToResponse(tenant));
+            FooterBg: normalizedStyle.FooterBg,
+            HeaderVariant: normalizedStyle.HeaderVariant,
+            FooterVariant: normalizedStyle.FooterVariant));
     }
 
     private async Task<HomePageResult<HomePageResponse>> GetCurrentTenantHomePageAsync(
@@ -192,8 +281,21 @@ public sealed partial class HomePageService : IHomePageService
     {
         var theme = DeserializeTheme(tenant.ThemeJson);
         var content = DeserializeContent(tenant, theme);
+        var style = MapStyle(tenant, theme);
 
-        var style = new HomePageStyleDto(
+        return new HomePageResponse(
+            TenantId: tenant.Id,
+            TenantSlug: tenant.Slug,
+            ContactPhone: tenant.ContactPhone,
+            ContactEmail: tenant.ContactEmail,
+            AddressLine: tenant.AddressLine,
+            CityStateZip: tenant.CityStateZip,
+            Style: style,
+            Content: content);
+    }
+
+    private static HomePageStyleDto MapStyle(Tenant tenant, TenantThemeConfig theme) =>
+        new(
             VenueTitle: tenant.Name,
             HeaderByline: string.IsNullOrWhiteSpace(theme.HeaderByline) ? "Luxury Wedding and Event Venue" : theme.HeaderByline,
             Tagline: theme.Tagline,
@@ -215,18 +317,9 @@ public sealed partial class HomePageService : IHomePageService
             GallerySectionBg: theme.GallerySectionBg,
             FooterBg: theme.FooterBg,
             LogoUrl: theme.LogoUrl,
-            FaviconUrl: theme.FaviconUrl);
-
-        return new HomePageResponse(
-            TenantId: tenant.Id,
-            TenantSlug: tenant.Slug,
-            ContactPhone: tenant.ContactPhone,
-            ContactEmail: tenant.ContactEmail,
-            AddressLine: tenant.AddressLine,
-            CityStateZip: tenant.CityStateZip,
-            Style: style,
-            Content: content);
-    }
+            FaviconUrl: theme.FaviconUrl,
+            HeaderVariant: string.IsNullOrWhiteSpace(theme.HeaderVariant) ? HeaderVariants.Floating : theme.HeaderVariant,
+            FooterVariant: string.IsNullOrWhiteSpace(theme.FooterVariant) ? FooterVariants.Classic : theme.FooterVariant);
 
     private static TenantThemeConfig DeserializeTheme(string themeJson)
     {
@@ -266,56 +359,10 @@ public sealed partial class HomePageService : IHomePageService
             return "Style and content payloads are required.";
         }
 
-        var style = request.Style;
-        if (string.IsNullOrWhiteSpace(style.VenueTitle) || style.VenueTitle.Trim().Length > 200)
+        var styleError = ValidateStyle(request.Style);
+        if (styleError is not null)
         {
-            return "VenueTitle is required and must be 200 characters or fewer.";
-        }
-
-        if (string.IsNullOrWhiteSpace(style.HeaderByline) || style.HeaderByline.Trim().Length > 140)
-        {
-            return "HeaderByline is required and must be 140 characters or fewer.";
-        }
-
-        if (!IsValidHexColor(style.PrimaryColor)
-            || !IsValidHexColor(style.SecondaryColor)
-            || !IsValidHexColor(style.AccentColor)
-            || !IsValidHexColor(style.TextColor)
-            || !IsValidHexColor(style.SurfaceWarmColor)
-            || !IsValidHexColor(style.ErrorColor))
-        {
-            return "All theme colors must be valid 6-digit hex values (e.g. #093d2f).";
-        }
-
-        if (!IsValidOptionalHexColor(style.FilmSectionBg)
-            || !IsValidOptionalHexColor(style.AboutSectionBg)
-            || !IsValidOptionalHexColor(style.ExperiencesSectionBg)
-            || !IsValidOptionalHexColor(style.GallerySectionBg)
-            || !IsValidOptionalHexColor(style.FooterBg))
-        {
-            return "Section background overrides must be valid 6-digit hex values when specified.";
-        }
-
-        if (string.IsNullOrWhiteSpace(style.HeadingFont) || !FontFamilyRegex().IsMatch(style.HeadingFont.Trim())
-            || string.IsNullOrWhiteSpace(style.BodyFont) || !FontFamilyRegex().IsMatch(style.BodyFont.Trim()))
-        {
-            return "HeadingFont and BodyFont must contain valid font family names.";
-        }
-
-        if (string.IsNullOrWhiteSpace(style.ButtonShape) || !AllowedButtonShapes.Contains(style.ButtonShape.Trim()))
-        {
-            return "ButtonShape must be 'pill', 'rounded', or 'square'.";
-        }
-
-        if (double.IsNaN(style.HeroOverlayOpacity) || style.HeroOverlayOpacity < 0.0 || style.HeroOverlayOpacity > 0.95
-            || double.IsNaN(style.TourBannerOverlayOpacity) || style.TourBannerOverlayOpacity < 0.0 || style.TourBannerOverlayOpacity > 0.95)
-        {
-            return "Overlay opacity values must be between 0.0 and 0.95.";
-        }
-
-        if (!IsSafeOptionalUrl(style.LogoUrl) || !IsSafeOptionalUrl(style.FaviconUrl))
-        {
-            return "LogoUrl and FaviconUrl must be relative paths or HTTPS URLs.";
+            return styleError;
         }
 
         var content = request.Content;
@@ -378,6 +425,84 @@ public sealed partial class HomePageService : IHomePageService
         return null;
     }
 
+    private static string? ValidateStyle(HomePageStyleDto style)
+    {
+        if (string.IsNullOrWhiteSpace(style.VenueTitle) || style.VenueTitle.Trim().Length > 200)
+        {
+            return "VenueTitle is required and must be 200 characters or fewer.";
+        }
+
+        if (string.IsNullOrWhiteSpace(style.HeaderByline) || style.HeaderByline.Trim().Length > 140)
+        {
+            return "HeaderByline is required and must be 140 characters or fewer.";
+        }
+
+        if (style.Tagline is not null && style.Tagline.Trim().Length > 250)
+        {
+            return "Tagline must be 250 characters or fewer.";
+        }
+
+        if (!IsValidHexColor(style.PrimaryColor)
+            || !IsValidHexColor(style.SecondaryColor)
+            || !IsValidHexColor(style.AccentColor)
+            || !IsValidHexColor(style.TextColor)
+            || !IsValidHexColor(style.SurfaceWarmColor)
+            || !IsValidHexColor(style.ErrorColor))
+        {
+            return "All theme colors must be valid 6-digit hex values (e.g. #093d2f).";
+        }
+
+        if (!IsValidOptionalHexColor(style.FilmSectionBg)
+            || !IsValidOptionalHexColor(style.AboutSectionBg)
+            || !IsValidOptionalHexColor(style.ExperiencesSectionBg)
+            || !IsValidOptionalHexColor(style.GallerySectionBg)
+            || !IsValidOptionalHexColor(style.FooterBg))
+        {
+            return "Section background overrides must be valid 6-digit hex values when specified.";
+        }
+
+        if (string.IsNullOrWhiteSpace(style.HeadingFont)
+            || style.HeadingFont.Trim().Length > 200
+            || !FontFamilyRegex().IsMatch(style.HeadingFont.Trim())
+            || string.IsNullOrWhiteSpace(style.BodyFont)
+            || style.BodyFont.Trim().Length > 200
+            || !FontFamilyRegex().IsMatch(style.BodyFont.Trim()))
+        {
+            return "HeadingFont and BodyFont must contain valid font family names (200 characters or fewer).";
+        }
+
+        if (string.IsNullOrWhiteSpace(style.ButtonShape) || !AllowedButtonShapes.Contains(style.ButtonShape.Trim()))
+        {
+            return "ButtonShape must be 'pill', 'rounded', or 'square'.";
+        }
+
+        if (string.IsNullOrWhiteSpace(style.HeaderVariant) || !HeaderVariants.All.Contains(style.HeaderVariant.Trim()))
+        {
+            return "HeaderVariant must be 'floating', 'solid', or 'centered'.";
+        }
+
+        if (string.IsNullOrWhiteSpace(style.FooterVariant) || !FooterVariants.All.Contains(style.FooterVariant.Trim()))
+        {
+            return "FooterVariant must be 'classic', 'compact', or 'centered'.";
+        }
+
+        if (!double.IsFinite(style.HeroOverlayOpacity) || style.HeroOverlayOpacity < 0.0 || style.HeroOverlayOpacity > 0.95
+            || !double.IsFinite(style.TourBannerOverlayOpacity) || style.TourBannerOverlayOpacity < 0.0 || style.TourBannerOverlayOpacity > 0.95)
+        {
+            return "Overlay opacity values must be between 0.0 and 0.95.";
+        }
+
+        if ((style.LogoUrl is not null && style.LogoUrl.Trim().Length > 1000)
+            || (style.FaviconUrl is not null && style.FaviconUrl.Trim().Length > 1000)
+            || !IsSafeOptionalUrl(style.LogoUrl)
+            || !IsSafeOptionalUrl(style.FaviconUrl))
+        {
+            return "LogoUrl and FaviconUrl must be relative paths or HTTPS URLs (1000 characters or fewer).";
+        }
+
+        return null;
+    }
+
     private static HomePageStyleDto NormalizeStyle(HomePageStyleDto style) => style with
     {
         VenueTitle = style.VenueTitle.Trim(),
@@ -392,6 +517,12 @@ public sealed partial class HomePageService : IHomePageService
         HeadingFont = style.HeadingFont.Trim(),
         BodyFont = style.BodyFont.Trim(),
         ButtonShape = style.ButtonShape.Trim().ToLowerInvariant(),
+        HeaderVariant = string.IsNullOrWhiteSpace(style.HeaderVariant)
+            ? HeaderVariants.Floating
+            : style.HeaderVariant.Trim().ToLowerInvariant(),
+        FooterVariant = string.IsNullOrWhiteSpace(style.FooterVariant)
+            ? FooterVariants.Classic
+            : style.FooterVariant.Trim().ToLowerInvariant(),
         FilmSectionBg = NormalizeOptionalString(style.FilmSectionBg),
         AboutSectionBg = NormalizeOptionalString(style.AboutSectionBg),
         ExperiencesSectionBg = NormalizeOptionalString(style.ExperiencesSectionBg),
@@ -448,14 +579,25 @@ public sealed partial class HomePageService : IHomePageService
         }
 
         var trimmed = value.Trim();
-        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal))
+        foreach (var ch in trimmed)
         {
-            return true;
+            if (char.IsControl(ch))
+            {
+                return false;
+            }
+        }
+
+        if (trimmed.StartsWith('/'))
+        {
+            return !trimmed.StartsWith("//", StringComparison.Ordinal)
+                && !trimmed.Contains('\\', StringComparison.Ordinal);
         }
 
         if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
         {
-            return string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(uri.Host)
+                && string.IsNullOrEmpty(uri.UserInfo);
         }
 
         return false;

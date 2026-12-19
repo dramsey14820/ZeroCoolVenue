@@ -136,3 +136,59 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Optional Site-Wide Chrome Variants (non-default; Oasis defaults remain untouched) */
+.venue-shell .site-header.site-header--solid {
+  position: sticky;
+  padding: 0;
+  background-color: var(--brand-secondary);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-text) 8%, transparent);
+}
+
+.venue-shell .site-header.site-header--solid .site-header__inner {
+  border-radius: 0;
+  background: transparent;
+  color: var(--brand-primary);
+}
+
+.venue-shell .site-header.site-header--solid .site-nav a {
+  color: var(--brand-primary);
+}
+
+.venue-shell .site-header.site-header--centered .site-header__inner {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  row-gap: var(--space-sm);
+  padding-top: var(--space-md);
+  padding-bottom: var(--space-md);
+}
+
+.venue-shell .site-header.site-header--centered .site-brand {
+  justify-self: center;
+  text-align: center;
+}
+
+.venue-shell .site-footer.site-footer--compact {
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-md);
+}
+
+.venue-shell .site-footer.site-footer--compact .site-footer__grid {
+  padding-bottom: var(--space-md);
+}
+
+.venue-shell .site-footer.site-footer--centered .site-footer__grid {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+}
+
+.venue-shell .site-footer.site-footer--centered .site-footer__brand-link {
+  justify-content: center;
+}
+
+.venue-shell .site-footer.site-footer--centered .site-footer__bottom {
+  justify-content: center;
+  text-align: center;
+}

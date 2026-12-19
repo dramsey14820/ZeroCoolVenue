@@ -145,6 +145,8 @@ public interface IGalleryMediaService
         MediaLibraryFilter? filter = null, CancellationToken cancellationToken = default);
     Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetTenantGalleryAsync(
         Guid tenantId, CancellationToken cancellationToken = default);
+    Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryTenantMediaAsync(
+        Guid tenantId, MediaLibraryFilter? filter = null, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaAsync(
         UploadGalleryMediaRequest request, Stream content, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaWithPosterAsync(
@@ -155,8 +157,17 @@ public interface IGalleryMediaService
         CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
         Guid tenantId, UploadGalleryMediaRequest request, Stream content, CancellationToken cancellationToken = default);
+    Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaWithPosterAsync(
+        Guid tenantId,
+        UploadGalleryMediaRequest request,
+        Stream content,
+        UploadMediaPosterRequest? posterRequest,
+        Stream? posterContent,
+        CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> CreateVideoEmbedAsync(
         CreateVideoEmbedRequest request, CancellationToken cancellationToken = default);
+    Task<GalleryResult<GalleryMediaItemResponse>> CreateTenantVideoEmbedAsync(
+        Guid tenantId, CreateVideoEmbedRequest request, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UploadVideoPosterAsync(
         Guid mediaId, UploadMediaPosterRequest request, Stream posterContent, CancellationToken cancellationToken = default);
     Task<GalleryResult<GalleryMediaItemResponse>> UpdateMediaAsync(

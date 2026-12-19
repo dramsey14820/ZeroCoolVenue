@@ -5,10 +5,10 @@
 @inject IAuthorizationService AuthorizationService
 @inject NavigationManager NavigationManager
 
-@if (!string.IsNullOrWhiteSpace(_theme?.FaviconUrl))
+@if (CmsRenderHelpers.IsSafeHref(_theme?.FaviconUrl))
 {
     <HeadContent>
-        <link rel="icon" href="@_theme.FaviconUrl" />
+        <link rel="icon" href="@_theme!.FaviconUrl" />
     </HeadContent>
 }
 
@@ -33,6 +33,7 @@ else
                     LogoUrl="@_theme?.LogoUrl"
                     HeaderByline="@_theme?.HeaderByline"
                     HeaderCssClass="@HeaderCssClass"
+                    HeaderVariant="@_theme?.HeaderVariant"
                     CurrentPath="@ActiveNavPath"
                     Navigation="@EffectiveNavigation" />
 
@@ -86,7 +87,8 @@ else
                     CityStateZip="@CityStateZip"
                     ContactPhone="@_homePage?.ContactPhone"
                     ContactEmail="@_homePage?.ContactEmail"
-                    FooterColumns="@EffectiveNavigation.FooterColumns" />
+                    FooterColumns="@EffectiveNavigation.FooterColumns"
+                    FooterVariant="@_theme?.FooterVariant" />
 
         @if (_isPreviewMode)
         {

@@ -137,7 +137,7 @@ public sealed class PipelineUiTests : TestContext
         cut.Markup.Should().Contain(ReservationStatuses.DateHeld);
         cut.Markup.Should().Contain("$6,500");
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(12);
         cut.Find("a[href='/admin'].btn-luxury.btn-luxury--outline").TextContent.Should().Contain("Back to Admin");
         cut.FindAll("button.btn-luxury").Should().Contain(b => b.TextContent.Contains("Mark Proposal Sent"));
         cut.FindAll("button.btn-luxury.btn-luxury--outline").Should().Contain(b => b.TextContent.Contains("Close"));

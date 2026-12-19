@@ -4,6 +4,8 @@ namespace ZeroCoolVenue.Shared.UI.Features.Homepage;
 
 public sealed record FontPairingPreset(string Label, string HeadingFont, string BodyFont);
 
+public sealed record StyleOptionPreset(string Value, string Label, string Description);
+
 public static class HomePageEditorPresets
 {
     public const long MaxImageUploadBytes = 10 * 1024 * 1024;
@@ -37,7 +39,36 @@ public static class HomePageEditorPresets
         new(
             "Modern Warmth (Lora + DM Sans)",
             "\"Lora\", Georgia, serif",
+            "\"DM Sans\", \"Segoe UI\", sans-serif"),
+        new(
+            "Classic Couture (Playfair Display + Inter)",
+            "\"Playfair Display\", Georgia, serif",
+            "\"Inter\", \"Segoe UI\", sans-serif"),
+        new(
+            "Contemporary Luxe (Cormorant Garamond + DM Sans)",
+            "\"Cormorant Garamond\", Georgia, serif",
             "\"DM Sans\", \"Segoe UI\", sans-serif")
+    ];
+
+    public static readonly IReadOnlyList<StyleOptionPreset> ButtonShapeOptions =
+    [
+        new(ButtonShapes.Pill, "Pill (999px)", "Soft capsule silhouette (Oasis Classic)"),
+        new(ButtonShapes.Rounded, "Rounded (12px)", "Modern architectural corners"),
+        new(ButtonShapes.Square, "Square (2px)", "Crisp gallery-editorial edges")
+    ];
+
+    public static readonly IReadOnlyList<StyleOptionPreset> HeaderVariantOptions =
+    [
+        new(HeaderVariants.Floating, "Floating Glass (Default)", "Transparent over hero, frosted glass on scroll (Oasis Classic)"),
+        new(HeaderVariants.Solid, "Solid Elevated Bar", "Crisp solid surface header with immediate brand contrast"),
+        new(HeaderVariants.Centered, "Centered Editorial", "Centered brand lockup stacked above horizontal navigation")
+    ];
+
+    public static readonly IReadOnlyList<StyleOptionPreset> FooterVariantOptions =
+    [
+        new(FooterVariants.Classic, "Classic 3-Column (Default)", "Balanced brand lockup, navigation columns, and contact details"),
+        new(FooterVariants.Compact, "Compact Band", "Streamlined low-profile footer with tighter vertical rhythm"),
+        new(FooterVariants.Centered, "Centered Editorial", "Centered venue crest, stacked navigation, and contact summary")
     ];
 
     public static readonly IReadOnlyList<string> GalleryLayoutVariants =
@@ -121,6 +152,8 @@ public static class HomePageEditorPresets
         style.ExperiencesSectionBg = null;
         style.GallerySectionBg = null;
         style.FooterBg = null;
+        style.HeaderVariant = HeaderVariants.Floating;
+        style.FooterVariant = FooterVariants.Classic;
     }
 }
 
@@ -148,6 +181,69 @@ public sealed class HomePageStyleEditorModel
     public string? FooterBg { get; set; }
     public string? LogoUrl { get; set; }
     public string? FaviconUrl { get; set; }
+    public string HeaderVariant { get; set; } = HeaderVariants.Floating;
+    public string FooterVariant { get; set; } = FooterVariants.Classic;
+
+    public static HomePageStyleEditorModel FromDto(HomePageStyleDto s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return new HomePageStyleEditorModel
+        {
+            VenueTitle = s.VenueTitle,
+            HeaderByline = s.HeaderByline,
+            Tagline = s.Tagline,
+            PrimaryColor = s.PrimaryColor,
+            SecondaryColor = s.SecondaryColor,
+            AccentColor = s.AccentColor,
+            TextColor = s.TextColor,
+            SurfaceWarmColor = s.SurfaceWarmColor,
+            ErrorColor = s.ErrorColor,
+            HeadingFont = s.HeadingFont,
+            BodyFont = s.BodyFont,
+            ButtonShape = string.IsNullOrWhiteSpace(s.ButtonShape) ? ButtonShapes.Pill : s.ButtonShape,
+            EnableAnimations = s.EnableAnimations,
+            HeroOverlayOpacity = s.HeroOverlayOpacity,
+            TourBannerOverlayOpacity = s.TourBannerOverlayOpacity,
+            FilmSectionBg = s.FilmSectionBg,
+            AboutSectionBg = s.AboutSectionBg,
+            ExperiencesSectionBg = s.ExperiencesSectionBg,
+            GallerySectionBg = s.GallerySectionBg,
+            FooterBg = s.FooterBg,
+            LogoUrl = s.LogoUrl,
+            FaviconUrl = s.FaviconUrl,
+            HeaderVariant = string.IsNullOrWhiteSpace(s.HeaderVariant) ? HeaderVariants.Floating : s.HeaderVariant,
+            FooterVariant = string.IsNullOrWhiteSpace(s.FooterVariant) ? FooterVariants.Classic : s.FooterVariant
+        };
+    }
+
+    public HomePageStyleDto ToDto() => new(
+        VenueTitle: VenueTitle,
+        HeaderByline: HeaderByline,
+        Tagline: Tagline,
+        PrimaryColor: PrimaryColor,
+        SecondaryColor: SecondaryColor,
+        AccentColor: AccentColor,
+        TextColor: TextColor,
+        SurfaceWarmColor: SurfaceWarmColor,
+        ErrorColor: ErrorColor,
+        HeadingFont: HeadingFont,
+        BodyFont: BodyFont,
+        ButtonShape: ButtonShape,
+        EnableAnimations: EnableAnimations,
+        HeroOverlayOpacity: HeroOverlayOpacity,
+        TourBannerOverlayOpacity: TourBannerOverlayOpacity,
+        FilmSectionBg: NormalizeOptional(FilmSectionBg),
+        AboutSectionBg: NormalizeOptional(AboutSectionBg),
+        ExperiencesSectionBg: NormalizeOptional(ExperiencesSectionBg),
+        GallerySectionBg: NormalizeOptional(GallerySectionBg),
+        FooterBg: NormalizeOptional(FooterBg),
+        LogoUrl: NormalizeOptional(LogoUrl),
+        FaviconUrl: NormalizeOptional(FaviconUrl),
+        HeaderVariant: HeaderVariant,
+        FooterVariant: FooterVariant);
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 public sealed class HomeExperienceCardEditorModel
@@ -244,31 +340,7 @@ public sealed class HomePageEditorModel
 
         return new HomePageEditorModel
         {
-            Style = new HomePageStyleEditorModel
-            {
-                VenueTitle = s.VenueTitle,
-                HeaderByline = s.HeaderByline,
-                Tagline = s.Tagline,
-                PrimaryColor = s.PrimaryColor,
-                SecondaryColor = s.SecondaryColor,
-                AccentColor = s.AccentColor,
-                TextColor = s.TextColor,
-                SurfaceWarmColor = s.SurfaceWarmColor,
-                ErrorColor = s.ErrorColor,
-                HeadingFont = s.HeadingFont,
-                BodyFont = s.BodyFont,
-                ButtonShape = s.ButtonShape,
-                EnableAnimations = s.EnableAnimations,
-                HeroOverlayOpacity = s.HeroOverlayOpacity,
-                TourBannerOverlayOpacity = s.TourBannerOverlayOpacity,
-                FilmSectionBg = s.FilmSectionBg,
-                AboutSectionBg = s.AboutSectionBg,
-                ExperiencesSectionBg = s.ExperiencesSectionBg,
-                GallerySectionBg = s.GallerySectionBg,
-                FooterBg = s.FooterBg,
-                LogoUrl = s.LogoUrl,
-                FaviconUrl = s.FaviconUrl
-            },
+            Style = HomePageStyleEditorModel.FromDto(s),
             HeroKicker = c.Hero.Kicker,
             HeroHeadline = c.Hero.Headline,
             HeroFormerlyLine = c.Hero.FormerlyLine,
@@ -340,29 +412,7 @@ public sealed class HomePageEditorModel
     }
 
     public UpdateHomePageRequest ToUpdateRequest() => new(
-        Style: new HomePageStyleDto(
-            VenueTitle: Style.VenueTitle,
-            HeaderByline: Style.HeaderByline,
-            Tagline: Style.Tagline,
-            PrimaryColor: Style.PrimaryColor,
-            SecondaryColor: Style.SecondaryColor,
-            AccentColor: Style.AccentColor,
-            TextColor: Style.TextColor,
-            SurfaceWarmColor: Style.SurfaceWarmColor,
-            ErrorColor: Style.ErrorColor,
-            HeadingFont: Style.HeadingFont,
-            BodyFont: Style.BodyFont,
-            ButtonShape: Style.ButtonShape,
-            EnableAnimations: Style.EnableAnimations,
-            HeroOverlayOpacity: Style.HeroOverlayOpacity,
-            TourBannerOverlayOpacity: Style.TourBannerOverlayOpacity,
-            FilmSectionBg: NormalizeOptional(Style.FilmSectionBg),
-            AboutSectionBg: NormalizeOptional(Style.AboutSectionBg),
-            ExperiencesSectionBg: NormalizeOptional(Style.ExperiencesSectionBg),
-            GallerySectionBg: NormalizeOptional(Style.GallerySectionBg),
-            FooterBg: NormalizeOptional(Style.FooterBg),
-            LogoUrl: NormalizeOptional(Style.LogoUrl),
-            FaviconUrl: NormalizeOptional(Style.FaviconUrl)),
+        Style: Style.ToDto(),
         Content: new HomePageContentDto(
             Hero: new HomeHeroConfigDto(
                 HeroKicker,

@@ -1,7 +1,7 @@
-<header class="@HeaderCssClass">
+<header class="@EffectiveHeaderCssClass">
     <div class="site-header__inner">
         <a class="site-brand" href="/">
-            @if (!string.IsNullOrWhiteSpace(LogoUrl))
+            @if (CmsRenderHelpers.IsSafeHref(LogoUrl))
             {
                 <img class="site-brand__logo" src="@LogoUrl" alt="@VenueName" />
             }
@@ -72,10 +72,27 @@
     public string HeaderCssClass { get; set; } = "site-header";
 
     [Parameter]
+    public string? HeaderVariant { get; set; }
+
+    [Parameter]
     public string CurrentPath { get; set; } = "/";
 
     [Parameter]
     public SiteNavigationConfigDto? Navigation { get; set; }
+
+    private string EffectiveHeaderCssClass
+    {
+        get
+        {
+            var variant = HeaderVariant?.Trim().ToLowerInvariant();
+            return variant switch
+            {
+                HeaderVariants.Solid => $"{HeaderCssClass} site-header--solid",
+                HeaderVariants.Centered => $"{HeaderCssClass} site-header--centered",
+                _ => HeaderCssClass
+            };
+        }
+    }
 
     private SiteNavigationConfigDto EffectiveNavigation => Navigation ?? SiteNavigationDefaults.CreateDefault();
 

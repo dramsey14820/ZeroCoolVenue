@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
@@ -20,6 +21,7 @@ public sealed class SuperAdminTenantDetailTests : TestContext
         var domainVerificationService = Substitute.For<IDomainVerificationService>();
         var homePageService = Substitute.For<IHomePageService>();
         var galleryService = Substitute.For<IGalleryMediaService>();
+        var cmsService = Substitute.For<ICmsService>();
 
         var platformDomainId = Guid.NewGuid();
         var customDomainId = Guid.NewGuid();
@@ -79,11 +81,14 @@ public sealed class SuperAdminTenantDetailTests : TestContext
             .Returns(HomePageResult.Fail<HomePageResponse>(404, "Homepage not configured yet."));
         galleryService.GetTenantGalleryAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(GalleryResult.Ok<IReadOnlyList<GalleryMediaItemResponse>>([]));
+        cmsService.GetTenantPagesAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok<IReadOnlyList<CmsPageSummaryResponse>>([]));
 
         Services.AddSingleton(platformAdminService);
         Services.AddSingleton(domainVerificationService);
         Services.AddSingleton(homePageService);
         Services.AddSingleton(galleryService);
+        Services.AddSingleton(cmsService);
 
         // Act
         var cut = RenderComponent<SuperAdminTenantDetail>(parameters =>
@@ -98,6 +103,7 @@ public sealed class SuperAdminTenantDetailTests : TestContext
         cut.FindAll("button.btn-luxury.btn-luxury--outline.btn-luxury--danger[type='submit']").Should().HaveCount(2);
         cut.Find("[data-testid='superadmin-domain-verification-panel']").Should().NotBeNull();
         cut.Find("[data-testid='superadmin-tenant-homepage-panel']").Should().NotBeNull();
+        cut.Find("[data-testid='superadmin-tenant-cms-panel']").Should().NotBeNull();
     }
 
     [Fact]

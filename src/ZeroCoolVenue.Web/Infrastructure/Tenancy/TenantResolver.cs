@@ -162,7 +162,9 @@ public sealed class TenantResolver : ITenantResolver
             GallerySectionBg: themeConfig.GallerySectionBg,
             FooterBg: themeConfig.FooterBg,
             LogoUrl: themeConfig.LogoUrl,
-            FaviconUrl: themeConfig.FaviconUrl);
+            FaviconUrl: themeConfig.FaviconUrl,
+            HeaderVariant: string.IsNullOrWhiteSpace(themeConfig.HeaderVariant) ? HeaderVariants.Floating : themeConfig.HeaderVariant,
+            FooterVariant: string.IsNullOrWhiteSpace(themeConfig.FooterVariant) ? FooterVariants.Classic : themeConfig.FooterVariant);
 
         var canonicalCustomHost = tenant.Domains
             .Where(d => d.IsPrimary && d.SslVerified && !string.IsNullOrWhiteSpace(d.HostName))

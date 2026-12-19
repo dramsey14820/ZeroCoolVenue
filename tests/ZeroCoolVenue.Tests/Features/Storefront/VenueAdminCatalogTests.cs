@@ -58,7 +58,7 @@ public sealed class VenueAdminCatalogTests : TestContext
         cut.Markup.Should().Contain("Grand Ballroom");
         cut.Markup.Should().Contain("Signature Grand Package");
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(12);
         cut.Find("a[href='/weddings-events'].btn-luxury.btn-luxury--outline").TextContent.Should().Contain("View Public Storefront");
         cut.FindAll("button.btn-luxury[type='submit']").Should().Contain(b => b.TextContent.Contains("Add Space"));
         cut.FindAll("button.btn-luxury[type='submit']").Should().Contain(b => b.TextContent.Contains("Add Package"));

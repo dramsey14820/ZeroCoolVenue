@@ -23,7 +23,9 @@ public sealed record TenantThemeConfig(
     string? AboutSectionBg = null,
     string? ExperiencesSectionBg = null,
     string? GallerySectionBg = null,
-    string? FooterBg = null);
+    string? FooterBg = null,
+    string HeaderVariant = HeaderVariants.Floating,
+    string FooterVariant = FooterVariants.Classic);
 
 public sealed record TenantBookingRules(
     IReadOnlyList<int> AllowedDaysOfWeek,

@@ -1,4 +1,4 @@
-<footer class="site-footer" id="contact">
+<footer class="@EffectiveFooterCssClass" id="contact">
     <div class="site-footer__grid">
         <div class="site-footer__brand">
             <a class="site-footer__brand-link" href="/">
@@ -110,6 +110,23 @@
 
     [Parameter]
     public IReadOnlyList<SiteFooterColumnDto>? FooterColumns { get; set; }
+
+    [Parameter]
+    public string? FooterVariant { get; set; }
+
+    private string EffectiveFooterCssClass
+    {
+        get
+        {
+            var variant = FooterVariant?.Trim().ToLowerInvariant();
+            return variant switch
+            {
+                FooterVariants.Compact => "site-footer site-footer--compact",
+                FooterVariants.Centered => "site-footer site-footer--centered",
+                _ => "site-footer"
+            };
+        }
+    }
 
     private IReadOnlyList<SiteFooterColumnDto> VisibleFooterColumns =>
         SiteNavigationDefaults.GetVisibleSafeFooterColumns(

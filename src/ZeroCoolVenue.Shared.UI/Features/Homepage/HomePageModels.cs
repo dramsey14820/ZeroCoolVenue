@@ -1,3 +1,5 @@
+using ZeroCoolVenue.Shared.UI.Features.Theming;
+
 namespace ZeroCoolVenue.Shared.UI.Features.Homepage;
 
 public sealed record HomeHeroConfigDto(
@@ -108,7 +110,9 @@ public sealed record HomePageStyleDto(
     string? GallerySectionBg = null,
     string? FooterBg = null,
     string? LogoUrl = null,
-    string? FaviconUrl = null);
+    string? FaviconUrl = null,
+    string HeaderVariant = HeaderVariants.Floating,
+    string FooterVariant = FooterVariants.Classic);
 
 public sealed record HomePageResponse(
     Guid TenantId,
@@ -141,4 +145,8 @@ public interface IHomePageService
     Task<HomePageResult<HomePageResponse>> UpdateHomePageAsync(UpdateHomePageRequest request, CancellationToken cancellationToken = default);
     Task<HomePageResult<HomePageResponse>> GetTenantHomePageAsync(Guid tenantId, CancellationToken cancellationToken = default);
     Task<HomePageResult<HomePageResponse>> UpdateTenantHomePageAsync(Guid tenantId, UpdateHomePageRequest request, CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageStyleDto>> GetAdminStyleAsync(CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageStyleDto>> UpdateAdminStyleAsync(HomePageStyleDto style, CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageStyleDto>> GetTenantStyleAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    Task<HomePageResult<HomePageStyleDto>> UpdateTenantStyleAsync(Guid tenantId, HomePageStyleDto style, CancellationToken cancellationToken = default);
 }

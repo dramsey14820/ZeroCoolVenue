@@ -1,0 +1,67 @@
+@page "/admin/design"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using ZeroCoolVenue.Shared.UI.Features.Homepage
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject IHomePageService HomePageService
+
+<PageTitle>Venue Admin | Site-Wide Design &amp; Style Studio</PageTitle>
+
+<section class="venue-design-admin" aria-labelledby="design-studio-heading">
+    <header class="venue-design-admin__header" data-testid="venue-admin-design-hero">
+        <div class="venue-design-admin__intro">
+            <p class="eyebrow">Venue Administration</p>
+            <h1 id="design-studio-heading">Site-Wide Design &amp; Style Studio</h1>
+            <p class="venue-design-admin__subtitle">
+                Tailor your venue's brand palette, section colors, Google Font pairings, button shapes, header and footer layout variants, motion preferences, and brand logos with live preview.
+            </p>
+        </div>
+        <div class="venue-design-admin__actions">
+            <a class="btn-luxury btn-luxury--outline" href="/admin/homepage">Homepage Content</a>
+            <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="venue-design-admin__error" role="alert" data-testid="design-load-error">@_loadError</p>
+    }
+    else if (_style is not null)
+    {
+        <SiteStyleStudioPanel InitialStyle="_style"
+                              OnSaveAsync="HandleSaveStyleAsync" />
+    }
+</section>
+
+@code {
+    private HomePageStyleDto? _style;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await HomePageService.GetAdminStyleAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _style = result.Value;
+        }
+        else
+        {
+            _loadError = result?.ErrorMessage ?? "Unable to load venue design and style settings.";
+        }
+    }
+
+    private async Task<HomePageResult<HomePageStyleDto>> HandleSaveStyleAsync(
+        HomePageStyleDto style,
+        CancellationToken cancellationToken)
+    {
+        var result = await HomePageService.UpdateAdminStyleAsync(style, cancellationToken);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _style = result.Value;
+        }
+
+        return result;
+    }
+}

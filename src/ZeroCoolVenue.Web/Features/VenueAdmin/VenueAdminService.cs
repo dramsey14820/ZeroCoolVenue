@@ -106,16 +106,42 @@ public sealed partial class VenueAdminService : IVenueAdminService
             return VenueAdminResult.Fail<VenueSettingsResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
         }
 
-        var themeConfig = new TenantThemeConfig(
-            Tagline: request.Branding.Tagline.Trim(),
-            PrimaryColor: request.Branding.PrimaryColor.Trim(),
-            SecondaryColor: request.Branding.SecondaryColor.Trim(),
-            AccentColor: request.Branding.AccentColor.Trim(),
-            TextColor: request.Branding.TextColor.Trim(),
-            HeadingFont: request.Branding.HeadingFont.Trim(),
-            BodyFont: request.Branding.BodyFont.Trim(),
-            LogoUrl: NormalizeOptionalUrl(request.Branding.LogoUrl),
-            FaviconUrl: NormalizeOptionalUrl(request.Branding.FaviconUrl));
+        TenantThemeConfig? existingTheme = null;
+        if (!string.IsNullOrWhiteSpace(tenant.ThemeJson) && tenant.ThemeJson.Trim() != "{}")
+        {
+            try
+            {
+                existingTheme = JsonSerializer.Deserialize<TenantThemeConfig>(tenant.ThemeJson, JsonOptions);
+            }
+            catch (JsonException)
+            {
+                existingTheme = null;
+            }
+        }
+
+        var themeConfig = existingTheme is not null
+            ? existingTheme with
+            {
+                Tagline = request.Branding.Tagline.Trim(),
+                PrimaryColor = request.Branding.PrimaryColor.Trim(),
+                SecondaryColor = request.Branding.SecondaryColor.Trim(),
+                AccentColor = request.Branding.AccentColor.Trim(),
+                TextColor = request.Branding.TextColor.Trim(),
+                HeadingFont = request.Branding.HeadingFont.Trim(),
+                BodyFont = request.Branding.BodyFont.Trim(),
+                LogoUrl = NormalizeOptionalUrl(request.Branding.LogoUrl),
+                FaviconUrl = NormalizeOptionalUrl(request.Branding.FaviconUrl)
+            }
+            : new TenantThemeConfig(
+                Tagline: request.Branding.Tagline.Trim(),
+                PrimaryColor: request.Branding.PrimaryColor.Trim(),
+                SecondaryColor: request.Branding.SecondaryColor.Trim(),
+                AccentColor: request.Branding.AccentColor.Trim(),
+                TextColor: request.Branding.TextColor.Trim(),
+                HeadingFont: request.Branding.HeadingFont.Trim(),
+                BodyFont: request.Branding.BodyFont.Trim(),
+                LogoUrl: NormalizeOptionalUrl(request.Branding.LogoUrl),
+                FaviconUrl: NormalizeOptionalUrl(request.Branding.FaviconUrl));
 
         var bookingRules = new TenantBookingRules(
             AllowedDaysOfWeek: request.BookingRules.AllowedDaysOfWeek.Distinct().Order().ToList(),

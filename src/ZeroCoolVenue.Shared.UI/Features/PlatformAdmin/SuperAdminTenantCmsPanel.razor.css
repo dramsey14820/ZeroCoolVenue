@@ -1,0 +1,61 @@
+.tenant-cms-panel {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.tenant-cms-panel__hint {
+    margin: 0;
+    color: var(--brand-text-soft);
+    font-size: 0.94rem;
+    line-height: 1.5;
+}
+
+.tenant-cms-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+    padding-bottom: var(--space-sm);
+}
+
+.tenant-cms-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--btn-radius);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 26%, transparent);
+    background: var(--brand-secondary);
+    color: var(--brand-primary);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background var(--transition-smooth), color var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.tenant-cms-tab:hover,
+.tenant-cms-tab:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+    border-color: var(--brand-accent);
+}
+
+.tenant-cms-tab--active {
+    background: var(--brand-primary);
+    color: var(--section-about-bg);
+    border-color: var(--brand-primary);
+}
+
+.tenant-cms-panel__error {
+    margin: 0;
+    padding: var(--space-md) var(--space-lg);
+    border-radius: calc(var(--card-radius) * 0.5);
+    background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+    color: var(--brand-error);
+    border: 1px solid color-mix(in srgb, var(--brand-error) 34%, transparent);
+    font-weight: 500;
+}

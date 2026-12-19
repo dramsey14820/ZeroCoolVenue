@@ -1,0 +1,138 @@
+@page "/superadmin/tenants/{TenantId:guid}/cms"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using ZeroCoolVenue.Shared.UI.Features.Homepage
+@using ZeroCoolVenue.Shared.UI.Features.Theming
+@inject IHomePageService HomePageService
+
+<div class="tenant-cms-panel" data-testid="superadmin-tenant-cms-panel">
+    <div class="tenant-cms-panel__intro">
+        <p class="tenant-cms-panel__hint">
+            Cross-tenant CMS support access for <strong>@(string.IsNullOrWhiteSpace(TenantSlug) ? TenantId.ToString() : TenantSlug)</strong>. Manage pages, storefront navigation, and site-wide style settings from the platform root domain.
+        </p>
+    </div>
+
+    <div class="tenant-cms-tabs" role="tablist" aria-label="Tenant CMS sections">
+        <button type="button"
+                role="tab"
+                aria-selected="@(_activeTab == TabPages ? "true" : "false")"
+                class="tenant-cms-tab @(_activeTab == TabPages ? "tenant-cms-tab--active" : string.Empty)"
+                data-testid="superadmin-cms-tab-pages"
+                @onclick="() => SelectTabAsync(TabPages)">
+            CMS Pages
+        </button>
+
+        <button type="button"
+                role="tab"
+                aria-selected="@(_activeTab == TabNavigation ? "true" : "false")"
+                class="tenant-cms-tab @(_activeTab == TabNavigation ? "tenant-cms-tab--active" : string.Empty)"
+                data-testid="superadmin-cms-tab-navigation"
+                @onclick="() => SelectTabAsync(TabNavigation)">
+            Navigation
+        </button>
+
+        <button type="button"
+                role="tab"
+                aria-selected="@(_activeTab == TabDesign ? "true" : "false")"
+                class="tenant-cms-tab @(_activeTab == TabDesign ? "tenant-cms-tab--active" : string.Empty)"
+                data-testid="superadmin-cms-tab-design"
+                @onclick="() => SelectTabAsync(TabDesign)">
+            Design &amp; Style
+        </button>
+    </div>
+
+    @if (_activeTab == TabPages)
+    {
+        <SuperAdminTenantPagesEditor TenantId="TenantId" />
+    }
+    else if (_activeTab == TabNavigation)
+    {
+        <SuperAdminTenantNavigationEditor TenantId="TenantId" />
+    }
+    else if (_activeTab == TabDesign)
+    {
+        @if (!string.IsNullOrWhiteSpace(_styleLoadError))
+        {
+            <p class="tenant-cms-panel__error" role="alert" data-testid="superadmin-cms-error">@_styleLoadError</p>
+        }
+        else if (_tenantStyle is not null)
+        {
+            <SiteStyleStudioPanel InitialStyle="_tenantStyle"
+                                  TenantId="TenantId"
+                                  OnSaveAsync="HandleSaveTenantStyleAsync" />
+        }
+    }
+</div>
+
+@code {
+    private const string TabPages = "pages";
+    private const string TabNavigation = "navigation";
+    private const string TabDesign = "design";
+
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [Parameter]
+    public string? TenantSlug { get; set; }
+
+    private string _activeTab = TabPages;
+    private Guid _styleLoadedTenantId;
+    private HomePageStyleDto? _tenantStyle;
+    private string? _styleLoadError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TenantId == Guid.Empty)
+        {
+            return;
+        }
+
+        if (_styleLoadedTenantId != TenantId)
+        {
+            _tenantStyle = null;
+            _styleLoadError = null;
+            if (_activeTab == TabDesign)
+            {
+                await LoadTenantStyleAsync();
+            }
+        }
+    }
+
+    private async Task SelectTabAsync(string tab)
+    {
+        _activeTab = tab;
+        if (tab == TabDesign && (_tenantStyle is null || _styleLoadedTenantId != TenantId))
+        {
+            await LoadTenantStyleAsync();
+        }
+    }
+
+    private async Task LoadTenantStyleAsync()
+    {
+        _styleLoadError = null;
+        _styleLoadedTenantId = TenantId;
+        var result = await HomePageService.GetTenantStyleAsync(TenantId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _tenantStyle = result.Value;
+        }
+        else
+        {
+            _tenantStyle = null;
+            _styleLoadError = result?.ErrorMessage ?? "Unable to load tenant style configuration.";
+        }
+    }
+
+    private async Task<HomePageResult<HomePageStyleDto>> HandleSaveTenantStyleAsync(
+        HomePageStyleDto style,
+        CancellationToken cancellationToken)
+    {
+        var result = await HomePageService.UpdateTenantStyleAsync(TenantId, style, cancellationToken);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _tenantStyle = result.Value;
+        }
+
+        return result;
+    }
+}

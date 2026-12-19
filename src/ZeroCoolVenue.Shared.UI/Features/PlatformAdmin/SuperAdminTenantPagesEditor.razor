@@ -1,0 +1,849 @@
+@using ZeroCoolVenue.Shared.UI.Features.Cms
+@using ZeroCoolVenue.Shared.UI.Features.Gallery
+@inject ICmsService CmsService
+
+<div class="sa-pages-editor" data-testid="superadmin-tenant-pages-editor">
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="sa-banner sa-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="sa-banner sa-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_editingPage is not null && _pageEditor is not null)
+    {
+        <div class="sa-block-editor" data-testid="superadmin-page-block-editor">
+            <div class="sa-block-editor__top">
+                <div>
+                    <h3>Editing: @_pageEditor.Title</h3>
+                    <p class="sa-muted">
+                        <code>/@_editingPage.Slug</code>
+                        &middot; @(_editingPage.IsBuiltIn ? "Built-in Page" : "Custom Page")
+                        &middot; Status: <strong>@_editingPage.Status</strong>
+                    </p>
+                </div>
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        data-testid="superadmin-back-to-pages-btn"
+                        @onclick="ClosePageEditor">
+                    Back to Tenant Pages
+                </button>
+            </div>
+
+            <datalist id="sa-cms-route-options">
+                @foreach (var route in _routeSuggestions)
+                {
+                    <option value="@route"></option>
+                }
+            </datalist>
+
+            <form class="sa-page-form"
+                  aria-label="Edit tenant CMS page"
+                  @onsubmit="HandleSavePageDraftAsync"
+                  @onsubmit:preventDefault="true">
+                <div class="sa-meta-grid">
+                    <div class="sa-field">
+                        <label for="sa-edit-page-title">Page Title</label>
+                        <input id="sa-edit-page-title"
+                               type="text"
+                               maxlength="@CmsPageEditorLimits.MaxTitleLength"
+                               required
+                               @bind="_pageEditor.Title" />
+                    </div>
+
+                    <div class="sa-field">
+                        <label for="sa-edit-page-slug">URL Slug</label>
+                        <input id="sa-edit-page-slug"
+                               type="text"
+                               maxlength="@CmsPageEditorLimits.MaxSlugLength"
+                               required
+                               disabled="@_editingPage.IsBuiltIn"
+                               @bind="_pageEditor.Slug" />
+                    </div>
+
+                    <div class="sa-field">
+                        <label for="sa-edit-page-sort">Sort Order</label>
+                        <input id="sa-edit-page-sort"
+                               type="number"
+                               @bind="_pageEditor.SortOrder" />
+                    </div>
+
+                    <div class="sa-field sa-field--wide">
+                        <label for="sa-edit-page-meta">SEO Meta Description</label>
+                        <textarea id="sa-edit-page-meta"
+                                  rows="2"
+                                  maxlength="@CmsPageEditorLimits.MaxMetaDescriptionLength"
+                                  @bind="_pageEditor.MetaDescription"></textarea>
+                    </div>
+
+                    <div class="sa-toggles sa-field--wide">
+                        <label class="sa-checkbox" for="sa-edit-page-enabled">
+                            <input id="sa-edit-page-enabled" type="checkbox" @bind="_pageEditor.IsEnabled" />
+                            <span>Enabled on storefront</span>
+                        </label>
+                        <label class="sa-checkbox" for="sa-edit-page-sitemap">
+                            <input id="sa-edit-page-sitemap" type="checkbox" @bind="_pageEditor.IncludeInSitemap" />
+                            <span>Include in sitemap.xml</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sa-add-block-bar">
+                    <div class="sa-field">
+                        <label for="sa-new-block-type">Add Content Block (@_pageEditor.Blocks.Count / @CmsPageEditorLimits.MaxBlocksPerPage)</label>
+                        <select id="sa-new-block-type" @bind="_selectedNewBlockType">
+                            @foreach (var opt in CmsPageEditorLimits.BlockTypeOptions)
+                            {
+                                <option value="@opt.Type">@opt.Label — @opt.Description</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            disabled="@(_isBusy || _pageEditor.Blocks.Count >= CmsPageEditorLimits.MaxBlocksPerPage)"
+                            @onclick="HandleAddBlock">
+                        Add Block
+                    </button>
+                </div>
+
+                <div class="sa-blocks-stack">
+                    @for (var i = 0; i < _pageEditor.Blocks.Count; i++)
+                    {
+                        var blockIndex = i;
+                        var block = _pageEditor.Blocks[blockIndex];
+                        <CmsBlockEditorCard @key="block"
+                                            Block="block"
+                                            Index="blockIndex"
+                                            TotalBlocks="_pageEditor.Blocks.Count"
+                                            RouteDatalistId="sa-cms-route-options"
+                                            OnMoveUp="HandleMoveBlockUp"
+                                            OnMoveDown="HandleMoveBlockDown"
+                                            OnRemove="HandleRemoveBlock"
+                                            OnPickMedia="OpenMediaPicker" />
+                    }
+                </div>
+
+                <div class="sa-editor-actions">
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            data-testid="superadmin-save-page-draft-btn"
+                            disabled="@_isBusy"
+                            @onclick="HandleSavePageDraftAsync">
+                        @(_isMutating ? "Saving..." : "Save Draft")
+                    </button>
+
+                    <button type="button"
+                            class="btn-luxury"
+                            data-testid="superadmin-publish-page-btn"
+                            disabled="@_isBusy"
+                            @onclick="HandlePublishPageAsync">
+                        Publish Page
+                    </button>
+
+                    @if (string.Equals(_editingPage.Status, CmsPageStatuses.Published, StringComparison.Ordinal))
+                    {
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                data-testid="superadmin-unpublish-page-btn"
+                                disabled="@_isBusy"
+                                @onclick="HandleUnpublishPageAsync">
+                            Unpublish
+                        </button>
+                    }
+                </div>
+            </form>
+        </div>
+    }
+    else
+    {
+        <form class="sa-create-form"
+              aria-label="Create tenant custom CMS page"
+              data-testid="superadmin-create-page-form"
+              @onsubmit="HandleCreatePageAsync"
+              @onsubmit:preventDefault="true">
+            <h3>Create Custom Page for Tenant</h3>
+            <div class="sa-meta-grid">
+                <div class="sa-field">
+                    <label for="sa-new-page-title">Page Title</label>
+                    <input id="sa-new-page-title"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxTitleLength"
+                           required
+                           data-testid="superadmin-new-page-title"
+                           value="@_newTitle"
+                           @onchange="HandleNewTitleChanged" />
+                </div>
+
+                <div class="sa-field">
+                    <label for="sa-new-page-slug">URL Slug</label>
+                    <input id="sa-new-page-slug"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxSlugLength"
+                           required
+                           placeholder="charity-galas"
+                           data-testid="superadmin-new-page-slug"
+                           value="@_newSlug"
+                           @onchange="HandleNewSlugChanged" />
+                </div>
+
+                <div class="sa-field sa-field--wide">
+                    <label for="sa-new-page-meta">SEO Meta Description (optional)</label>
+                    <input id="sa-new-page-meta"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxMetaDescriptionLength"
+                           @bind="_newMetaDescription" />
+                </div>
+            </div>
+            <div class="sa-editor-actions">
+                <button type="submit"
+                        class="btn-luxury"
+                        data-testid="superadmin-create-page-btn"
+                        disabled="@_isBusy">
+                    @(_isCreating ? "Creating..." : "Create Tenant Page")
+                </button>
+            </div>
+        </form>
+
+        @if (_pages.Count == 0)
+        {
+            <p class="sa-empty">No CMS pages configured for this tenant yet.</p>
+        }
+        else
+        {
+            <div class="sa-pages-list">
+                @foreach (var item in _pages)
+                {
+                    <article class="sa-page-row" @key="item.Id" data-testid="superadmin-cms-page-row">
+                        <div class="sa-page-row__info">
+                            <div class="sa-page-row__badges">
+                                <span class="sa-badge @(item.IsBuiltIn ? "sa-badge--builtin" : "sa-badge--custom")">
+                                    @(item.IsBuiltIn ? "Built-in" : "Custom")
+                                </span>
+                                <span class="sa-badge @(string.Equals(item.Status, CmsPageStatuses.Published, StringComparison.Ordinal) ? "sa-badge--published" : "sa-badge--draft")">
+                                    @item.Status
+                                </span>
+                                @if (!item.IsEnabled)
+                                {
+                                    <span class="sa-badge sa-badge--muted">Disabled</span>
+                                }
+                            </div>
+                            <h4>@item.Title</h4>
+                            <p class="sa-muted"><code>/@item.Slug</code> &middot; Updated @item.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+                        </div>
+
+                        <div class="sa-page-row__actions">
+                            <button type="button"
+                                    class="sa-action-btn"
+                                    disabled="@_isBusy"
+                                    @onclick="() => HandleToggleEnabledAsync(item)">
+                                @(item.IsEnabled ? "Disable" : "Enable")
+                            </button>
+
+                            <button type="button"
+                                    class="sa-action-btn"
+                                    disabled="@_isBusy"
+                                    @onclick="() => HandleToggleSitemapAsync(item)">
+                                @(item.IncludeInSitemap ? "Sitemap: On" : "Sitemap: Off")
+                            </button>
+
+                            <button type="button"
+                                    class="sa-action-btn sa-action-btn--primary"
+                                    data-testid="superadmin-edit-page-btn-@item.Slug"
+                                    disabled="@_isBusy"
+                                    @onclick="() => OpenPageEditorAsync(item.Id)">
+                                Edit Blocks
+                            </button>
+
+                            @if (!item.IsBuiltIn)
+                            {
+                                <button type="button"
+                                        class="sa-action-btn sa-action-btn--danger"
+                                        data-testid="superadmin-delete-page-btn-@item.Slug"
+                                        disabled="@_isBusy"
+                                        @onclick="() => HandleDeletePageAsync(item)">
+                                    Delete
+                                </button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+</div>
+
+<MediaPickerModal IsOpen="_isMediaPickerOpen"
+                  Title="@_mediaPickerTitle"
+                  InitialMediaType="@_mediaPickerInitialType"
+                  InitialUsageScope="@MediaUsageScopes.CmsAsset"
+                  LockMediaType="@_mediaPickerLockType"
+                  TenantId="TenantId"
+                  OnSelected="HandleMediaSelected"
+                  OnClose="CloseMediaPicker" />
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    private Guid _loadedTenantId;
+    private List<CmsPageSummaryResponse> _pages = [];
+    private List<string> _routeSuggestions = [.. SiteNavigationDefaults.StandardRoutes];
+    private CmsPageDetailResponse? _editingPage;
+    private CmsPageEditorModel? _pageEditor;
+    private string _selectedNewBlockType = CmsBlockTypes.RichText;
+
+    private string _newTitle = string.Empty;
+    private string _newSlug = string.Empty;
+    private bool _slugManuallyEdited;
+    private string _newMetaDescription = string.Empty;
+    private bool _isCreating;
+    private bool _isMutating;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private bool _isMediaPickerOpen;
+    private string _mediaPickerTitle = "Select Tenant Media";
+    private string? _mediaPickerInitialType;
+    private bool _mediaPickerLockType;
+    private CmsMediaPickRequest? _pendingMediaPick;
+
+    private bool _isBusy => _isCreating || _isMutating;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TenantId == Guid.Empty || _loadedTenantId == TenantId)
+        {
+            return;
+        }
+
+        _loadedTenantId = TenantId;
+        _editingPage = null;
+        _pageEditor = null;
+        _statusMessage = null;
+        _errorMessage = null;
+        await LoadPagesAsync();
+    }
+
+    private async Task LoadPagesAsync()
+    {
+        var result = await CmsService.GetTenantPagesAsync(TenantId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _pages = SortPages(result.Value);
+            RebuildRouteSuggestions();
+        }
+        else
+        {
+            _pages = [];
+            _errorMessage = result?.ErrorMessage ?? "Unable to load tenant CMS pages.";
+        }
+    }
+
+    private void RebuildRouteSuggestions()
+    {
+        var routes = new HashSet<string>(SiteNavigationDefaults.StandardRoutes, StringComparer.OrdinalIgnoreCase);
+        foreach (var p in _pages)
+        {
+            if (!string.IsNullOrWhiteSpace(p.Slug))
+            {
+                routes.Add($"/{p.Slug.Trim().TrimStart('/')}");
+            }
+        }
+
+        _routeSuggestions = routes.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private void HandleNewTitleChanged(ChangeEventArgs e)
+    {
+        _newTitle = e.Value?.ToString() ?? string.Empty;
+        if (!_slugManuallyEdited)
+        {
+            _newSlug = CmsPageEditorLimits.NormalizeSlugDraft(_newTitle);
+        }
+    }
+
+    private void HandleNewSlugChanged(ChangeEventArgs e)
+    {
+        _newSlug = e.Value?.ToString() ?? string.Empty;
+        _slugManuallyEdited = !string.IsNullOrWhiteSpace(_newSlug);
+    }
+
+    private async Task HandleCreatePageAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var title = _newTitle.Trim();
+        var slug = CmsPageEditorLimits.NormalizeSlugDraft(string.IsNullOrWhiteSpace(_newSlug) ? title : _newSlug);
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(slug))
+        {
+            _errorMessage = "Page title and a valid lowercase URL slug are required.";
+            return;
+        }
+
+        var starterBlocks = new List<CmsBlockDto>
+        {
+            new("hero-1", CmsBlockTypes.PageHero, 0, Eyebrow: "Featured Page", Heading: title)
+        };
+
+        var request = new CreateCmsPageRequest(
+            Slug: slug,
+            Title: title,
+            MetaDescription: string.IsNullOrWhiteSpace(_newMetaDescription) ? null : _newMetaDescription.Trim(),
+            IsEnabled: true,
+            IncludeInSitemap: true,
+            SortOrder: _pages.Count == 0 ? 10 : _pages.Max(p => p.SortOrder) + 10,
+            Blocks: starterBlocks);
+
+        _isCreating = true;
+        try
+        {
+            var result = await CmsService.CreateTenantPageAsync(TenantId, request, CancellationToken.None);
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to create tenant page.";
+                return;
+            }
+
+            UpsertSummary(result.Value);
+            _statusMessage = $"Created custom page '{result.Value.Title}' (/{result.Value.Slug}).";
+            _newTitle = string.Empty;
+            _newSlug = string.Empty;
+            _slugManuallyEdited = false;
+            _newMetaDescription = string.Empty;
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task OpenPageEditorAsync(Guid pageId)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await CmsService.GetTenantPageByIdAsync(TenantId, pageId, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _editingPage = result.Value;
+                _pageEditor = CmsPageEditorModel.FromDetail(result.Value);
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to load tenant CMS page.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void ClosePageEditor()
+    {
+        _editingPage = null;
+        _pageEditor = null;
+        _isMediaPickerOpen = false;
+        _pendingMediaPick = null;
+    }
+
+    private async Task HandleSavePageDraftAsync()
+    {
+        if (_editingPage is null || _pageEditor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await CmsService.SaveTenantPageDraftAsync(
+                TenantId,
+                _editingPage.Id,
+                _pageEditor.ToSaveDraftRequest(),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _editingPage = result.Value;
+                _pageEditor = CmsPageEditorModel.FromDetail(result.Value);
+                UpsertSummary(result.Value);
+                _statusMessage = $"Draft saved for '{result.Value.Title}'.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save page draft.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandlePublishPageAsync()
+    {
+        if (_editingPage is null || _pageEditor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            if (!_pageEditor.MatchesDetail(_editingPage))
+            {
+                var saveResult = await CmsService.SaveTenantPageDraftAsync(
+                    TenantId,
+                    _editingPage.Id,
+                    _pageEditor.ToSaveDraftRequest(),
+                    CancellationToken.None);
+
+                if (saveResult is not { Succeeded: true, Value: not null })
+                {
+                    _errorMessage = saveResult?.ErrorMessage ?? "Unable to save page draft before publishing.";
+                    return;
+                }
+
+                _editingPage = saveResult.Value;
+                _pageEditor = CmsPageEditorModel.FromDetail(saveResult.Value);
+            }
+
+            var publishResult = await CmsService.PublishTenantPageAsync(TenantId, _editingPage.Id, CancellationToken.None);
+            if (publishResult is { Succeeded: true, Value: not null })
+            {
+                _editingPage = publishResult.Value;
+                _pageEditor = CmsPageEditorModel.FromDetail(publishResult.Value);
+                UpsertSummary(publishResult.Value);
+                _statusMessage = $"Published '{publishResult.Value.Title}' for this tenant.";
+            }
+            else
+            {
+                _errorMessage = publishResult?.ErrorMessage ?? "Unable to publish tenant page.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleUnpublishPageAsync()
+    {
+        if (_editingPage is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await CmsService.UnpublishTenantPageAsync(TenantId, _editingPage.Id, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _editingPage = result.Value;
+                _pageEditor = CmsPageEditorModel.FromDetail(result.Value);
+                UpsertSummary(result.Value);
+                _statusMessage = $"Unpublished '{result.Value.Title}'.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to unpublish tenant page.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleToggleEnabledAsync(CmsPageSummaryResponse item)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var request = new SaveCmsPageDraftRequest(
+                Slug: item.Slug,
+                Title: item.Title,
+                MetaDescription: item.MetaDescription,
+                IsEnabled: !item.IsEnabled,
+                IncludeInSitemap: item.IncludeInSitemap,
+                SortOrder: item.SortOrder,
+                Blocks: null);
+
+            var result = await CmsService.SaveTenantPageDraftAsync(TenantId, item.Id, request, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                UpsertSummary(result.Value);
+                _statusMessage = result.Value.IsEnabled
+                    ? $"Enabled page '{result.Value.Title}'."
+                    : $"Disabled page '{result.Value.Title}'.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to update page status.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleToggleSitemapAsync(CmsPageSummaryResponse item)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var request = new SaveCmsPageDraftRequest(
+                Slug: item.Slug,
+                Title: item.Title,
+                MetaDescription: item.MetaDescription,
+                IsEnabled: item.IsEnabled,
+                IncludeInSitemap: !item.IncludeInSitemap,
+                SortOrder: item.SortOrder,
+                Blocks: null);
+
+            var result = await CmsService.SaveTenantPageDraftAsync(TenantId, item.Id, request, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                UpsertSummary(result.Value);
+                _statusMessage = result.Value.IncludeInSitemap
+                    ? $"Included '{result.Value.Title}' in sitemap.xml."
+                    : $"Excluded '{result.Value.Title}' from sitemap.xml.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to update sitemap setting.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleDeletePageAsync(CmsPageSummaryResponse item)
+    {
+        if (_isBusy || item.IsBuiltIn)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await CmsService.DeleteTenantPageAsync(TenantId, item.Id, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                _pages.RemoveAll(p => p.Id == item.Id);
+                RebuildRouteSuggestions();
+                _statusMessage = $"Deleted custom page '{item.Title}'.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to delete page.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void HandleAddBlock()
+    {
+        if (_pageEditor is null || _pageEditor.Blocks.Count >= CmsPageEditorLimits.MaxBlocksPerPage)
+        {
+            return;
+        }
+
+        _pageEditor.Blocks.Add(CmsBlockEditorModel.CreateDefault(_selectedNewBlockType, _pageEditor.Blocks.Count));
+    }
+
+    private void HandleMoveBlockUp(int index)
+    {
+        if (_pageEditor is null || index <= 0 || index >= _pageEditor.Blocks.Count)
+        {
+            return;
+        }
+
+        (_pageEditor.Blocks[index - 1], _pageEditor.Blocks[index]) = (_pageEditor.Blocks[index], _pageEditor.Blocks[index - 1]);
+    }
+
+    private void HandleMoveBlockDown(int index)
+    {
+        if (_pageEditor is null || index < 0 || index >= _pageEditor.Blocks.Count - 1)
+        {
+            return;
+        }
+
+        (_pageEditor.Blocks[index + 1], _pageEditor.Blocks[index]) = (_pageEditor.Blocks[index], _pageEditor.Blocks[index + 1]);
+    }
+
+    private void HandleRemoveBlock(int index)
+    {
+        if (_pageEditor is null || index < 0 || index >= _pageEditor.Blocks.Count)
+        {
+            return;
+        }
+
+        _pageEditor.Blocks.RemoveAt(index);
+    }
+
+    private void OpenMediaPicker(CmsMediaPickRequest request)
+    {
+        _pendingMediaPick = request;
+        _mediaPickerInitialType = request.InitialMediaType;
+        _mediaPickerLockType = request.LockMediaType;
+        _mediaPickerTitle = request.TargetField switch
+        {
+            CmsBlockEditorCard.TargetBlockVideo => "Select or Upload Tenant Video / Embed",
+            CmsBlockEditorCard.TargetBlockPoster => "Select or Upload Tenant Poster Image",
+            _ => "Select or Upload Tenant Image"
+        };
+        _isMediaPickerOpen = true;
+    }
+
+    private void CloseMediaPicker()
+    {
+        _isMediaPickerOpen = false;
+        _pendingMediaPick = null;
+    }
+
+    private void HandleMediaSelected(GalleryMediaItemResponse media)
+    {
+        if (_pageEditor is not null && _pendingMediaPick is not null
+            && _pendingMediaPick.BlockIndex >= 0
+            && _pendingMediaPick.BlockIndex < _pageEditor.Blocks.Count)
+        {
+            var block = _pageEditor.Blocks[_pendingMediaPick.BlockIndex];
+            switch (_pendingMediaPick.TargetField)
+            {
+                case CmsBlockEditorCard.TargetBlockImage:
+                    block.MediaUrl = media.PublicUrl;
+                    if (string.IsNullOrWhiteSpace(block.MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                    {
+                        block.MediaAlt = media.AltText;
+                    }
+                    break;
+                case CmsBlockEditorCard.TargetBlockVideo:
+                    if (!string.IsNullOrWhiteSpace(media.EmbedUrl))
+                    {
+                        block.VideoEmbedUrl = media.EmbedUrl;
+                        block.MediaUrl = string.Empty;
+                    }
+                    else
+                    {
+                        block.MediaUrl = media.PublicUrl;
+                        block.VideoEmbedUrl = string.Empty;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(media.ThumbnailUrl))
+                    {
+                        block.PosterUrl = media.ThumbnailUrl;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(block.MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                    {
+                        block.MediaAlt = media.AltText;
+                    }
+                    break;
+                case CmsBlockEditorCard.TargetBlockPoster:
+                    block.PosterUrl = media.PublicUrl;
+                    break;
+                case CmsBlockEditorCard.TargetItemImage:
+                    if (_pendingMediaPick.ItemIndex is int itemIdx && itemIdx >= 0 && itemIdx < block.Items.Count)
+                    {
+                        block.Items[itemIdx].MediaUrl = media.PublicUrl;
+                        if (string.IsNullOrWhiteSpace(block.Items[itemIdx].MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                        {
+                            block.Items[itemIdx].MediaAlt = media.AltText;
+                        }
+                    }
+                    break;
+            }
+        }
+
+        _isMediaPickerOpen = false;
+        _pendingMediaPick = null;
+    }
+
+    private void UpsertSummary(CmsPageDetailResponse detail)
+    {
+        var summary = new CmsPageSummaryResponse(
+            detail.Id,
+            detail.Slug,
+            detail.Title,
+            detail.MetaDescription,
+            detail.IsBuiltIn,
+            detail.IsEnabled,
+            detail.IncludeInSitemap,
+            detail.Status,
+            detail.HasUnpublishedChanges,
+            detail.SortOrder,
+            detail.UpdatedAtUtc,
+            detail.PublishedAtUtc);
+
+        var idx = _pages.FindIndex(p => p.Id == detail.Id);
+        if (idx >= 0)
+        {
+            _pages[idx] = summary;
+        }
+        else
+        {
+            _pages.Add(summary);
+        }
+
+        _pages = SortPages(_pages);
+        RebuildRouteSuggestions();
+    }
+
+    private static List<CmsPageSummaryResponse> SortPages(IEnumerable<CmsPageSummaryResponse> pages) =>
+        pages.OrderBy(p => p.SortOrder).ThenBy(p => p.Title, StringComparer.OrdinalIgnoreCase).ToList();
+}
