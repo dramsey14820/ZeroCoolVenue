@@ -13,6 +13,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthModels.cs`: public sealed record RegisterCustomerRequest(; public sealed record LoginRequest(; public sealed record AuthUserResponse(; public sealed record AuthResult(; public interface IAuthService; public interface ICurrentUserService
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/CalendarModels.cs`: public static class CalendarProviders; public sealed record CalendarBusySlot(; public sealed record CalendarEventRequest(; public sealed record CalendarConfigResponse(; public sealed record UpdateCalendarConfigRequest(; public sealed record CalendarSyncEventResponse(; public sealed record CalendarTestConnectionResponse(; public sealed record CalendarResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CalendarResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICalendarSyncService
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsModels.cs`: public static class CmsPageStatuses; public static class CmsBlockTypes; public sealed record CmsBlockItemDto(; public sealed record CmsBlockDto(; public sealed record SiteNavLinkDto(; public sealed record SiteFooterColumnDto(; public sealed record SiteNavigationConfigDto(; public sealed record SiteNavigationResponse(; public sealed record UpdateSiteNavigationRequest(; public sealed record CmsPageSummaryResponse(; public sealed record CmsPageDetailResponse(; public sealed record PublicCmsPageResponse(; public sealed record CreateCmsPageRequest(; public sealed record SaveCmsPageDraftRequest(; public sealed record CmsResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CmsResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPageEditorModels.cs`: public sealed record CmsBlockTypeOption(string Type, string Label, string Description);; public sealed record CmsVariantOption(string Value, string Label);; public sealed record CmsMediaPickRequest(; public static class CmsPageEditorLimits; public sealed class CmsBlockItemEditorModel; public sealed class CmsBlockEditorModel; public sealed class CmsPageEditorModel
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsRenderHelpers.cs`: public sealed record CmsRichTextSegment(bool IsList, IReadOnlyList<string> Lines);; public static class CmsRenderHelpers
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/SiteNavigationEditorModels.cs`: public static class SiteNavigationDefaults; public sealed class SiteNavLinkEditorModel; public sealed class SiteFooterColumnEditorModel; public sealed class SiteNavigationEditorModel
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/GalleryModels.cs`: public static class MediaStorageProviders; public static class MediaTypes; public static class MediaUsageScopes; public static class VideoProviders; public sealed record GalleryMediaItemResponse(; public sealed record UploadGalleryMediaRequest(; public sealed record UploadMediaPosterRequest(; public sealed record CreateVideoEmbedRequest(; public sealed record MediaLibraryFilter(; public sealed record UpdateGalleryMediaRequest(; public sealed record StorageProviderConfigResponse(; public sealed record UpdateStorageProviderConfigRequest(; public sealed record GalleryResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record GalleryResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IGalleryMediaService
@@ -130,6 +131,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Cms/CmsEndpointsTests.cs`: public sealed class CmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Cms/CmsPageRendererTests.cs`: public sealed class CmsPageRendererTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Cms/VenueAdminNavigationTests.cs`: public sealed class VenueAdminNavigationTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Cms/VenueAdminPagesTests.cs`: public sealed class VenueAdminPagesTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/MediaLibraryTests.cs`: public sealed class MediaLibraryTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/VenueAdminGalleryTests.cs`: public sealed class VenueAdminGalleryTests : TestContext
@@ -190,10 +192,14 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsRichTextBlock.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsSplitTextMediaBlock.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsVideoShowcaseBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsBlockEditorCard.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsBlockRenderer.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPageView.razor`: @inject ICmsService CmsService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject ITenantThemeService TenantThemeService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/DynamicCmsPage.razor`: @page "/{Slug}"
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPageEditor.razor`: @page "/admin/pages/{Id:guid}" | @inject ICmsService CmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPages.razor`: @page "/admin/pages" | @inject ICmsService CmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Gallery/MediaPickerModal.razor`: @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorPanel.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageImageField.razor`

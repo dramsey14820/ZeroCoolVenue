@@ -104,7 +104,7 @@ public sealed class VenueAdminNavigationTests : TestContext
         // Assert
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         cut.Find("[data-testid='venue-admin-navigation-hero']").Should().NotBeNull();
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(10);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
 
         var previewLink = cut.Find("[data-testid='preview-nav-link']");
         previewLink.GetAttribute("href").Should().Be("/?preview=true");

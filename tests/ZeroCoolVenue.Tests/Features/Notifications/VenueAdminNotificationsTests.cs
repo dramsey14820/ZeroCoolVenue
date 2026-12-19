@@ -71,7 +71,7 @@ public sealed class VenueAdminNotificationsTests : TestContext
         cut.Markup.Should().Contain("Failed");
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         cut.Find("[data-testid='venue-admin-notifications-hero']").Should().NotBeNull();
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(10);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
         cut.FindAll("button.btn-luxury[type='submit']")
             .Select(b => b.TextContent.Trim())
             .Should()

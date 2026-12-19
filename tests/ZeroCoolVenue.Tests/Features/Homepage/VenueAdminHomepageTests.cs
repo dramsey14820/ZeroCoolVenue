@@ -284,7 +284,7 @@ public sealed class VenueAdminHomepageTests : TestContext
         // Assert
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         cut.Find("[data-testid='venue-admin-homepage-hero']").Should().NotBeNull();
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(10);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(11);
         cut.Find("a.btn-luxury.btn-luxury--outline[href='/admin']").TextContent.Should().Contain("Back to Admin");
         cut.Find("button.btn-luxury.btn-luxury--outline[data-action='reset-oasis-preset']").TextContent.Should().Contain("Reset to Oasis Preset");
         cut.FindAll("button.btn-luxury[type='submit']").Should().HaveCount(2);

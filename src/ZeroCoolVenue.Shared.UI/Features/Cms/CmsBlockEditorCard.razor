@@ -1,0 +1,441 @@
+<article class="cms-block-card" data-testid="cms-block-card" data-block-type="@Block.Type">
+    <header class="cms-block-card__header">
+        <div class="cms-block-card__title-group">
+            <span class="cms-block-card__order">#@(Index + 1)</span>
+            <span class="cms-block-card__type">@CmsPageEditorLimits.GetBlockLabel(Block.Type)</span>
+            <span class="cms-block-card__id">@Block.Id</span>
+        </div>
+
+        <div class="cms-block-card__actions">
+            <button type="button"
+                    class="cms-mini-btn"
+                    data-testid="move-block-up-@Index"
+                    disabled="@(Index == 0)"
+                    @onclick="() => OnMoveUp.InvokeAsync(Index)">
+                Up
+            </button>
+            <button type="button"
+                    class="cms-mini-btn"
+                    data-testid="move-block-down-@Index"
+                    disabled="@(Index >= TotalBlocks - 1)"
+                    @onclick="() => OnMoveDown.InvokeAsync(Index)">
+                Down
+            </button>
+            <button type="button"
+                    class="cms-mini-btn cms-mini-btn--danger"
+                    data-testid="remove-block-@Index"
+                    @onclick="() => OnRemove.InvokeAsync(Index)">
+                Remove
+            </button>
+        </div>
+    </header>
+
+    <div class="cms-block-card__grid">
+        @if (Block.SupportsVariant)
+        {
+            <div class="cms-field">
+                <label for="block-@Index-variant">Layout Variant</label>
+                <select id="block-@Index-variant" @bind="Block.Variant">
+                    @foreach (var variant in CmsPageEditorLimits.GetVariantOptions(Block.Type))
+                    {
+                        <option value="@variant.Value">@variant.Label</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="cms-field">
+            <label for="block-@Index-eyebrow">Eyebrow</label>
+            <input id="block-@Index-eyebrow"
+                   type="text"
+                   maxlength="@CmsPageEditorLimits.MaxShortFieldLength"
+                   @bind="Block.Eyebrow" />
+        </div>
+
+        <div class="cms-field">
+            <label for="block-@Index-heading">Heading</label>
+            <input id="block-@Index-heading"
+                   type="text"
+                   maxlength="@CmsPageEditorLimits.MaxBlockHeadingLength"
+                   @bind="Block.Heading" />
+        </div>
+
+        @if (Block.Type != CmsBlockTypes.CtaBanner)
+        {
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-subheading">@(Block.Type == CmsBlockTypes.PageHero ? "Intro Copy" : "Subheading")</label>
+                <input id="block-@Index-subheading"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxBlockSubheadingLength"
+                       @bind="Block.Subheading" />
+            </div>
+        }
+
+        @if (Block.SupportsBody)
+        {
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-body">@BodyFieldLabel</label>
+                <textarea id="block-@Index-body"
+                          rows="@(Block.Type == CmsBlockTypes.RichText ? 5 : 3)"
+                          maxlength="@CmsPageEditorLimits.MaxBlockBodyLength"
+                          @bind="Block.Body"></textarea>
+                @if (Block.Type == CmsBlockTypes.RichText)
+                {
+                    <span class="cms-field__hint">Plain text only. Separate paragraphs with a blank line; prefix bullet lines with &quot;- &quot;.</span>
+                }
+            </div>
+        }
+
+        @if (Block.SupportsImageMedia)
+        {
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-media-url">Image URL</label>
+                <div class="cms-media-input-row">
+                    <input id="block-@Index-media-url"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                           placeholder="/uploads/... or https://..."
+                           @bind="Block.MediaUrl" />
+                    <button type="button"
+                            class="cms-mini-btn"
+                            data-testid="pick-block-media-@Index"
+                            @onclick="() => RequestMediaPickAsync(null, TargetBlockImage, MediaTypes.Image, true)">
+                        Pick / Upload Image
+                    </button>
+                </div>
+                @if (CmsRenderHelpers.IsSafeHref(Block.MediaUrl))
+                {
+                    <div class="cms-media-preview">
+                        <img src="@Block.MediaUrl.Trim()" alt="@(string.IsNullOrWhiteSpace(Block.MediaAlt) ? Block.Heading : Block.MediaAlt)" loading="lazy" />
+                    </div>
+                }
+            </div>
+
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-media-alt">Image Alt Text</label>
+                <input id="block-@Index-media-alt"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxShortFieldLength"
+                       @bind="Block.MediaAlt" />
+            </div>
+        }
+
+        @if (Block.SupportsVideoMedia)
+        {
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-video-embed">YouTube / Vimeo Embed URL</label>
+                <div class="cms-media-input-row">
+                    <input id="block-@Index-video-embed"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                           placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                           @bind="Block.VideoEmbedUrl" />
+                    <button type="button"
+                            class="cms-mini-btn"
+                            data-testid="pick-block-video-@Index"
+                            @onclick="() => RequestMediaPickAsync(null, TargetBlockVideo, MediaTypes.Video, false)">
+                        Pick / Upload Video
+                    </button>
+                </div>
+            </div>
+
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-video-direct">Direct Uploaded MP4 / WebM URL (used when Embed URL is blank)</label>
+                <input id="block-@Index-video-direct"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                       placeholder="/uploads/tenants/.../video.mp4"
+                       @bind="Block.MediaUrl" />
+            </div>
+
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-video-poster">Poster Thumbnail URL</label>
+                <div class="cms-media-input-row">
+                    <input id="block-@Index-video-poster"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                           placeholder="/uploads/tenants/.../poster.jpg"
+                           @bind="Block.PosterUrl" />
+                    <button type="button"
+                            class="cms-mini-btn"
+                            data-testid="pick-block-poster-@Index"
+                            @onclick="() => RequestMediaPickAsync(null, TargetBlockPoster, MediaTypes.Image, true)">
+                        Pick Poster Image
+                    </button>
+                </div>
+            </div>
+
+            <div class="cms-field cms-field--wide">
+                <label for="block-@Index-video-alt">Accessible Video Label</label>
+                <input id="block-@Index-video-alt"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxShortFieldLength"
+                       @bind="Block.MediaAlt" />
+            </div>
+        }
+
+        @if (Block.SupportsPrimaryCta)
+        {
+            <div class="cms-field">
+                <label for="block-@Index-cta-label">Primary CTA Label</label>
+                <input id="block-@Index-cta-label"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxLabelLength"
+                       @bind="Block.CtaLabel" />
+            </div>
+
+            <div class="cms-field">
+                <label for="block-@Index-cta-href">Primary CTA Route or HTTPS URL</label>
+                <input id="block-@Index-cta-href"
+                       type="text"
+                       list="@RouteDatalistId"
+                       maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                       @bind="Block.CtaHref" />
+            </div>
+        }
+
+        @if (Block.SupportsSecondaryCta)
+        {
+            <div class="cms-field">
+                <label for="block-@Index-secondary-cta-label">Secondary CTA Label</label>
+                <input id="block-@Index-secondary-cta-label"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxLabelLength"
+                       @bind="Block.SecondaryCtaLabel" />
+            </div>
+
+            <div class="cms-field">
+                <label for="block-@Index-secondary-cta-href">Secondary CTA Route or HTTPS URL</label>
+                <input id="block-@Index-secondary-cta-href"
+                       type="text"
+                       list="@RouteDatalistId"
+                       maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                       @bind="Block.SecondaryCtaHref" />
+            </div>
+        }
+    </div>
+
+    @if (Block.SupportsItems)
+    {
+        <div class="cms-items-section">
+            <div class="cms-items-section__header">
+                <h3>@ItemsSectionLabel (@Block.Items.Count / @CmsPageEditorLimits.MaxItemsPerBlock)</h3>
+                <button type="button"
+                        class="cms-mini-btn"
+                        data-testid="add-block-item-@Index"
+                        disabled="@(Block.Items.Count >= CmsPageEditorLimits.MaxItemsPerBlock)"
+                        @onclick="AddItem">
+                    Add Item
+                </button>
+            </div>
+
+            <div class="cms-items-list">
+                @for (var i = 0; i < Block.Items.Count; i++)
+                {
+                    var itemIndex = i;
+                    var item = Block.Items[itemIndex];
+                    <div class="cms-item-row" @key="item" data-testid="cms-block-item-@Index-@itemIndex">
+                        <div class="cms-item-row__top">
+                            <span class="cms-item-row__index">Item #@(itemIndex + 1)</span>
+                            <div class="cms-block-card__actions">
+                                <button type="button"
+                                        class="cms-mini-btn"
+                                        data-testid="move-item-up-@Index-@itemIndex"
+                                        disabled="@(itemIndex == 0)"
+                                        @onclick="() => MoveItem(itemIndex, -1)">
+                                    Up
+                                </button>
+                                <button type="button"
+                                        class="cms-mini-btn"
+                                        data-testid="move-item-down-@Index-@itemIndex"
+                                        disabled="@(itemIndex >= Block.Items.Count - 1)"
+                                        @onclick="() => MoveItem(itemIndex, 1)">
+                                    Down
+                                </button>
+                                <button type="button"
+                                        class="cms-mini-btn cms-mini-btn--danger"
+                                        data-testid="remove-item-@Index-@itemIndex"
+                                        @onclick="() => RemoveItem(itemIndex)">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="cms-item-row__grid">
+                            <div class="cms-field">
+                                <label for="block-@Index-item-@itemIndex-heading">@ItemHeadingLabel</label>
+                                <input id="block-@Index-item-@itemIndex-heading"
+                                       type="text"
+                                       maxlength="@CmsPageEditorLimits.MaxBlockHeadingLength"
+                                       @bind="item.Heading" />
+                            </div>
+
+                            @if (Block.Type == CmsBlockTypes.FeatureCards)
+                            {
+                                <div class="cms-field">
+                                    <label for="block-@Index-item-@itemIndex-badge">Badge / Date Label</label>
+                                    <input id="block-@Index-item-@itemIndex-badge"
+                                           type="text"
+                                           maxlength="@CmsPageEditorLimits.MaxLabelLength"
+                                           @bind="item.Badge" />
+                                </div>
+                            }
+
+                            <div class="cms-field cms-field--wide">
+                                <label for="block-@Index-item-@itemIndex-body">@ItemBodyLabel</label>
+                                <textarea id="block-@Index-item-@itemIndex-body"
+                                          rows="2"
+                                          maxlength="@CmsPageEditorLimits.MaxItemBodyLength"
+                                          @bind="item.Body"></textarea>
+                            </div>
+
+                            @if (Block.Type is CmsBlockTypes.FeatureCards or CmsBlockTypes.GalleryStrip)
+                            {
+                                <div class="cms-field cms-field--wide">
+                                    <label for="block-@Index-item-@itemIndex-media">Image URL</label>
+                                    <div class="cms-media-input-row">
+                                        <input id="block-@Index-item-@itemIndex-media"
+                                               type="text"
+                                               maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                                               placeholder="/uploads/... or https://..."
+                                               @bind="item.MediaUrl" />
+                                        <button type="button"
+                                                class="cms-mini-btn"
+                                                data-testid="pick-item-media-@Index-@itemIndex"
+                                                @onclick="() => RequestMediaPickAsync(itemIndex, TargetItemImage, MediaTypes.Image, true)">
+                                            Pick Image
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="cms-field">
+                                    <label for="block-@Index-item-@itemIndex-alt">Image Alt Text</label>
+                                    <input id="block-@Index-item-@itemIndex-alt"
+                                           type="text"
+                                           maxlength="@CmsPageEditorLimits.MaxShortFieldLength"
+                                           @bind="item.MediaAlt" />
+                                </div>
+
+                                <div class="cms-field">
+                                    <label for="block-@Index-item-@itemIndex-link-label">Optional Link Label</label>
+                                    <input id="block-@Index-item-@itemIndex-link-label"
+                                           type="text"
+                                           maxlength="@CmsPageEditorLimits.MaxLabelLength"
+                                           @bind="item.LinkLabel" />
+                                </div>
+
+                                <div class="cms-field cms-field--wide">
+                                    <label for="block-@Index-item-@itemIndex-link-href">Optional Link Route or HTTPS URL</label>
+                                    <input id="block-@Index-item-@itemIndex-link-href"
+                                           type="text"
+                                           list="@RouteDatalistId"
+                                           maxlength="@CmsPageEditorLimits.MaxUrlLength"
+                                           @bind="item.LinkHref" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</article>
+
+@code {
+    public const string TargetBlockImage = "block-image";
+    public const string TargetBlockVideo = "block-video";
+    public const string TargetBlockPoster = "block-poster";
+    public const string TargetItemImage = "item-image";
+
+    [Parameter, EditorRequired]
+    public CmsBlockEditorModel Block { get; set; } = default!;
+
+    [Parameter]
+    public int Index { get; set; }
+
+    [Parameter]
+    public int TotalBlocks { get; set; }
+
+    [Parameter]
+    public string RouteDatalistId { get; set; } = "cms-page-route-options";
+
+    [Parameter]
+    public EventCallback<int> OnMoveUp { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnMoveDown { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnRemove { get; set; }
+
+    [Parameter]
+    public EventCallback<CmsMediaPickRequest> OnPickMedia { get; set; }
+
+    private string BodyFieldLabel => Block.Type switch
+    {
+        CmsBlockTypes.FeatureCards => "Rating Summary (Score|Review Count|Google URL)",
+        CmsBlockTypes.VideoShowcase => "Video Caption / Notes",
+        CmsBlockTypes.CtaBanner => "Banner Copy",
+        CmsBlockTypes.RichText => "Structured Rich Text",
+        _ => "Body Copy"
+    };
+
+    private string ItemsSectionLabel => Block.Type switch
+    {
+        CmsBlockTypes.FaqAccordion => "Questions & Answers",
+        CmsBlockTypes.GalleryStrip => "Gallery Photos",
+        _ => "Feature Cards"
+    };
+
+    private string ItemHeadingLabel => Block.Type switch
+    {
+        CmsBlockTypes.FaqAccordion => "Question",
+        CmsBlockTypes.GalleryStrip => "Photo Title",
+        _ => "Card Heading"
+    };
+
+    private string ItemBodyLabel => Block.Type switch
+    {
+        CmsBlockTypes.FaqAccordion => "Answer",
+        CmsBlockTypes.GalleryStrip => "Caption",
+        _ => "Description / Quote"
+    };
+
+    private void AddItem()
+    {
+        if (Block.Items.Count >= CmsPageEditorLimits.MaxItemsPerBlock)
+        {
+            return;
+        }
+
+        Block.Items.Add(new CmsBlockItemEditorModel
+        {
+            Heading = Block.Type == CmsBlockTypes.FaqAccordion ? "New Question" : "New Item",
+            Body = string.Empty
+        });
+    }
+
+    private void RemoveItem(int itemIndex)
+    {
+        if (itemIndex < 0 || itemIndex >= Block.Items.Count)
+        {
+            return;
+        }
+
+        Block.Items.RemoveAt(itemIndex);
+    }
+
+    private void MoveItem(int itemIndex, int delta)
+    {
+        var targetIndex = itemIndex + delta;
+        if (itemIndex < 0 || itemIndex >= Block.Items.Count || targetIndex < 0 || targetIndex >= Block.Items.Count)
+        {
+            return;
+        }
+
+        (Block.Items[itemIndex], Block.Items[targetIndex]) = (Block.Items[targetIndex], Block.Items[itemIndex]);
+    }
+
+    private Task RequestMediaPickAsync(int? itemIndex, string targetField, string? initialMediaType, bool lockMediaType) =>
+        OnPickMedia.InvokeAsync(new CmsMediaPickRequest(Index, itemIndex, targetField, initialMediaType, lockMediaType));
+}
