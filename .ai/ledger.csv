@@ -120,3 +120,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-19T00:28:45,slice-57,Review,qwen3:8b,8373,1024,78.4,
 2026-12-19T00:30:36,slice-57,Review2,gemma4:e4b,9434,2,88.1,
 2026-12-19T00:31:00,slice-57,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS
+2026-12-19T01:35:20,slice-58,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T01:36:02,slice-58,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T01:36:44,slice-58,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T01:38:10,slice-58,Tests,qwen2.5-coder:7b,4838,813,59.5,slice:UI
+2026-12-19T01:39:12,slice-58,Tests,qwen2.5-coder:7b,5382,946,21.6,slice:UI
+2026-12-19T01:41:00,slice-58,Tests,claude-opus-5.5-high,0,0,0,manual-merge:local-7b-pass2-dropped-pass1-tests+fixed-bunit-api
+2026-12-19T02:29:00,slice-58,Implement,gemini-neon-high,0,0,0,slice:UI;stage4-in-chat
+2026-12-19T02:31:30,slice-58,Review,qwen3:8b,14886,59,55.5,trimmed:lessons+ui-rules;slice:UI
+2026-12-19T02:32:53,slice-58,Review2,gemma4:e4b,0,0,68.8,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-19T02:33:46,slice-58,Review2,qwen3.5:4b,15925,459,52.3,trimmed:lessons+ui-rules;fallback-of:gemma4:e4b;slice:UI

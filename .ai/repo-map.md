@@ -127,6 +127,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Payments/PaymentUiTests.cs`: public sealed class PaymentUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Pipeline/PipelineEndpointsTests.cs`: public sealed class PipelineEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Pipeline/PipelineUiTests.cs`: public sealed class PipelineUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Platform/PlatformLandingTests.cs`: public sealed class PlatformLandingTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminHomepageEndpointsTests.cs`: public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
@@ -172,6 +173,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Payments/VenueAdminPayments.razor`: @page "/admin/payments" | @inject IPaymentService PaymentService
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/Availability.razor`: @page "/availability" | @inject IPipelineService PipelineService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
+- `src/ZeroCoolVenue.Shared.UI/Features/Platform/PlatformLanding.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
@@ -202,6 +204,8 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Layout/PageNotFound.razor`
+- `src/ZeroCoolVenue.Shared.UI/Layout/PlatformFooter.razor`
+- `src/ZeroCoolVenue.Shared.UI/Layout/PlatformHeader.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`
 - `src/ZeroCoolVenue.Web/Components/_Imports.razor`

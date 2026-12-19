@@ -29,4 +29,5 @@ public sealed record TenantThemeSnapshot(
     string? GallerySectionBg = null,
     string? FooterBg = null,
     string? LogoUrl = null,
-    string? FaviconUrl = null);
+    string? FaviconUrl = null,
+    bool IsPlatformRoot = false);

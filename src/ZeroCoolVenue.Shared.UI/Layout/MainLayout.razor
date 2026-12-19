@@ -10,51 +10,68 @@
     </HeadContent>
 }
 
-<div class="@ShellCssClass" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
-    <SiteHeader VenueName="@VenueName"
-                LogoUrl="@_theme?.LogoUrl"
-                HeaderByline="@_theme?.HeaderByline"
-                HeaderCssClass="@HeaderCssClass"
-                CurrentPath="@ActiveNavPath" />
+@if (_theme?.IsPlatformRoot == true)
+{
+    @* zc-allow-inline-style *@
+    <div class="platform-shell" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
+        <PlatformHeader />
 
-    <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
-    <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
-        <div class="mobile-drawer__header">
-            <span class="mobile-drawer__brand">@VenueName</span>
-            <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
-        </div>
+        <main class="platform-main">
+            @Body
+        </main>
 
-        <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
-            <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
-            <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
-            <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
-            <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
-            <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
-        </nav>
+        <PlatformFooter />
+    </div>
+}
+else
+{
+    @* zc-allow-inline-style *@
+    <div class="@ShellCssClass" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
+        <SiteHeader VenueName="@VenueName"
+                    LogoUrl="@_theme?.LogoUrl"
+                    HeaderByline="@_theme?.HeaderByline"
+                    HeaderCssClass="@HeaderCssClass"
+                    CurrentPath="@ActiveNavPath" />
 
-        <div class="mobile-drawer__utility">
-            <a href="/availability">Availability</a>
-            <a href="/portal">Portal</a>
-            <a href="/login">Sign In</a>
-        </div>
+        <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
+        <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
+            <div class="mobile-drawer__header">
+                <span class="mobile-drawer__brand">@VenueName</span>
+                <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
+            </div>
 
-        <a class="mobile-drawer__cta btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Tour</a>
-    </aside>
+            <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
+                <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
+                <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
+                <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
+                <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
+                <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
+            </nav>
 
-    <main class="venue-main">
-        @Body
-    </main>
+            <div class="mobile-drawer__utility">
+                <a href="/availability">Availability</a>
+                <a href="/portal">Portal</a>
+                <a href="/login">Sign In</a>
+            </div>
 
-    <SiteFooter VenueName="@VenueName"
-                FooterTagline="@FooterTagline"
-                FooterDescription="@FooterDescription"
-                FooterLegacyName="@FooterLegacyName"
-                FooterAttribution="@FooterAttribution"
-                AddressLine="@AddressLine"
-                CityStateZip="@CityStateZip"
-                ContactPhone="@_homePage?.ContactPhone"
-                ContactEmail="@_homePage?.ContactEmail" />
-</div>
+            <a class="mobile-drawer__cta btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Tour</a>
+        </aside>
+
+        <main class="venue-main">
+            @Body
+        </main>
+
+        <SiteFooter VenueName="@VenueName"
+                    FooterTagline="@FooterTagline"
+                    FooterDescription="@FooterDescription"
+                    FooterLegacyName="@FooterLegacyName"
+                    FooterAttribution="@FooterAttribution"
+                    AddressLine="@AddressLine"
+                    CityStateZip="@CityStateZip"
+                    ContactPhone="@_homePage?.ContactPhone"
+                    ContactEmail="@_homePage?.ContactEmail" />
+    </div>
+}
 
 @code {
     private TenantThemeSnapshot? _theme;
@@ -190,6 +207,11 @@
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+
+        if (_theme?.IsPlatformRoot == true)
+        {
+            return;
+        }
 
         var homeResult = await HomePageService.GetPublicHomePageAsync(CancellationToken.None);
         if (homeResult.Succeeded && homeResult.Value is not null)

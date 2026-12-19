@@ -20,7 +20,8 @@ public sealed class TenantContextThemeService : ITenantThemeService
         ButtonShape: ButtonShapes.Pill,
         EnableAnimations: true,
         HeroOverlayOpacity: 0.45,
-        TourBannerOverlayOpacity: 0.42);
+        TourBannerOverlayOpacity: 0.42,
+        IsPlatformRoot: true);
 
     private static readonly TenantThemeSnapshot FallbackTheme = new(
         VenueName: "Oasis Grand Hall",
