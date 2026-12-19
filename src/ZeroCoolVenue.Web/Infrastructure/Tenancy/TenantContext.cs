@@ -12,10 +12,18 @@ public sealed class TenantContext : ITenantContext
     public string TimeZoneId => _current?.TimeZoneId ?? "America/Chicago";
     public TenantThemeSnapshot? Theme => _current?.Theme;
     public bool IsResolved => _current is not null;
+    public bool IsPlatformRoot { get; private set; }
 
     public void SetTenant(ResolvedTenant tenant)
     {
         ArgumentNullException.ThrowIfNull(tenant);
         _current = tenant;
+        IsPlatformRoot = false;
+    }
+
+    public void SetPlatformRoot()
+    {
+        _current = null;
+        IsPlatformRoot = true;
     }
 }

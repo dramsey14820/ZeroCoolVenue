@@ -10,5 +10,7 @@ public interface ITenantContext
     string TimeZoneId { get; }
     TenantThemeSnapshot? Theme { get; }
     bool IsResolved { get; }
+    bool IsPlatformRoot { get; }
     void SetTenant(ResolvedTenant tenant);
+    void SetPlatformRoot();
 }

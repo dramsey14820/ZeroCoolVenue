@@ -22,6 +22,7 @@ namespace ZeroCoolVenue.Tests.Features.PlatformAdmin;
 
 public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 {
+    private const string PlatformHost = "www.zerocoolvenue.com";
     private const string OasisHost = "oasisgrandhall.com";
     private const string GrandviewHost = "grandview.zerocoolvenue.com";
     private const string TestPassword = "VenuePass123";
@@ -159,7 +160,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
     {
         // Arrange
         using var client = CreateNoRedirectClient();
-        var adminCookie = await LoginAsync(client, OasisHost, "owner@zerocoolvenue.com", TestPassword);
+        var adminCookie = await LoginAsync(client, PlatformHost, "owner@zerocoolvenue.com", TestPassword);
 
         var provisionRequest = new ProvisionTenantRequest(
             Name: "Starlight Pavilion",
@@ -179,7 +180,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
         {
             Content = JsonContent.Create(provisionRequest)
         };
-        request.Headers.Host = OasisHost;
+        request.Headers.Host = PlatformHost;
         request.Headers.Add("Cookie", adminCookie);
 
         // Act
@@ -223,7 +224,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
     {
         // Arrange
         using var client = CreateNoRedirectClient();
-        var adminCookie = await LoginAsync(client, OasisHost, "owner@zerocoolvenue.com", TestPassword);
+        var adminCookie = await LoginAsync(client, PlatformHost, "owner@zerocoolvenue.com", TestPassword);
 
         var duplicateRequests = new[]
         {
@@ -239,7 +240,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
             {
                 Content = JsonContent.Create(payload)
             };
-            req.Headers.Host = OasisHost;
+            req.Headers.Host = PlatformHost;
             req.Headers.Add("Cookie", adminCookie);
 
             var resp = await client.SendAsync(req);
@@ -263,12 +264,12 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
 
         // Act 1: Anonymous
         using var anonGet = new HttpRequestMessage(HttpMethod.Get, "/api/superadmin/overview");
-        anonGet.Headers.Host = OasisHost;
+        anonGet.Headers.Host = PlatformHost;
         var anonResponse = await client.SendAsync(anonGet);
 
         // Act 2: VenueAdmin
         using var venueAdminGet = new HttpRequestMessage(HttpMethod.Get, "/api/superadmin/overview");
-        venueAdminGet.Headers.Host = OasisHost;
+        venueAdminGet.Headers.Host = PlatformHost;
         venueAdminGet.Headers.Add("Cookie", venueAdminCookie);
         var venueAdminResponse = await client.SendAsync(venueAdminGet);
 
@@ -277,7 +278,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
         {
             Content = JsonContent.Create(new ProvisionTenantRequest("Nope", "nope-venue", "nope.zerocoolvenue.com", "America/Chicago", 2, "No One", "nope@example.com", TestPassword))
         };
-        customerPost.Headers.Host = OasisHost;
+        customerPost.Headers.Host = PlatformHost;
         customerPost.Headers.Add("Cookie", customerCookie);
         var customerResponse = await client.SendAsync(customerPost);
 
@@ -292,7 +293,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
     {
         // Arrange
         using var client = CreateNoRedirectClient();
-        var adminCookie = await LoginAsync(client, OasisHost, "owner@zerocoolvenue.com", TestPassword);
+        var adminCookie = await LoginAsync(client, PlatformHost, "owner@zerocoolvenue.com", TestPassword);
 
         // Warm up host cache for Grandview Manor
         using var warmRequest = new HttpRequestMessage(HttpMethod.Get, "/");
@@ -305,7 +306,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
         {
             Content = JsonContent.Create(new SetTenantStatusRequest(false))
         };
-        suspendRequest.Headers.Host = OasisHost;
+        suspendRequest.Headers.Host = PlatformHost;
         suspendRequest.Headers.Add("Cookie", adminCookie);
 
         var suspendResponse = await client.SendAsync(suspendRequest);
@@ -327,7 +328,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
     {
         // Arrange
         using var client = CreateNoRedirectClient();
-        var adminCookie = await LoginAsync(client, OasisHost, "owner@zerocoolvenue.com", TestPassword);
+        var adminCookie = await LoginAsync(client, PlatformHost, "owner@zerocoolvenue.com", TestPassword);
 
         // Act 1: Update tenant settings
         using var updateRequest = new HttpRequestMessage(HttpMethod.Put, $"/api/superadmin/tenants/{_grandviewTenantId}")
@@ -341,7 +342,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
                 AddressLine: "500 Grandview Blvd",
                 CityStateZip: "Edmond, OK 73003"))
         };
-        updateRequest.Headers.Host = OasisHost;
+        updateRequest.Headers.Host = PlatformHost;
         updateRequest.Headers.Add("Cookie", adminCookie);
         var updateResponse = await client.SendAsync(updateRequest);
         var updatedTenant = await updateResponse.Content.ReadFromJsonAsync<TenantDetailResponse>();
@@ -358,7 +359,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
         {
             Content = JsonContent.Create(new AddTenantDomainRequest("grandviewestate.com", IsPrimary: false, SslVerified: true))
         };
-        addDomainRequest.Headers.Host = OasisHost;
+        addDomainRequest.Headers.Host = PlatformHost;
         addDomainRequest.Headers.Add("Cookie", adminCookie);
         var addDomainResponse = await client.SendAsync(addDomainRequest);
         var addedDomain = await addDomainResponse.Content.ReadFromJsonAsync<TenantDomainResponse>();
@@ -369,14 +370,14 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
 
         // Act 3: Delete original primary domain -> remaining domain promoted to primary
         using var deleteOriginalRequest = new HttpRequestMessage(HttpMethod.Delete, $"/api/superadmin/tenants/{_grandviewTenantId}/domains/{originalPrimaryDomainId}");
-        deleteOriginalRequest.Headers.Host = OasisHost;
+        deleteOriginalRequest.Headers.Host = PlatformHost;
         deleteOriginalRequest.Headers.Add("Cookie", adminCookie);
         var deleteOriginalResponse = await client.SendAsync(deleteOriginalRequest);
 
         deleteOriginalResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         using var detailRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/superadmin/tenants/{_grandviewTenantId}");
-        detailRequest.Headers.Host = OasisHost;
+        detailRequest.Headers.Host = PlatformHost;
         detailRequest.Headers.Add("Cookie", adminCookie);
         var detailResponse = await client.SendAsync(detailRequest);
         var detail = await detailResponse.Content.ReadFromJsonAsync<TenantDetailResponse>();
@@ -386,7 +387,7 @@ public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposab
 
         // Act 4: Attempting to delete the last remaining domain returns 400 Bad Request
         using var deleteLastRequest = new HttpRequestMessage(HttpMethod.Delete, $"/api/superadmin/tenants/{_grandviewTenantId}/domains/{addedDomain.Id}");
-        deleteLastRequest.Headers.Host = OasisHost;
+        deleteLastRequest.Headers.Host = PlatformHost;
         deleteLastRequest.Headers.Add("Cookie", adminCookie);
         var deleteLastResponse = await client.SendAsync(deleteLastRequest);
 

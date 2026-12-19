@@ -152,6 +152,7 @@
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Notifications/NotificationProviderFactoryAndTemplateTests.cs`: public sealed class NotificationProviderFactoryAndTemplateTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Payments/PaymentProviderTests.cs`: public sealed class PaymentProviderTests
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Storage/MediaStorageProviderFactoryTests.cs`: public sealed class MediaStorageProviderFactoryTests : IDisposable
+- `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/PlatformRootAndSubdomainTests.cs`: public sealed class PlatformRootAndSubdomainTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/TenantResolutionTests.cs`: public sealed class TenantResolutionTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Layout/MainLayoutTests.cs`: public sealed class MainLayoutTests : TestContext
 

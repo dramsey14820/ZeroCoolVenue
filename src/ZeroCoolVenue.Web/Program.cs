@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
@@ -56,6 +57,23 @@ public class Program
             builder.Configuration.GetSection(DatabaseBootstrapOptions.SectionName));
         builder.Services.Configure<TenancyOptions>(
             builder.Configuration.GetSection(TenancyOptions.SectionName));
+
+        var tenancyOptions = builder.Configuration
+            .GetSection(TenancyOptions.SectionName)
+            .Get<TenancyOptions>() ?? new TenancyOptions();
+
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+            options.ForwardLimit = 2;
+            if (tenancyOptions.TrustForwardedHeaders)
+            {
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            }
+        });
         builder.Services.Configure<MediaStorageOptions>(
             builder.Configuration.GetSection(MediaStorageOptions.SectionName));
         builder.Services.Configure<NotificationOptions>(
@@ -200,6 +218,7 @@ public class Program
             app.UseHsts();
         }
 
+        app.UseForwardedHeaders();
         app.UseStaticFiles();
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseAuthentication();
