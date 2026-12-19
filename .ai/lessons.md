@@ -32,3 +32,4 @@
 - [css] On subpage hero `<section>` blocks, use `<section>` with `position: relative` (not `<div>`), match exact `<h3>` card headings and 3-column grid breakpoints (`repeat(3, minmax(0, 1fr))` / `1fr` at `<=1024px`, `padding-bottom` 88px/64px/48px, `gap` 24px/18px/16px), and match paragraph line-wrap length across viewports.
 
 - [efcore] Never use `.Include(child => child.Parent).ThenInclude(parent => parent.Children)` with `.AsNoTracking()` (EF Core throws cycle error); query from the parent DbSet (`Tenants.AsNoTracking().Include(t => t.Domains)`) instead.
+- [csharp] Use exact option/result types (`TenancyOptions`, `PlatformResult.Ok(v)` / `PlatformResult.Fail<T>(statusCode, msg)`) rather than guessing class names from filenames (`TenantSettingsModels`) or inventing `PlatformResult<T>.NotFound()`.

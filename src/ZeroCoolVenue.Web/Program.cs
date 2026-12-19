@@ -107,7 +107,13 @@ public class Program
             client.BaseAddress = new Uri(calendarOptions.MicrosoftGraphBaseUrl);
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        builder.Services.AddHttpClient(DohDnsRecordLookup.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/dns-json");
+        });
 
+        builder.Services.AddSingleton<IDnsRecordLookup, DohDnsRecordLookup>();
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantThemeService, TenantContextThemeService>();
@@ -190,6 +196,7 @@ public class Program
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
         builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();

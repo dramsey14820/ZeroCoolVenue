@@ -61,4 +61,6 @@ public sealed class TenancyOptions
     ];
     public bool EnableCanonicalCustomDomainRedirect { get; set; } = true;
     public bool TrustForwardedHeaders { get; set; } = true;
+    public string CustomDomainCnameTarget { get; set; } = "zerocoolvenue.com";
+    public string DnsOverHttpsEndpoint { get; set; } = "https://cloudflare-dns.com/dns-query";
 }

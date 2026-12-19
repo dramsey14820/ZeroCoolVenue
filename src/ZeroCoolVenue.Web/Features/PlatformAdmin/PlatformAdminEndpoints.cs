@@ -129,6 +129,59 @@ public static class PlatformAdminEndpoints
             return Results.NoContent();
         });
 
+        group.MapGet("/tenants/{tenantId:guid}/domains/verification", async (
+            Guid tenantId,
+            IDomainVerificationService domainVerificationService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await domainVerificationService.GetTenantDomainsVerificationStateAsync(tenantId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Domain verification state lookup failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPost("/tenants/{tenantId:guid}/domains/{domainId:guid}/verify", async (
+            Guid tenantId,
+            Guid domainId,
+            IDomainVerificationService domainVerificationService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await domainVerificationService.VerifyDomainAsync(tenantId, domainId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Domain verification failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPatch("/tenants/{tenantId:guid}/domains/{domainId:guid}/primary", async (
+            Guid tenantId,
+            Guid domainId,
+            IDomainVerificationService domainVerificationService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await domainVerificationService.SetPrimaryDomainAsync(tenantId, domainId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Primary domain update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
         group.MapGet("/tenants/{tenantId:guid}/homepage", async (
             Guid tenantId,
             IHomePageService homePageService,

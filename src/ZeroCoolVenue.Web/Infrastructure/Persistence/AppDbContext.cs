@@ -86,6 +86,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.HasIndex(e => e.HostName).IsUnique();
             entity.Property(e => e.IsPrimary).HasColumnName("is_primary");
             entity.Property(e => e.SslVerified).HasColumnName("ssl_verified");
+            entity.Property(e => e.VerificationToken).HasColumnName("verification_token").HasMaxLength(128).HasDefaultValue(string.Empty).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasColumnName("verification_status").HasMaxLength(32).HasDefaultValue("Pending").IsRequired();
+            entity.Property(e => e.LastVerificationAttemptUtc).HasColumnName("last_verification_attempt_utc");
+            entity.Property(e => e.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            entity.Property(e => e.LastVerificationError).HasColumnName("last_verification_error").HasMaxLength(500);
 
             entity.HasOne(e => e.Tenant)
                 .WithMany(t => t.Domains)

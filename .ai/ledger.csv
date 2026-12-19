@@ -130,3 +130,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-19T02:31:30,slice-58,Review,qwen3:8b,14886,59,55.5,trimmed:lessons+ui-rules;slice:UI
 2026-12-19T02:32:53,slice-58,Review2,gemma4:e4b,0,0,68.8,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
 2026-12-19T02:33:46,slice-58,Review2,qwen3.5:4b,15925,459,52.3,trimmed:lessons+ui-rules;fallback-of:gemma4:e4b;slice:UI
+2026-12-19T03:40:02,slice-59,Tests,qwen2.5-coder:7b,4557,969,62.3,trimmed:lessons
+2026-12-19T03:42:40,slice-59,Tests,qwen3:8b,4559,3072,121.7,
+2026-12-19T03:43:30,slice-59,Tests,gemini-neon-xhigh,0,0,0,manual-write:local-7b-mocked-dbcontext+qwen3-8b-hit-num-predict
+2026-12-19T03:45:26,slice-59,Implement,qwen2.5-coder:7b,5232,1933,83.8,
+2026-12-19T03:46:41,slice-59,Implement,qwen2.5-coder:7b,5145,2268,47.7,
+2026-12-19T03:49:35,slice-59,Fix,qwen3:8b,6458,2056,99.8,
+2026-12-19T03:51:37,slice-59,Fix,qwen3:8b,5705,2625,66.9,
+2026-12-19T03:52:59,slice-59,Fix,qwen3:8b,7828,879,34.5,attempt:2
+2026-12-19T03:53:57,slice-59,Fix,hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-19T03:55:14,slice-59,Fix,qwen3:8b,6616,3072,77.8,attempt:3
+2026-12-19T03:56:30,slice-59,Stage5Escalation,gemini-neon-xhigh,0,0,0,escalation:post-attempt-3-dns-lookup-and-verification-service
+2026-12-19T04:00:12,slice-59,Review,qwen3:8b,12794,613,68.6,
+2026-12-19T04:02:51,slice-59,Review2,gemma4:e4b,15151,2,72.3,
+2026-12-19T04:03:00,slice-59,ReviewPass2,gemini-neon-xhigh,0,0,0,pass2-audit:PASS-after-3-security-hardenings

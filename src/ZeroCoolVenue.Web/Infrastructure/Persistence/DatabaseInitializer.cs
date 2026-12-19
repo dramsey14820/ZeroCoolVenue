@@ -31,6 +31,15 @@ public static partial class DatabaseInitializer
         "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS presentation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlDomainVerificationColumnStatements =
+    [
+        "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS verification_token character varying(128) NOT NULL DEFAULT '';",
+        "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS verification_status character varying(32) NOT NULL DEFAULT 'Pending';",
+        "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS last_verification_attempt_utc timestamp with time zone NULL;",
+        "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS verified_at_utc timestamp with time zone NULL;",
+        "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS last_verification_error character varying(500) NULL;"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -70,6 +79,11 @@ public static partial class DatabaseInitializer
         if (dbContext.Database.IsNpgsql())
         {
             foreach (var statement in NpgsqlPresentationColumnStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlDomainVerificationColumnStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
