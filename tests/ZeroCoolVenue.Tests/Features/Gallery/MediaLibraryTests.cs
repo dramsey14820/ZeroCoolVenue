@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Web;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
@@ -278,6 +279,9 @@ public sealed class MediaLibraryTests : IAsyncLifetime, IAsyncDisposable
         publicItems.Should().Contain(i => i.Id == galleryItem.Id);
         publicItems.Should().Contain(i => i.Id == bothItem.Id);
         publicItems.Should().NotContain(i => i.Id == cmsItem.Id);
+
+        var snapshot = (await publicClient.GetFromJsonAsync<StorefrontSnapshotResponse>("/api/storefront/snapshot"))!;
+        snapshot.FeaturedGallery.Should().NotContain(i => i.Id == cmsItem.Id);
 
         var cmsAdminItems = (await adminClient.GetFromJsonAsync<List<GalleryMediaItemResponse>>("/api/admin/gallery?usageScope=CmsAsset"))!;
         cmsAdminItems.Should().Contain(i => i.Id == cmsItem.Id);

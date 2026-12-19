@@ -79,7 +79,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
 
         var publishedGallery = await dbContext.GalleryMedia
             .AsNoTracking()
-            .Where(g => g.IsPublished)
+            .Where(g => g.IsPublished
+                && (g.UsageScope == MediaUsageScopes.Gallery || g.UsageScope == MediaUsageScopes.Both))
             .ToListAsync(cancellationToken);
 
         var galleryItems = publishedGallery
@@ -789,7 +790,10 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             AltText: entity.AltText,
             SortOrder: entity.SortOrder,
             IsPublished: entity.IsPublished,
-            CreatedAtUtc: entity.CreatedAtUtc);
+            CreatedAtUtc: entity.CreatedAtUtc,
+            UsageScope: entity.UsageScope,
+            VideoProvider: entity.VideoProvider,
+            EmbedUrl: entity.EmbedUrl);
 
     private static List<string> DeserializeStringList(string json)
     {
