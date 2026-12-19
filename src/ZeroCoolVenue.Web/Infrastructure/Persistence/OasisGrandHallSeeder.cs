@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Web.Features.Cms;
 using ZeroCoolVenue.Web.Features.Homepage;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -202,6 +203,9 @@ public static class OasisGrandHallSeeder
                 PaymentRulesJson = JsonSerializer.Serialize(paymentRules),
                 ProviderConfigJson = "{}",
                 HomePageConfigJson = JsonSerializer.Serialize(homePageContent),
+                SiteNavigationJson = CmsDefaults.SerializePublishedNavigationEnvelope(
+                    CmsDefaults.CreateOasisNavigation(),
+                    timeProvider.GetUtcNow()),
                 CreatedAtUtc = timeProvider.GetUtcNow(),
                 Domains =
                 [
@@ -231,11 +235,59 @@ public static class OasisGrandHallSeeder
         {
             tenantId = existingTenant.Id;
             await BackfillDefaultVenueFilmAsync(dbContext, tenantId, cancellationToken);
+            await BackfillDefaultNavigationAsync(dbContext, tenantId, timeProvider, cancellationToken);
         }
 
         await SeedSpacesAsync(dbContext, tenantId, cancellationToken);
         await SeedPackagesAsync(dbContext, tenantId, cancellationToken);
         await SeedHomepageMediaAsync(dbContext, tenantId, timeProvider, cancellationToken);
+        await SeedCmsPagesAsync(dbContext, tenantId, timeProvider, cancellationToken);
+    }
+
+    private static async Task BackfillDefaultNavigationAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var tenant = await dbContext.Tenants
+            .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+        if (tenant is null
+            || (!string.IsNullOrWhiteSpace(tenant.SiteNavigationJson) && tenant.SiteNavigationJson.Trim() != "{}"))
+        {
+            return;
+        }
+
+        tenant.SiteNavigationJson = CmsDefaults.SerializePublishedNavigationEnvelope(
+            CmsDefaults.CreateOasisNavigation(),
+            timeProvider.GetUtcNow());
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task SeedCmsPagesAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var existingSlugs = await dbContext.CmsPages
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(p => p.TenantId == tenantId)
+            .Select(p => p.Slug)
+            .ToListAsync(cancellationToken);
+
+        var existingSlugSet = new HashSet<string>(existingSlugs, StringComparer.OrdinalIgnoreCase);
+        var seededPages = CmsDefaults.CreateOasisBuiltInPages(tenantId, timeProvider.GetUtcNow());
+        var missingPages = seededPages.Where(p => !existingSlugSet.Contains(p.Slug)).ToList();
+
+        if (missingPages.Count > 0)
+        {
+            dbContext.CmsPages.AddRange(missingPages);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static async Task BackfillDefaultVenueFilmAsync(

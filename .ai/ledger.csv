@@ -149,3 +149,14 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-19T10:30:00,slice-60,Implement,gemini-neon-high,0,0,0,slice:UI;stage4-in-chat
 2026-12-19T11:39:21,slice-60,Review,qwen3:8b,14133,2,53,trimmed:lessons+ui-rules;slice:UI
 2026-12-19T11:40:49,slice-60,Review2,gemma4:e4b,16218,2,72.5,trimmed:lessons+ui-rules;slice:UI
+2026-12-19T12:15:07,slice-61,Tests,qwen2.5-coder:7b,6912,2766,102.4,trimmed:lessons
+2026-12-19T12:17:00,slice-61,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-test-harness-and-contracts
+2026-12-19T12:19:11,slice-61,Implement,qwen2.5-coder:7b,6949,3072,68.6,trimmed:lessons
+2026-12-19T12:20:33,slice-61,Implement,qwen2.5-coder:7b,6914,3072,68.8,trimmed:lessons
+2026-12-19T12:24:00,slice-61,Implement,gemini-neon-high,0,0,0,surgical-wiring:cms-service-endpoints-seeder-sitemap-after-7b-budget-cap
+2026-12-19T12:29:28,slice-61,Review,qwen3:8b,14771,1024,84.3,trimmed:lessons
+2026-12-19T12:30:56,slice-61,Review2,gemma4:e4b,0,0,67.4,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-19T12:32:03,slice-61,Review2,qwen3.5:9b,15996,2,67.2,trimmed:lessons;fallback-of:gemma4:e4b
+2026-12-19T12:33:29,slice-61,Review,qwen3:8b,12251,534,67,
+2026-12-19T12:34:55,slice-61,Review2,gemma4:e4b,14135,2,70.3,
+2026-12-19T12:37:00,slice-61,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-after-4-security-hardenings

@@ -40,6 +40,32 @@ public static partial class DatabaseInitializer
         "ALTER TABLE tenant_domains ADD COLUMN IF NOT EXISTS last_verification_error character varying(500) NULL;"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlCmsSchemaStatements =
+    [
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS site_navigation_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;",
+        """
+        CREATE TABLE IF NOT EXISTS cms_pages (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            slug character varying(100) NOT NULL,
+            title character varying(200) NOT NULL,
+            meta_description character varying(500) NULL,
+            is_built_in boolean NOT NULL DEFAULT FALSE,
+            is_enabled boolean NOT NULL DEFAULT TRUE,
+            include_in_sitemap boolean NOT NULL DEFAULT TRUE,
+            status character varying(20) NOT NULL DEFAULT 'Draft',
+            draft_blocks_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            published_blocks_json jsonb NULL,
+            sort_order integer NOT NULL DEFAULT 0,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL,
+            published_at_utc timestamp with time zone NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_cms_pages_tenant_slug ON cms_pages (tenant_id, slug);",
+        "CREATE INDEX IF NOT EXISTS ix_cms_pages_tenant_status_enabled ON cms_pages (tenant_id, status, is_enabled, sort_order);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -84,6 +110,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlDomainVerificationColumnStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlCmsSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
