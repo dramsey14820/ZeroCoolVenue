@@ -55,7 +55,12 @@ A slice is a **UI slice** (`Type: UI`) if it touches `.razor`, `.razor.css`, `ap
    - **Deterministic Gate**: `verify-slice.ps1` (build, test, CSS checks, and visual gate for UI) must pass before model review.
    - **Pass-1 Local Diff Review (`qwen3:8b`, plus optional `Review2` `gemma4:e4b` and `Review3` `llama3.1:8b`)**: Review filtered `git diff --staged` via `.ai/run-stage.ps1 -Stage Review` (`num_ctx: 16384` automatically for UI slices).
    - **Pass-2 Architectural & Security Audit (Logic: Gemini High/Medium risk-gated · UI: Claude Opus 5.5 High)**: Required for `Risk: High` slices (auth, SQL/data, new `I*Service` contracts, MAUI/WiX host changes, external HTTP, or Stage 5 escalations) and UI audits.
-   - **Post-Commit**: Run `.ai/update-repo-map.ps1` to refresh `.ai/repo-map.md`, and start a fresh frontier chat for the next slice.
+   - **Mandatory End-of-Slice Checklist (Always Execute Automatically After Stage 6 Passes)**:
+     1. Mark `.ai/slices/slice-XX.md` as `Status: Done` and check off completed subtasks.
+     2. Refresh `.ai/repo-map.md` via `.\.ai\update-repo-map.ps1` whenever C#/Razor/SQL signatures or files changed.
+     3. Stage all slice changes (including `.ai/slices/slice-XX.md`, `.ai/repo-map.md`, and `.ai/ledger.csv`) and `git commit` with a clear `feat(slice-XX): ...` message.
+     4. `git push` the active branch to `origin` so remote stays in sync.
+     5. Finish the final response with a **ready-to-paste prompt for the next roadmap slice** designed for a brand-new chat window.
    - **Frontier Quota Degraded Mode**: Follow the degraded-mode ladder in `.agents/skills/pipeline-guide/SKILL.md` (never silently downgrade; log switches to `.ai/ledger.csv`).
 
 ---
