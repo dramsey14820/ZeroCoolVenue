@@ -1,0 +1,81 @@
+<section class="cms-gallery @(InEditorialStack ? string.Empty : "shell")"
+         aria-labelledby="@HeadingId"
+         data-testid="cms-block-gallery-strip">
+    @if (!string.IsNullOrWhiteSpace(Block.Eyebrow) || !string.IsNullOrWhiteSpace(Block.Heading) || !string.IsNullOrWhiteSpace(Block.Subheading))
+    {
+        <div class="cms-gallery__header">
+            @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+            {
+                <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+            }
+            @if (!string.IsNullOrWhiteSpace(Block.Heading))
+            {
+                <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+            }
+            @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+            {
+                <p class="cms-gallery__sub">@Block.Subheading</p>
+            }
+        </div>
+    }
+
+    <div class="cms-gallery__grid">
+        @foreach (var item in SafeItems)
+        {
+            <figure class="cms-gallery__figure">
+                @if (CmsRenderHelpers.IsSafeHref(item.MediaUrl))
+                {
+                    <div class="cms-gallery__media">
+                        <img src="@item.MediaUrl!.Trim()"
+                             alt="@(string.IsNullOrWhiteSpace(item.MediaAlt) ? item.Heading : item.MediaAlt)"
+                             loading="lazy" />
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(item.Heading) || !string.IsNullOrWhiteSpace(item.Body))
+                {
+                    <figcaption class="cms-gallery__caption">
+                        @if (!string.IsNullOrWhiteSpace(item.Heading))
+                        {
+                            <strong>@item.Heading</strong>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Body))
+                        {
+                            <span>@item.Body</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.LinkLabel) && CmsRenderHelpers.IsSafeHref(item.LinkHref))
+                        {
+                            <a href="@item.LinkHref!.Trim()"
+                               target="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "_blank" : null)"
+                               rel="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "noopener noreferrer" : null)">@item.LinkLabel</a>
+                        }
+                    </figcaption>
+                }
+            </figure>
+        }
+    </div>
+
+    @if (HasPrimaryCta)
+    {
+        <div class="cms-gallery__actions">
+            <a class="cms-btn cms-btn--secondary"
+               href="@Block.CtaHref!.Trim()"
+               target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+               rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private IReadOnlyList<CmsBlockItemDto> SafeItems => Block.Items ?? [];
+
+    private bool HasPrimaryCta =>
+        !string.IsNullOrWhiteSpace(Block.CtaLabel) && CmsRenderHelpers.IsSafeHref(Block.CtaHref);
+}

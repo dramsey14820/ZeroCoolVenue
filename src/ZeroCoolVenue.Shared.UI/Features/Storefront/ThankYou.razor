@@ -1,62 +1,12 @@
 @page "/thank-you"
-@inject IStorefrontCatalogService StorefrontCatalogService
 
-@if (_profile is not null)
-{
-    <StorefrontSeoHead
-        Title="@($"Thank You | {_profile.VenueName}")"
-        Description="@(string.IsNullOrWhiteSpace(_profile.CityStateZip) ? $"Thank you for reaching out to {_profile.VenueName}. Here is what happens next." : $"Thank you for reaching out to {_profile.VenueName} in {_profile.CityStateZip}. Here is what happens next.")"
-        CanonicalPath="/thank-you"
-        VenueProfile="_profile"
-        IncludeEventVenueJsonLd="true" />
-}
-
-@if (!string.IsNullOrWhiteSpace(_errorMessage))
-{
-    <p class="status-error shell" role="alert">@_errorMessage</p>
-}
-
-<section class="page-hero shell" aria-labelledby="thank-you-heading">
-    <p class="eyebrow">Thank You</p>@(" ")
-    <h1 id="thank-you-heading">Your request has been received.</h1>@(" ")
-    <p class="page-intro">This confirmation template supports inquiries, tour requests, and retainer payments.</p>
-</section>
-
-<section class="thank-you-next shell" aria-label="Next steps">
-    <article class="thank-you-next__card">
-        <h3>What happens next</h3>@(" ")
-        <p>You will receive follow-up communication after the submission is logged.</p>
-    </article>@(" ")
-    <article class="thank-you-next__card">
-        <h3>Reference</h3>@(" ")
-        @if (!string.IsNullOrWhiteSpace(_profile?.ContactEmail) && !string.IsNullOrWhiteSpace(_profile?.ContactPhone))
-        {
-            <p>Need help sooner? Email @_profile.ContactEmail or call @_profile.ContactPhone.</p>
-        }
-        else
-        {
-            <p>Need help sooner? Reach out to our venue team directly for assistance.</p>
-        }
-    </article>@(" ")
-    <article class="thank-you-next__card">
-        <h3>Keep exploring</h3>@(" ")
-        <p><a href="/gallery">Browse the gallery</a> or <a href="/weddings-events">review pricing details</a>.</p>
-    </article>
-</section>
+<CmsPageView Slug="thank-you"
+             IncludeEventVenueJsonLd="true"
+             FallbackDescriptionFactory="BuildDescription" />
 
 @code {
-    private StorefrontVenueProfileResponse? _profile;
-    private string? _errorMessage;
-
-    protected override async Task OnInitializedAsync()
-    {
-        var result = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
-        if (!result.Succeeded || result.Value is null)
-        {
-            _errorMessage = result.ErrorMessage ?? "Unable to load venue details.";
-            return;
-        }
-
-        _profile = result.Value.Profile;
-    }
+    private static string BuildDescription(StorefrontVenueProfileResponse profile) =>
+        string.IsNullOrWhiteSpace(profile.CityStateZip)
+            ? $"Thank you for reaching out to {profile.VenueName}. Here is what happens next."
+            : $"Thank you for reaching out to {profile.VenueName} in {profile.CityStateZip}. Here is what happens next.";
 }

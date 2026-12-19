@@ -1,0 +1,67 @@
+@if (!string.IsNullOrWhiteSpace(Block.Eyebrow) || !string.IsNullOrWhiteSpace(Block.Heading))
+{
+    <div class="cms-faq-header @(InEditorialStack ? string.Empty : "shell")">
+        @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+        {
+            <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+        }
+        @if (!string.IsNullOrWhiteSpace(Block.Heading))
+        {
+            <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+        }
+        @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+        {
+            <p class="cms-faq-header__sub">@Block.Subheading</p>
+        }
+    </div>
+}
+
+@if (IsInteractiveAccordion)
+{
+    <section class="cms-faq-accordion @(InEditorialStack ? string.Empty : "shell")"
+             aria-label="@SectionAriaLabel"
+             data-testid="cms-block-faq-accordion">
+        @foreach (var item in Items)
+        {
+            <details class="cms-faq-accordion__item">
+                <summary class="cms-faq-accordion__summary">@item.Heading</summary>
+                <div class="cms-faq-accordion__body">
+                    <p>@item.Body</p>
+                </div>
+            </details>
+        }
+    </section>
+}
+else
+{
+    <section class="faq-page @(InEditorialStack ? string.Empty : "shell")"
+             aria-label="@SectionAriaLabel"
+             data-testid="cms-block-faq-accordion">
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            <article class="faq-page__item">
+                <h3>@item.Heading</h3>@(" ")
+                <p>@item.Body</p>
+            </article>@if (i < Items.Count - 1) { @(" ") }
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private IReadOnlyList<CmsBlockItemDto> Items => Block.Items ?? [];
+
+    private bool IsInteractiveAccordion =>
+        string.Equals(Block.Variant, "accordion", StringComparison.OrdinalIgnoreCase);
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private string SectionAriaLabel =>
+        string.IsNullOrWhiteSpace(Block.Heading) ? "Frequently asked questions" : Block.Heading;
+}

@@ -1,0 +1,67 @@
+.shell {
+  --cms-shell: min(1180px, calc(100vw - 1.5rem));
+  width: var(--cms-shell);
+  margin: 0 auto;
+}
+
+.status-error {
+  color: var(--brand-error);
+  font-weight: 600;
+  padding: var(--space-md) 0;
+  margin: 0 auto;
+}
+
+.cms-preview-banner {
+  position: fixed;
+  left: var(--space-md);
+  bottom: var(--space-md);
+  z-index: 1160;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  max-width: calc(100vw - (var(--space-md) * 2));
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--btn-radius);
+  background: var(--brand-primary);
+  color: var(--section-about-bg);
+  border: 1px solid var(--brand-accent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--brand-text) 24%, transparent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.cms-preview-banner__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.cms-preview-banner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--btn-radius);
+  color: var(--brand-accent-light);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+.cms-preview-banner a:focus-visible {
+  outline: 2px solid var(--brand-accent-light);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    width: calc(100% - 61px);
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    width: var(--cms-shell);
+  }
+}

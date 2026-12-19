@@ -1,0 +1,77 @@
+@if (InEditorialStack)
+{
+    <div class="about-page__cta" data-testid="cms-block-cta-banner">
+        @RenderCtaContent()
+    </div>
+}
+else
+{
+    <section class="cms-cta-section shell" aria-labelledby="@HeadingId" data-testid="cms-block-cta-banner">
+        <div class="about-page__cta">
+            @RenderCtaContent()
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private string? CopyText =>
+        !string.IsNullOrWhiteSpace(Block.Body) ? Block.Body : Block.Subheading;
+
+    private bool HasPrimaryCta =>
+        !string.IsNullOrWhiteSpace(Block.CtaLabel) && CmsRenderHelpers.IsSafeHref(Block.CtaHref);
+
+    private bool HasSecondaryCta =>
+        !string.IsNullOrWhiteSpace(Block.SecondaryCtaLabel) && CmsRenderHelpers.IsSafeHref(Block.SecondaryCtaHref);
+
+    private RenderFragment RenderCtaContent() => @<text>
+        @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+        {
+            <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Block.Heading))
+        {
+            <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+        }
+
+        @if (!string.IsNullOrWhiteSpace(CopyText))
+        {
+            <p>@CopyText</p>@(" ")
+        }
+
+        @if (HasPrimaryCta && !HasSecondaryCta)
+        {
+            <a class="button button-primary"
+               href="@Block.CtaHref!.Trim()"
+               target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+               rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+        }
+        else if (HasPrimaryCta || HasSecondaryCta)
+        {
+            <div class="cms-cta__actions">
+                @if (HasPrimaryCta)
+                {
+                    <a class="button button-primary"
+                       href="@Block.CtaHref!.Trim()"
+                       target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+                       rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+                }
+                @if (HasSecondaryCta)
+                {
+                    <a class="button button-secondary"
+                       href="@Block.SecondaryCtaHref!.Trim()"
+                       target="@(CmsRenderHelpers.IsExternalUrl(Block.SecondaryCtaHref) ? "_blank" : null)"
+                       rel="@(CmsRenderHelpers.IsExternalUrl(Block.SecondaryCtaHref) ? "noopener noreferrer" : null)">@Block.SecondaryCtaLabel</a>
+                }
+            </div>
+        }
+    </text>;
+}

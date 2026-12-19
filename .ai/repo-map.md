@@ -13,6 +13,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthModels.cs`: public sealed record RegisterCustomerRequest(; public sealed record LoginRequest(; public sealed record AuthUserResponse(; public sealed record AuthResult(; public interface IAuthService; public interface ICurrentUserService
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/CalendarModels.cs`: public static class CalendarProviders; public sealed record CalendarBusySlot(; public sealed record CalendarEventRequest(; public sealed record CalendarConfigResponse(; public sealed record UpdateCalendarConfigRequest(; public sealed record CalendarSyncEventResponse(; public sealed record CalendarTestConnectionResponse(; public sealed record CalendarResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CalendarResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICalendarSyncService
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsModels.cs`: public static class CmsPageStatuses; public static class CmsBlockTypes; public sealed record CmsBlockItemDto(; public sealed record CmsBlockDto(; public sealed record SiteNavLinkDto(; public sealed record SiteFooterColumnDto(; public sealed record SiteNavigationConfigDto(; public sealed record SiteNavigationResponse(; public sealed record UpdateSiteNavigationRequest(; public sealed record CmsPageSummaryResponse(; public sealed record CmsPageDetailResponse(; public sealed record PublicCmsPageResponse(; public sealed record CreateCmsPageRequest(; public sealed record SaveCmsPageDraftRequest(; public sealed record CmsResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CmsResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsRenderHelpers.cs`: public sealed record CmsRichTextSegment(bool IsList, IReadOnlyList<string> Lines);; public static class CmsRenderHelpers
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/SiteNavigationEditorModels.cs`: public static class SiteNavigationDefaults; public sealed class SiteNavLinkEditorModel; public sealed class SiteFooterColumnEditorModel; public sealed class SiteNavigationEditorModel
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/GalleryModels.cs`: public static class MediaStorageProviders; public static class MediaTypes; public static class MediaUsageScopes; public static class VideoProviders; public sealed record GalleryMediaItemResponse(; public sealed record UploadGalleryMediaRequest(; public sealed record UploadMediaPosterRequest(; public sealed record CreateVideoEmbedRequest(; public sealed record MediaLibraryFilter(; public sealed record UpdateGalleryMediaRequest(; public sealed record StorageProviderConfigResponse(; public sealed record UpdateStorageProviderConfigRequest(; public sealed record GalleryResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record GalleryResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IGalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VideoEmbedUrlParser.cs`: public sealed record ParsedVideoEmbed(; public static partial class VideoEmbedUrlParser
@@ -127,6 +128,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/CalendarEndpointsTests.cs`: public sealed class CalendarEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/VenueAdminCalendarTests.cs`: public sealed class VenueAdminCalendarTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Cms/CmsEndpointsTests.cs`: public sealed class CmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Cms/CmsPageRendererTests.cs`: public sealed class CmsPageRendererTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Cms/VenueAdminNavigationTests.cs`: public sealed class VenueAdminNavigationTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/MediaLibraryTests.cs`: public sealed class MediaLibraryTests : IAsyncLifetime, IAsyncDisposable
@@ -180,6 +182,17 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Register.razor`: @page "/register" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/SignInRequired.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/VenueAdminCalendar.razor`: @page "/admin/calendar" | @inject ICalendarSyncService CalendarSyncService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsCtaBannerBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsFaqAccordionBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsFeatureCardsBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsGalleryStripBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsPageHeroBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsRichTextBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsSplitTextMediaBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/Blocks/CmsVideoShowcaseBlock.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsBlockRenderer.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPageView.razor`: @inject ICmsService CmsService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject ITenantThemeService TenantThemeService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/DynamicCmsPage.razor`: @page "/{Slug}"
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorPanel.razor`
@@ -196,8 +209,8 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortal.razor`: @page "/portal" | @inject ICustomerPortalService CustomerPortalService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about" | @inject IStorefrontCatalogService StorefrontCatalogService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Faq.razor`: @page "/faq" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Faq.razor`: @page "/faq"
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject IHomePageService HomePageService | @inject ITenantThemeService TenantThemeService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeAboutUs.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeExperiences.razor`
@@ -209,12 +222,12 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/GettingReadySuites.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingHero.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingPackagesAndTerms.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PrivateEvents.razor`: @page "/private-events" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PrivateEvents.razor`: @page "/private-events"
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/ThankYou.razor`: @page "/thank-you" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/ThankYou.razor`: @page "/thank-you"
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings"
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @page "/pricing" | @inject IStorefrontCatalogService StorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService

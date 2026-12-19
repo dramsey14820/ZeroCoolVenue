@@ -184,6 +184,14 @@ else
 
     private bool IsThankYouRoute => string.Equals(CurrentPath, "/thank-you", StringComparison.OrdinalIgnoreCase);
 
+    private bool IsCustomCmsPageRoute =>
+        !IsAboutRoute
+        && !IsWeddingsRoute
+        && !IsPrivateEventsRoute
+        && !IsFaqRoute
+        && !IsThankYouRoute
+        && CmsRenderHelpers.IsSingleSegmentCmsPath(CurrentPath);
+
     private string ShellCssClass
     {
         get
@@ -237,6 +245,11 @@ else
             if (IsThankYouRoute)
             {
                 classes.Add("is-thank-you");
+            }
+
+            if (IsCustomCmsPageRoute)
+            {
+                classes.Add("is-cms-page");
             }
 
             if (_theme is not null && !_theme.EnableAnimations)

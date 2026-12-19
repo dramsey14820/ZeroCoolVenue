@@ -152,7 +152,8 @@
 .venue-shell.is-weddings .venue-main,
 .venue-shell.is-private-events .venue-main,
 .venue-shell.is-faq .venue-main,
-.venue-shell.is-thank-you .venue-main {
+.venue-shell.is-thank-you .venue-main,
+.venue-shell.is-cms-page .venue-main {
   display: block;
   margin-top: 0;
   padding: 0;

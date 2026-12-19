@@ -158,10 +158,11 @@ public static class CmsDefaults
                                 Heading: "Focused on guest experience",
                                 Body: "Every decision, from room flow to booking support, is meant to make planning smoother and the event day feel effortless.")
                         ]),
+                    CmsRenderHelpers.CreateDefaultOasisReviewsBlock() with { SortOrder = 3 },
                     new CmsBlockDto(
                         Id: "about-cta",
                         Type: CmsBlockTypes.CtaBanner,
-                        SortOrder: 3,
+                        SortOrder: 4,
                         Eyebrow: "Visit In Person",
                         Heading: "See how the space feels before your date is on the calendar.",
                         Body: "Touring the venue is the best way to picture room flow, guest experience, and the atmosphere you want for your celebration.",

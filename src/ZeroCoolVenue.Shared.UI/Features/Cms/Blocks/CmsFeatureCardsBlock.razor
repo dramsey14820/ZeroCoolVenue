@@ -1,0 +1,232 @@
+@if (IsReviewsVariant)
+{
+    <section class="google-reviews-section @(InEditorialStack ? string.Empty : "shell")"
+             aria-labelledby="@HeadingId"
+             data-testid="cms-block-feature-cards">
+        <div class="google-reviews-section__header">
+            <div class="google-reviews-section__copy">
+                @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+                {
+                    <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+                }
+                @if (!string.IsNullOrWhiteSpace(Block.Heading))
+                {
+                    <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+                }
+                @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+                {
+                    <p>@Block.Subheading</p>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(RatingScore))
+            {
+                <div class="google-rating-card" aria-label="@($"Rated {RatingScore} out of 5 stars on Google")">
+                    <span class="google-rating-card__label">Google reviews</span>
+                    <div class="google-rating-card__score">
+                        <strong>@RatingScore</strong>
+                        <span class="review-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(RatingCountLabel))
+                    {
+                        <p>@RatingCountLabel</p>
+                    }
+                    @if (CmsRenderHelpers.IsSafeHref(RatingLinkHref))
+                    {
+                        <a class="google-rating-card__link"
+                           href="@RatingLinkHref!.Trim()"
+                           target="_blank"
+                           rel="noopener noreferrer">View on Google</a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="google-review-grid">
+            @foreach (var item in Items)
+            {
+                <article class="google-review-card">
+                    <div class="google-review-card__topline">
+                        <div class="review-stars" aria-label="Rated 5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>@(" ")
+                        @if (!string.IsNullOrWhiteSpace(item.Badge))
+                        {
+                            <time class="google-review-card__date">@item.Badge</time>
+                        }
+                    </div>@(" ")
+                    <p class="google-review-card__quote">@item.Body</p>@(" ")
+                    <div class="google-review-card__meta">
+                        <span class="google-review-card__avatar" aria-hidden="true">@GetInitial(item.Heading)</span>
+                        <span>@item.Heading</span>
+                    </div>
+                </article>
+            }
+        </div>
+
+        @if (HasPrimaryCta)
+        {
+            <div class="google-reviews-section__actions">
+                <a class="cms-btn cms-btn--secondary"
+                   href="@Block.CtaHref!.Trim()"
+                   target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+                   rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+            </div>
+        }
+    </section>
+}
+else if (InEditorialStack)
+{
+    <div class="about-page__pillars" data-testid="cms-block-feature-cards">
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            <article class="about-page__card">
+                @if (CmsRenderHelpers.IsSafeHref(item.MediaUrl))
+                {
+                    <img class="cms-card__image" src="@item.MediaUrl!.Trim()" alt="@(item.MediaAlt ?? item.Heading)" loading="lazy" />
+                }
+                @if (!string.IsNullOrWhiteSpace(item.Badge))
+                {
+                    <span class="cms-card__badge">@item.Badge</span>
+                }
+                <h3>@item.Heading</h3>@(" ")
+                <p>@item.Body</p>
+                @if (!string.IsNullOrWhiteSpace(item.LinkLabel) && CmsRenderHelpers.IsSafeHref(item.LinkHref))
+                {
+                    <p class="cms-card__action">
+                        <a class="cms-card__link"
+                           href="@item.LinkHref!.Trim()"
+                           target="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "_blank" : null)"
+                           rel="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "noopener noreferrer" : null)">@item.LinkLabel</a>
+                    </p>
+                }
+            </article>@if (i < Items.Count - 1) { @(" ") }
+        }
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Block.Eyebrow) || !string.IsNullOrWhiteSpace(Block.Heading))
+    {
+        <div class="cms-feature-header shell">
+            @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+            {
+                <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+            }
+            @if (!string.IsNullOrWhiteSpace(Block.Heading))
+            {
+                <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+            }
+            @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+            {
+                <p class="cms-feature-header__sub">@Block.Subheading</p>
+            }
+        </div>
+    }
+
+    <section class="cms-feature-cards shell @(IsThankYouPage ? "thank-you-next" : string.Empty)"
+             aria-label="@SectionAriaLabel"
+             data-testid="cms-block-feature-cards">
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            <article class="cms-feature-cards__card @(IsThankYouPage ? "thank-you-next__card" : string.Empty)">
+                @if (CmsRenderHelpers.IsSafeHref(item.MediaUrl))
+                {
+                    <img class="cms-card__image" src="@item.MediaUrl!.Trim()" alt="@(item.MediaAlt ?? item.Heading)" loading="lazy" />
+                }
+                @if (!string.IsNullOrWhiteSpace(item.Badge))
+                {
+                    <span class="cms-card__badge">@item.Badge</span>
+                }
+                <h3>@item.Heading</h3>@(" ")
+                @if (IsThankYouKeepExploringCard(item))
+                {
+                    <p><a href="/gallery">Browse the gallery</a> or <a href="/weddings-events">review pricing details</a>.</p>
+                }
+                else
+                {
+                    <p>@ResolveCardBody(item)</p>
+                    @if (!string.IsNullOrWhiteSpace(item.LinkLabel) && CmsRenderHelpers.IsSafeHref(item.LinkHref))
+                    {
+                        <p class="cms-card__action">
+                            <a class="cms-card__link"
+                               href="@item.LinkHref!.Trim()"
+                               target="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "_blank" : null)"
+                               rel="@(CmsRenderHelpers.IsExternalUrl(item.LinkHref) ? "noopener noreferrer" : null)">@item.LinkLabel</a>
+                        </p>
+                    }
+                }
+            </article>@if (i < Items.Count - 1) { @(" ") }
+        }
+    </section>
+}
+
+@code {
+    private const string DefaultThankYouReferenceBody =
+        "Need help sooner? Reach out to our venue team directly for assistance.";
+
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    [Parameter]
+    public string? PageSlug { get; set; }
+
+    [Parameter]
+    public StorefrontVenueProfileResponse? VenueProfile { get; set; }
+
+    private IReadOnlyList<CmsBlockItemDto> Items => Block.Items ?? [];
+
+    private bool IsReviewsVariant =>
+        string.Equals(Block.Variant, "reviews", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsThankYouPage =>
+        string.Equals(PageSlug, "thank-you", StringComparison.OrdinalIgnoreCase);
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private string SectionAriaLabel => PageSlug?.ToLowerInvariant() switch
+    {
+        "weddings" => "Wedding highlights",
+        "private-events" => "Private event highlights",
+        "thank-you" => "Next steps",
+        _ => string.IsNullOrWhiteSpace(Block.Heading) ? "Featured highlights" : Block.Heading
+    };
+
+    private bool HasPrimaryCta =>
+        !string.IsNullOrWhiteSpace(Block.CtaLabel) && CmsRenderHelpers.IsSafeHref(Block.CtaHref);
+
+    private string[] RatingParts =>
+        string.IsNullOrWhiteSpace(Block.Body) ? [] : Block.Body.Split('|', StringSplitOptions.TrimEntries);
+
+    private string? RatingScore => RatingParts.Length > 0 ? RatingParts[0] : null;
+
+    private string? RatingCountLabel => RatingParts.Length > 1 ? RatingParts[1] : null;
+
+    private string? RatingLinkHref => RatingParts.Length > 2 ? RatingParts[2] : Block.CtaHref;
+
+    private bool IsThankYouKeepExploringCard(CmsBlockItemDto item) =>
+        IsThankYouPage
+        && string.Equals(item.Heading.Trim(), "Keep exploring", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(item.LinkHref?.Trim(), "/gallery", StringComparison.OrdinalIgnoreCase)
+        && item.Body.Contains("Browse the gallery or review pricing details", StringComparison.OrdinalIgnoreCase);
+
+    private string ResolveCardBody(CmsBlockItemDto item)
+    {
+        if (IsThankYouPage
+            && string.Equals(item.Heading.Trim(), "Reference", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(item.Body.Trim(), DefaultThankYouReferenceBody, StringComparison.Ordinal)
+            && !string.IsNullOrWhiteSpace(VenueProfile?.ContactEmail)
+            && !string.IsNullOrWhiteSpace(VenueProfile?.ContactPhone))
+        {
+            return $"Need help sooner? Email {VenueProfile.ContactEmail} or call {VenueProfile.ContactPhone}.";
+        }
+
+        return item.Body;
+    }
+
+    private static string GetInitial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "G" : name.Trim()[0].ToString().ToUpperInvariant();
+}
