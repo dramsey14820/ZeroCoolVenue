@@ -1,8 +1,10 @@
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Platform;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
@@ -19,6 +21,8 @@ public sealed class PlatformLandingTests : TestContext
     private readonly IHomePageService _home = Substitute.For<IHomePageService>();
     private readonly IStorefrontCatalogService _store = Substitute.For<IStorefrontCatalogService>();
     private readonly ITenantThemeService _theme = Substitute.For<ITenantThemeService>();
+    private readonly ICmsService _cms = Substitute.For<ICmsService>();
+    private readonly IAuthorizationService _authorization = Substitute.For<IAuthorizationService>();
 
     private static TenantThemeSnapshot CreateTheme(string venueName, bool isPlatformRoot) => new(
         VenueName: venueName,
@@ -38,10 +42,14 @@ public sealed class PlatformLandingTests : TestContext
             .Returns(HomePageResult.Fail<HomePageResponse>(404, "none"));
         _store.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
             .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "none"));
+        _cms.GetPublicNavigationAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(SiteNavigationDefaults.CreateDefault()));
 
         Services.AddSingleton(_theme);
         Services.AddSingleton(_home);
         Services.AddSingleton(_store);
+        Services.AddSingleton(_cms);
+        Services.AddSingleton(_authorization);
     }
 
     [Fact]
@@ -63,6 +71,7 @@ public sealed class PlatformLandingTests : TestContext
         cut.FindAll(".venue-shell").Should().BeEmpty();
         cut.FindAll("#site-mobile-drawer").Should().BeEmpty();
         await _home.DidNotReceive().GetPublicHomePageAsync(Arg.Any<CancellationToken>());
+        await _cms.DidNotReceive().GetPublicNavigationAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -93,6 +102,7 @@ public sealed class PlatformLandingTests : TestContext
         cut.Find("[data-testid='platform-hero']").Should().NotBeNull();
         cut.FindAll(".luxury-home").Should().BeEmpty();
         await _home.DidNotReceive().GetPublicHomePageAsync(Arg.Any<CancellationToken>());
+        await _cms.DidNotReceive().GetPublicNavigationAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
         await _store.DidNotReceive().GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>());
     }
 

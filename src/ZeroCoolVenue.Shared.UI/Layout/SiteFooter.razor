@@ -17,16 +17,18 @@
             }
         </div>
 
-        <div class="site-footer__column">
-            <h3 class="site-footer__heading">Company</h3>
-            <ul class="site-footer__links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/gallery">Gallery</a></li>
-                <li><a href="/weddings-events">Pricing</a></li>
-                <li><a href="/book-a-tour">Book a Tour</a></li>
-                <li><a href="/about">About</a></li>
-            </ul>
-        </div>
+        @foreach (var column in VisibleFooterColumns)
+        {
+            <div class="site-footer__column">
+                <h3 class="site-footer__heading">@column.Heading</h3>
+                <ul class="site-footer__links">
+                    @foreach (var link in column.Links)
+                    {
+                        <li><a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a></li>@(" ")
+                    }
+                </ul>
+            </div>
+        }
 
         <div class="site-footer__column">
             <h3 class="site-footer__heading">Contact Us</h3>
@@ -106,6 +108,13 @@
     [Parameter]
     public string? ContactEmail { get; set; }
 
+    [Parameter]
+    public IReadOnlyList<SiteFooterColumnDto>? FooterColumns { get; set; }
+
+    private IReadOnlyList<SiteFooterColumnDto> VisibleFooterColumns =>
+        SiteNavigationDefaults.GetVisibleSafeFooterColumns(
+            FooterColumns ?? SiteNavigationDefaults.CreateDefault().FooterColumns);
+
     private string MapsUrl => ThemeCssBuilder.BuildGoogleMapsUrl(AddressLine, CityStateZip);
 
     private string TelHref => ThemeCssBuilder.BuildTelHref(ContactPhone);
@@ -124,4 +133,8 @@
             return !string.IsNullOrWhiteSpace(address) ? address : (city ?? string.Empty);
         }
     }
+
+    private static string? GetTarget(SiteNavLinkDto link) => link.OpenInNewTab ? "_blank" : null;
+
+    private static string? GetRel(SiteNavLinkDto link) => link.OpenInNewTab ? "noopener noreferrer" : null;
 }

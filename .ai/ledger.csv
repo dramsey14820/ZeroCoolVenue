@@ -160,3 +160,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-19T12:33:29,slice-61,Review,qwen3:8b,12251,534,67,
 2026-12-19T12:34:55,slice-61,Review2,gemma4:e4b,14135,2,70.3,
 2026-12-19T12:37:00,slice-61,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-after-4-security-hardenings
+2026-12-19T13:20:00,slice-62,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:neon-instead-of-opus
+2026-12-19T13:21:14,slice-62,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T13:21:56,slice-62,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T13:22:38,slice-62,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-19T13:24:45,slice-62,Tests,qwen2.5-coder:7b,5419,3072,109.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-19T13:26:00,slice-62,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-bunit-api-and-CmsResult-wrapping
+2026-12-19T13:28:00,slice-62,Implement,gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:neon-instead-of-sonnet
+2026-12-19T13:53:55,slice-62,Review,qwen3:8b,14450,1024,82.4,slice:UI
+2026-12-19T13:55:30,slice-62,Review2,gemma4:e4b,16165,2,72.5,slice:UI
+2026-12-19T13:57:10,slice-62,Review,qwen3:8b,11652,265,59.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-19T13:58:37,slice-62,Review2,gemma4:e4b,13285,2,70,trimmed:lessons+ui-rules;slice:UI
+2026-12-19T13:59:52,slice-62,Review,qwen3:8b,10644,59,53.4,slice:UI
+2026-12-19T14:01:22,slice-62,Review2,gemma4:e4b,11934,2,69.7,slice:UI
+2026-12-19T13:58:00,slice-62,ReviewPass2,gemini-neon-xhigh,0,0,0,pass2-audit:PASS-risk-low-plus-preview-query-hardening

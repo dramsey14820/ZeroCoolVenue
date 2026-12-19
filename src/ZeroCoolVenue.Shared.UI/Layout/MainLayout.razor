@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @inject ITenantThemeService TenantThemeService
 @inject IHomePageService HomePageService
+@inject ICmsService CmsService
+@inject IAuthorizationService AuthorizationService
 @inject NavigationManager NavigationManager
 
 @if (!string.IsNullOrWhiteSpace(_theme?.FaviconUrl))
@@ -31,7 +33,8 @@ else
                     LogoUrl="@_theme?.LogoUrl"
                     HeaderByline="@_theme?.HeaderByline"
                     HeaderCssClass="@HeaderCssClass"
-                    CurrentPath="@ActiveNavPath" />
+                    CurrentPath="@ActiveNavPath"
+                    Navigation="@EffectiveNavigation" />
 
         <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
         <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
@@ -41,20 +44,33 @@ else
             </div>
 
             <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
-                <a href="/" class="@GetNavLinkClass("/")" aria-current="@GetAriaCurrent("/")">Home</a>
-                <a href="/weddings-events" class="@GetNavLinkClass("/weddings-events")" aria-current="@GetAriaCurrent("/weddings-events")">Weddings &amp; Events</a>
-                <a href="/gallery" class="@GetNavLinkClass("/gallery")" aria-current="@GetAriaCurrent("/gallery")">Gallery</a>
-                <a href="/payment" class="@GetNavLinkClass("/payment")" aria-current="@GetAriaCurrent("/payment")">Payment</a>
-                <a href="/about" class="@GetNavLinkClass("/about")" aria-current="@GetAriaCurrent("/about")">About</a>
+                @foreach (var link in VisibleHeaderLinks)
+                {
+                    <a href="@link.Href"
+                       class="@GetNavLinkClass(link.Href)"
+                       aria-current="@GetAriaCurrent(link.Href)"
+                       target="@GetTarget(link)"
+                       rel="@GetRel(link)">@link.Label</a>
+                }
             </nav>
 
-            <div class="mobile-drawer__utility">
-                <a href="/availability">Availability</a>
-                <a href="/portal">Portal</a>
-                <a href="/login">Sign In</a>
-            </div>
+            @if (VisibleUtilityLinks.Count > 0)
+            {
+                <div class="mobile-drawer__utility">
+                    @foreach (var link in VisibleUtilityLinks)
+                    {
+                        <a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
+                    }
+                </div>
+            }
 
-            <a class="mobile-drawer__cta btn-luxury btn-luxury--gold" href="/book-a-tour">Book a Tour</a>
+            @if (VisiblePrimaryCta is not null)
+            {
+                <a class="mobile-drawer__cta btn-luxury btn-luxury--gold"
+                   href="@VisiblePrimaryCta.Href"
+                   target="@GetTarget(VisiblePrimaryCta)"
+                   rel="@GetRel(VisiblePrimaryCta)">@VisiblePrimaryCta.Label</a>
+            }
         </aside>
 
         <main class="venue-main">
@@ -69,13 +85,43 @@ else
                     AddressLine="@AddressLine"
                     CityStateZip="@CityStateZip"
                     ContactPhone="@_homePage?.ContactPhone"
-                    ContactEmail="@_homePage?.ContactEmail" />
+                    ContactEmail="@_homePage?.ContactEmail"
+                    FooterColumns="@EffectiveNavigation.FooterColumns" />
+
+        @if (_isPreviewMode)
+        {
+            <div class="nav-preview-banner" role="status" data-testid="nav-preview-banner">
+                <span>Previewing unpublished navigation draft</span>
+                <div class="nav-preview-banner__actions">
+                    <a href="/admin/navigation">Edit Navigation</a>
+                    <a href="/">Exit Preview</a>
+                </div>
+            </div>
+        }
     </div>
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private TenantThemeSnapshot? _theme;
     private HomePageResponse? _homePage;
+    private SiteNavigationConfigDto? _navigation;
+    private bool _isPreviewMode;
+    private bool _loadedPreviewRequest;
+    private bool _initialized;
+
+    private SiteNavigationConfigDto EffectiveNavigation => _navigation ?? SiteNavigationDefaults.CreateDefault();
+
+    private IReadOnlyList<SiteNavLinkDto> VisibleHeaderLinks =>
+        SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.HeaderLinks);
+
+    private SiteNavLinkDto? VisiblePrimaryCta =>
+        SiteNavigationDefaults.GetVisibleSafePrimaryCta(EffectiveNavigation.PrimaryCta);
+
+    private IReadOnlyList<SiteNavLinkDto> VisibleUtilityLinks =>
+        SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks);
 
     private string VenueName => _homePage?.Style.VenueTitle ?? _theme?.VenueName ?? "ZeroCoolVenue";
 
@@ -210,6 +256,7 @@ else
 
         if (_theme?.IsPlatformRoot == true)
         {
+            _initialized = true;
             return;
         }
 
@@ -218,6 +265,93 @@ else
         {
             _homePage = homeResult.Value;
         }
+
+        await LoadNavigationForCurrentUriAsync();
+        _initialized = true;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!_initialized || _theme?.IsPlatformRoot == true)
+        {
+            return;
+        }
+
+        var previewRequested = IsPreviewRequested(NavigationManager.Uri);
+        if (previewRequested != _loadedPreviewRequest)
+        {
+            await LoadNavigationForCurrentUriAsync();
+        }
+    }
+
+    private async Task LoadNavigationForCurrentUriAsync()
+    {
+        var previewRequested = IsPreviewRequested(NavigationManager.Uri);
+        _loadedPreviewRequest = previewRequested;
+        _isPreviewMode = await ResolveAuthorizedPreviewAsync(previewRequested);
+
+        var navResult = await CmsService.GetPublicNavigationAsync(_isPreviewMode, CancellationToken.None);
+        _navigation = navResult is { Succeeded: true, Value: not null }
+            ? navResult.Value
+            : SiteNavigationDefaults.CreateDefault();
+    }
+
+    private async Task<bool> ResolveAuthorizedPreviewAsync(bool previewRequested)
+    {
+        if (!previewRequested || AuthenticationStateTask is null)
+        {
+            return false;
+        }
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var authResult = await AuthorizationService.AuthorizeAsync(
+            user,
+            resource: null,
+            policyName: AppPolicies.RequireVenueAdmin);
+
+        return authResult.Succeeded;
+    }
+
+    private static bool IsPreviewRequested(string uri)
+    {
+        var queryStart = uri.IndexOf('?');
+        if (queryStart < 0 || queryStart == uri.Length - 1)
+        {
+            return false;
+        }
+
+        var query = uri[(queryStart + 1)..];
+        var fragmentStart = query.IndexOf('#');
+        if (fragmentStart >= 0)
+        {
+            query = query[..fragmentStart];
+        }
+
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var equalsIndex = pair.IndexOf('=');
+            if (equalsIndex <= 0)
+            {
+                continue;
+            }
+
+            var key = pair[..equalsIndex].Trim();
+            if (!string.Equals(key, "preview", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var value = pair[(equalsIndex + 1)..].Trim();
+            return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     private bool IsActiveRoute(string href) =>
@@ -226,4 +360,8 @@ else
     private string? GetNavLinkClass(string href) => IsActiveRoute(href) ? "is-active" : null;
 
     private string? GetAriaCurrent(string href) => IsActiveRoute(href) ? "page" : null;
+
+    private static string? GetTarget(SiteNavLinkDto link) => link.OpenInNewTab ? "_blank" : null;
+
+    private static string? GetRel(SiteNavLinkDto link) => link.OpenInNewTab ? "noopener noreferrer" : null;
 }
