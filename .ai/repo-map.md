@@ -134,6 +134,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/DomainVerificationTests.cs`: public sealed class DomainVerificationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDomainVerificationPanelTests.cs`: public sealed class SuperAdminDomainVerificationPanelTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminHomepageEndpointsTests.cs`: public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantDetailTests.cs`: public sealed class SuperAdminTenantDetailTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantHomepagePanelTests.cs`: public sealed class SuperAdminTenantHomepagePanelTests : TestContext
@@ -179,6 +180,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
 - `src/ZeroCoolVenue.Shared.UI/Features/Platform/PlatformLanding.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDomainVerificationPanel.razor`: @inject IDomainVerificationService DomainVerificationService | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortal.razor`: @page "/portal" | @inject ICustomerPortalService CustomerPortalService

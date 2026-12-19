@@ -128,14 +128,12 @@
     gap: var(--space-md);
 }
 
-.settings-form,
-.add-domain-form {
+.settings-form {
     display: grid;
     gap: var(--space-lg);
 }
 
-.settings-form ::deep .validation-errors,
-.add-domain-form ::deep .validation-errors {
+.settings-form ::deep .validation-errors {
     margin: 0;
     padding: var(--space-md) var(--space-lg);
     border-radius: calc(var(--card-radius) * 0.45);
@@ -206,57 +204,10 @@
     outline-offset: 2px;
 }
 
-.domain-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-sm);
-}
-
-.domain-item {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-md);
-    padding: var(--space-md);
-    border-radius: calc(var(--card-radius) * 0.55);
-    background: var(--brand-secondary);
-    border: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
-}
-
-.domain-info {
-    display: grid;
-    gap: var(--space-xs);
-}
-
-.domain-info strong {
-    color: var(--brand-primary);
-    font-weight: 600;
-}
-
-.domain-tags {
-    font-size: 0.85rem;
-    color: var(--brand-text-soft);
-}
-
 .form-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-sm);
-}
-
-.btn-luxury--danger {
-    color: var(--brand-error);
-    border-color: color-mix(in srgb, var(--brand-error) 55%, transparent);
-}
-
-.btn-luxury--danger:hover,
-.btn-luxury--danger:focus-visible {
-    background: var(--brand-error);
-    color: var(--section-about-bg);
-    border-color: var(--brand-error);
 }
 
 @media (min-width: 720px) {

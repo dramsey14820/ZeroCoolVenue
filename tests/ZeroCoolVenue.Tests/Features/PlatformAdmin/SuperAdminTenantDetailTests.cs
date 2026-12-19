@@ -17,8 +17,12 @@ public sealed class SuperAdminTenantDetailTests : TestContext
         // Arrange
         var tenantId = Guid.Parse("44444444-4444-4444-4444-444444444444");
         var platformAdminService = Substitute.For<IPlatformAdminService>();
+        var domainVerificationService = Substitute.For<IDomainVerificationService>();
         var homePageService = Substitute.For<IHomePageService>();
         var galleryService = Substitute.For<IGalleryMediaService>();
+
+        var platformDomainId = Guid.NewGuid();
+        var customDomainId = Guid.NewGuid();
 
         var detail = new TenantDetailResponse(
             Id: tenantId,
@@ -35,18 +39,49 @@ public sealed class SuperAdminTenantDetailTests : TestContext
             CreatedAtUtc: new DateTimeOffset(2026, 2, 1, 12, 0, 0, TimeSpan.Zero),
             Domains:
             [
-                new TenantDomainResponse(Guid.NewGuid(), "grandview.zerocoolvenue.com", IsPrimary: true, SslVerified: true),
-                new TenantDomainResponse(Guid.NewGuid(), "events.grandviewmanor.com", IsPrimary: false, SslVerified: false)
+                new TenantDomainResponse(platformDomainId, "grandview.zerocoolvenue.com", IsPrimary: true, SslVerified: true),
+                new TenantDomainResponse(customDomainId, "events.grandviewmanor.com", IsPrimary: false, SslVerified: false)
             ]);
 
         platformAdminService.GetTenantByIdAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(PlatformResult.Ok(detail));
+        domainVerificationService.GetTenantDomainsVerificationStateAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(PlatformResult.Ok<IReadOnlyList<DomainVerificationStateResponse>>(
+            [
+                new DomainVerificationStateResponse(
+                    platformDomainId,
+                    tenantId,
+                    "grandview.zerocoolvenue.com",
+                    IsPrimary: true,
+                    SslVerified: true,
+                    IsPlatformManaged: true,
+                    VerificationStatus: DomainVerificationStatuses.Verified,
+                    TxtRecord: null,
+                    CnameRecord: null,
+                    LastVerificationAttemptUtc: null,
+                    VerifiedAtUtc: null,
+                    LastVerificationError: null),
+                new DomainVerificationStateResponse(
+                    customDomainId,
+                    tenantId,
+                    "events.grandviewmanor.com",
+                    IsPrimary: false,
+                    SslVerified: false,
+                    IsPlatformManaged: false,
+                    VerificationStatus: DomainVerificationStatuses.Pending,
+                    TxtRecord: new DomainDnsRecordInstruction("TXT", "_zerocoolvenue-verify.events.grandviewmanor.com", "zcv-verify=abc", false),
+                    CnameRecord: new DomainDnsRecordInstruction("CNAME", "events.grandviewmanor.com", "zerocoolvenue.com", false),
+                    LastVerificationAttemptUtc: null,
+                    VerifiedAtUtc: null,
+                    LastVerificationError: null)
+            ]));
         homePageService.GetTenantHomePageAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(HomePageResult.Fail<HomePageResponse>(404, "Homepage not configured yet."));
         galleryService.GetTenantGalleryAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(GalleryResult.Ok<IReadOnlyList<GalleryMediaItemResponse>>([]));
 
         Services.AddSingleton(platformAdminService);
+        Services.AddSingleton(domainVerificationService);
         Services.AddSingleton(homePageService);
         Services.AddSingleton(galleryService);
 
@@ -61,6 +96,7 @@ public sealed class SuperAdminTenantDetailTests : TestContext
         cut.Find("a.btn-luxury.btn-luxury--outline[href='/superadmin']").TextContent.Should().Contain("Back to Platform Administration");
         cut.FindAll("button.btn-luxury[type='submit']").Select(b => b.TextContent.Trim()).Should().Contain(["Update Status", "Save Settings", "Add Domain"]);
         cut.FindAll("button.btn-luxury.btn-luxury--outline.btn-luxury--danger[type='submit']").Should().HaveCount(2);
+        cut.Find("[data-testid='superadmin-domain-verification-panel']").Should().NotBeNull();
         cut.Find("[data-testid='superadmin-tenant-homepage-panel']").Should().NotBeNull();
     }
 

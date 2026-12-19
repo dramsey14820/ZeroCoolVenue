@@ -105,55 +105,8 @@
         </section>
 
         <section class="panel" aria-labelledby="domains-heading">
-            <h2 id="domains-heading">Mapped Domains</h2>
-
-            <ul class="domain-list">
-                @foreach (var domain in _tenant.Domains)
-                {
-                    <li class="domain-item">
-                        <div class="domain-info">
-                            <strong>@domain.HostName</strong>
-                            <span class="domain-tags">
-                                @(domain.IsPrimary ? "Primary" : "Secondary") &middot; @(domain.SslVerified ? "SSL Verified" : "SSL Pending")
-                            </span>
-                        </div>
-                        @if (_tenant.Domains.Count > 1)
-                        {
-                            <form method="post" @formname="@($"remove-domain-{domain.Id}")" @onsubmit="@(() => HandleRemoveDomainAsync(domain.Id))">
-                                <AntiforgeryToken />
-                                <button type="submit" class="btn-luxury btn-luxury--outline btn-luxury--danger">Remove</button>
-                            </form>
-                        }
-                    </li>
-                }
-            </ul>
-
-            @if (AddDomainInput is not null)
-            {
-                <EditForm Model="AddDomainInput" FormName="add-tenant-domain" OnValidSubmit="HandleAddDomainAsync" method="post" class="add-domain-form">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary />
-
-                    <div class="form-grid">
-                        <div class="form-field">
-                            <label for="new-host">Hostname</label>
-                            <InputText id="new-host" @bind-Value="AddDomainInput.HostName" placeholder="custom.example.com" />
-                        </div>
-                        <label class="checkbox-field">
-                            <InputCheckbox @bind-Value="AddDomainInput.IsPrimary" />
-                            <span>Set as primary domain</span>
-                        </label>
-                        <label class="checkbox-field">
-                            <InputCheckbox @bind-Value="AddDomainInput.SslVerified" />
-                            <span>SSL verified</span>
-                        </label>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="btn-luxury">Add Domain</button>
-                    </div>
-                </EditForm>
-            }
+            <h2 id="domains-heading">Mapped Domains &amp; DNS Verification</h2>
+            <SuperAdminDomainVerificationPanel TenantId="TenantId" TenantSlug="@_tenant.Slug" />
         </section>
 
         <section class="panel" aria-labelledby="homepage-studio-heading">
@@ -173,9 +126,6 @@
     [SupplyParameterFromForm(FormName = "toggle-tenant-status")]
     private ToggleStatusInput? StatusInput { get; set; }
 
-    [SupplyParameterFromForm(FormName = "add-tenant-domain")]
-    private AddDomainFormModel? AddDomainInput { get; set; }
-
     private TenantDetailResponse? _tenant;
     private string? _statusMessage;
     private string? _errorMessage;
@@ -184,7 +134,6 @@
     {
         UpdateInput ??= new UpdateTenantInput();
         StatusInput ??= new ToggleStatusInput();
-        AddDomainInput ??= new AddDomainFormModel();
     }
 
     protected override async Task OnInitializedAsync()
@@ -271,48 +220,6 @@
         await LoadTenantAsync(populateForms: true);
     }
 
-    private async Task HandleAddDomainAsync()
-    {
-        AddDomainInput ??= new AddDomainFormModel();
-        _statusMessage = null;
-        _errorMessage = null;
-
-        var result = await PlatformAdminService.AddTenantDomainAsync(
-            TenantId,
-            new AddTenantDomainRequest(AddDomainInput.HostName, AddDomainInput.IsPrimary, AddDomainInput.SslVerified),
-            CancellationToken.None);
-
-        if (!result.Succeeded)
-        {
-            _errorMessage = result.ErrorMessage ?? "Failed to add domain.";
-        }
-        else
-        {
-            _statusMessage = $"Added domain '{result.Value?.HostName}'.";
-            AddDomainInput = new AddDomainFormModel();
-        }
-
-        await LoadTenantAsync(populateForms: false);
-    }
-
-    private async Task HandleRemoveDomainAsync(Guid domainId)
-    {
-        _statusMessage = null;
-        _errorMessage = null;
-
-        var result = await PlatformAdminService.RemoveTenantDomainAsync(TenantId, domainId, CancellationToken.None);
-        if (!result.Succeeded)
-        {
-            _errorMessage = result.ErrorMessage ?? "Failed to remove domain.";
-        }
-        else
-        {
-            _statusMessage = "Domain removed.";
-        }
-
-        await LoadTenantAsync(populateForms: false);
-    }
-
     private sealed class UpdateTenantInput
     {
         [Required]
@@ -338,15 +245,5 @@
     private sealed class ToggleStatusInput
     {
         public bool IsActive { get; set; } = true;
-    }
-
-    private sealed class AddDomainFormModel
-    {
-        [Required]
-        [StringLength(255)]
-        public string HostName { get; set; } = string.Empty;
-
-        public bool IsPrimary { get; set; }
-        public bool SslVerified { get; set; }
     }
 }
