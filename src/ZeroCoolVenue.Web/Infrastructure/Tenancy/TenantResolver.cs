@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -17,13 +18,19 @@ public sealed class TenantResolver : ITenantResolver
 
     private readonly AppDbContext _dbContext;
     private readonly IMemoryCache _cache;
+    private readonly TenancyOptions _options;
 
-    public TenantResolver(AppDbContext dbContext, IMemoryCache cache)
+    public TenantResolver(
+        AppDbContext dbContext,
+        IMemoryCache cache,
+        IOptions<TenancyOptions> options)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(cache);
+        ArgumentNullException.ThrowIfNull(options);
         _dbContext = dbContext;
         _cache = cache;
+        _options = options.Value;
     }
 
     public async Task<ResolvedTenant?> ResolveByHostAsync(string host, CancellationToken cancellationToken = default)
@@ -41,19 +48,19 @@ public sealed class TenantResolver : ITenantResolver
             return cached;
         }
 
-        var domain = await _dbContext.TenantDomains
+        var tenant = await _dbContext.Tenants
             .AsNoTracking()
-            .Include(d => d.Tenant)
+            .Include(t => t.Domains)
             .FirstOrDefaultAsync(
-                d => d.HostName == normalizedHost && d.Tenant.IsActive,
+                t => t.IsActive && t.Domains.Any(d => d.HostName == normalizedHost),
                 cancellationToken);
 
-        if (domain is null)
+        if (tenant is null)
         {
             return null;
         }
 
-        var resolved = MapToResolvedTenant(domain.Tenant);
+        var resolved = MapToResolvedTenant(tenant);
         _cache.Set(cacheKey, resolved, CacheDuration);
         return resolved;
     }
@@ -75,6 +82,7 @@ public sealed class TenantResolver : ITenantResolver
 
         var tenant = await _dbContext.Tenants
             .AsNoTracking()
+            .Include(t => t.Domains)
             .FirstOrDefaultAsync(t => t.Slug == normalizedSlug && t.IsActive, cancellationToken);
 
         if (tenant is null)
@@ -120,7 +128,7 @@ public sealed class TenantResolver : ITenantResolver
             }
         });
 
-    private static ResolvedTenant MapToResolvedTenant(Tenant tenant)
+    private ResolvedTenant MapToResolvedTenant(Tenant tenant)
     {
         var themeConfig = JsonSerializer.Deserialize<TenantThemeConfig>(tenant.ThemeJson, JsonOptions)
             ?? new TenantThemeConfig(
@@ -154,7 +162,14 @@ public sealed class TenantResolver : ITenantResolver
             GallerySectionBg: themeConfig.GallerySectionBg,
             FooterBg: themeConfig.FooterBg,
             LogoUrl: themeConfig.LogoUrl,
-            FaviconUrl: themeConfig.FaviconUrl);
+            FaviconUrl: themeConfig.FaviconUrl,
+            HeaderVariant: string.IsNullOrWhiteSpace(themeConfig.HeaderVariant) ? HeaderVariants.Floating : themeConfig.HeaderVariant,
+            FooterVariant: string.IsNullOrWhiteSpace(themeConfig.FooterVariant) ? FooterVariants.Classic : themeConfig.FooterVariant);
+
+        var canonicalCustomHost = tenant.Domains
+            .Where(d => d.IsPrimary && d.SslVerified && !string.IsNullOrWhiteSpace(d.HostName))
+            .Select(d => NormalizeKey(d.HostName))
+            .FirstOrDefault(hostName => !IsPlatformOrSubdomainHost(hostName));
 
         return new ResolvedTenant(
             TenantId: tenant.Id,
@@ -162,6 +177,26 @@ public sealed class TenantResolver : ITenantResolver
             Name: tenant.Name,
             TimeZoneId: tenant.TimeZoneId,
             IsActive: tenant.IsActive,
-            Theme: snapshot);
+            Theme: snapshot,
+            CanonicalCustomHost: canonicalCustomHost);
+    }
+
+    private bool IsPlatformOrSubdomainHost(string normalizedHost)
+    {
+        if (_options.PlatformHosts.Any(h =>
+                !string.IsNullOrWhiteSpace(h)
+                && string.Equals(normalizedHost, NormalizeKey(h), StringComparison.Ordinal)))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.PlatformBaseDomain))
+        {
+            return false;
+        }
+
+        var normalizedBaseDomain = NormalizeKey(_options.PlatformBaseDomain);
+        return string.Equals(normalizedHost, normalizedBaseDomain, StringComparison.Ordinal)
+            || normalizedHost.EndsWith($".{normalizedBaseDomain}", StringComparison.Ordinal);
     }
 }

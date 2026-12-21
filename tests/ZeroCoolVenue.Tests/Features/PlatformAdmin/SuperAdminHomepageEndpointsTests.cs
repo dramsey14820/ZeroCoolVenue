@@ -26,6 +26,7 @@ namespace ZeroCoolVenue.Tests.Features.PlatformAdmin;
 
 public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
 {
+    private const string PlatformHost = "www.zerocoolvenue.com";
     private const string OasisHost = "oasisgrandhall.com";
     private const string GrandviewHost = "grandview.zerocoolvenue.com";
     private const string TestPassword = "VenuePass123";
@@ -155,7 +156,7 @@ public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDis
     public async Task UpdateTenantHomePage_AsAdministrator_UpdatesTargetTenantAndEvictsCacheWithoutAffectingOasis()
     {
         // Arrange
-        using var adminClient = await CreateAuthenticatedClientAsync(OasisHost, "superadmin@zerocoolvenue.com");
+        using var adminClient = await CreateAuthenticatedClientAsync(PlatformHost, "superadmin@zerocoolvenue.com");
         using var grandviewAnon = CreateHostClient(GrandviewHost);
         using var oasisAnon = CreateHostClient(OasisHost);
 
@@ -202,7 +203,7 @@ public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDis
     public async Task UploadTenantMedia_AsAdministrator_StoresStrictlyUnderTargetTenantPrefixAndIsolatesLists()
     {
         // Arrange
-        using var adminClient = await CreateAuthenticatedClientAsync(OasisHost, "superadmin@zerocoolvenue.com");
+        using var adminClient = await CreateAuthenticatedClientAsync(PlatformHost, "superadmin@zerocoolvenue.com");
 
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent("Grandview Ballroom Hero"), "title");
@@ -240,8 +241,9 @@ public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDis
     public async Task SuperAdminHomepageAndMediaEndpoints_BlockAnonymousAndVenueAdmin()
     {
         // Arrange
-        using var anonClient = CreateHostClient(OasisHost);
+        using var anonClient = CreateHostClient(PlatformHost);
         using var venueAdminClient = await CreateAuthenticatedClientAsync(OasisHost, "venueadmin@oasisgrandhall.com");
+        venueAdminClient.DefaultRequestHeaders.Host = PlatformHost;
 
         // Act
         var anonHome = await anonClient.GetAsync($"/api/superadmin/tenants/{_grandviewTenantId}/homepage");
@@ -260,7 +262,7 @@ public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDis
     public async Task SuperAdminHomepageAndMediaEndpoints_WhenTenantMissing_Return404()
     {
         // Arrange
-        using var adminClient = await CreateAuthenticatedClientAsync(OasisHost, "superadmin@zerocoolvenue.com");
+        using var adminClient = await CreateAuthenticatedClientAsync(PlatformHost, "superadmin@zerocoolvenue.com");
         var unknownId = Guid.NewGuid();
 
         // Act

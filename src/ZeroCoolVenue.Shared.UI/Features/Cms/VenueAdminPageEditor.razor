@@ -1,0 +1,569 @@
+@page "/admin/pages/{Id:guid}"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject ICmsService CmsService
+
+<PageTitle>Venue Admin | @(_editor?.Title ?? "Page Builder")</PageTitle>
+
+<section class="cms-page-editor" aria-labelledby="page-editor-heading">
+    <header class="cms-page-editor__header" data-testid="venue-admin-page-editor-hero">
+        <div class="cms-page-editor__intro">
+            <p class="eyebrow">Venue Administration</p>
+            <h1 id="page-editor-heading">@(_editor is not null ? $"Page Builder: {_editor.Title}" : "CMS Page Builder")</h1>
+            @if (_page is not null)
+            {
+                <p class="cms-page-editor__subtitle">
+                    <code>/@_page.Slug</code>
+                    &middot; @(_page.IsBuiltIn ? "Built-in Storefront Page" : "Custom CMS Page")
+                </p>
+                <div class="cms-status-row">
+                    <span class="cms-status-badge @(IsPublishedLive ? "cms-status-badge--published" : "cms-status-badge--draft")"
+                          data-testid="page-editor-status">
+                        @StatusBadgeText
+                    </span>
+                    <span class="cms-timestamp">Updated @_page.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
+                    @if (_page.PublishedAtUtc.HasValue)
+                    {
+                        <span class="cms-timestamp">Published @_page.PublishedAtUtc.Value.ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="cms-page-editor__header-actions">
+            @if (_page is not null)
+            {
+                <a class="btn-luxury btn-luxury--outline"
+                   href="@($"/{Uri.EscapeDataString(_page.Slug)}?preview=true")"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   data-testid="preview-page-link">
+                    Preview Draft
+                </a>
+            }
+            <a class="btn-luxury btn-luxury--outline"
+               href="/admin/pages"
+               data-testid="back-to-pages-link">
+                Back to Pages
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="cms-banner cms-banner--success" role="status" data-testid="page-editor-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="cms-banner cms-banner--error" role="alert" data-testid="page-editor-error-banner">@_errorMessage</p>
+    }
+
+    @if (_page is not null && _editor is not null)
+    {
+        <datalist id="cms-page-route-options">
+            @foreach (var route in _routeSuggestions)
+            {
+                <option value="@route"></option>
+            }
+        </datalist>
+
+        <form class="page-editor-form" @onsubmit="HandleSaveDraftAsync" @onsubmit:preventDefault="true">
+            <section class="cms-panel" aria-labelledby="page-metadata-heading" data-testid="page-metadata-section">
+                <div class="cms-panel__header">
+                    <div>
+                        <h2 id="page-metadata-heading">Page Metadata &amp; Visibility</h2>
+                        <p class="cms-panel__hint">Configure page title, URL slug, SEO description, storefront availability, and sitemap visibility.</p>
+                    </div>
+                </div>
+
+                <div class="cms-meta-grid">
+                    <div class="cms-field">
+                        <label for="page-title-input">Page Title</label>
+                        <input id="page-title-input"
+                               type="text"
+                               maxlength="@CmsPageEditorLimits.MaxTitleLength"
+                               required
+                               data-testid="page-title-input"
+                               @bind="_editor.Title" />
+                    </div>
+
+                    <div class="cms-field">
+                        <label for="page-slug-input">URL Slug</label>
+                        <input id="page-slug-input"
+                               type="text"
+                               maxlength="@CmsPageEditorLimits.MaxSlugLength"
+                               required
+                               disabled="@_page.IsBuiltIn"
+                               data-testid="page-slug-input"
+                               @bind="_editor.Slug" />
+                        @if (_page.IsBuiltIn)
+                        {
+                            <span class="cms-field__hint">Built-in storefront routes preserve their canonical slug.</span>
+                        }
+                    </div>
+
+                    <div class="cms-field">
+                        <label for="page-sort-order">Sort Order</label>
+                        <input id="page-sort-order"
+                               type="number"
+                               data-testid="page-sort-order-input"
+                               @bind="_editor.SortOrder" />
+                    </div>
+
+                    <div class="cms-field cms-field--wide">
+                        <label for="page-meta-input">SEO Meta Description</label>
+                        <textarea id="page-meta-input"
+                                  rows="2"
+                                  maxlength="@CmsPageEditorLimits.MaxMetaDescriptionLength"
+                                  data-testid="page-meta-input"
+                                  @bind="_editor.MetaDescription"></textarea>
+                    </div>
+
+                    <div class="cms-toggles cms-field--wide">
+                        <label class="cms-checkbox" for="page-enabled-checkbox">
+                            <input id="page-enabled-checkbox"
+                                   type="checkbox"
+                                   data-testid="page-enabled-checkbox"
+                                   @bind="_editor.IsEnabled" />
+                            <span>Page Enabled</span>
+                        </label>
+                        <label class="cms-checkbox" for="page-sitemap-checkbox">
+                            <input id="page-sitemap-checkbox"
+                                   type="checkbox"
+                                   data-testid="page-sitemap-checkbox"
+                                   @bind="_editor.IncludeInSitemap" />
+                            <span>Include in sitemap.xml</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="cms-panel" aria-labelledby="page-blocks-heading" data-testid="page-blocks-section">
+                <div class="cms-panel__header">
+                    <div>
+                        <h2 id="page-blocks-heading">Content Blocks</h2>
+                        <p class="cms-panel__hint">Assemble token-driven storefront sections in any order. Use Pick / Upload media controls to attach venue photos or videos.</p>
+                    </div>
+                    <span class="cms-cap-badge">@_editor.Blocks.Count / @CmsPageEditorLimits.MaxBlocksPerPage blocks</span>
+                </div>
+
+                <div class="cms-add-block-bar" data-testid="add-block-controls">
+                    <div class="cms-field">
+                        <label for="new-block-type-select">Block Type</label>
+                        <select id="new-block-type-select"
+                                data-testid="new-block-type-select"
+                                @bind="_selectedNewBlockType">
+                            @foreach (var option in CmsPageEditorLimits.BlockTypeOptions)
+                            {
+                                <option value="@option.Type">@option.Label — @option.Description</option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            data-testid="add-block-btn"
+                            disabled="@(_isBusy || _editor.Blocks.Count >= CmsPageEditorLimits.MaxBlocksPerPage)"
+                            @onclick="HandleAddBlock">
+                        Add Block
+                    </button>
+                </div>
+
+                @if (_editor.Blocks.Count == 0)
+                {
+                    <p class="cms-empty-state">No blocks yet. Select a block type above and click Add Block.</p>
+                }
+                else
+                {
+                    <div class="cms-blocks-stack">
+                        @for (var i = 0; i < _editor.Blocks.Count; i++)
+                        {
+                            var blockIndex = i;
+                            var block = _editor.Blocks[blockIndex];
+                            <CmsBlockEditorCard @key="block"
+                                                Block="block"
+                                                Index="blockIndex"
+                                                TotalBlocks="_editor.Blocks.Count"
+                                                RouteDatalistId="cms-page-route-options"
+                                                OnMoveUp="HandleMoveBlockUp"
+                                                OnMoveDown="HandleMoveBlockDown"
+                                                OnRemove="HandleRemoveBlock"
+                                                OnPickMedia="OpenMediaPicker" />
+                        }
+                    </div>
+                }
+            </section>
+
+            <div class="cms-editor-actions" data-testid="page-editor-actions">
+                <button type="submit"
+                        class="btn-luxury btn-luxury--outline"
+                        data-testid="save-draft-btn"
+                        disabled="@_isBusy">
+                    @(_isSaving ? "Saving Draft..." : "Save Draft")
+                </button>
+
+                <button type="button"
+                        class="btn-luxury"
+                        data-testid="publish-page-btn"
+                        disabled="@_isBusy"
+                        @onclick="HandlePublishAsync">
+                    @(_isPublishing ? "Publishing..." : "Publish")
+                </button>
+
+                @if (string.Equals(_page.Status, CmsPageStatuses.Published, StringComparison.Ordinal))
+                {
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            data-testid="unpublish-page-btn"
+                            disabled="@_isBusy"
+                            @onclick="HandleUnpublishAsync">
+                        @(_isUnpublishing ? "Unpublishing..." : "Unpublish")
+                    </button>
+                }
+            </div>
+        </form>
+    }
+
+    <MediaPickerModal IsOpen="_isMediaPickerOpen"
+                      Title="@_mediaPickerTitle"
+                      InitialMediaType="@_mediaPickerInitialType"
+                      InitialUsageScope="@MediaUsageScopes.CmsAsset"
+                      LockMediaType="@_mediaPickerLockType"
+                      OnSelected="HandleMediaSelected"
+                      OnClose="CloseMediaPicker" />
+</section>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private Guid _loadedId;
+    private CmsPageDetailResponse? _page;
+    private CmsPageEditorModel? _editor;
+    private List<string> _routeSuggestions = [.. SiteNavigationDefaults.StandardRoutes];
+    private string _selectedNewBlockType = CmsBlockTypes.RichText;
+    private bool _isSaving;
+    private bool _isPublishing;
+    private bool _isUnpublishing;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private bool _isMediaPickerOpen;
+    private string _mediaPickerTitle = "Select Image or Video";
+    private string? _mediaPickerInitialType;
+    private bool _mediaPickerLockType;
+    private CmsMediaPickRequest? _pendingMediaPick;
+
+    private bool _isBusy => _isSaving || _isPublishing || _isUnpublishing;
+
+    private bool HasLocalUnsavedEdits =>
+        _editor is not null && _page is not null && !_editor.MatchesDetail(_page);
+
+    private bool IsPublishedLive =>
+        _page is not null
+        && string.Equals(_page.Status, CmsPageStatuses.Published, StringComparison.Ordinal)
+        && !_page.HasUnpublishedChanges
+        && !HasLocalUnsavedEdits;
+
+    private string StatusBadgeText
+    {
+        get
+        {
+            if (_page is null)
+            {
+                return "Loading";
+            }
+
+            if (string.Equals(_page.Status, CmsPageStatuses.Published, StringComparison.Ordinal))
+            {
+                return (_page.HasUnpublishedChanges || HasLocalUnsavedEdits)
+                    ? "Published (Unpublished Draft Changes)"
+                    : "Published & Live";
+            }
+
+            return "Draft";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id && _page is not null)
+        {
+            return;
+        }
+
+        _loadedId = Id;
+        _statusMessage = null;
+        _errorMessage = null;
+        _page = null;
+        _editor = null;
+
+        var pageResult = await CmsService.GetAdminPageByIdAsync(Id, CancellationToken.None);
+        if (pageResult is { Succeeded: true, Value: not null })
+        {
+            _page = pageResult.Value;
+            _editor = CmsPageEditorModel.FromDetail(pageResult.Value);
+        }
+        else
+        {
+            _errorMessage = pageResult?.ErrorMessage ?? "Unable to load CMS page.";
+            return;
+        }
+
+        var pagesResult = await CmsService.GetAdminPagesAsync(CancellationToken.None);
+        if (pagesResult is { Succeeded: true, Value: not null })
+        {
+            var routes = new HashSet<string>(SiteNavigationDefaults.StandardRoutes, StringComparer.OrdinalIgnoreCase);
+            foreach (var summary in pagesResult.Value)
+            {
+                if (!string.IsNullOrWhiteSpace(summary.Slug))
+                {
+                    routes.Add($"/{summary.Slug.Trim().TrimStart('/')}");
+                }
+            }
+
+            _routeSuggestions = routes.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
+    private void HandleAddBlock()
+    {
+        if (_editor is null || _editor.Blocks.Count >= CmsPageEditorLimits.MaxBlocksPerPage)
+        {
+            return;
+        }
+
+        _editor.Blocks.Add(CmsBlockEditorModel.CreateDefault(_selectedNewBlockType, _editor.Blocks.Count));
+    }
+
+    private void HandleMoveBlockUp(int index)
+    {
+        if (_editor is null || index <= 0 || index >= _editor.Blocks.Count)
+        {
+            return;
+        }
+
+        (_editor.Blocks[index], _editor.Blocks[index - 1]) = (_editor.Blocks[index - 1], _editor.Blocks[index]);
+    }
+
+    private void HandleMoveBlockDown(int index)
+    {
+        if (_editor is null || index < 0 || index >= _editor.Blocks.Count - 1)
+        {
+            return;
+        }
+
+        (_editor.Blocks[index], _editor.Blocks[index + 1]) = (_editor.Blocks[index + 1], _editor.Blocks[index]);
+    }
+
+    private void HandleRemoveBlock(int index)
+    {
+        if (_editor is null || index < 0 || index >= _editor.Blocks.Count)
+        {
+            return;
+        }
+
+        _editor.Blocks.RemoveAt(index);
+    }
+
+    private async Task HandleSaveDraftAsync()
+    {
+        if (_editor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            var result = await CmsService.SavePageDraftAsync(Id, _editor.ToSaveDraftRequest(), CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _page = result.Value;
+                _editor = CmsPageEditorModel.FromDetail(result.Value);
+                _statusMessage = "Draft saved. Preview your changes or publish to go live.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save page draft.";
+            }
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task HandlePublishAsync()
+    {
+        if (_editor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isPublishing = true;
+
+        try
+        {
+            if (HasLocalUnsavedEdits)
+            {
+                var saveResult = await CmsService.SavePageDraftAsync(Id, _editor.ToSaveDraftRequest(), CancellationToken.None);
+                if (saveResult is not { Succeeded: true, Value: not null })
+                {
+                    _errorMessage = saveResult?.ErrorMessage ?? "Unable to save page draft before publishing.";
+                    return;
+                }
+
+                _page = saveResult.Value;
+                _editor = CmsPageEditorModel.FromDetail(saveResult.Value);
+            }
+
+            var publishResult = await CmsService.PublishPageAsync(Id, CancellationToken.None);
+            if (publishResult is { Succeeded: true, Value: not null })
+            {
+                _page = publishResult.Value;
+                _editor = CmsPageEditorModel.FromDetail(publishResult.Value);
+                _statusMessage = $"Published '{publishResult.Value.Title}' to your live storefront.";
+            }
+            else
+            {
+                _errorMessage = publishResult?.ErrorMessage ?? "Unable to publish page.";
+            }
+        }
+        finally
+        {
+            _isPublishing = false;
+        }
+    }
+
+    private async Task HandleUnpublishAsync()
+    {
+        if (_page is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isUnpublishing = true;
+
+        try
+        {
+            var result = await CmsService.UnpublishPageAsync(Id, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _page = result.Value;
+                _editor = CmsPageEditorModel.FromDetail(result.Value);
+                _statusMessage = $"Unpublished '{result.Value.Title}'. It is now in Draft mode.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to unpublish page.";
+            }
+        }
+        finally
+        {
+            _isUnpublishing = false;
+        }
+    }
+
+    private void OpenMediaPicker(CmsMediaPickRequest request)
+    {
+        _pendingMediaPick = request;
+        _mediaPickerInitialType = request.InitialMediaType;
+        _mediaPickerLockType = request.LockMediaType;
+        _mediaPickerTitle = request.TargetField switch
+        {
+            CmsBlockEditorCard.TargetBlockVideo => "Select or Upload Video / Embed",
+            CmsBlockEditorCard.TargetBlockPoster => "Select or Upload Poster Image",
+            _ => "Select or Upload Image"
+        };
+        _isMediaPickerOpen = true;
+    }
+
+    private void CloseMediaPicker()
+    {
+        _isMediaPickerOpen = false;
+        _pendingMediaPick = null;
+    }
+
+    private void HandleMediaSelected(GalleryMediaItemResponse media)
+    {
+        if (_editor is not null && _pendingMediaPick is not null)
+        {
+            var pick = _pendingMediaPick;
+            if (pick.BlockIndex >= 0 && pick.BlockIndex < _editor.Blocks.Count)
+            {
+                var block = _editor.Blocks[pick.BlockIndex];
+                ApplyMediaToBlock(block, pick, media);
+            }
+        }
+
+        _isMediaPickerOpen = false;
+        _pendingMediaPick = null;
+    }
+
+    private static void ApplyMediaToBlock(
+        CmsBlockEditorModel block,
+        CmsMediaPickRequest pick,
+        GalleryMediaItemResponse media)
+    {
+        switch (pick.TargetField)
+        {
+            case CmsBlockEditorCard.TargetBlockImage:
+                block.MediaUrl = media.PublicUrl;
+                if (string.IsNullOrWhiteSpace(block.MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                {
+                    block.MediaAlt = media.AltText;
+                }
+                break;
+
+            case CmsBlockEditorCard.TargetBlockVideo:
+                if (!string.IsNullOrWhiteSpace(media.EmbedUrl))
+                {
+                    block.VideoEmbedUrl = media.EmbedUrl;
+                    block.MediaUrl = string.Empty;
+                }
+                else
+                {
+                    block.MediaUrl = media.PublicUrl;
+                    block.VideoEmbedUrl = string.Empty;
+                }
+
+                if (!string.IsNullOrWhiteSpace(media.ThumbnailUrl))
+                {
+                    block.PosterUrl = media.ThumbnailUrl;
+                }
+
+                if (string.IsNullOrWhiteSpace(block.MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                {
+                    block.MediaAlt = media.AltText;
+                }
+                break;
+
+            case CmsBlockEditorCard.TargetBlockPoster:
+                block.PosterUrl = media.PublicUrl;
+                break;
+
+            case CmsBlockEditorCard.TargetItemImage:
+                if (pick.ItemIndex.HasValue && pick.ItemIndex.Value >= 0 && pick.ItemIndex.Value < block.Items.Count)
+                {
+                    var item = block.Items[pick.ItemIndex.Value];
+                    item.MediaUrl = media.PublicUrl;
+                    if (string.IsNullOrWhiteSpace(item.MediaAlt) && !string.IsNullOrWhiteSpace(media.AltText))
+                    {
+                        item.MediaAlt = media.AltText;
+                    }
+                }
+                break;
+        }
+    }
+}

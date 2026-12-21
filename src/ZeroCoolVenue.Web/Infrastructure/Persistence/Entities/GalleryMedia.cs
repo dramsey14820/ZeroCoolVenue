@@ -16,6 +16,10 @@ public sealed class GalleryMedia : ITenantEntity
     public string AltText { get; set; } = string.Empty;
     public int SortOrder { get; set; }
     public bool IsPublished { get; set; } = true;
+    public string UsageScope { get; set; } = "Gallery";
+    public string? VideoProvider { get; set; }
+    public string? EmbedUrl { get; set; }
+    public string? PosterStorageKey { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public Tenant? Tenant { get; set; }

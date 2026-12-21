@@ -9,14 +9,15 @@
 
 ## 1. Core Business Objectives
 
-1. **Multi-Tenant Venue SaaS Platform**: Enable multiple independent event venue companies (Tenants) to register/be onboarded, operate on their own custom domain or platform subdomain, and run their venue website and operations from a single platform.
-2. **Strict Tenant Isolation & White-Label Branding**: Isolate all data, users, storage prefixes, and payment/calendar configurations per `TenantId`, while letting each venue customize brand colors, fonts, logos, favicon, hero media, spaces, packages, gallery media, policies, and scheduling rules without code changes.
-3. **Self-Service Customer & Venue Workflows**:
+1. **Multi-Tenant Venue SaaS Platform**: Enable multiple independent event venue companies (Tenants) to register/be onboarded on a single Azure deployment (`*.zerocoolvenue.com` subdomains + verified custom domains like `www.oasisgrandhall.com`) and run their venue website and operations from a single platform without per-customer Azure infrastructure.
+2. **Strict Tenant Isolation & White-Label Branding**: Isolate all data, users, storage prefixes, browser origins, and payment/calendar configurations per `TenantId`, while locking platform administration (`/superadmin`) strictly to the ZeroCoolVenue root domain (`zerocoolvenue.com` / `www.zerocoolvenue.com`) with zero tenant branding or public customer directory.
+3. **Full Multi-Tenant Venue CMS**: Empower `VenueAdmin` users (and `Administrator` support staff) to edit text, navigation menu buttons/links, built-in and custom pages via structured content blocks, safe design/style tokens, and images/videos (direct Blob Storage uploads + YouTube/Vimeo embeds) using a safe **Draft -> Preview -> Publish** workflow.
+4. **Self-Service Customer & Venue Workflows**:
    - Give prospective clients (`Public`) a fast, SEO-friendly storefront to browse spaces/packages, check date availability, and book private tours.
    - Give registered event hosts (`VenueCustomer`) a self-service portal scoped to their venue to manage their venue requests, tour bookings, event reservations, package options, and deposit/balance payments.
-   - Give venue operators (`VenueAdmin`) an intuitive portal to manage storefront branding, catalog, media, leads, tours, reservations, team seats, and provider integrations.
-   - Give platform owners (`Administrator`) cross-tenant oversight to onboard, configure, suspend, and support all venue instances.
-4. **Oasis Grand Hall Reference Implementation & Migration Parity**: Seed Oasis Grand Hall as a full reference venue tenant for testing and migration off Astro/Cloudflare Pages, preserving URL structure, SEO metadata, `EventVenue` JSON-LD, tour rules, and deposit policies.
+   - Give venue operators (`VenueAdmin`) an intuitive portal to manage storefront branding, navigation, CMS pages, catalog, media/videos, leads, tours, reservations, team seats, and provider integrations.
+   - Give platform owners (`Administrator`) cross-tenant oversight on the root domain to onboard, configure custom domains, suspend, and support all venue instances.
+5. **Oasis Grand Hall Reference Implementation & Migration Parity**: Seed Oasis Grand Hall as a full reference venue tenant for testing and migration off Astro/Cloudflare Pages, preserving URL structure, SEO metadata, `EventVenue` JSON-LD, visual parity, tour rules, and deposit policies.
 
 ---
 
@@ -59,10 +60,35 @@
 
 ## 4. Core Functional Workflows (v1)
 
-### 4.1 Multi-Tenant Resolution & Dynamic White-Label Storefront
-- Resolve active tenant from `HttpContext.Request.Host` (custom domain like `oasisgrandhall.com` or platform subdomain like `oasis.zerocoolvenue.com`), cached via `IMemoryCache` / distributed cache with immediate invalidation on settings update.
-- Inject per-tenant CSS custom properties (`--brand-primary`, `--brand-secondary`, `--brand-accent`, `--brand-text`, `--font-heading`, `--font-body`) in the root layout.
-- Dynamic storefront pages per tenant: Home (`/`), Weddings & Events / Pricing (`/weddings-events`), Gallery (`/gallery`), Book a Tour (`/book-a-tour`), Availability (`/availability`), Payment (`/payment`), About (`/about`), plus dynamic `/sitemap.xml` and `EventVenue` JSON-LD metadata.
+### 4.1 Multi-Tenant Resolution, ZeroCool Root Domain & Dynamic White-Label Storefront
+- **Single Azure Deployment**: One Azure App Service / Container App and one PostgreSQL database serves the platform root, wildcard customer subdomains, and verified custom domains (using `UseForwardedHeaders` for Azure Front Door / App Service / Cloudflare `X-Forwarded-Host` and `X-Forwarded-Proto`).
+- **Platform Root (`zerocoolvenue.com` / `www.zerocoolvenue.com`)**:
+  - Resolves in **Platform Root mode** (`ITenantContext.IsPlatformRoot = true`, `TenantId = null`) — never falls back to Oasis Grand Hall or any customer tenant.
+  - Serves a **ZeroCoolVenue-branded** platform landing page, SuperAdmin login entry, and `/superadmin/*` portal only. Never exposes a public tenant directory or tenant storefront routes.
+- **Wildcard Customer Subdomains (`{slug}.zerocoolvenue.com`)**:
+  - Automatically resolves active venues by `Tenant.Slug` under `PlatformBaseDomain` (`zerocoolvenue.com`) with zero per-customer Azure setup.
+  - Browser origin isolation ensures cookies, sessions, SignalR circuits, and storage never cross between tenants.
+  - Blocks `/superadmin` and `/api/superadmin/*` (`404 Not Found`) on all tenant subdomains and custom domains.
+- **Custom Domains & Canonical Redirect (`www.oasisgrandhall.com`)**:
+  - Resolves via `TenantDomains` (cached via `IMemoryCache` with immediate invalidation on settings update).
+  - Once a tenant has a verified primary custom domain (`IsPrimary = true`, `SslVerified = true`), `GET`/`HEAD` requests to `{slug}.zerocoolvenue.com/*` issue a `301 Moved Permanently` redirect to `https://{primaryCustomDomain}/*`.
+  - Extended SuperAdmin domain management (`/superadmin/tenants/{TenantId}`) displays the default subdomain, manages custom domains (`www` + apex), provides DNS `CNAME`/`TXT` instructions, and performs live DNS verification.
+- **White-Label Storefront**:
+  - Inject per-tenant CSS custom properties (`--brand-primary`, `--brand-secondary`, `--brand-accent`, `--brand-text`, `--font-heading`, `--font-body`) in the root layout.
+  - Dynamic storefront pages per tenant: Home (`/`), Weddings & Events / Pricing (`/weddings-events`, `/pricing`), Gallery (`/gallery`), Book a Tour (`/book-a-tour`), Availability (`/availability`), Payment (`/payment`), About (`/about`), FAQ (`/faq`), Weddings (`/weddings`), Private Events (`/private-events`), Thank You (`/thank-you`), plus tenant-created custom CMS pages (`/{slug}`), dynamic `/sitemap.xml`, and `EventVenue` JSON-LD metadata.
+
+### 4.6 Multi-Tenant Venue Content Management System (CMS)
+- **Workflow (`Draft -> Preview -> Publish`)**: VenueAdmins edit pages safely in `Draft`, preview changes on their tenant domain in authenticated preview mode, and click `Publish` to make updates live.
+- **Navigation & Menu Management (`SiteNavigationJson`)**: VenueAdmins configure header navigation buttons/links (label, target page/route/URL, visibility toggle, sort order, layout-safe item cap), header primary CTA button, utility links (`Availability`, `Portal`, `Sign In`), and footer columns/links.
+- **Structured Block-Based Pages (`CmsPages`, `ITenantEntity`)**:
+  - Supports both **built-in editable pages** (`/about`, `/faq`, `/weddings`, `/private-events`, `/thank-you`) and **tenant-created custom pages** (`/{slug}`) with enable/disable toggles and reserved-slug protection (`/admin`, `/portal`, `/superadmin`, `/login`, `/api`, `/_framework`).
+  - Uses typed, responsive, token-driven blocks (`PageHero`, `SplitTextMedia`, `FeatureCards`, `FaqAccordion`, `VideoShowcase`, `GalleryStrip`, `CtaBanner`, and safe structured `RichText`) — never raw arbitrary HTML/JS injection.
+  - Oasis Grand Hall's existing pages and navigation are seeded into the CMS store so reference visual parity remains intact.
+- **Unified Media & Video Library**:
+  - Extends `GalleryMedia` / `IMediaStorageProvider` (`tenants/{slug}/...`) with `UsageScope` (`Gallery` | `CmsAsset` | `Both`) so CMS page media stays separated from the public `/gallery` when desired.
+  - Supports **both** direct validated MP4/WebM uploads to Blob Storage/S3/R2 (with optional poster thumbnails) **and** validated YouTube/Vimeo embed URLs.
+- **Site-Wide Design & Style Studio (`/admin/design`)**:
+  - Expands existing `ThemeJson` style controls into a dedicated studio (colors, Google Font pairings, button shapes, header/footer variants, animations, logo/favicon, and reset-to-defaults) with cross-tenant SuperAdmin support access.
 
 ### 4.2 Venue Onboarding & Administration (`Administrator` & `VenueAdmin`)
 - `Administrator` creates a new venue tenant (name, slug, domain/subdomain, timezone, admin seat quota) with default theme/scheduling rules and seeds the initial `VenueAdmin` account.
@@ -159,4 +185,22 @@ The following capabilities are **explicitly deferred past v1** and tracked in th
 12. **Slice 12** — Pluggable Stripe Payments (Stripe Connect & Per-Tenant Encrypted API Keys) & Webhooks
 13. **Slice 13** — VenueCustomer Self-Service Portal (`/portal`)
 14. **Slice 14** — Android Companion Web-Wrapper App (`ZeroCoolVenue.Android`)
+
+---
+
+## 10. Approved Phase 2 Roadmap (`content-management-system` branch — Slices 57–66)
+
+### Phase A: Azure Subdomains, ZeroCool Root Domain & SuperAdmin Custom Domains
+- **Slice 57** (`Logic`, `Risk: High`) — Platform-root vs. `{slug}.zerocoolvenue.com` wildcard resolution, `UseForwardedHeaders`, `/superadmin` root-only lockdown, canonical `301` redirect to verified primary custom domain, and ZeroCool platform theme fallback.
+- **Slice 58** (`UI`, `Risk: Low`) — ZeroCoolVenue-branded platform root layout, landing page (`/`), and SuperAdmin login entry (zero tenant branding).
+- **Slice 59** (`Logic`, `Risk: High`) — SuperAdmin custom-domain DNS verification (`CNAME`/`TXT`), verification tokens, apex/www canonical options, and Azure/Cloudflare deployment runbook updates.
+- **Slice 60** (`UI`, `Risk: Low`) — Extended `/superadmin/tenants/{TenantId}` Domains panel (subdomain display, DNS setup instructions, live "Verify DNS" action, canonical redirect toggle, status badges).
+
+### Phase B: Multi-Tenant Venue CMS (`Draft -> Preview -> Publish`)
+- **Slice 61** (`Logic`, `Risk: High`) — `CmsPages` entity + `SiteNavigationJson`, Oasis Grand Hall seed migration, reserved-slug guards, `ICmsService` + APIs (draft save, preview, publish), and dynamic `/sitemap.xml`.
+- **Slice 62** (`UI`, `Risk: Low`) — Dynamic `SiteHeader`/`SiteFooter` wired to tenant navigation config + VenueAdmin Menu Editor (`/admin/navigation`).
+- **Slice 63** (`Logic`, `Risk: Low`) — Unified Media & Video Library (`UsageScope` separation, validated direct MP4/WebM uploads + poster thumbnails, and validated YouTube/Vimeo embed support).
+- **Slice 64** (`UI`, `Risk: Low`) — Reusable CMS block components + dynamic `/{Slug}` renderer + migrate built-in pages (`/about`, `/faq`, `/weddings`, `/private-events`, `/thank-you`) with Oasis visual parity preserved.
+- **Slice 65** (`UI`, `Risk: Low`) — VenueAdmin Page & Block Builder (`/admin/pages`, `/admin/pages/{Id}` with Draft/Preview/Publish) + reusable Image/Video Media Picker modal.
+- **Slice 66** (`UI`, `Risk: Low`) — Dedicated Site-Wide Style Studio (`/admin/design`) + SuperAdmin cross-tenant CMS management access.
 

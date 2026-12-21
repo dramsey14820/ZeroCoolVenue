@@ -3,54 +3,61 @@
 @inject ITenantThemeService TenantThemeService
 @inject IStorefrontCatalogService StorefrontCatalogService
 
-@if (_snapshot is not null)
+@if (_theme?.IsPlatformRoot == true)
 {
-    <StorefrontSeoHead
-        Title="@($"{_snapshot.Profile.VenueName} | {_snapshot.Profile.Tagline}")"
-        Description="@($"{_snapshot.Profile.VenueName} in {_snapshot.Profile.CityStateZip}. {_snapshot.Profile.Tagline}")"
-        CanonicalPath="/"
-        VenueProfile="_snapshot.Profile"
-        IncludeEventVenueJsonLd="true" />
-}
-else if (_homePage is not null)
-{
-    <PageTitle>@_homePage.Style.VenueTitle | @_homePage.Style.Tagline</PageTitle>
-}
-
-@if (_homePage is not null)
-{
-    var hero = _homePage.Content.Hero;
-    var film = _homePage.Content.VenueFilm;
-    var about = _homePage.Content.About;
-    var experiences = _homePage.Content.Experiences;
-    var gallery = _homePage.Content.GalleryPreview;
-    var tourBanner = _homePage.Content.TourBanner;
-    var mapsUrl = ThemeCssBuilder.BuildGoogleMapsUrl(_homePage.AddressLine, _homePage.CityStateZip);
-
-    <div class="luxury-home">
-        @* Band 1: Full-Bleed Hero *@
-        <HomeHero Hero="hero" MapsUrl="@mapsUrl" />
-
-        @* Band 2: Venue Film / Showcase Video (Optional Toggle) *@
-        <HomeVenueFilm Film="film" VenueTitle="@_homePage.Style.VenueTitle" />
-
-        @* Band 3: About Us Editorial Split *@
-        <HomeAboutUs About="about" />
-
-        @* Band 4: "What You Can Do..." Experiences Mosaic *@
-        <HomeExperiences Experiences="experiences" />
-
-        @* Band 5: Curated Gallery Preview Bento Grid *@
-        <HomeGalleryPreview GalleryPreview="gallery" />
-
-        @* Band 6: Full-Bleed Tour Banner CTA *@
-        <HomeTourBanner TourBanner="tourBanner" />
-    </div>
+    <PlatformLanding />
 }
 else
 {
-    <HomeHero FallbackTitle="@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")"
-              FallbackSubheadline="@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)" />
+    @if (_snapshot is not null)
+    {
+        <StorefrontSeoHead
+            Title="@($"{_snapshot.Profile.VenueName} | {_snapshot.Profile.Tagline}")"
+            Description="@($"{_snapshot.Profile.VenueName} in {_snapshot.Profile.CityStateZip}. {_snapshot.Profile.Tagline}")"
+            CanonicalPath="/"
+            VenueProfile="_snapshot.Profile"
+            IncludeEventVenueJsonLd="true" />
+    }
+    else if (_homePage is not null)
+    {
+        <PageTitle>@_homePage.Style.VenueTitle | @_homePage.Style.Tagline</PageTitle>
+    }
+
+    @if (_homePage is not null)
+    {
+        var hero = _homePage.Content.Hero;
+        var film = _homePage.Content.VenueFilm;
+        var about = _homePage.Content.About;
+        var experiences = _homePage.Content.Experiences;
+        var gallery = _homePage.Content.GalleryPreview;
+        var tourBanner = _homePage.Content.TourBanner;
+        var mapsUrl = ThemeCssBuilder.BuildGoogleMapsUrl(_homePage.AddressLine, _homePage.CityStateZip);
+
+        <div class="luxury-home">
+            @* Band 1: Full-Bleed Hero *@
+            <HomeHero Hero="hero" MapsUrl="@mapsUrl" />
+
+            @* Band 2: Venue Film / Showcase Video (Optional Toggle) *@
+            <HomeVenueFilm Film="film" VenueTitle="@_homePage.Style.VenueTitle" />
+
+            @* Band 3: About Us Editorial Split *@
+            <HomeAboutUs About="about" />
+
+            @* Band 4: "What You Can Do..." Experiences Mosaic *@
+            <HomeExperiences Experiences="experiences" />
+
+            @* Band 5: Curated Gallery Preview Bento Grid *@
+            <HomeGalleryPreview GalleryPreview="gallery" />
+
+            @* Band 6: Full-Bleed Tour Banner CTA *@
+            <HomeTourBanner TourBanner="tourBanner" />
+        </div>
+    }
+    else
+    {
+        <HomeHero FallbackTitle="@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")"
+                  FallbackSubheadline="@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)" />
+    }
 }
 
 @code {
@@ -61,6 +68,11 @@ else
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+
+        if (_theme?.IsPlatformRoot == true)
+        {
+            return;
+        }
 
         var homeResult = await HomePageService.GetPublicHomePageAsync(CancellationToken.None);
         if (homeResult.Succeeded && homeResult.Value is not null)

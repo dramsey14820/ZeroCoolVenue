@@ -1,0 +1,230 @@
+.platform-landing {
+  display: grid;
+  background-color: var(--brand-secondary);
+  color: var(--brand-text);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+/* Band 1: Hero */
+.platform-hero {
+  background: linear-gradient(
+    180deg,
+    var(--surface-warm) 0%,
+    var(--brand-secondary) 100%
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
+}
+
+.platform-hero__inner {
+  display: grid;
+  gap: var(--space-lg);
+  justify-items: start;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: calc(var(--space-xl) * 1.5) var(--space-lg);
+}
+
+.platform-hero h1 {
+  margin: 0;
+  max-width: 20ch;
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 5vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.08;
+  color: var(--brand-primary);
+}
+
+.platform-hero__lead {
+  margin: 0;
+  max-width: 58ch;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.65;
+  color: var(--brand-text-soft);
+}
+
+.platform-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-xs);
+}
+
+/* Shared Section Container */
+.platform-section__inner {
+  display: grid;
+  gap: var(--space-xl);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: calc(var(--space-xl) * 1.4) var(--space-lg);
+}
+
+.platform-section__header {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: 44rem;
+}
+
+.platform-section__header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--brand-primary);
+}
+
+/* Band 2: Features */
+.platform-features__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+}
+
+.platform-feature-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background-color: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+  border-radius: var(--card-radius);
+  transition: transform var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.platform-feature-card:hover {
+  transform: translateY(-0.25rem);
+  border-color: color-mix(in srgb, var(--brand-accent) 60%, transparent);
+}
+
+.platform-feature-card h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--brand-primary);
+}
+
+.platform-feature-card p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--brand-text-soft);
+}
+
+/* Band 3: How It Works */
+.platform-how {
+  background-color: var(--surface-warm);
+  border-top: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
+}
+
+.platform-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform-step {
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background-color: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+  border-radius: var(--card-radius);
+}
+
+.platform-step__num {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--brand-accent);
+}
+
+.platform-step h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--brand-primary);
+}
+
+.platform-step p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--brand-text-soft);
+}
+
+/* Band 4: Contact CTA */
+.platform-cta {
+  background-color: var(--brand-primary);
+  color: var(--brand-secondary);
+}
+
+.platform-cta__inner {
+  display: grid;
+  gap: var(--space-md);
+  justify-items: center;
+  text-align: center;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: calc(var(--space-xl) * 1.6) var(--space-lg);
+}
+
+.platform-cta__eyebrow {
+  color: var(--brand-accent-light);
+}
+
+.platform-cta h2 {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 3.8vw, 3rem);
+  font-weight: 500;
+  line-height: 1.12;
+  color: var(--brand-secondary);
+}
+
+.platform-cta__body {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--brand-secondary) 84%, transparent);
+}
+
+@media (min-width: 640px) {
+  .platform-features__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .platform-features__grid,
+  .platform-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-feature-card:hover {
+    transform: none;
+  }
+}

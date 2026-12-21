@@ -1,0 +1,128 @@
+@if (IsAboutEditorialStack)
+{
+    @if (HeroBlock is not null)
+    {
+        <CmsPageHeroBlock Block="HeroBlock" PageSlug="@PageSlug" />
+    }
+
+    <section class="about-page shell" aria-label="Venue story and highlights">
+        @foreach (var block in EffectiveStackBlocks)
+        {
+            @RenderBlock(block, inEditorialStack: true)
+        }
+
+        @if (FooterAsideContent is not null)
+        {
+            <div class="cms-sr-only">@FooterAsideContent</div>
+        }
+    </section>
+}
+else
+{
+    @foreach (var block in OrderedBlocks)
+    {
+        @RenderBlock(block, inEditorialStack: false)
+    }
+
+    @if (FooterAsideContent is not null)
+    {
+        <div class="cms-sr-only">@FooterAsideContent</div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CmsBlockDto> Blocks { get; set; } = [];
+
+    [Parameter]
+    public string? PageSlug { get; set; }
+
+    [Parameter]
+    public StorefrontVenueProfileResponse? VenueProfile { get; set; }
+
+    [Parameter]
+    public RenderFragment? FooterAsideContent { get; set; }
+
+    private IReadOnlyList<CmsBlockDto> OrderedBlocks =>
+        Blocks.OrderBy(b => b.SortOrder).ToList();
+
+    private CmsBlockDto? HeroBlock =>
+        OrderedBlocks.FirstOrDefault(b => string.Equals(b.Type, CmsBlockTypes.PageHero, StringComparison.Ordinal));
+
+    private bool IsAboutEditorialStack =>
+        string.Equals(PageSlug, "about", StringComparison.OrdinalIgnoreCase)
+        && HeroBlock is not null
+        && string.Equals(HeroBlock.Variant, "about", StringComparison.OrdinalIgnoreCase)
+        && OrderedBlocks.Count > 1;
+
+    private IReadOnlyList<CmsBlockDto> EffectiveStackBlocks
+    {
+        get
+        {
+            var stackBlocks = OrderedBlocks
+                .Where(b => !ReferenceEquals(b, HeroBlock))
+                .ToList();
+
+            var hasReviewsBlock = stackBlocks.Any(b =>
+                string.Equals(b.Variant, "reviews", StringComparison.OrdinalIgnoreCase));
+
+            var isLegacyOasisAbout = !hasReviewsBlock
+                && stackBlocks.Any(b => string.Equals(b.Id, "about-story", StringComparison.Ordinal))
+                && stackBlocks.Any(b => string.Equals(b.Id, "about-pillars", StringComparison.Ordinal))
+                && stackBlocks.Any(b => string.Equals(b.Id, "about-cta", StringComparison.Ordinal));
+
+            if (isLegacyOasisAbout)
+            {
+                var ctaIndex = stackBlocks.FindIndex(b => string.Equals(b.Id, "about-cta", StringComparison.Ordinal));
+                if (ctaIndex >= 0)
+                {
+                    stackBlocks.Insert(ctaIndex, CmsRenderHelpers.CreateDefaultOasisReviewsBlock());
+                }
+            }
+
+            return stackBlocks;
+        }
+    }
+
+    private RenderFragment RenderBlock(CmsBlockDto block, bool inEditorialStack) => @<text>
+        @switch (block.Type)
+        {
+            case CmsBlockTypes.PageHero:
+                <CmsPageHeroBlock Block="block"
+                                  PageSlug="@PageSlug"
+                                  IsPrimaryHero="@ReferenceEquals(block, HeroBlock)" />
+                break;
+
+            case CmsBlockTypes.SplitTextMedia:
+                <CmsSplitTextMediaBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+
+            case CmsBlockTypes.FeatureCards:
+                <CmsFeatureCardsBlock Block="block"
+                                      InEditorialStack="inEditorialStack"
+                                      PageSlug="@PageSlug"
+                                      VenueProfile="VenueProfile" />
+                break;
+
+            case CmsBlockTypes.FaqAccordion:
+                <CmsFaqAccordionBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+
+            case CmsBlockTypes.VideoShowcase:
+                <CmsVideoShowcaseBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+
+            case CmsBlockTypes.GalleryStrip:
+                <CmsGalleryStripBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+
+            case CmsBlockTypes.CtaBanner:
+                <CmsCtaBannerBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+
+            case CmsBlockTypes.RichText:
+                <CmsRichTextBlock Block="block" InEditorialStack="inEditorialStack" />
+                break;
+        }
+    </text>;
+}

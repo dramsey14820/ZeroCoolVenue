@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
@@ -304,7 +305,9 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
                     TenantId = tenantId,
                     HostName = primaryHost,
                     IsPrimary = true,
-                    SslVerified = false
+                    SslVerified = false,
+                    VerificationToken = RandomNumberGenerator.GetHexString(32, lowercase: true),
+                    VerificationStatus = DomainVerificationStatuses.Pending
                 }
             ]
         };
@@ -510,7 +513,11 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
             TenantId = tenant.Id,
             HostName = hostName,
             IsPrimary = makePrimary,
-            SslVerified = request.SslVerified
+            SslVerified = request.SslVerified,
+            VerificationToken = RandomNumberGenerator.GetHexString(32, lowercase: true),
+            VerificationStatus = request.SslVerified
+                ? DomainVerificationStatuses.Verified
+                : DomainVerificationStatuses.Pending
         };
 
         _dbContext.TenantDomains.Add(domain);

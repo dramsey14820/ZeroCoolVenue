@@ -72,7 +72,7 @@ public sealed class VenueAdminGalleryTests : TestContext
         cut.Markup.Should().Contain("Published");
         cut.Markup.Should().Contain("Draft");
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(9);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(12);
         cut.Find("button.btn-luxury[type='submit']").TextContent.Should().Contain("Save Storage Settings");
     }
 }

@@ -31,6 +31,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<TourBooking> TourBookings => Set<TourBooking>();
     public DbSet<EventReservation> EventReservations => Set<EventReservation>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<CmsPage> CmsPages => Set<CmsPage>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -63,6 +64,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var paymentProp = entity.Property(e => e.PaymentRulesJson).HasColumnName("payment_rules_json").IsRequired();
             var providerProp = entity.Property(e => e.ProviderConfigJson).HasColumnName("provider_config_json").IsRequired();
             var homePageProp = entity.Property(e => e.HomePageConfigJson).HasColumnName("home_page_config_json").IsRequired();
+            var siteNavProp = entity.Property(e => e.SiteNavigationJson).HasColumnName("site_navigation_json").IsRequired();
 
             if (isNpgsql)
             {
@@ -71,6 +73,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 paymentProp.HasColumnType("jsonb");
                 providerProp.HasColumnType("jsonb");
                 homePageProp.HasColumnType("jsonb");
+                siteNavProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -86,6 +89,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.HasIndex(e => e.HostName).IsUnique();
             entity.Property(e => e.IsPrimary).HasColumnName("is_primary");
             entity.Property(e => e.SslVerified).HasColumnName("ssl_verified");
+            entity.Property(e => e.VerificationToken).HasColumnName("verification_token").HasMaxLength(128).HasDefaultValue(string.Empty).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasColumnName("verification_status").HasMaxLength(32).HasDefaultValue("Pending").IsRequired();
+            entity.Property(e => e.LastVerificationAttemptUtc).HasColumnName("last_verification_attempt_utc");
+            entity.Property(e => e.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            entity.Property(e => e.LastVerificationError).HasColumnName("last_verification_error").HasMaxLength(500);
 
             entity.HasOne(e => e.Tenant)
                 .WithMany(t => t.Domains)
@@ -130,9 +138,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.AltText).HasColumnName("alt_text").HasMaxLength(250).IsRequired();
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.Property(e => e.IsPublished).HasColumnName("is_published").HasDefaultValue(true);
+            entity.Property(e => e.UsageScope).HasColumnName("usage_scope").HasMaxLength(20).HasDefaultValue("Gallery").IsRequired();
+            entity.Property(e => e.VideoProvider).HasColumnName("video_provider").HasMaxLength(20);
+            entity.Property(e => e.EmbedUrl).HasColumnName("embed_url").HasMaxLength(1000);
+            entity.Property(e => e.PosterStorageKey).HasColumnName("poster_storage_key").HasMaxLength(500);
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
 
             entity.HasIndex(e => new { e.TenantId, e.IsPublished, e.SortOrder });
+            entity.HasIndex(e => new { e.TenantId, e.UsageScope, e.IsPublished, e.SortOrder }, "ix_gallery_media_tenant_scope_published");
             entity.HasIndex(e => new { e.TenantId, e.StorageKey }).IsUnique();
 
             entity.HasOne(e => e.Tenant)
@@ -394,6 +407,42 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.CustomerUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<CmsPage>(entity =>
+        {
+            entity.ToTable("cms_pages");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.MetaDescription).HasColumnName("meta_description").HasMaxLength(500);
+            entity.Property(e => e.IsBuiltIn).HasColumnName("is_built_in").HasDefaultValue(false);
+            entity.Property(e => e.IsEnabled).HasColumnName("is_enabled").HasDefaultValue(true);
+            entity.Property(e => e.IncludeInSitemap).HasColumnName("include_in_sitemap").HasDefaultValue(true);
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).HasDefaultValue("Draft").IsRequired();
+
+            var draftBlocksProp = entity.Property(e => e.DraftBlocksJson).HasColumnName("draft_blocks_json").IsRequired();
+            var publishedBlocksProp = entity.Property(e => e.PublishedBlocksJson).HasColumnName("published_blocks_json");
+            if (isNpgsql)
+            {
+                draftBlocksProp.HasColumnType("jsonb");
+                publishedBlocksProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(e => e.PublishedAtUtc).HasColumnName("published_at_utc");
+
+            entity.HasIndex(e => new { e.TenantId, e.Slug }, "ux_cms_pages_tenant_slug").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.Status, e.IsEnabled, e.SortOrder }, "ix_cms_pages_tenant_status_enabled");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         ApplyTenantQueryFilters(builder);

@@ -1,0 +1,724 @@
+@inject IGalleryMediaService GalleryMediaService
+
+@if (IsOpen)
+{
+    <div class="media-picker-backdrop"
+         data-testid="media-picker-modal"
+         @onkeydown="HandleKeyDownAsync">
+        <div class="media-picker-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="media-picker-heading"
+             tabindex="-1">
+            <header class="media-picker-header">
+                <div>
+                    <p class="media-picker-eyebrow">Venue Media Library</p>
+                    <h2 id="media-picker-heading">@Title</h2>
+                </div>
+                <button type="button"
+                        class="media-picker-close"
+                        data-testid="media-picker-close-btn"
+                        aria-label="Close media picker"
+                        @onclick="HandleCloseAsync">
+                    Close
+                </button>
+            </header>
+
+            <div class="media-picker-tabs" role="tablist" aria-label="Media source options">
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(_activeTab == TabLibrary)"
+                        class="media-picker-tab @(_activeTab == TabLibrary ? "media-picker-tab--active" : string.Empty)"
+                        data-testid="media-picker-tab-library"
+                        @onclick="() => SelectTabAsync(TabLibrary)">
+                    Library
+                </button>
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(_activeTab == TabUpload)"
+                        class="media-picker-tab @(_activeTab == TabUpload ? "media-picker-tab--active" : string.Empty)"
+                        data-testid="media-picker-tab-upload"
+                        @onclick="() => SelectTabAsync(TabUpload)">
+                    Upload File
+                </button>
+                @if (AllowVideo)
+                {
+                    <button type="button"
+                            role="tab"
+                            aria-selected="@(_activeTab == TabEmbed)"
+                            class="media-picker-tab @(_activeTab == TabEmbed ? "media-picker-tab--active" : string.Empty)"
+                            data-testid="media-picker-tab-embed"
+                            @onclick="() => SelectTabAsync(TabEmbed)">
+                        YouTube / Vimeo Embed
+                    </button>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_statusMessage))
+            {
+                <p class="media-picker-banner media-picker-banner--success" role="status">@_statusMessage</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <p class="media-picker-banner media-picker-banner--error" role="alert">@_errorMessage</p>
+            }
+
+            @if (_activeTab == TabLibrary)
+            {
+                <div class="media-picker-filters">
+                    <div class="media-picker-field">
+                        <label for="media-picker-scope">Usage Scope</label>
+                        <select id="media-picker-scope"
+                                data-testid="media-picker-scope-filter"
+                                value="@_scopeFilter"
+                                @onchange="HandleScopeFilterChangedAsync">
+                            <option value="">All Scopes</option>
+                            <option value="@MediaUsageScopes.CmsAsset">CMS Assets</option>
+                            <option value="@MediaUsageScopes.Gallery">Public Gallery</option>
+                            <option value="@MediaUsageScopes.Both">Both (CMS + Gallery)</option>
+                        </select>
+                    </div>
+
+                    <div class="media-picker-field">
+                        <label for="media-picker-type">Media Type</label>
+                        <select id="media-picker-type"
+                                data-testid="media-picker-type-filter"
+                                value="@_typeFilter"
+                                disabled="@IsMediaTypeLocked"
+                                @onchange="HandleTypeFilterChangedAsync">
+                            <option value="">All Media</option>
+                            <option value="@MediaTypes.Image">Images</option>
+                            <option value="@MediaTypes.Video">Videos</option>
+                        </select>
+                    </div>
+
+                    <div class="media-picker-field media-picker-field--search">
+                        <label for="media-picker-search">Search</label>
+                        <input id="media-picker-search"
+                               type="search"
+                               data-testid="media-picker-search-input"
+                               placeholder="Filter by title, alt text, or category"
+                               @bind="_searchFilter" />
+                    </div>
+
+                    <div class="media-picker-filter-action">
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                data-testid="media-picker-filter-btn"
+                                disabled="@_isBusy"
+                                @onclick="QueryLibraryAsync">
+                            @(_isLoading ? "Loading..." : "Search")
+                        </button>
+                    </div>
+                </div>
+
+                @if (_items.Count == 0 && !_isLoading)
+                {
+                    <p class="media-picker-empty" data-testid="media-picker-empty">
+                        No media matched the selected filters. Try switching Usage Scope or upload a new asset.
+                    </p>
+                }
+                else
+                {
+                    <div class="media-picker-grid">
+                        @foreach (var item in _items)
+                        {
+                            <article class="media-picker-item" data-testid="media-picker-item">
+                                <div class="media-picker-thumb">
+                                    @if (string.Equals(item.MediaType, MediaTypes.Video, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        @if (CmsRenderHelpers.IsSafeHref(item.ThumbnailUrl))
+                                        {
+                                            <img src="@item.ThumbnailUrl" alt="@item.AltText" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <span class="media-picker-video-fallback">
+                                                @(item.VideoProvider ?? VideoProviders.Uploaded) Video
+                                            </span>
+                                        }
+                                    }
+                                    else if (CmsRenderHelpers.IsSafeHref(item.PublicUrl))
+                                    {
+                                        <img src="@item.PublicUrl" alt="@item.AltText" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="media-picker-video-fallback">Image</span>
+                                    }
+                                </div>
+
+                                <div class="media-picker-item__body">
+                                    <div class="media-picker-chips">
+                                        <span class="media-picker-chip">@item.UsageScope</span>
+                                        <span class="media-picker-chip media-picker-chip--accent">
+                                            @(string.Equals(item.MediaType, MediaTypes.Video, StringComparison.OrdinalIgnoreCase)
+                                                ? (item.VideoProvider ?? MediaTypes.Video)
+                                                : MediaTypes.Image)
+                                        </span>
+                                    </div>
+                                    <h3>@item.Title</h3>
+                                    <p class="media-picker-item__meta">@item.Category</p>
+                                    <button type="button"
+                                            class="btn-luxury btn-luxury--outline"
+                                            data-testid="media-picker-select-btn"
+                                            @onclick="() => SelectItemAsync(item)">
+                                        Select
+                                    </button>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            }
+            else if (_activeTab == TabUpload)
+            {
+                <form class="media-picker-form"
+                      aria-label="Upload venue media"
+                      data-testid="media-upload-form"
+                      @onsubmit="HandleUploadSubmitAsync"
+                      @onsubmit:preventDefault="true">
+                    <div class="media-picker-form-grid">
+                        <div class="media-picker-field">
+                            <label for="media-upload-title">Title</label>
+                            <input id="media-upload-title"
+                                   type="text"
+                                   maxlength="150"
+                                   required
+                                   data-testid="media-upload-title"
+                                   @bind="_uploadTitle" />
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-upload-category">Category</label>
+                            <input id="media-upload-category"
+                                   type="text"
+                                   maxlength="60"
+                                   required
+                                   data-testid="media-upload-category"
+                                   @bind="_uploadCategory" />
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-upload-scope">Usage Scope</label>
+                            <select id="media-upload-scope"
+                                    data-testid="media-upload-scope"
+                                    @bind="_uploadUsageScope">
+                                <option value="@MediaUsageScopes.CmsAsset">CMS Asset (Hidden from /gallery)</option>
+                                <option value="@MediaUsageScopes.Gallery">Public Gallery</option>
+                                <option value="@MediaUsageScopes.Both">Both (CMS + Public Gallery)</option>
+                            </select>
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-upload-alt">Alt Text / Accessible Label</label>
+                            <input id="media-upload-alt"
+                                   type="text"
+                                   maxlength="250"
+                                   data-testid="media-upload-alt"
+                                   @bind="_uploadAltText" />
+                        </div>
+
+                        <div class="media-picker-field media-picker-field--wide">
+                            <label for="media-upload-file">@PrimaryUploadLabel</label>
+                            <InputFile id="media-upload-file"
+                                       accept="@UploadAcceptAttribute"
+                                       OnChange="HandlePrimaryFileSelected" />
+                            @if (_selectedPrimaryFile is not null)
+                            {
+                                <span class="media-picker-file-name">Selected: @_selectedPrimaryFile.Name</span>
+                            }
+                        </div>
+
+                        @if (AllowVideo)
+                        {
+                            <div class="media-picker-field media-picker-field--wide">
+                                <label for="media-upload-poster-file">Optional Video Poster Thumbnail (JPEG, PNG, WebP, AVIF, max 10 MB)</label>
+                                <InputFile id="media-upload-poster-file"
+                                           accept="image/jpeg,image/png,image/webp,image/avif"
+                                           OnChange="HandlePosterFileSelected" />
+                                @if (_selectedPosterFile is not null)
+                                {
+                                    <span class="media-picker-file-name">Poster: @_selectedPosterFile.Name</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="media-picker-form-actions">
+                        <button type="submit"
+                                class="btn-luxury"
+                                data-testid="media-upload-submit-btn"
+                                disabled="@_isBusy">
+                            @(_isSubmitting ? "Uploading..." : "Upload & Select")
+                        </button>
+                    </div>
+                </form>
+            }
+            else if (_activeTab == TabEmbed && AllowVideo)
+            {
+                <form class="media-picker-form"
+                      aria-label="Create YouTube or Vimeo embed"
+                      data-testid="media-embed-form"
+                      @onsubmit="HandleEmbedSubmitAsync"
+                      @onsubmit:preventDefault="true">
+                    <div class="media-picker-form-grid">
+                        <div class="media-picker-field">
+                            <label for="media-embed-title">Video Title</label>
+                            <input id="media-embed-title"
+                                   type="text"
+                                   maxlength="150"
+                                   required
+                                   data-testid="media-embed-title"
+                                   @bind="_embedTitle" />
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-embed-category">Category</label>
+                            <input id="media-embed-category"
+                                   type="text"
+                                   maxlength="60"
+                                   required
+                                   data-testid="media-embed-category"
+                                   @bind="_embedCategory" />
+                        </div>
+
+                        <div class="media-picker-field media-picker-field--wide">
+                            <label for="media-embed-url">YouTube or Vimeo HTTPS URL</label>
+                            <input id="media-embed-url"
+                                   type="url"
+                                   maxlength="1000"
+                                   required
+                                   placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                                   data-testid="media-embed-url"
+                                   @bind="_embedUrl" />
+                            @if (ParsedEmbedPreview is not null)
+                            {
+                                <span class="media-picker-file-name">
+                                    Detected @ParsedEmbedPreview.VideoProvider embed: @ParsedEmbedPreview.EmbedUrl
+                                </span>
+                            }
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-embed-scope">Usage Scope</label>
+                            <select id="media-embed-scope"
+                                    data-testid="media-embed-scope"
+                                    @bind="_embedUsageScope">
+                                <option value="@MediaUsageScopes.CmsAsset">CMS Asset (Hidden from /gallery)</option>
+                                <option value="@MediaUsageScopes.Gallery">Public Gallery</option>
+                                <option value="@MediaUsageScopes.Both">Both (CMS + Public Gallery)</option>
+                            </select>
+                        </div>
+
+                        <div class="media-picker-field">
+                            <label for="media-embed-alt">Accessible Description</label>
+                            <input id="media-embed-alt"
+                                   type="text"
+                                   maxlength="250"
+                                   data-testid="media-embed-alt"
+                                   @bind="_embedAltText" />
+                        </div>
+
+                        <div class="media-picker-field media-picker-field--wide">
+                            <label for="media-embed-thumbnail">Optional Custom Poster URL</label>
+                            <input id="media-embed-thumbnail"
+                                   type="text"
+                                   maxlength="1000"
+                                   placeholder="/uploads/... or https://..."
+                                   data-testid="media-embed-thumbnail"
+                                   @bind="_embedThumbnailUrl" />
+                        </div>
+                    </div>
+
+                    <div class="media-picker-form-actions">
+                        <button type="submit"
+                                class="btn-luxury"
+                                data-testid="media-embed-submit-btn"
+                                disabled="@_isBusy">
+                            @(_isSubmitting ? "Saving Embed..." : "Save Embed & Select")
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const string TabLibrary = "library";
+    private const string TabUpload = "upload";
+    private const string TabEmbed = "embed";
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = "Select Image or Video";
+
+    [Parameter]
+    public string? InitialMediaType { get; set; }
+
+    [Parameter]
+    public string? InitialUsageScope { get; set; }
+
+    [Parameter]
+    public bool LockMediaType { get; set; }
+
+    [Parameter]
+    public Guid? TenantId { get; set; }
+
+    [Parameter]
+    public EventCallback<GalleryMediaItemResponse> OnSelected { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private bool _wasOpen;
+    private string _activeTab = TabLibrary;
+    private string _scopeFilter = string.Empty;
+    private string _typeFilter = string.Empty;
+    private string _searchFilter = string.Empty;
+    private IReadOnlyList<GalleryMediaItemResponse> _items = [];
+    private bool _isLoading;
+    private bool _isSubmitting;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string _uploadTitle = string.Empty;
+    private string _uploadCategory = "CMS";
+    private string _uploadAltText = string.Empty;
+    private string _uploadUsageScope = MediaUsageScopes.CmsAsset;
+    private IBrowserFile? _selectedPrimaryFile;
+    private IBrowserFile? _selectedPosterFile;
+
+    private string _embedTitle = string.Empty;
+    private string _embedCategory = "Video";
+    private string _embedAltText = string.Empty;
+    private string _embedUrl = string.Empty;
+    private string _embedThumbnailUrl = string.Empty;
+    private string _embedUsageScope = MediaUsageScopes.CmsAsset;
+
+    private bool _isBusy => _isLoading || _isSubmitting;
+
+    private bool IsMediaTypeLocked =>
+        LockMediaType && !string.IsNullOrWhiteSpace(InitialMediaType);
+
+    private bool AllowImage =>
+        !IsMediaTypeLocked || string.Equals(InitialMediaType, MediaTypes.Image, StringComparison.OrdinalIgnoreCase);
+
+    private bool AllowVideo =>
+        !IsMediaTypeLocked || string.Equals(InitialMediaType, MediaTypes.Video, StringComparison.OrdinalIgnoreCase);
+
+    private string UploadAcceptAttribute => (AllowImage, AllowVideo) switch
+    {
+        (true, true) => "image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm",
+        (true, false) => "image/jpeg,image/png,image/webp,image/avif",
+        _ => "video/mp4,video/webm"
+    };
+
+    private string PrimaryUploadLabel => (AllowImage, AllowVideo) switch
+    {
+        (true, true) => "Media File (JPEG/PNG/WebP/AVIF up to 10 MB, or MP4/WebM up to 50 MB)",
+        (true, false) => "Image File (JPEG, PNG, WebP, or AVIF, max 10 MB)",
+        _ => "Video File (MP4 or WebM, max 50 MB)"
+    };
+
+    private ParsedVideoEmbed? ParsedEmbedPreview =>
+        !string.IsNullOrWhiteSpace(_embedUrl) && VideoEmbedUrlParser.TryParse(_embedUrl, out var parsed, out _)
+            ? parsed
+            : null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _activeTab = TabLibrary;
+            _statusMessage = null;
+            _errorMessage = null;
+            _searchFilter = string.Empty;
+            _scopeFilter = InitialUsageScope ?? string.Empty;
+            _typeFilter = InitialMediaType ?? string.Empty;
+            _uploadUsageScope = string.IsNullOrWhiteSpace(InitialUsageScope)
+                ? MediaUsageScopes.CmsAsset
+                : InitialUsageScope;
+            _embedUsageScope = _uploadUsageScope;
+            _selectedPrimaryFile = null;
+            _selectedPosterFile = null;
+            await QueryLibraryAsync();
+        }
+        else if (!IsOpen && _wasOpen)
+        {
+            _wasOpen = false;
+        }
+    }
+
+    private async Task SelectTabAsync(string tab)
+    {
+        _activeTab = tab;
+        _errorMessage = null;
+        _statusMessage = null;
+        if (tab == TabLibrary)
+        {
+            await QueryLibraryAsync();
+        }
+    }
+
+    private async Task HandleScopeFilterChangedAsync(ChangeEventArgs e)
+    {
+        _scopeFilter = e.Value?.ToString() ?? string.Empty;
+        await QueryLibraryAsync();
+    }
+
+    private async Task HandleTypeFilterChangedAsync(ChangeEventArgs e)
+    {
+        _typeFilter = e.Value?.ToString() ?? string.Empty;
+        await QueryLibraryAsync();
+    }
+
+    private async Task QueryLibraryAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        try
+        {
+            var filter = new MediaLibraryFilter(
+                UsageScope: string.IsNullOrWhiteSpace(_scopeFilter) ? null : _scopeFilter,
+                MediaType: string.IsNullOrWhiteSpace(_typeFilter) ? null : _typeFilter,
+                Search: string.IsNullOrWhiteSpace(_searchFilter) ? null : _searchFilter.Trim());
+
+            var result = TenantId.HasValue
+                ? await GalleryMediaService.QueryTenantMediaAsync(TenantId.Value, filter, CancellationToken.None)
+                : await GalleryMediaService.QueryAdminMediaAsync(filter, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _items = result.Value;
+            }
+            else
+            {
+                _items = [];
+                _errorMessage = result?.ErrorMessage ?? "Unable to load venue media library.";
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void HandlePrimaryFileSelected(InputFileChangeEventArgs e)
+    {
+        _errorMessage = null;
+        _selectedPrimaryFile = e.File;
+        if (_selectedPrimaryFile is not null && string.IsNullOrWhiteSpace(_uploadTitle))
+        {
+            _uploadTitle = Path.GetFileNameWithoutExtension(_selectedPrimaryFile.Name);
+        }
+    }
+
+    private void HandlePosterFileSelected(InputFileChangeEventArgs e)
+    {
+        _errorMessage = null;
+        _selectedPosterFile = e.File;
+    }
+
+    private async Task HandleUploadSubmitAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _statusMessage = null;
+
+        if (_selectedPrimaryFile is null)
+        {
+            _errorMessage = "Select an image or video file to upload.";
+            return;
+        }
+
+        var mediaError = CmsPageEditorLimits.ValidateMediaUpload(
+            _selectedPrimaryFile.Name,
+            _selectedPrimaryFile.ContentType,
+            _selectedPrimaryFile.Size,
+            AllowImage,
+            AllowVideo,
+            out var isVideo);
+
+        if (mediaError is not null)
+        {
+            _errorMessage = mediaError;
+            return;
+        }
+
+        if (isVideo && _selectedPosterFile is not null)
+        {
+            var posterError = CmsPageEditorLimits.ValidatePosterUpload(
+                _selectedPosterFile.Name,
+                _selectedPosterFile.ContentType,
+                _selectedPosterFile.Size);
+
+            if (posterError is not null)
+            {
+                _errorMessage = posterError;
+                return;
+            }
+        }
+
+        var title = string.IsNullOrWhiteSpace(_uploadTitle)
+            ? Path.GetFileNameWithoutExtension(_selectedPrimaryFile.Name)
+            : _uploadTitle.Trim();
+        var category = string.IsNullOrWhiteSpace(_uploadCategory) ? "CMS" : _uploadCategory.Trim();
+        var altText = string.IsNullOrWhiteSpace(_uploadAltText) ? title : _uploadAltText.Trim();
+
+        var request = new UploadGalleryMediaRequest(
+            Title: title,
+            Category: category,
+            AltText: altText,
+            FileName: _selectedPrimaryFile.Name,
+            ContentType: _selectedPrimaryFile.ContentType,
+            FileSizeBytes: _selectedPrimaryFile.Size,
+            SortOrder: 0,
+            IsPublished: true,
+            UsageScope: _uploadUsageScope);
+
+        _isSubmitting = true;
+        try
+        {
+            var maxBytes = isVideo ? CmsPageEditorLimits.MaxVideoUploadBytes : CmsPageEditorLimits.MaxImageUploadBytes;
+            await using var primaryStream = _selectedPrimaryFile.OpenReadStream(maxBytes, CancellationToken.None);
+
+            GalleryResult<GalleryMediaItemResponse> result;
+            if (isVideo && _selectedPosterFile is not null)
+            {
+                var posterRequest = new UploadMediaPosterRequest(
+                    FileName: _selectedPosterFile.Name,
+                    ContentType: _selectedPosterFile.ContentType,
+                    FileSizeBytes: _selectedPosterFile.Size);
+
+                await using var posterStream = _selectedPosterFile.OpenReadStream(
+                    CmsPageEditorLimits.MaxImageUploadBytes,
+                    CancellationToken.None);
+
+                result = TenantId.HasValue
+                    ? await GalleryMediaService.UploadTenantMediaWithPosterAsync(
+                        TenantId.Value,
+                        request,
+                        primaryStream,
+                        posterRequest,
+                        posterStream,
+                        CancellationToken.None)
+                    : await GalleryMediaService.UploadMediaWithPosterAsync(
+                        request,
+                        primaryStream,
+                        posterRequest,
+                        posterStream,
+                        CancellationToken.None);
+            }
+            else
+            {
+                result = TenantId.HasValue
+                    ? await GalleryMediaService.UploadTenantMediaAsync(TenantId.Value, request, primaryStream, CancellationToken.None)
+                    : await GalleryMediaService.UploadMediaAsync(request, primaryStream, CancellationToken.None);
+            }
+
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Media upload failed.";
+                return;
+            }
+
+            _statusMessage = $"Uploaded '{result.Value.Title}'.";
+            _uploadTitle = string.Empty;
+            _uploadAltText = string.Empty;
+            _selectedPrimaryFile = null;
+            _selectedPosterFile = null;
+            await OnSelected.InvokeAsync(result.Value);
+        }
+        catch (IOException)
+        {
+            _errorMessage = "Upload stream failed or exceeded the maximum file size limit.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task HandleEmbedSubmitAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _statusMessage = null;
+
+        if (!VideoEmbedUrlParser.TryParse(_embedUrl, out _, out var parseError))
+        {
+            _errorMessage = parseError ?? "Enter a valid https:// YouTube or Vimeo URL.";
+            return;
+        }
+
+        var title = _embedTitle.Trim();
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            _errorMessage = "Video title is required.";
+            return;
+        }
+
+        var category = string.IsNullOrWhiteSpace(_embedCategory) ? "Video" : _embedCategory.Trim();
+        var altText = string.IsNullOrWhiteSpace(_embedAltText) ? title : _embedAltText.Trim();
+        var request = new CreateVideoEmbedRequest(
+            Title: title,
+            Category: category,
+            AltText: altText,
+            VideoUrl: _embedUrl.Trim(),
+            UsageScope: _embedUsageScope,
+            ThumbnailUrl: string.IsNullOrWhiteSpace(_embedThumbnailUrl) ? null : _embedThumbnailUrl.Trim(),
+            SortOrder: 0,
+            IsPublished: true);
+
+        _isSubmitting = true;
+        try
+        {
+            var result = TenantId.HasValue
+                ? await GalleryMediaService.CreateTenantVideoEmbedAsync(TenantId.Value, request, CancellationToken.None)
+                : await GalleryMediaService.CreateVideoEmbedAsync(request, CancellationToken.None);
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save video embed.";
+                return;
+            }
+
+            _statusMessage = $"Saved video embed '{result.Value.Title}'.";
+            _embedTitle = string.Empty;
+            _embedAltText = string.Empty;
+            _embedUrl = string.Empty;
+            _embedThumbnailUrl = string.Empty;
+            await OnSelected.InvokeAsync(result.Value);
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private Task SelectItemAsync(GalleryMediaItemResponse item) =>
+        OnSelected.InvokeAsync(item);
+
+    private Task HandleCloseAsync() =>
+        OnClose.InvokeAsync();
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (string.Equals(e.Key, "Escape", StringComparison.Ordinal))
+        {
+            await OnClose.InvokeAsync();
+        }
+    }
+}

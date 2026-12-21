@@ -1,0 +1,80 @@
+@if (InEditorialStack)
+{
+    <div class="@SplitCssClass" data-testid="cms-block-split-text-media">
+        @RenderSplitColumns()
+    </div>
+}
+else
+{
+    <section class="cms-split-section shell" aria-labelledby="@HeadingId" data-testid="cms-block-split-text-media">
+        <div class="@SplitCssClass">
+            @RenderSplitColumns()
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private bool IsReversed =>
+        string.Equals(Block.Variant, "reverse", StringComparison.OrdinalIgnoreCase);
+
+    private string SplitCssClass =>
+        IsReversed ? "cms-split cms-split--reverse" : "cms-split";
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private bool HasSafeMedia => CmsRenderHelpers.IsSafeHref(Block.MediaUrl);
+
+    private bool HasPrimaryCta =>
+        !string.IsNullOrWhiteSpace(Block.CtaLabel) && CmsRenderHelpers.IsSafeHref(Block.CtaHref);
+
+    private IReadOnlyList<string> Paragraphs => CmsRenderHelpers.SplitParagraphs(Block.Body);
+
+    private RenderFragment RenderSplitColumns() => @<text>
+        <div class="cms-split__copy">
+            @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+            {
+                <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Block.Heading))
+            {
+                <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+            {
+                <p class="cms-split__lead">@Block.Subheading</p>@(" ")
+            }
+
+            @for (var i = 0; i < Paragraphs.Count; i++)
+            {
+                <p>@Paragraphs[i]</p>@if (i < Paragraphs.Count - 1) { @(" ") }
+            }
+
+            @if (HasPrimaryCta)
+            {
+                <div class="cms-split__actions">
+                    <a class="cms-btn cms-btn--primary"
+                       href="@Block.CtaHref!.Trim()"
+                       target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+                       rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+                </div>
+            }
+        </div>
+
+        @if (HasSafeMedia)
+        {
+            <div class="cms-split__visual">
+                <img src="@Block.MediaUrl!.Trim()"
+                     alt="@(string.IsNullOrWhiteSpace(Block.MediaAlt) ? Block.Heading ?? string.Empty : Block.MediaAlt)"
+                     loading="lazy" />
+            </div>
+        }
+    </text>;
+}

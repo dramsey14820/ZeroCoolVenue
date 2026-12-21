@@ -1,0 +1,133 @@
+.shell {
+  --cms-shell: min(1180px, calc(100vw - 1.5rem));
+  width: var(--cms-shell);
+  margin: 0 auto;
+}
+
+.cms-gallery {
+  --cms-line: rgba(10, 10, 10, 0.12);
+  --cms-shadow-soft: 0 18px 46px rgba(0, 0, 0, 0.08);
+  display: grid;
+  gap: var(--space-lg);
+  padding-bottom: 3.5rem;
+}
+
+.cms-gallery__header {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--brand-accent);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.cms-gallery__header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--brand-text);
+}
+
+.cms-gallery__sub {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--brand-text-soft);
+  line-height: 1.8;
+}
+
+.cms-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.cms-gallery__figure {
+  margin: 0;
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border: 1px solid var(--cms-line);
+  border-radius: 1.5rem;
+  background: var(--section-about-bg);
+  box-shadow: var(--cms-shadow-soft);
+}
+
+.cms-gallery__media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.cms-gallery__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cms-gallery__caption {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+}
+
+.cms-gallery__caption strong {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--brand-text);
+}
+
+.cms-gallery__caption span {
+  color: var(--brand-text-soft);
+  line-height: 1.6;
+}
+
+.cms-gallery__caption a {
+  width: fit-content;
+  color: var(--brand-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cms-gallery__actions {
+  display: flex;
+  justify-content: center;
+}
+
+.cms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0.9rem 1.55rem;
+  border: 1px solid rgba(9, 61, 47, 0.16);
+  border-radius: var(--btn-radius);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--brand-primary);
+  background: var(--section-about-bg);
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    width: calc(100% - 61px);
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    width: var(--cms-shell);
+  }
+}

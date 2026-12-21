@@ -1,12 +1,15 @@
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Theming;
 
 namespace ZeroCoolVenue.Tests.Features.Storefront;
 
@@ -107,6 +110,21 @@ public sealed class StorefrontPagesTests : TestContext
         catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
             .Returns(StorefrontResult.Ok(CreateOasisSnapshot()));
         Services.AddSingleton(catalogService);
+
+        RegisterCmsServices(
+            "about",
+            new PublicCmsPageResponse(
+                Id: Guid.NewGuid(),
+                Slug: "about",
+                Title: "About",
+                MetaDescription: null,
+                IsBuiltIn: true,
+                IsPreview: false,
+                Blocks:
+                [
+                    new CmsBlockDto("about-hero", CmsBlockTypes.PageHero, 0, Eyebrow: "About", Heading: "The same trusted venue, reintroduced with a refined point of view.", Variant: "about")
+                ],
+                PublishedAtUtc: DateTimeOffset.UtcNow));
 
         var cut = RenderComponent<About>();
 
@@ -310,6 +328,7 @@ public sealed class StorefrontPagesTests : TestContext
         catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
             .Returns(StorefrontResult.Ok(tenantSnapshot));
         Services.AddSingleton(catalogService);
+        RegisterThankYouCmsServices();
 
         // Act
         var cut = Render(builder =>
@@ -340,6 +359,7 @@ public sealed class StorefrontPagesTests : TestContext
         catalogService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
             .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(503, "Catalog unavailable."));
         Services.AddSingleton(catalogService);
+        RegisterThankYouCmsServices();
 
         // Act
         var cut = RenderComponent<ThankYou>();
@@ -349,6 +369,62 @@ public sealed class StorefrontPagesTests : TestContext
         cut.Markup.Should().Contain("Reach out to our venue team directly for assistance.");
         cut.Markup.Should().NotContain("events@oasisgrandhall.com");
         cut.Markup.Should().NotContain("(405) 506-0289");
+    }
+
+    private void RegisterThankYouCmsServices() =>
+        RegisterCmsServices(
+            "thank-you",
+            new PublicCmsPageResponse(
+                Id: Guid.NewGuid(),
+                Slug: "thank-you",
+                Title: "Thank You",
+                MetaDescription: null,
+                IsBuiltIn: true,
+                IsPreview: false,
+                Blocks:
+                [
+                    new CmsBlockDto(
+                        Id: "thank-you-hero",
+                        Type: CmsBlockTypes.PageHero,
+                        SortOrder: 0,
+                        Eyebrow: "Thank You",
+                        Heading: "Your request has been received.",
+                        Subheading: "This confirmation template supports inquiries, tour requests, and retainer payments."),
+                    new CmsBlockDto(
+                        Id: "thank-you-next",
+                        Type: CmsBlockTypes.FeatureCards,
+                        SortOrder: 1,
+                        Items:
+                        [
+                            new CmsBlockItemDto("What happens next", "You will receive follow-up communication after the submission is logged."),
+                            new CmsBlockItemDto("Reference", "Need help sooner? Reach out to our venue team directly for assistance."),
+                            new CmsBlockItemDto("Keep exploring", "Browse the gallery or review pricing details while our team prepares your follow-up.", LinkLabel: "Browse the gallery", LinkHref: "/gallery")
+                        ])
+                ],
+                PublishedAtUtc: DateTimeOffset.UtcNow));
+
+    private void RegisterCmsServices(string slug, PublicCmsPageResponse page)
+    {
+        var cmsService = Substitute.For<ICmsService>();
+        cmsService.GetPublicPageBySlugAsync(slug, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(page));
+
+        var themeService = Substitute.For<ITenantThemeService>();
+        themeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(new TenantThemeSnapshot(
+                VenueName: "Oasis Grand Hall",
+                Tagline: "Timeless Elegance",
+                PrimaryColor: "#093d2f",
+                SecondaryColor: "#faf7f2",
+                AccentColor: "#a98754",
+                TextColor: "#000000",
+                HeadingFont: "\"Cormorant Garamond\", Georgia, serif",
+                BodyFont: "\"Inter\", sans-serif"));
+
+        var authService = Substitute.For<IAuthorizationService>();
+        Services.AddSingleton(cmsService);
+        Services.AddSingleton(themeService);
+        Services.AddSingleton(authService);
     }
 
     private static string FindRepoRoot()

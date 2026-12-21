@@ -1,0 +1,90 @@
+.platform-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: color-mix(in srgb, var(--brand-secondary) 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.platform-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  max-width: var(--container-max);
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: var(--space-sm) var(--space-lg);
+}
+
+.platform-header__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.platform-header__nav {
+  order: 3;
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  border-top: 1px solid color-mix(in srgb, var(--brand-accent) 20%, transparent);
+  padding-top: var(--space-xs);
+}
+
+.platform-header__link,
+.platform-header__signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-xs);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--brand-text-soft);
+  text-decoration: none;
+  border-radius: var(--btn-radius);
+  transition: color var(--transition-smooth);
+}
+
+.platform-header__link:hover,
+.platform-header__signin:hover {
+  color: var(--brand-primary);
+}
+
+.platform-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.platform-header__brand:focus-visible,
+.platform-header__link:focus-visible,
+.platform-header__signin:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 721px) {
+  .platform-header__nav {
+    order: 0;
+    flex: 0 1 auto;
+    border-top: 0;
+    padding-top: 0;
+    gap: var(--space-lg);
+  }
+
+  .platform-header__actions {
+    gap: var(--space-md);
+  }
+}

@@ -1,0 +1,110 @@
+.shell {
+  --cms-shell: min(1180px, calc(100vw - 1.5rem));
+  width: var(--cms-shell);
+  margin: 0 auto;
+}
+
+.cms-video {
+  --cms-line-soft: rgba(169, 135, 84, 0.28);
+  --cms-shadow-soft: 0 18px 46px rgba(0, 0, 0, 0.08);
+  padding-bottom: 3.5rem;
+}
+
+.cms-video__card {
+  display: grid;
+  gap: var(--space-lg);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid var(--cms-line-soft);
+  border-radius: 1.875rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--section-about-bg) 96%, transparent), color-mix(in srgb, var(--surface-warm) 90%, transparent));
+  box-shadow: var(--cms-shadow-soft);
+}
+
+.cms-video__header {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--brand-accent);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.cms-video__header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--brand-text);
+}
+
+.cms-video__sub,
+.cms-video__body {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--brand-text-soft);
+  line-height: 1.8;
+}
+
+.cms-video__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--brand-text);
+}
+
+.cms-video__frame iframe,
+.cms-video__frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.cms-video__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.cms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0.9rem 1.55rem;
+  border: 1px solid transparent;
+  border-radius: var(--btn-radius);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--section-about-bg);
+  background: var(--brand-primary);
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    width: calc(100% - 61px);
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    width: var(--cms-shell);
+  }
+
+  .cms-video__card {
+    border-radius: 1.25rem;
+  }
+}

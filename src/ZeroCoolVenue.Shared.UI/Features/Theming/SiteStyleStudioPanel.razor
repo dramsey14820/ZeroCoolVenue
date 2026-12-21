@@ -1,0 +1,780 @@
+@using ZeroCoolVenue.Shared.UI.Features.Cms
+@using ZeroCoolVenue.Shared.UI.Features.Gallery
+@using ZeroCoolVenue.Shared.UI.Features.Homepage
+
+<div class="design-studio" data-testid="site-style-studio-panel">
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="design-banner design-banner--success" role="status" data-testid="design-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="design-banner design-banner--error" role="alert" data-testid="design-error-banner">@_errorMessage</p>
+    }
+
+    @if (_model is not null)
+    {
+        <section class="design-preview-section" aria-labelledby="design-preview-heading">
+            <div class="design-preview-section__bar">
+                <div>
+                    <h2 id="design-preview-heading">Live Storefront Preview Swatch</h2>
+                    <p class="design-hint">Updates immediately as you adjust colors, font pairings, button shape, chrome variants, and motion.</p>
+                </div>
+                <span class="design-motion-badge" data-testid="design-preview-motion-badge">
+                    @(_model.EnableAnimations ? "Motion: Enabled" : "Motion: Reduced")
+                </span>
+            </div>
+
+            @* zc-allow-inline-style *@
+            <div class="design-preview-canvas @(_model.EnableAnimations ? string.Empty : "no-animations")" data-testid="design-live-preview" style="@ThemeCssBuilder.BuildShellStyle(BuildPreviewSnapshot())">
+                <div class="design-preview-header @($"design-preview-header--{NormalizedHeaderVariant}")"
+                     data-testid="design-preview-header">
+                    <div class="design-preview-brand">
+                        @if (CmsRenderHelpers.IsSafeHref(_model.LogoUrl))
+                        {
+                            <img class="design-preview-logo" src="@_model.LogoUrl" alt="@_model.VenueTitle logo preview" />
+                        }
+                        <div>
+                            <strong class="design-preview-title">@(string.IsNullOrWhiteSpace(_model.VenueTitle) ? "Your Venue Name" : _model.VenueTitle)</strong>
+                            @if (!string.IsNullOrWhiteSpace(_model.HeaderByline))
+                            {
+                                <span class="design-preview-byline">@_model.HeaderByline</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="design-preview-nav" aria-hidden="true">
+                        <span>Home</span>
+                        <span>Events</span>
+                        <span>Gallery</span>
+                        <span class="design-preview-cta-pill">Book a Tour</span>
+                    </div>
+                </div>
+
+                <div class="design-preview-hero">
+                    <p class="design-preview-kicker">Storefront Typography &amp; Controls</p>
+                    <h3 class="design-preview-headline">@(string.IsNullOrWhiteSpace(_model.Tagline) ? "Where Milestones Become Masterpieces." : _model.Tagline)</h3>
+                    <p class="design-preview-copy">
+                        Body typography renders in your chosen sans-serif while headlines use your serif pairing across pages, cards, and modals.
+                    </p>
+                    <div class="design-preview-actions">
+                        <span class="design-preview-btn design-preview-btn--primary">Primary Action</span>
+                        <span class="design-preview-btn design-preview-btn--accent">Gold Accent CTA</span>
+                        <span class="design-preview-btn design-preview-btn--outline">Outline Action</span>
+                    </div>
+                    <div class="design-preview-swatches" aria-label="Active color tokens">
+                        <span class="design-swatch-chip design-swatch-chip--primary">Primary @_model.PrimaryColor</span>
+                        <span class="design-swatch-chip design-swatch-chip--secondary">Surface @_model.SecondaryColor</span>
+                        <span class="design-swatch-chip design-swatch-chip--accent">Accent @_model.AccentColor</span>
+                        <span class="design-swatch-chip design-swatch-chip--warm">Warm @_model.SurfaceWarmColor</span>
+                        <span class="design-swatch-chip design-swatch-chip--error">Alert @_model.ErrorColor</span>
+                    </div>
+                </div>
+
+                <div class="design-preview-footer @($"design-preview-footer--{NormalizedFooterVariant}")"
+                     data-testid="design-preview-footer">
+                    <span>&copy; @DateTimeOffset.UtcNow.Year @(string.IsNullOrWhiteSpace(_model.VenueTitle) ? "Venue" : _model.VenueTitle)</span>
+                    <span>Header: @NormalizedHeaderVariant &middot; Footer: @NormalizedFooterVariant &middot; Shape: @NormalizedButtonShape</span>
+                </div>
+            </div>
+        </section>
+
+        <form class="design-studio-form"
+              aria-label="Site-wide design and style settings"
+              @onsubmit="HandleSaveAsync"
+              @onsubmit:preventDefault="true">
+            <section class="design-card" aria-labelledby="design-identity-heading">
+                <div class="design-card__header">
+                    <h2 id="design-identity-heading">1. Brand Identity, Logo &amp; Favicon</h2>
+                    <p class="design-hint">Pick or upload brand marks from the venue media library without leaving the studio.</p>
+                </div>
+
+                <div class="design-grid">
+                    <div class="design-field">
+                        <label for="design-venue-title">Venue Display Title</label>
+                        <input id="design-venue-title"
+                               type="text"
+                               maxlength="200"
+                               required
+                               data-testid="design-venue-title"
+                               @bind="_model.VenueTitle" />
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-header-byline">Header Byline</label>
+                        <input id="design-header-byline"
+                               type="text"
+                               maxlength="140"
+                               required
+                               data-testid="design-header-byline"
+                               @bind="_model.HeaderByline" />
+                    </div>
+
+                    <div class="design-field design-field--wide">
+                        <label for="design-tagline">Brand Tagline</label>
+                        <input id="design-tagline"
+                               type="text"
+                               maxlength="250"
+                               data-testid="design-tagline"
+                               @bind="_model.Tagline" />
+                    </div>
+                </div>
+
+                <div class="design-media-grid">
+                    <div class="design-media-card">
+                        <div class="design-media-card__top">
+                            <label for="design-logo-url">Header Logo</label>
+                            <div class="design-media-card__actions">
+                                <button type="button"
+                                        class="design-btn-small"
+                                        data-testid="design-pick-logo-btn"
+                                        @onclick="OpenLogoPicker">
+                                    Pick / Upload Logo
+                                </button>
+                                @if (!string.IsNullOrWhiteSpace(_model.LogoUrl))
+                                {
+                                    <button type="button"
+                                            class="design-btn-small design-btn-small--danger"
+                                            data-testid="design-clear-logo-btn"
+                                            @onclick="ClearLogo">
+                                        Clear
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <input id="design-logo-url"
+                               type="text"
+                               maxlength="1000"
+                               placeholder="/uploads/... or https://..."
+                               data-testid="design-logo-url"
+                               @bind="_model.LogoUrl" />
+                        @if (CmsRenderHelpers.IsSafeHref(_model.LogoUrl))
+                        {
+                            <div class="design-media-thumb">
+                                <img src="@_model.LogoUrl" alt="Selected venue logo" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="design-media-card">
+                        <div class="design-media-card__top">
+                            <label for="design-favicon-url">Browser Favicon</label>
+                            <div class="design-media-card__actions">
+                                <button type="button"
+                                        class="design-btn-small"
+                                        data-testid="design-pick-favicon-btn"
+                                        @onclick="OpenFaviconPicker">
+                                    Pick / Upload Favicon
+                                </button>
+                                @if (!string.IsNullOrWhiteSpace(_model.FaviconUrl))
+                                {
+                                    <button type="button"
+                                            class="design-btn-small design-btn-small--danger"
+                                            data-testid="design-clear-favicon-btn"
+                                            @onclick="ClearFavicon">
+                                        Clear
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <input id="design-favicon-url"
+                               type="text"
+                               maxlength="1000"
+                               placeholder="/uploads/... or https://..."
+                               data-testid="design-favicon-url"
+                               @bind="_model.FaviconUrl" />
+                        @if (CmsRenderHelpers.IsSafeHref(_model.FaviconUrl))
+                        {
+                            <div class="design-media-thumb design-media-thumb--favicon">
+                                <img src="@_model.FaviconUrl" alt="Selected venue favicon" />
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section class="design-card" aria-labelledby="design-colors-heading">
+                <div class="design-card__header">
+                    <h2 id="design-colors-heading">2. Brand Palette &amp; Section Colors</h2>
+                    <p class="design-hint">All colors use validated 6-digit hex codes (#RRGGBB) injected as CSS custom properties.</p>
+                </div>
+
+                <div class="design-color-grid">
+                    <div class="design-color-field">
+                        <label for="design-primary-color">Primary Brand</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.PrimaryColor, "#093d2f")"
+                                   aria-label="Primary brand color picker"
+                                   @oninput="@(e => _model.PrimaryColor = e.Value?.ToString() ?? _model.PrimaryColor)" />
+                            <input id="design-primary-color"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-primary-color"
+                                   @bind="_model.PrimaryColor" />
+                        </div>
+                    </div>
+
+                    <div class="design-color-field">
+                        <label for="design-secondary-color">Surface Cream</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.SecondaryColor, "#faf7f2")"
+                                   aria-label="Secondary surface color picker"
+                                   @oninput="@(e => _model.SecondaryColor = e.Value?.ToString() ?? _model.SecondaryColor)" />
+                            <input id="design-secondary-color"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-secondary-color"
+                                   @bind="_model.SecondaryColor" />
+                        </div>
+                    </div>
+
+                    <div class="design-color-field">
+                        <label for="design-accent-color">Accent / Gold</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.AccentColor, "#a98754")"
+                                   aria-label="Accent color picker"
+                                   @oninput="@(e => _model.AccentColor = e.Value?.ToString() ?? _model.AccentColor)" />
+                            <input id="design-accent-color"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-accent-color"
+                                   @bind="_model.AccentColor" />
+                        </div>
+                    </div>
+
+                    <div class="design-color-field">
+                        <label for="design-surface-warm">Warm Card Surface</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.SurfaceWarmColor, "#f4ede3")"
+                                   aria-label="Warm surface color picker"
+                                   @oninput="@(e => _model.SurfaceWarmColor = e.Value?.ToString() ?? _model.SurfaceWarmColor)" />
+                            <input id="design-surface-warm"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-surface-warm"
+                                   @bind="_model.SurfaceWarmColor" />
+                        </div>
+                    </div>
+
+                    <div class="design-color-field">
+                        <label for="design-text-color">Primary Text</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.TextColor, "#000000")"
+                                   aria-label="Primary text color picker"
+                                   @oninput="@(e => _model.TextColor = e.Value?.ToString() ?? _model.TextColor)" />
+                            <input id="design-text-color"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-text-color"
+                                   @bind="_model.TextColor" />
+                        </div>
+                    </div>
+
+                    <div class="design-color-field">
+                        <label for="design-error-color">Alert / Error</label>
+                        <div class="design-color-inputs">
+                            <input type="color"
+                                   value="@SafeHex(_model.ErrorColor, "#600a0a")"
+                                   aria-label="Error color picker"
+                                   @oninput="@(e => _model.ErrorColor = e.Value?.ToString() ?? _model.ErrorColor)" />
+                            <input id="design-error-color"
+                                   type="text"
+                                   maxlength="7"
+                                   data-testid="design-error-color"
+                                   @bind="_model.ErrorColor" />
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="design-subheading">Optional Per-Section Background Overrides</h3>
+                <div class="design-grid">
+                    <div class="design-field">
+                        <label for="design-film-bg">Film Section BG</label>
+                        <input id="design-film-bg"
+                               type="text"
+                               maxlength="7"
+                               placeholder="Default (Surface Cream)"
+                               data-testid="design-film-bg"
+                               @bind="_model.FilmSectionBg" />
+                    </div>
+                    <div class="design-field">
+                        <label for="design-about-bg">About Section BG</label>
+                        <input id="design-about-bg"
+                               type="text"
+                               maxlength="7"
+                               placeholder="Default (#ffffff)"
+                               data-testid="design-about-bg"
+                               @bind="_model.AboutSectionBg" />
+                    </div>
+                    <div class="design-field">
+                        <label for="design-experiences-bg">Experiences Section BG</label>
+                        <input id="design-experiences-bg"
+                               type="text"
+                               maxlength="7"
+                               placeholder="Default (Accent Gold)"
+                               data-testid="design-experiences-bg"
+                               @bind="_model.ExperiencesSectionBg" />
+                    </div>
+                    <div class="design-field">
+                        <label for="design-gallery-bg">Gallery Section BG</label>
+                        <input id="design-gallery-bg"
+                               type="text"
+                               maxlength="7"
+                               placeholder="Default (Surface Cream)"
+                               data-testid="design-gallery-bg"
+                               @bind="_model.GallerySectionBg" />
+                    </div>
+                    <div class="design-field">
+                        <label for="design-footer-bg">Footer BG</label>
+                        <input id="design-footer-bg"
+                               type="text"
+                               maxlength="7"
+                               placeholder="Default (Primary Brand)"
+                               data-testid="design-footer-bg"
+                               @bind="_model.FooterBg" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="design-card" aria-labelledby="design-typography-heading">
+                <div class="design-card__header">
+                    <h2 id="design-typography-heading">3. Google Font Pairings</h2>
+                    <p class="design-hint">Select a preloaded luxury Google Font pairing or refine heading and body stacks directly.</p>
+                </div>
+
+                <div class="design-grid">
+                    <div class="design-field design-field--wide">
+                        <label for="design-font-pairing">Curated Google Font Pairing</label>
+                        <select id="design-font-pairing"
+                                data-testid="design-font-pairing"
+                                value="@SelectedFontPairingIndex"
+                                @onchange="HandleFontPairingChanged">
+                            <option value="">-- Select a curated pairing to apply --</option>
+                            @for (var i = 0; i < HomePageEditorPresets.FontPairings.Count; i++)
+                            {
+                                <option value="@i">@HomePageEditorPresets.FontPairings[i].Label</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-heading-font">Heading Font Family</label>
+                        <input id="design-heading-font"
+                               type="text"
+                               maxlength="200"
+                               data-testid="design-heading-font"
+                               @bind="_model.HeadingFont" />
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-body-font">Body Font Family</label>
+                        <input id="design-body-font"
+                               type="text"
+                               maxlength="200"
+                               data-testid="design-body-font"
+                               @bind="_model.BodyFont" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="design-card" aria-labelledby="design-chrome-heading">
+                <div class="design-card__header">
+                    <h2 id="design-chrome-heading">4. Button Shape, Header &amp; Footer Variants &amp; Motion</h2>
+                    <p class="design-hint">Control global button silhouettes, header/footer layout variants, hero overlays, and motion preferences.</p>
+                </div>
+
+                <div class="design-grid">
+                    <div class="design-field">
+                        <label for="design-button-shape">Button Shape</label>
+                        <select id="design-button-shape"
+                                data-testid="design-button-shape"
+                                @bind="_model.ButtonShape">
+                            @foreach (var opt in HomePageEditorPresets.ButtonShapeOptions)
+                            {
+                                <option value="@opt.Value">@opt.Label</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-header-variant">Header Variant</label>
+                        <select id="design-header-variant"
+                                data-testid="design-header-variant"
+                                @bind="_model.HeaderVariant">
+                            @foreach (var opt in HomePageEditorPresets.HeaderVariantOptions)
+                            {
+                                <option value="@opt.Value">@opt.Label</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-footer-variant">Footer Variant</label>
+                        <select id="design-footer-variant"
+                                data-testid="design-footer-variant"
+                                @bind="_model.FooterVariant">
+                            @foreach (var opt in HomePageEditorPresets.FooterVariantOptions)
+                            {
+                                <option value="@opt.Value">@opt.Label</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-hero-opacity">Hero Overlay Darkness (0.00–0.95)</label>
+                        <input id="design-hero-opacity"
+                               type="number"
+                               min="0"
+                               max="0.95"
+                               step="0.05"
+                               data-testid="design-hero-opacity"
+                               @bind="_model.HeroOverlayOpacity" />
+                    </div>
+
+                    <div class="design-field">
+                        <label for="design-tour-opacity">Tour Banner Overlay Darkness (0.00–0.95)</label>
+                        <input id="design-tour-opacity"
+                               type="number"
+                               min="0"
+                               max="0.95"
+                               step="0.05"
+                               data-testid="design-tour-opacity"
+                               @bind="_model.TourBannerOverlayOpacity" />
+                    </div>
+
+                    <div class="design-field design-field--checkbox">
+                        <label class="design-checkbox" for="design-enable-animations">
+                            <input id="design-enable-animations"
+                                   type="checkbox"
+                                   data-testid="design-enable-animations"
+                                   @bind="_model.EnableAnimations" />
+                            <span>Enable scroll-reveal, hover lift &amp; parallax animations</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <div class="design-actions" data-testid="design-studio-actions">
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        data-testid="design-reset-defaults-btn"
+                        disabled="@_isSaving"
+                        @onclick="HandleResetDefaults">
+                    Reset to Defaults
+                </button>
+                <button type="submit"
+                        class="btn-luxury"
+                        data-testid="design-save-btn"
+                        disabled="@_isSaving">
+                    @(_isSaving ? "Saving Design..." : "Save Design & Style")
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+<MediaPickerModal IsOpen="_isMediaPickerOpen"
+                  Title="@_mediaPickerTitle"
+                  InitialMediaType="@MediaTypes.Image"
+                  InitialUsageScope="@MediaUsageScopes.CmsAsset"
+                  LockMediaType="true"
+                  TenantId="TenantId"
+                  OnSelected="HandleMediaSelected"
+                  OnClose="CloseMediaPicker" />
+
+@code {
+    private const string PickerTargetLogo = "logo";
+    private const string PickerTargetFavicon = "favicon";
+
+    private HomePageStyleDto? _lastAppliedInitial;
+    private Guid? _lastTenantId;
+    private HomePageStyleEditorModel? _model;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isSaving;
+    private bool _isMediaPickerOpen;
+    private string _mediaPickerTarget = PickerTargetLogo;
+    private string _mediaPickerTitle = "Select Brand Image";
+
+    [Parameter]
+    public HomePageStyleDto? InitialStyle { get; set; }
+
+    [Parameter]
+    public Guid? TenantId { get; set; }
+
+    [Parameter]
+    public Func<HomePageStyleDto, CancellationToken, Task<HomePageResult<HomePageStyleDto>>>? OnSaveAsync { get; set; }
+
+    private string NormalizedHeaderVariant
+    {
+        get
+        {
+            var raw = _model?.HeaderVariant?.Trim().ToLowerInvariant();
+            return !string.IsNullOrWhiteSpace(raw) && HeaderVariants.All.Contains(raw)
+                ? raw
+                : HeaderVariants.Floating;
+        }
+    }
+
+    private string NormalizedFooterVariant
+    {
+        get
+        {
+            var raw = _model?.FooterVariant?.Trim().ToLowerInvariant();
+            return !string.IsNullOrWhiteSpace(raw) && FooterVariants.All.Contains(raw)
+                ? raw
+                : FooterVariants.Classic;
+        }
+    }
+
+    private string NormalizedButtonShape =>
+        _model?.ButtonShape?.Trim().ToLowerInvariant() switch
+        {
+            ButtonShapes.Rounded => ButtonShapes.Rounded,
+            ButtonShapes.Square => ButtonShapes.Square,
+            _ => ButtonShapes.Pill
+        };
+
+    private string SelectedFontPairingIndex
+    {
+        get
+        {
+            if (_model is null)
+            {
+                return string.Empty;
+            }
+
+            var heading = _model.HeadingFont?.Trim();
+            var body = _model.BodyFont?.Trim();
+            for (var i = 0; i < HomePageEditorPresets.FontPairings.Count; i++)
+            {
+                var preset = HomePageEditorPresets.FontPairings[i];
+                if (string.Equals(preset.HeadingFont, heading, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(preset.BodyFont, body, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
+
+            return string.Empty;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_lastTenantId != TenantId)
+        {
+            _lastTenantId = TenantId;
+            _statusMessage = null;
+            _errorMessage = null;
+            _isMediaPickerOpen = false;
+        }
+
+        if (InitialStyle is not null && !ReferenceEquals(InitialStyle, _lastAppliedInitial))
+        {
+            _lastAppliedInitial = InitialStyle;
+            _model = HomePageStyleEditorModel.FromDto(InitialStyle);
+        }
+    }
+
+    private TenantThemeSnapshot BuildPreviewSnapshot()
+    {
+        var m = _model!;
+        return new TenantThemeSnapshot(
+            VenueName: string.IsNullOrWhiteSpace(m.VenueTitle) ? "Your Venue" : m.VenueTitle,
+            Tagline: m.Tagline,
+            PrimaryColor: SafeHex(m.PrimaryColor, "#093d2f"),
+            SecondaryColor: SafeHex(m.SecondaryColor, "#faf7f2"),
+            AccentColor: SafeHex(m.AccentColor, "#a98754"),
+            TextColor: SafeHex(m.TextColor, "#000000"),
+            HeadingFont: SafeFontFamily(m.HeadingFont, "\"Cormorant Garamond\", Georgia, serif"),
+            BodyFont: SafeFontFamily(m.BodyFont, "\"Inter\", \"Segoe UI\", sans-serif"),
+            HeaderByline: m.HeaderByline,
+            SurfaceWarmColor: SafeHex(m.SurfaceWarmColor, "#f4ede3"),
+            ErrorColor: SafeHex(m.ErrorColor, "#600a0a"),
+            ButtonShape: NormalizedButtonShape,
+            EnableAnimations: m.EnableAnimations,
+            HeroOverlayOpacity: SafeOpacity(m.HeroOverlayOpacity, 0.45),
+            TourBannerOverlayOpacity: SafeOpacity(m.TourBannerOverlayOpacity, 0.42),
+            FilmSectionBg: SafeOptionalHex(m.FilmSectionBg),
+            AboutSectionBg: SafeOptionalHex(m.AboutSectionBg),
+            ExperiencesSectionBg: SafeOptionalHex(m.ExperiencesSectionBg),
+            GallerySectionBg: SafeOptionalHex(m.GallerySectionBg),
+            FooterBg: SafeOptionalHex(m.FooterBg),
+            LogoUrl: m.LogoUrl,
+            FaviconUrl: m.FaviconUrl,
+            HeaderVariant: NormalizedHeaderVariant,
+            FooterVariant: NormalizedFooterVariant);
+    }
+
+    private void HandleFontPairingChanged(ChangeEventArgs e)
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        if (int.TryParse(e.Value?.ToString(), out var index)
+            && index >= 0
+            && index < HomePageEditorPresets.FontPairings.Count)
+        {
+            var preset = HomePageEditorPresets.FontPairings[index];
+            _model.HeadingFont = preset.HeadingFont;
+            _model.BodyFont = preset.BodyFont;
+        }
+    }
+
+    private void OpenLogoPicker()
+    {
+        _mediaPickerTarget = PickerTargetLogo;
+        _mediaPickerTitle = "Select or Upload Header Logo";
+        _isMediaPickerOpen = true;
+    }
+
+    private void OpenFaviconPicker()
+    {
+        _mediaPickerTarget = PickerTargetFavicon;
+        _mediaPickerTitle = "Select or Upload Browser Favicon";
+        _isMediaPickerOpen = true;
+    }
+
+    private void ClearLogo()
+    {
+        if (_model is not null)
+        {
+            _model.LogoUrl = null;
+        }
+    }
+
+    private void ClearFavicon()
+    {
+        if (_model is not null)
+        {
+            _model.FaviconUrl = null;
+        }
+    }
+
+    private void HandleMediaSelected(GalleryMediaItemResponse item)
+    {
+        if (_model is not null)
+        {
+            if (string.Equals(_mediaPickerTarget, PickerTargetFavicon, StringComparison.Ordinal))
+            {
+                _model.FaviconUrl = item.PublicUrl;
+            }
+            else
+            {
+                _model.LogoUrl = item.PublicUrl;
+            }
+        }
+
+        _isMediaPickerOpen = false;
+    }
+
+    private void CloseMediaPicker() => _isMediaPickerOpen = false;
+
+    private void HandleResetDefaults()
+    {
+        if (_model is null)
+        {
+            return;
+        }
+
+        HomePageEditorPresets.ApplyOasisStylePreset(_model);
+        _errorMessage = null;
+        _statusMessage = "Restored default Oasis design tokens in the studio. Click Save Design & Style to publish.";
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        if (_model is null || OnSaveAsync is null || _isSaving)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            var result = await OnSaveAsync(_model.ToDto(), CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _lastAppliedInitial = result.Value;
+                _model = HomePageStyleEditorModel.FromDto(result.Value);
+                _statusMessage = "Design and style settings saved and applied to the storefront.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save design and style settings.";
+            }
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private static string SafeHex(string? value, string fallback) =>
+        IsSixDigitHex(value) ? value!.Trim() : fallback;
+
+    private static string? SafeOptionalHex(string? value) =>
+        IsSixDigitHex(value) ? value!.Trim() : null;
+
+    private static string SafeFontFamily(string? value, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > 200)
+        {
+            return fallback;
+        }
+
+        foreach (var ch in trimmed)
+        {
+            if (!(char.IsAsciiLetterOrDigit(ch) || ch is ' ' or ',' or '\'' or '"' or '-'))
+            {
+                return fallback;
+            }
+        }
+
+        return trimmed;
+    }
+
+    private static double SafeOpacity(double value, double fallback) =>
+        double.IsFinite(value) ? Math.Clamp(value, 0.0, 0.95) : fallback;
+
+    private static bool IsSixDigitHex(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length != 7 || trimmed[0] != '#')
+        {
+            return false;
+        }
+
+        for (var i = 1; i < 7; i++)
+        {
+            if (!Uri.IsHexDigit(trimmed[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

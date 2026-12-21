@@ -1,9 +1,14 @@
+using System.Security.Claims;
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Layout;
@@ -12,6 +17,19 @@ namespace ZeroCoolVenue.Tests.Layout;
 
 public sealed class MainLayoutTests : TestContext
 {
+    private readonly ICmsService _cmsService = Substitute.For<ICmsService>();
+    private readonly IAuthorizationService _authorizationService = Substitute.For<IAuthorizationService>();
+
+    public MainLayoutTests()
+    {
+        _cmsService.GetPublicNavigationAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(SiteNavigationDefaults.CreateDefault()));
+        _authorizationService.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
+            .Returns(AuthorizationResult.Failed());
+
+        Services.AddSingleton(_cmsService);
+        Services.AddSingleton(_authorizationService);
+    }
     private static TenantThemeSnapshot CreateOasisTheme(
         bool enableAnimations = true,
         string buttonShape = ButtonShapes.Pill,
@@ -460,6 +478,280 @@ public sealed class MainLayoutTests : TestContext
         var mapsLink = cut.Find("footer a.site-footer__contact-link[href^='https://www.google.com/maps/search/?api=1&query=']");
         mapsLink.GetAttribute("aria-label").Should().BeNull();
         mapsLink.GetAttribute("title").Should().Contain("Open Oasis Grand Hall address in maps");
+    }
+
+    [Fact]
+    public void MainLayout_WhenCustomTenantNavigationReturned_WiresHeaderMobileDrawerAndFooterColumns()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        var customNav = new SiteNavigationConfigDto(
+            HeaderLinks:
+            [
+                new SiteNavLinkDto("Corporate", "/corporate-events", IsVisible: true, SortOrder: 2),
+                new SiteNavLinkDto("Hidden Link", "/hidden", IsVisible: false, SortOrder: 1),
+                new SiteNavLinkDto("Home", "/", IsVisible: true, SortOrder: 0),
+                new SiteNavLinkDto("Virtual Tour", "https://tours.example.com/oasis", IsVisible: true, SortOrder: 3, OpenInNewTab: true)
+            ],
+            PrimaryCta: new SiteNavLinkDto("Schedule Visit", "/book-a-tour", IsVisible: true, SortOrder: 0),
+            UtilityLinks:
+            [
+                new SiteNavLinkDto("Check Dates", "/availability", IsVisible: true, SortOrder: 0),
+                new SiteNavLinkDto("Hidden Util", "/secret", IsVisible: false, SortOrder: 1),
+                new SiteNavLinkDto("Client Login", "/login", IsVisible: true, SortOrder: 2)
+            ],
+            FooterColumns:
+            [
+                new SiteFooterColumnDto(
+                    Heading: "Resources",
+                    Links:
+                    [
+                        new SiteNavLinkDto("FAQ", "/faq", IsVisible: true, SortOrder: 1),
+                        new SiteNavLinkDto("Guide", "https://docs.example.com/guide", IsVisible: true, SortOrder: 0, OpenInNewTab: true)
+                    ],
+                    SortOrder: 1),
+                new SiteFooterColumnDto(
+                    Heading: "Discover",
+                    Links:
+                    [
+                        new SiteNavLinkDto("Weddings", "/weddings", IsVisible: true, SortOrder: 0),
+                        new SiteNavLinkDto("Hidden Item", "/none", IsVisible: false, SortOrder: 1)
+                    ],
+                    SortOrder: 0)
+            ]);
+
+        _cmsService.GetPublicNavigationAsync(false, Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(customNav));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert — desktop header links sorted & filtered, with noopener noreferrer on new-tab
+        var headerLinks = cut.FindAll("nav.site-nav a").ToList();
+        headerLinks.Select(a => a.TextContent.Trim()).Should().Equal("Home", "Corporate", "Virtual Tour");
+        headerLinks[2].GetAttribute("target").Should().Be("_blank");
+        headerLinks[2].GetAttribute("rel").Should().Be("noopener noreferrer");
+
+        // Assert — mobile drawer mirrors desktop header, utility, and CTA
+        var drawerLinks = cut.FindAll("nav.mobile-drawer__nav a").ToList();
+        drawerLinks.Select(a => a.TextContent.Trim()).Should().Equal("Home", "Corporate", "Virtual Tour");
+        cut.Find("a.site-cta").TextContent.Trim().Should().Be("Schedule Visit");
+        cut.Find("a.mobile-drawer__cta").TextContent.Trim().Should().Be("Schedule Visit");
+
+        var utilityLinks = cut.FindAll("details.site-utility .site-utility__menu a");
+        utilityLinks.Select(a => a.TextContent.Trim()).Should().Equal("Check Dates", "Client Login");
+
+        // Assert — footer columns rendered in SortOrder before Contact Us
+        var headings = cut.FindAll("footer h3.site-footer__heading").Select(h => h.TextContent.Trim()).ToList();
+        headings.Should().Equal("Discover", "Resources", "Contact Us");
+
+        var footerLinks = cut.FindAll("footer ul.site-footer__links a").ToList();
+        footerLinks.Select(a => a.TextContent.Trim()).Should().Equal("Weddings", "Guide", "FAQ");
+        footerLinks[1].GetAttribute("target").Should().Be("_blank");
+        footerLinks[1].GetAttribute("rel").Should().Be("noopener noreferrer");
+    }
+
+    [Fact]
+    public async Task MainLayout_WhenPreviewRequestedWithoutVenueAdminAuthorization_LoadsPublishedAndHidesPreviewBanner()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/?preview=true");
+
+        var customerPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim(ClaimTypes.Role, AppRoles.VenueCustomer)], "TestAuth"));
+
+        // Act
+        var cut = RenderComponent<MainLayout>(parameters =>
+            parameters.AddCascadingValue(Task.FromResult(new AuthenticationState(customerPrincipal))));
+
+        // Assert
+        await _cmsService.Received(1).GetPublicNavigationAsync(false, Arg.Any<CancellationToken>());
+        await _cmsService.DidNotReceive().GetPublicNavigationAsync(true, Arg.Any<CancellationToken>());
+        cut.FindAll("[data-testid='nav-preview-banner']").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task MainLayout_WhenPreviewRequestedByAuthorizedVenueAdmin_LoadsDraftNavigationAndRendersPreviewBanner()
+    {
+        // Arrange
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        var draftNav = SiteNavigationDefaults.CreateDefault() with
+        {
+            HeaderLinks =
+            [
+                new SiteNavLinkDto("Home", "/", true, 0),
+                new SiteNavLinkDto("Draft Gala", "/gala", true, 1)
+            ]
+        };
+
+        _authorizationService.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Is<object?>(r => r == null), AppPolicies.RequireVenueAdmin)
+            .Returns(AuthorizationResult.Success());
+        _cmsService.GetPublicNavigationAsync(true, Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(draftNav));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var navManager = Services.GetRequiredService<NavigationManager>();
+        navManager.NavigateTo("http://localhost/?preview=true");
+
+        var adminPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim(ClaimTypes.Role, AppRoles.VenueAdmin)], "TestAuth"));
+
+        // Act
+        var cut = RenderComponent<MainLayout>(parameters =>
+            parameters.AddCascadingValue(Task.FromResult(new AuthenticationState(adminPrincipal))));
+
+        // Assert
+        await _cmsService.Received(1).GetPublicNavigationAsync(true, Arg.Any<CancellationToken>());
+        cut.Find("[data-testid='nav-preview-banner']").TextContent.Should().Contain("Previewing unpublished navigation draft");
+        cut.FindAll("nav.site-nav a").Select(a => a.TextContent.Trim()).Should().Equal("Home", "Draft Gala");
+    }
+
+    [Fact]
+    public void MainLayout_WhenNavigationContainsUnsafeUrlsOrFails_FiltersUnsafeLinksAndFallsBackToDefaults()
+    {
+        // Arrange — Part 1: unsafe URLs in navigation payload
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        var unsafeNav = new SiteNavigationConfigDto(
+            HeaderLinks:
+            [
+                new SiteNavLinkDto("Home", "/", true, 0),
+                new SiteNavLinkDto("XSS", "javascript:alert(1)", true, 1),
+                new SiteNavLinkDto("ProtoRel", "//evil.example/phish", true, 2)
+            ],
+            PrimaryCta: new SiteNavLinkDto("Evil CTA", "javascript:void(0)", true, 0),
+            UtilityLinks: [new SiteNavLinkDto("Data", "data:text/html,hi", true, 0)],
+            FooterColumns:
+            [
+                new SiteFooterColumnDto(
+                    "Company",
+                    [new SiteNavLinkDto("Safe About", "/about", true, 0), new SiteNavLinkDto("Bad", "javascript:alert(2)", true, 1)],
+                    0)
+            ]);
+
+        _cmsService.GetPublicNavigationAsync(false, Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Ok(unsafeNav));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        // Act
+        var cut = RenderComponent<MainLayout>();
+
+        // Assert
+        cut.FindAll("a[href^='javascript:']").Should().BeEmpty();
+        cut.FindAll("a[href^='data:']").Should().BeEmpty();
+        cut.FindAll("a[href^='//']").Should().BeEmpty();
+        cut.FindAll("nav.site-nav a").Select(a => a.TextContent.Trim()).Should().Equal("Home");
+        cut.FindAll("a.site-cta").Should().BeEmpty();
+        cut.FindAll("details.site-utility").Should().BeEmpty();
+        cut.FindAll("footer ul.site-footer__links a").Select(a => a.TextContent.Trim()).Should().Equal("Safe About");
+
+        // Arrange — Part 2: CMS service failure falls back to Oasis default navigation
+        _cmsService.GetPublicNavigationAsync(false, Arg.Any<CancellationToken>())
+            .Returns(CmsResult.Fail<SiteNavigationConfigDto>(500, "Unavailable"));
+
+        var fallbackCut = RenderComponent<MainLayout>();
+        fallbackCut.FindAll("nav.site-nav a").Select(a => a.TextContent.Trim()).Should().Equal(
+            "Home",
+            "Weddings & Events",
+            "Gallery",
+            "Payment",
+            "About");
+        fallbackCut.Find("a.site-cta").TextContent.Trim().Should().Be("Book a Tour");
+        fallbackCut.FindAll("footer ul.site-footer__links a").Select(a => a.TextContent.Trim()).Should().Equal(
+            "Home",
+            "Gallery",
+            "Pricing",
+            "Book a Tour",
+            "About");
+    }
+
+    [Fact]
+    public void MainLayout_WhenHeaderAndFooterVariantsConfigured_AppliesExpectedChromeClassesWithoutAffectingDefaults()
+    {
+        // Arrange — Part 1: default Oasis floating header + classic footer
+        var tenantThemeService = Substitute.For<ITenantThemeService>();
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme());
+
+        var homePageService = Substitute.For<IHomePageService>();
+        homePageService.GetPublicHomePageAsync(Arg.Any<CancellationToken>())
+            .Returns(HomePageResult.Ok(CreateOasisHomePageResponse()));
+
+        Services.AddSingleton(tenantThemeService);
+        Services.AddSingleton(homePageService);
+
+        var defaultCut = RenderComponent<MainLayout>();
+        var defaultHeader = defaultCut.Find("header");
+        var defaultFooter = defaultCut.Find("footer");
+        defaultHeader.ClassList.Should().Contain("site-header");
+        defaultHeader.ClassList.Should().NotContain("site-header--solid");
+        defaultHeader.ClassList.Should().NotContain("site-header--centered");
+        defaultFooter.ClassList.Should().Contain("site-footer");
+        defaultFooter.ClassList.Should().NotContain("site-footer--compact");
+        defaultFooter.ClassList.Should().NotContain("site-footer--centered");
+
+        // Arrange — Part 2: solid header + centered footer
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme() with
+            {
+                HeaderVariant = HeaderVariants.Solid,
+                FooterVariant = FooterVariants.Centered
+            });
+
+        var solidCut = RenderComponent<MainLayout>();
+        solidCut.Find("header").ClassList.Should().Contain("site-header--solid");
+        solidCut.Find("footer").ClassList.Should().Contain("site-footer--centered");
+
+        // Arrange — Part 3: centered header + compact footer
+        tenantThemeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(CreateOasisTheme() with
+            {
+                HeaderVariant = HeaderVariants.Centered,
+                FooterVariant = FooterVariants.Compact
+            });
+
+        var centeredCut = RenderComponent<MainLayout>();
+        centeredCut.Find("header").ClassList.Should().Contain("site-header--centered");
+        centeredCut.Find("footer").ClassList.Should().Contain("site-footer--compact");
     }
 
     private static string FindRepoRoot()

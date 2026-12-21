@@ -1,0 +1,8 @@
+@page "/{Slug}"
+
+<CmsPageView Slug="@Slug" IncludeEventVenueJsonLd="false" />
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+}

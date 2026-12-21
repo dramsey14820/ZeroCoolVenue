@@ -23,7 +23,9 @@ public sealed record TenantThemeConfig(
     string? AboutSectionBg = null,
     string? ExperiencesSectionBg = null,
     string? GallerySectionBg = null,
-    string? FooterBg = null);
+    string? FooterBg = null,
+    string HeaderVariant = HeaderVariants.Floating,
+    string FooterVariant = FooterVariants.Classic);
 
 public sealed record TenantBookingRules(
     IReadOnlyList<int> AllowedDaysOfWeek,
@@ -43,11 +45,24 @@ public sealed record ResolvedTenant(
     string Name,
     string TimeZoneId,
     bool IsActive,
-    TenantThemeSnapshot Theme);
+    TenantThemeSnapshot Theme,
+    string? CanonicalCustomHost = null);
 
 public sealed class TenancyOptions
 {
     public const string SectionName = "Tenancy";
 
     public string FallbackSlug { get; set; } = "oasis-grand-hall";
+    public string PlatformBaseDomain { get; set; } = "zerocoolvenue.com";
+    public string[] PlatformHosts { get; set; } =
+    [
+        "zerocoolvenue.com",
+        "www.zerocoolvenue.com",
+        "zerocoolvenue.localtest.me",
+        "www.zerocoolvenue.localtest.me"
+    ];
+    public bool EnableCanonicalCustomDomainRedirect { get; set; } = true;
+    public bool TrustForwardedHeaders { get; set; } = true;
+    public string CustomDomainCnameTarget { get; set; } = "zerocoolvenue.com";
+    public string DnsOverHttpsEndpoint { get; set; } = "https://cloudflare-dns.com/dns-query";
 }

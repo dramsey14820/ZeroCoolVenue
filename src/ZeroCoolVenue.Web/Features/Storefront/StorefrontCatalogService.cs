@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
@@ -14,12 +15,11 @@ namespace ZeroCoolVenue.Web.Features.Storefront;
 public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
 {
     private const int MaxListItems = 30;
-    private static readonly string[] SitemapPaths =
+    private static readonly string[] CoreSitemapPaths =
     [
         "/",
         "/weddings-events",
         "/gallery",
-        "/about",
         "/book-a-tour",
         "/availability",
         "/payment"
@@ -79,7 +79,8 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
 
         var publishedGallery = await dbContext.GalleryMedia
             .AsNoTracking()
-            .Where(g => g.IsPublished)
+            .Where(g => g.IsPublished
+                && (g.UsageScope == MediaUsageScopes.Gallery || g.UsageScope == MediaUsageScopes.Both))
             .ToListAsync(cancellationToken);
 
         var galleryItems = publishedGallery
@@ -179,10 +180,38 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             ? "http"
             : "https";
 
+        var cmsSlugs = await dbContext.CmsPages
+            .AsNoTracking()
+            .Where(p => p.IsEnabled && p.IncludeInSitemap && p.Status == CmsPageStatuses.Published)
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.Slug)
+            .Select(p => p.Slug)
+            .ToListAsync(cancellationToken);
+
+        var allPaths = new List<string>(CoreSitemapPaths.Length + cmsSlugs.Count);
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var path in CoreSitemapPaths)
+        {
+            if (seenPaths.Add(path))
+            {
+                allPaths.Add(path);
+            }
+        }
+
+        foreach (var slug in cmsSlugs)
+        {
+            var cmsPath = $"/{slug.Trim().Trim('/')}";
+            if (cmsPath.Length > 1 && seenPaths.Add(cmsPath))
+            {
+                allPaths.Add(cmsPath);
+            }
+        }
+
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var urlset = new XElement(
             ns + "urlset",
-            SitemapPaths.Select(path =>
+            allPaths.Select(path =>
                 new XElement(
                     ns + "url",
                     new XElement(ns + "loc", $"{normalizedScheme}://{host}{path}"))));
@@ -761,7 +790,10 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             AltText: entity.AltText,
             SortOrder: entity.SortOrder,
             IsPublished: entity.IsPublished,
-            CreatedAtUtc: entity.CreatedAtUtc);
+            CreatedAtUtc: entity.CreatedAtUtc,
+            UsageScope: entity.UsageScope,
+            VideoProvider: entity.VideoProvider,
+            EmbedUrl: entity.EmbedUrl);
 
     private static List<string> DeserializeStringList(string json)
     {

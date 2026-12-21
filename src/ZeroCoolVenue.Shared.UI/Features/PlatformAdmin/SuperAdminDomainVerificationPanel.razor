@@ -1,0 +1,425 @@
+@using System.Globalization
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IDomainVerificationService DomainVerificationService
+@inject IPlatformAdminService PlatformAdminService
+
+<div class="domain-panel" data-testid="superadmin-domain-verification-panel">
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="domain-banner domain-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="domain-banner domain-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <div class="domain-routing-summary" data-testid="domain-routing-summary">
+        @{
+            var platformDomain = _domains.FirstOrDefault(d => d.IsPlatformManaged);
+            var defaultSubdomain = platformDomain?.HostName
+                ?? (!string.IsNullOrWhiteSpace(TenantSlug) ? $"{TenantSlug}.zerocoolvenue.com" : null);
+            var primaryCustomDomain = _domains.FirstOrDefault(d => !d.IsPlatformManaged && d.IsPrimary && d.SslVerified);
+        }
+        <div class="routing-summary__row">
+            <span class="routing-summary__label">Default Platform Subdomain</span>
+            <code class="dns-code">@(defaultSubdomain ?? "Not provisioned")</code>
+        </div>
+        <div class="routing-summary__row">
+            @if (primaryCustomDomain is not null)
+            {
+                <span class="domain-badge domain-badge--verified">Canonical 301 redirect active</span>
+                <p class="routing-summary__detail">
+                    Traffic to <code class="dns-code">@(defaultSubdomain ?? "the platform subdomain")</code> redirects to
+                    <code class="dns-code">@($"https://{primaryCustomDomain.HostName}/")</code>.
+                </p>
+            }
+            else
+            {
+                <span class="domain-badge domain-badge--neutral">Canonical redirect inactive</span>
+                <p class="routing-summary__detail">
+                    Platform subdomain serves traffic directly until a verified custom domain is set as primary.
+                </p>
+            }
+        </div>
+    </div>
+
+    @if (_domains.Count == 0 && string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="domain-empty">No domains are currently mapped to this venue.</p>
+    }
+    else if (_domains.Count > 0)
+    {
+        <ul class="domain-list">
+            @foreach (var domain in _domains)
+            {
+                var hasCheck = _checkResults.TryGetValue(domain.DomainId, out var checkResult);
+                var isVerifying = _verifyingDomainId == domain.DomainId;
+                var isPromoting = _promotingDomainId == domain.DomainId;
+                var canSetPrimary = domain.IsPlatformManaged || domain.SslVerified;
+                var errorText = checkResult?.FailureReason ?? domain.LastVerificationError;
+
+                <li class="domain-item" data-testid="domain-item" data-domain-id="@domain.DomainId">
+                    <div class="domain-item__header">
+                        <div class="domain-item__identity">
+                            <strong class="domain-hostname">@domain.HostName</strong>
+                            <div class="domain-badges">
+                                <span class="domain-badge @(domain.IsPrimary ? "domain-badge--primary" : "domain-badge--neutral")">
+                                    @(domain.IsPrimary ? "Primary" : "Secondary")
+                                </span>
+                                <span class="domain-badge domain-badge--neutral">
+                                    @(domain.IsPlatformManaged ? "Platform Subdomain" : "Custom Domain")
+                                </span>
+                                <span class="domain-badge @GetStatusBadgeClass(domain.VerificationStatus)" data-testid="domain-status-badge">
+                                    @domain.VerificationStatus
+                                </span>
+                                <span class="domain-badge @(domain.SslVerified ? "domain-badge--verified" : "domain-badge--pending")">
+                                    @(domain.SslVerified ? "SSL Verified" : "SSL Pending")
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="domain-actions">
+                            <button type="button"
+                                    class="btn-luxury btn-luxury--outline"
+                                    data-testid="verify-domain-btn"
+                                    disabled="@isVerifying"
+                                    @onclick="() => HandleVerifyDomainAsync(domain.DomainId)">
+                                @(isVerifying ? "Verifying..." : "Verify DNS")
+                            </button>
+
+                            @if (!domain.IsPrimary)
+                            {
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="set-primary-btn"
+                                        disabled="@(!canSetPrimary || isPromoting)"
+                                        title="@(canSetPrimary ? "Promote this domain to primary" : "Verify DNS before setting as primary")"
+                                        @onclick="() => HandleSetPrimaryAsync(domain.DomainId)">
+                                    @(isPromoting ? "Updating..." : "Set as Primary")
+                                </button>
+                            }
+
+                            @if (_domains.Count > 1)
+                            {
+                                <form @onsubmit="() => HandleRemoveDomainAsync(domain.DomainId)" @onsubmit:preventDefault="true">
+                                    <button type="submit"
+                                            class="btn-luxury btn-luxury--outline btn-luxury--danger"
+                                            data-testid="remove-domain-btn">
+                                        Remove
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+
+                    @if (domain.IsPlatformManaged)
+                    {
+                        <p class="domain-managed-note" data-testid="platform-managed-note">
+                            Managed automatically by ZeroCoolVenue — no external DNS records required.
+                        </p>
+                    }
+                    else if (domain.TxtRecord is not null || domain.CnameRecord is not null)
+                    {
+                        <div class="dns-instructions" data-testid="dns-instructions">
+                            <p class="dns-instructions__title">Required DNS Records</p>
+                            <div class="dns-record-list">
+                                @if (domain.TxtRecord is not null)
+                                {
+                                    var txtMatched = hasCheck && checkResult is not null
+                                        ? checkResult.TxtVerified
+                                        : domain.TxtRecord.IsVerified;
+                                    <div class="dns-record-row">
+                                        <span class="dns-record-type">@domain.TxtRecord.RecordType</span>
+                                        <div class="dns-record-cell">
+                                            <span class="dns-record-label">Host</span>
+                                            <code class="dns-code">@domain.TxtRecord.HostName</code>
+                                        </div>
+                                        <div class="dns-record-cell">
+                                            <span class="dns-record-label">Value</span>
+                                            <code class="dns-code">@domain.TxtRecord.ExpectedValue</code>
+                                        </div>
+                                        <span class="domain-badge @(txtMatched ? "domain-badge--verified" : "domain-badge--pending")">
+                                            @(txtMatched ? "Matched" : "Pending")
+                                        </span>
+                                    </div>
+                                }
+
+                                @if (domain.CnameRecord is not null)
+                                {
+                                    var cnameMatched = hasCheck && checkResult is not null
+                                        ? checkResult.CnameVerified
+                                        : domain.CnameRecord.IsVerified;
+                                    <div class="dns-record-row">
+                                        <span class="dns-record-type">@domain.CnameRecord.RecordType</span>
+                                        <div class="dns-record-cell">
+                                            <span class="dns-record-label">Host</span>
+                                            <code class="dns-code">@domain.CnameRecord.HostName</code>
+                                        </div>
+                                        <div class="dns-record-cell">
+                                            <span class="dns-record-label">Target</span>
+                                            <code class="dns-code">@domain.CnameRecord.ExpectedValue</code>
+                                        </div>
+                                        <span class="domain-badge @(cnameMatched ? "domain-badge--verified" : "domain-badge--pending")">
+                                            @(cnameMatched ? "Matched" : "Pending")
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (domain.LastVerificationAttemptUtc.HasValue || domain.VerifiedAtUtc.HasValue)
+                    {
+                        <div class="domain-timestamps">
+                            @if (domain.LastVerificationAttemptUtc.HasValue)
+                            {
+                                <span>Last checked: @FormatUtc(domain.LastVerificationAttemptUtc.Value)</span>
+                            }
+                            @if (domain.VerifiedAtUtc.HasValue)
+                            {
+                                <span>Verified: @FormatUtc(domain.VerifiedAtUtc.Value)</span>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(errorText))
+                    {
+                        <p class="domain-verification-error" data-testid="domain-verification-error" role="alert">@errorText</p>
+                    }
+
+                    @if (hasCheck && checkResult is { Verified: false })
+                    {
+                        <div class="observed-dns" data-testid="observed-dns-records">
+                            <p class="observed-dns__title">Observed DNS Records</p>
+                            <p class="observed-dns__line">
+                                <span class="dns-record-label">TXT</span>
+                                <code class="dns-code">@FormatObservedRecords(checkResult.ObservedTxtRecords)</code>
+                            </p>
+                            <p class="observed-dns__line">
+                                <span class="dns-record-label">CNAME</span>
+                                <code class="dns-code">@FormatObservedRecords(checkResult.ObservedCnameTargets)</code>
+                            </p>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    <EditForm Model="_addDomainInput" OnValidSubmit="HandleAddDomainAsync" class="add-domain-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <p class="add-domain-hint">
+            Custom domains start in <strong>Pending</strong> status until their TXT and CNAME records are confirmed via <strong>Verify DNS</strong>.
+        </p>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="new-host">Hostname</label>
+                <InputText id="new-host" @bind-Value="_addDomainInput.HostName" placeholder="custom.example.com" />
+            </div>
+            <label class="checkbox-field">
+                <InputCheckbox @bind-Value="_addDomainInput.IsPrimary" />
+                <span>Set as primary domain</span>
+            </label>
+            <label class="checkbox-field">
+                <InputCheckbox @bind-Value="_addDomainInput.SslVerified" />
+                <span>SSL verified</span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-luxury">Add Domain</button>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [Parameter]
+    public string? TenantSlug { get; set; }
+
+    private List<DomainVerificationStateResponse> _domains = [];
+    private readonly Dictionary<Guid, DomainVerificationCheckResponse> _checkResults = [];
+    private AddDomainFormModel _addDomainInput = new();
+    private Guid _loadedTenantId;
+    private Guid? _verifyingDomainId;
+    private Guid? _promotingDomainId;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TenantId == Guid.Empty || _loadedTenantId == TenantId)
+        {
+            return;
+        }
+
+        _loadedTenantId = TenantId;
+        _checkResults.Clear();
+        _statusMessage = null;
+        _errorMessage = null;
+        await LoadDomainsAsync(clearErrors: true);
+    }
+
+    private async Task LoadDomainsAsync(bool clearErrors)
+    {
+        if (clearErrors)
+        {
+            _errorMessage = null;
+        }
+
+        var result = await DomainVerificationService.GetTenantDomainsVerificationStateAsync(TenantId, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            if (clearErrors || string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load domain verification state.";
+            }
+
+            if (clearErrors)
+            {
+                _domains = [];
+            }
+
+            return;
+        }
+
+        _domains = [.. result.Value];
+    }
+
+    private async Task HandleVerifyDomainAsync(Guid domainId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+        _verifyingDomainId = domainId;
+
+        try
+        {
+            var result = await DomainVerificationService.VerifyDomainAsync(TenantId, domainId, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "DNS verification failed.";
+                await LoadDomainsAsync(clearErrors: false);
+                return;
+            }
+
+            var check = result.Value;
+            _checkResults[domainId] = check;
+
+            var index = _domains.FindIndex(d => d.DomainId == domainId);
+            if (index >= 0)
+            {
+                _domains[index] = check.Domain;
+            }
+            else
+            {
+                await LoadDomainsAsync(clearErrors: false);
+            }
+
+            if (check.Verified)
+            {
+                _statusMessage = $"DNS verified for '{check.Domain.HostName}'.";
+            }
+            else
+            {
+                _errorMessage = check.FailureReason ?? $"DNS verification failed for '{check.Domain.HostName}'.";
+            }
+        }
+        finally
+        {
+            _verifyingDomainId = null;
+        }
+    }
+
+    private async Task HandleSetPrimaryAsync(Guid domainId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+        _promotingDomainId = domainId;
+
+        try
+        {
+            var result = await DomainVerificationService.SetPrimaryDomainAsync(TenantId, domainId, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Failed to promote domain to primary.";
+            }
+            else
+            {
+                _statusMessage = $"'{result.Value.HostName}' is now the primary domain.";
+            }
+
+            await LoadDomainsAsync(clearErrors: false);
+        }
+        finally
+        {
+            _promotingDomainId = null;
+        }
+    }
+
+    private async Task HandleAddDomainAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.AddTenantDomainAsync(
+            TenantId,
+            new AddTenantDomainRequest(_addDomainInput.HostName, _addDomainInput.IsPrimary, _addDomainInput.SslVerified),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to add domain.";
+            return;
+        }
+
+        _statusMessage = $"Added domain '{result.Value?.HostName}'.";
+        _addDomainInput = new AddDomainFormModel();
+        await LoadDomainsAsync(clearErrors: false);
+    }
+
+    private async Task HandleRemoveDomainAsync(Guid domainId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await PlatformAdminService.RemoveTenantDomainAsync(TenantId, domainId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Failed to remove domain.";
+            return;
+        }
+
+        _checkResults.Remove(domainId);
+        _statusMessage = "Domain removed.";
+        await LoadDomainsAsync(clearErrors: false);
+    }
+
+    private static string GetStatusBadgeClass(string status) => status switch
+    {
+        DomainVerificationStatuses.Verified => "domain-badge--verified",
+        DomainVerificationStatuses.Failed => "domain-badge--failed",
+        _ => "domain-badge--pending"
+    };
+
+    private static string FormatUtc(DateTimeOffset value) =>
+        value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
+
+    private static string FormatObservedRecords(IReadOnlyList<string> records) =>
+        records.Count > 0 ? string.Join(", ", records) : "None found";
+
+    private sealed class AddDomainFormModel
+    {
+        [Required]
+        [StringLength(255)]
+        public string HostName { get; set; } = string.Empty;
+
+        public bool IsPrimary { get; set; }
+        public bool SslVerified { get; set; }
+    }
+}

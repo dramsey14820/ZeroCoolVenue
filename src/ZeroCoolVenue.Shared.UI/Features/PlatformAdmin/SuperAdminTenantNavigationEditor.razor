@@ -1,0 +1,369 @@
+@using ZeroCoolVenue.Shared.UI.Features.Cms
+@inject ICmsService CmsService
+
+<div class="sa-nav-editor" data-testid="superadmin-tenant-navigation-editor">
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="sa-nav-banner sa-nav-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="sa-nav-banner sa-nav-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_editor is not null)
+    {
+        <form class="superadmin-nav-form"
+              aria-label="Edit tenant navigation menu"
+              @onsubmit="HandleSaveDraftAsync"
+              @onsubmit:preventDefault="true">
+            <section class="sa-nav-section">
+                <div class="sa-nav-section__header">
+                    <h3>Header Navigation Links (@_editor.HeaderLinks.Count / @SiteNavigationDefaults.MaxHeaderLinks)</h3>
+                    <button type="button"
+                            class="sa-nav-btn"
+                            data-testid="superadmin-nav-add-header-btn"
+                            disabled="@(_editor.HeaderLinks.Count >= SiteNavigationDefaults.MaxHeaderLinks)"
+                            @onclick="AddHeaderLink">
+                        Add Header Link
+                    </button>
+                </div>
+
+                <div class="sa-nav-rows">
+                    @for (var i = 0; i < _editor.HeaderLinks.Count; i++)
+                    {
+                        var idx = i;
+                        var link = _editor.HeaderLinks[idx];
+                        <div class="sa-nav-row" @key="link">
+                            <div class="sa-nav-field">
+                                <label for="sa-hdr-label-@idx">Label</label>
+                                <input id="sa-hdr-label-@idx" type="text" maxlength="@SiteNavigationDefaults.MaxLabelLength" @bind="link.Label" />
+                            </div>
+                            <div class="sa-nav-field">
+                                <label for="sa-hdr-href-@idx">Route / HTTPS URL</label>
+                                <input id="sa-hdr-href-@idx" type="text" maxlength="@SiteNavigationDefaults.MaxUrlLength" @bind="link.Href" />
+                            </div>
+                            <label class="sa-nav-check" for="sa-hdr-vis-@idx">
+                                <input id="sa-hdr-vis-@idx" type="checkbox" @bind="link.IsVisible" />
+                                <span>Visible</span>
+                            </label>
+                            <div class="sa-nav-row-actions">
+                                <button type="button" class="sa-nav-btn" disabled="@(idx == 0)" @onclick="() => MoveItem(_editor.HeaderLinks, idx, -1)">Up</button>
+                                <button type="button" class="sa-nav-btn" disabled="@(idx == _editor.HeaderLinks.Count - 1)" @onclick="() => MoveItem(_editor.HeaderLinks, idx, 1)">Down</button>
+                                <button type="button" class="sa-nav-btn sa-nav-btn--danger" @onclick="() => _editor.HeaderLinks.RemoveAt(idx)">Remove</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="sa-nav-section">
+                <div class="sa-nav-section__header">
+                    <h3>Primary Call-to-Action Button</h3>
+                </div>
+                <div class="sa-nav-row">
+                    <div class="sa-nav-field">
+                        <label for="sa-cta-label">CTA Label</label>
+                        <input id="sa-cta-label" type="text" maxlength="@SiteNavigationDefaults.MaxLabelLength" @bind="_editor.PrimaryCta.Label" />
+                    </div>
+                    <div class="sa-nav-field">
+                        <label for="sa-cta-href">CTA Target</label>
+                        <input id="sa-cta-href" type="text" maxlength="@SiteNavigationDefaults.MaxUrlLength" @bind="_editor.PrimaryCta.Href" />
+                    </div>
+                    <label class="sa-nav-check" for="sa-cta-vis">
+                        <input id="sa-cta-vis" type="checkbox" @bind="_editor.PrimaryCta.IsVisible" />
+                        <span>Visible</span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="sa-nav-section">
+                <div class="sa-nav-section__header">
+                    <h3>Utility Menu Links (@_editor.UtilityLinks.Count / @SiteNavigationDefaults.MaxUtilityLinks)</h3>
+                    <button type="button"
+                            class="sa-nav-btn"
+                            disabled="@(_editor.UtilityLinks.Count >= SiteNavigationDefaults.MaxUtilityLinks)"
+                            @onclick="AddUtilityLink">
+                        Add Utility Link
+                    </button>
+                </div>
+
+                <div class="sa-nav-rows">
+                    @for (var i = 0; i < _editor.UtilityLinks.Count; i++)
+                    {
+                        var idx = i;
+                        var link = _editor.UtilityLinks[idx];
+                        <div class="sa-nav-row" @key="link">
+                            <div class="sa-nav-field">
+                                <label for="sa-util-label-@idx">Label</label>
+                                <input id="sa-util-label-@idx" type="text" maxlength="@SiteNavigationDefaults.MaxLabelLength" @bind="link.Label" />
+                            </div>
+                            <div class="sa-nav-field">
+                                <label for="sa-util-href-@idx">Route / HTTPS URL</label>
+                                <input id="sa-util-href-@idx" type="text" maxlength="@SiteNavigationDefaults.MaxUrlLength" @bind="link.Href" />
+                            </div>
+                            <label class="sa-nav-check" for="sa-util-vis-@idx">
+                                <input id="sa-util-vis-@idx" type="checkbox" @bind="link.IsVisible" />
+                                <span>Visible</span>
+                            </label>
+                            <div class="sa-nav-row-actions">
+                                <button type="button" class="sa-nav-btn sa-nav-btn--danger" @onclick="() => _editor.UtilityLinks.RemoveAt(idx)">Remove</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="sa-nav-section">
+                <div class="sa-nav-section__header">
+                    <h3>Footer Link Columns (@_editor.FooterColumns.Count / @SiteNavigationDefaults.MaxFooterColumns)</h3>
+                    <button type="button"
+                            class="sa-nav-btn"
+                            disabled="@(_editor.FooterColumns.Count >= SiteNavigationDefaults.MaxFooterColumns)"
+                            @onclick="AddFooterColumn">
+                        Add Footer Column
+                    </button>
+                </div>
+
+                <div class="sa-nav-rows">
+                    @for (var c = 0; c < _editor.FooterColumns.Count; c++)
+                    {
+                        var colIdx = c;
+                        var col = _editor.FooterColumns[colIdx];
+                        <div class="sa-footer-col" @key="col">
+                            <div class="sa-nav-section__header">
+                                <div class="sa-nav-field">
+                                    <label for="sa-fcol-head-@colIdx">Column Heading</label>
+                                    <input id="sa-fcol-head-@colIdx" type="text" maxlength="@SiteNavigationDefaults.MaxLabelLength" @bind="col.Heading" />
+                                </div>
+                                <div class="sa-nav-row-actions">
+                                    <button type="button"
+                                            class="sa-nav-btn"
+                                            disabled="@(col.Links.Count >= SiteNavigationDefaults.MaxLinksPerFooterColumn)"
+                                            @onclick="() => AddFooterLink(col)">
+                                        Add Link
+                                    </button>
+                                    <button type="button" class="sa-nav-btn sa-nav-btn--danger" @onclick="() => _editor.FooterColumns.RemoveAt(colIdx)">
+                                        Remove Column
+                                    </button>
+                                </div>
+                            </div>
+
+                            @for (var l = 0; l < col.Links.Count; l++)
+                            {
+                                var linkIdx = l;
+                                var link = col.Links[linkIdx];
+                                <div class="sa-nav-row" @key="link">
+                                    <div class="sa-nav-field">
+                                        <label for="sa-fl-label-@colIdx-@linkIdx">Label</label>
+                                        <input id="sa-fl-label-@colIdx-@linkIdx" type="text" maxlength="@SiteNavigationDefaults.MaxLabelLength" @bind="link.Label" />
+                                    </div>
+                                    <div class="sa-nav-field">
+                                        <label for="sa-fl-href-@colIdx-@linkIdx">Route / HTTPS URL</label>
+                                        <input id="sa-fl-href-@colIdx-@linkIdx" type="text" maxlength="@SiteNavigationDefaults.MaxUrlLength" @bind="link.Href" />
+                                    </div>
+                                    <label class="sa-nav-check" for="sa-fl-vis-@colIdx-@linkIdx">
+                                        <input id="sa-fl-vis-@colIdx-@linkIdx" type="checkbox" @bind="link.IsVisible" />
+                                        <span>Visible</span>
+                                    </label>
+                                    <div class="sa-nav-row-actions">
+                                        <button type="button" class="sa-nav-btn sa-nav-btn--danger" @onclick="() => col.Links.RemoveAt(linkIdx)">Remove</button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <div class="sa-nav-actions">
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        disabled="@_isBusy"
+                        @onclick="HandleResetDefaults">
+                    Reset to Defaults
+                </button>
+                <button type="submit"
+                        class="btn-luxury btn-luxury--outline"
+                        data-testid="superadmin-nav-save-draft-btn"
+                        disabled="@_isBusy">
+                    @(_isSaving ? "Saving..." : "Save Navigation Draft")
+                </button>
+                <button type="button"
+                        class="btn-luxury"
+                        data-testid="superadmin-nav-publish-btn"
+                        disabled="@_isBusy"
+                        @onclick="HandlePublishAsync">
+                    @(_isPublishing ? "Publishing..." : "Publish Navigation")
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    private Guid _loadedTenantId;
+    private SiteNavigationResponse? _response;
+    private SiteNavigationEditorModel? _editor;
+    private bool _isSaving;
+    private bool _isPublishing;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private bool _isBusy => _isSaving || _isPublishing;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TenantId == Guid.Empty || _loadedTenantId == TenantId)
+        {
+            return;
+        }
+
+        _loadedTenantId = TenantId;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await CmsService.GetTenantNavigationAsync(TenantId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _response = result.Value;
+            _editor = SiteNavigationEditorModel.FromConfig(result.Value.Draft);
+        }
+        else
+        {
+            _editor = null;
+            _errorMessage = result?.ErrorMessage ?? "Unable to load tenant navigation.";
+        }
+    }
+
+    private async Task HandleSaveDraftAsync()
+    {
+        if (_editor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            var result = await CmsService.SaveTenantNavigationDraftAsync(TenantId, _editor.ToRequest(), CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _response = result.Value;
+                _editor = SiteNavigationEditorModel.FromConfig(result.Value.Draft);
+                _statusMessage = "Tenant navigation draft saved.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save tenant navigation draft.";
+            }
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task HandlePublishAsync()
+    {
+        if (_editor is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isPublishing = true;
+
+        try
+        {
+            if (_response is not null && !_editor.MatchesConfig(_response.Draft))
+            {
+                var saveResult = await CmsService.SaveTenantNavigationDraftAsync(TenantId, _editor.ToRequest(), CancellationToken.None);
+                if (saveResult is not { Succeeded: true, Value: not null })
+                {
+                    _errorMessage = saveResult?.ErrorMessage ?? "Unable to save navigation draft before publishing.";
+                    return;
+                }
+
+                _response = saveResult.Value;
+                _editor = SiteNavigationEditorModel.FromConfig(saveResult.Value.Draft);
+            }
+
+            var publishResult = await CmsService.PublishTenantNavigationAsync(TenantId, CancellationToken.None);
+            if (publishResult is { Succeeded: true, Value: not null })
+            {
+                _response = publishResult.Value;
+                _editor = SiteNavigationEditorModel.FromConfig(publishResult.Value.Draft);
+                _statusMessage = "Tenant navigation published to the live storefront.";
+            }
+            else
+            {
+                _errorMessage = publishResult?.ErrorMessage ?? "Unable to publish tenant navigation.";
+            }
+        }
+        finally
+        {
+            _isPublishing = false;
+        }
+    }
+
+    private void HandleResetDefaults()
+    {
+        _editor = SiteNavigationEditorModel.FromConfig(SiteNavigationDefaults.CreateDefault());
+        _errorMessage = null;
+        _statusMessage = "Restored default navigation in the editor. Save Draft or Publish to apply.";
+    }
+
+    private void AddHeaderLink()
+    {
+        if (_editor is not null && _editor.HeaderLinks.Count < SiteNavigationDefaults.MaxHeaderLinks)
+        {
+            _editor.HeaderLinks.Add(new SiteNavLinkEditorModel { Label = "New Link", Href = "/", IsVisible = true });
+        }
+    }
+
+    private void AddUtilityLink()
+    {
+        if (_editor is not null && _editor.UtilityLinks.Count < SiteNavigationDefaults.MaxUtilityLinks)
+        {
+            _editor.UtilityLinks.Add(new SiteNavLinkEditorModel { Label = "New Utility", Href = "/", IsVisible = true });
+        }
+    }
+
+    private void AddFooterColumn()
+    {
+        if (_editor is not null && _editor.FooterColumns.Count < SiteNavigationDefaults.MaxFooterColumns)
+        {
+            _editor.FooterColumns.Add(new SiteFooterColumnEditorModel
+            {
+                Heading = "Explore",
+                Links = [new SiteNavLinkEditorModel { Label = "FAQ", Href = "/faq", IsVisible = true }]
+            });
+        }
+    }
+
+    private static void AddFooterLink(SiteFooterColumnEditorModel col)
+    {
+        if (col.Links.Count < SiteNavigationDefaults.MaxLinksPerFooterColumn)
+        {
+            col.Links.Add(new SiteNavLinkEditorModel { Label = "New Link", Href = "/", IsVisible = true });
+        }
+    }
+
+    private static void MoveItem<T>(List<T> items, int index, int delta)
+    {
+        var target = index + delta;
+        if (index >= 0 && index < items.Count && target >= 0 && target < items.Count)
+        {
+            (items[index], items[target]) = (items[target], items[index]);
+        }
+    }
+}

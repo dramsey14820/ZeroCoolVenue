@@ -1,0 +1,66 @@
+<section class="cms-rich-text @(InEditorialStack ? string.Empty : "shell")"
+         aria-labelledby="@HeadingId"
+         data-testid="cms-block-rich-text">
+    <div class="cms-rich-text__card">
+        @if (!string.IsNullOrWhiteSpace(Block.Eyebrow))
+        {
+            <p class="eyebrow">@Block.Eyebrow</p>@(" ")
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Block.Heading))
+        {
+            <h2 id="@HeadingId">@Block.Heading</h2>@(" ")
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+        {
+            <p class="cms-rich-text__lead">@Block.Subheading</p>
+        }
+
+        @foreach (var segment in Segments)
+        {
+            @if (segment.IsList)
+            {
+                <ul class="cms-rich-text__list">
+                    @foreach (var line in segment.Lines)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                @foreach (var line in segment.Lines)
+                {
+                    <p>@line</p>
+                }
+            }
+        }
+
+        @if (HasPrimaryCta)
+        {
+            <div class="cms-rich-text__actions">
+                <a class="cms-btn cms-btn--primary"
+                   href="@Block.CtaHref!.Trim()"
+                   target="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "_blank" : null)"
+                   rel="@(CmsRenderHelpers.IsExternalUrl(Block.CtaHref) ? "noopener noreferrer" : null)">@Block.CtaLabel</a>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private IReadOnlyList<CmsRichTextSegment> Segments =>
+        CmsRenderHelpers.ParseRichTextSegments(Block.Body);
+
+    private bool HasPrimaryCta =>
+        !string.IsNullOrWhiteSpace(Block.CtaLabel) && CmsRenderHelpers.IsSafeHref(Block.CtaHref);
+}

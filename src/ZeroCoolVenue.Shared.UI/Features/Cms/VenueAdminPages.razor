@@ -1,0 +1,453 @@
+@page "/admin/pages"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject ICmsService CmsService
+
+<PageTitle>Venue Admin | CMS Pages</PageTitle>
+
+<section class="cms-pages-admin" aria-labelledby="cms-pages-heading">
+    <header class="cms-pages-admin__header" data-testid="venue-admin-pages-hero">
+        <div class="cms-pages-admin__intro">
+            <p class="eyebrow">Venue Administration</p>
+            <h1 id="cms-pages-heading">CMS Pages &amp; Block Builder</h1>
+            <p class="cms-pages-admin__subtitle">
+                Create custom venue pages, manage built-in storefront routes, toggle visibility and sitemap inclusion, and launch the structured block editor.
+            </p>
+        </div>
+        <div class="cms-pages-admin__header-actions">
+            <a class="btn-luxury btn-luxury--outline" href="/admin/navigation">Edit Navigation</a>
+            <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="cms-banner cms-banner--success" role="status" data-testid="pages-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="cms-banner cms-banner--error" role="alert" data-testid="pages-error-banner">@_errorMessage</p>
+    }
+
+    <section class="cms-panel" aria-labelledby="create-custom-page-heading" data-testid="create-page-section">
+        <div class="cms-panel__header">
+            <div>
+                <h2 id="create-custom-page-heading">Create Custom Page</h2>
+                <p class="cms-panel__hint">New pages start as a Draft with a starter hero block so you can preview before publishing.</p>
+            </div>
+        </div>
+
+        <form class="create-page-form"
+              data-testid="create-page-form"
+              @onsubmit="HandleCreatePageAsync"
+              @onsubmit:preventDefault="true">
+            <div class="create-page-grid">
+                <div class="cms-field">
+                    <label for="new-page-title">Page Title</label>
+                    <input id="new-page-title"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxTitleLength"
+                           required
+                           data-testid="new-page-title"
+                           value="@_newTitle"
+                           @onchange="HandleNewTitleChanged" />
+                </div>
+
+                <div class="cms-field">
+                    <label for="new-page-slug">URL Slug (rendered at /slug)</label>
+                    <input id="new-page-slug"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxSlugLength"
+                           required
+                           placeholder="rehearsal-dinners"
+                           data-testid="new-page-slug"
+                           value="@_newSlug"
+                           @onchange="HandleNewSlugChanged" />
+                </div>
+
+                <div class="cms-field cms-field--wide">
+                    <label for="new-page-meta">SEO Meta Description (optional)</label>
+                    <input id="new-page-meta"
+                           type="text"
+                           maxlength="@CmsPageEditorLimits.MaxMetaDescriptionLength"
+                           data-testid="new-page-meta"
+                           @bind="_newMetaDescription" />
+                </div>
+
+                <div class="cms-toggles cms-field--wide">
+                    <label class="cms-checkbox" for="new-page-enabled">
+                        <input id="new-page-enabled" type="checkbox" @bind="_newIsEnabled" />
+                        <span>Enabled on storefront when published</span>
+                    </label>
+                    <label class="cms-checkbox" for="new-page-sitemap">
+                        <input id="new-page-sitemap" type="checkbox" @bind="_newIncludeInSitemap" />
+                        <span>Include in sitemap.xml</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="cms-panel__actions">
+                <button type="submit"
+                        class="btn-luxury"
+                        data-testid="create-page-btn"
+                        disabled="@_isBusy">
+                    @(_isCreating ? "Creating Page..." : "Create Custom Page")
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="cms-panel" aria-labelledby="cms-page-list-heading" data-testid="cms-pages-list">
+        <div class="cms-panel__header">
+            <div>
+                <h2 id="cms-page-list-heading">Venue Pages (@_pages.Count)</h2>
+                <p class="cms-panel__hint">Built-in storefront pages can be edited or disabled, while custom pages can also be deleted.</p>
+            </div>
+        </div>
+
+        @if (_pages.Count == 0)
+        {
+            <p class="cms-empty-state">No CMS pages found for this venue yet.</p>
+        }
+        else
+        {
+            <div class="cms-pages-grid">
+                @foreach (var pageItem in _pages)
+                {
+                    <article class="cms-page-row"
+                             @key="pageItem.Id"
+                             data-testid="cms-page-row"
+                             data-page-slug="@pageItem.Slug">
+                        <div class="cms-page-row__info">
+                            <div class="cms-page-row__badges">
+                                <span class="cms-badge @(pageItem.IsBuiltIn ? "cms-badge--builtin" : "cms-badge--custom")"
+                                      data-testid="page-kind-badge">
+                                    @(pageItem.IsBuiltIn ? "Built-in" : "Custom")
+                                </span>
+                                <span class="cms-badge @(string.Equals(pageItem.Status, CmsPageStatuses.Published, StringComparison.Ordinal) ? "cms-badge--published" : "cms-badge--draft")"
+                                      data-testid="page-status-badge">
+                                    @pageItem.Status
+                                </span>
+                                @if (pageItem.HasUnpublishedChanges && string.Equals(pageItem.Status, CmsPageStatuses.Published, StringComparison.Ordinal))
+                                {
+                                    <span class="cms-badge cms-badge--draft">Unpublished Edits</span>
+                                }
+                                @if (!pageItem.IsEnabled)
+                                {
+                                    <span class="cms-badge cms-badge--muted">Disabled</span>
+                                }
+                            </div>
+
+                            <h3>@pageItem.Title</h3>
+                            <p class="cms-page-row__meta">
+                                <code>/@pageItem.Slug</code>
+                                &middot; Updated @pageItem.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")
+                            </p>
+                        </div>
+
+                        <div class="cms-page-row__controls">
+                            <button type="button"
+                                    class="cms-action-btn"
+                                    data-testid="toggle-enabled-btn-@pageItem.Slug"
+                                    disabled="@_isBusy"
+                                    @onclick="() => HandleToggleEnabledAsync(pageItem)">
+                                @(pageItem.IsEnabled ? "Disable" : "Enable")
+                            </button>
+
+                            <button type="button"
+                                    class="cms-action-btn"
+                                    data-testid="toggle-sitemap-btn-@pageItem.Slug"
+                                    disabled="@_isBusy"
+                                    @onclick="() => HandleToggleSitemapAsync(pageItem)">
+                                @(pageItem.IncludeInSitemap ? "Sitemap: On" : "Sitemap: Off")
+                            </button>
+
+                            <a class="cms-action-btn cms-action-btn--primary"
+                               href="@($"/admin/pages/{pageItem.Id}")"
+                               data-testid="edit-page-link-@pageItem.Slug">
+                                Edit Blocks
+                            </a>
+
+                            <a class="cms-action-btn"
+                               href="@($"/{Uri.EscapeDataString(pageItem.Slug)}?preview=true")"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               data-testid="preview-page-link-@pageItem.Slug">
+                                Preview
+                            </a>
+
+                            @if (!pageItem.IsBuiltIn)
+                            {
+                                <button type="button"
+                                        class="cms-action-btn cms-action-btn--danger"
+                                        data-testid="delete-page-btn-@pageItem.Slug"
+                                        disabled="@_isBusy"
+                                        @onclick="() => HandleDeletePageAsync(pageItem)">
+                                    Delete
+                                </button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private List<CmsPageSummaryResponse> _pages = [];
+    private string _newTitle = string.Empty;
+    private string _newSlug = string.Empty;
+    private bool _slugManuallyEdited;
+    private string _newMetaDescription = string.Empty;
+    private bool _newIsEnabled = true;
+    private bool _newIncludeInSitemap = true;
+    private bool _isCreating;
+    private bool _isMutating;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private bool _isBusy => _isCreating || _isMutating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await CmsService.GetAdminPagesAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _pages = SortPages(result.Value);
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load venue CMS pages.";
+        }
+    }
+
+    private void HandleNewTitleChanged(ChangeEventArgs e)
+    {
+        _newTitle = e.Value?.ToString() ?? string.Empty;
+        if (!_slugManuallyEdited)
+        {
+            _newSlug = CmsPageEditorLimits.NormalizeSlugDraft(_newTitle);
+        }
+    }
+
+    private void HandleNewSlugChanged(ChangeEventArgs e)
+    {
+        _newSlug = e.Value?.ToString() ?? string.Empty;
+        _slugManuallyEdited = !string.IsNullOrWhiteSpace(_newSlug);
+    }
+
+    private async Task HandleCreatePageAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var title = _newTitle.Trim();
+        var slug = CmsPageEditorLimits.NormalizeSlugDraft(string.IsNullOrWhiteSpace(_newSlug) ? title : _newSlug);
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(slug))
+        {
+            _errorMessage = "Page title and a valid lowercase URL slug are required.";
+            return;
+        }
+
+        var starterBlocks = new List<CmsBlockDto>
+        {
+            new(
+                Id: "hero-1",
+                Type: CmsBlockTypes.PageHero,
+                SortOrder: 0,
+                Eyebrow: "Featured Page",
+                Heading: title,
+                Subheading: string.IsNullOrWhiteSpace(_newMetaDescription)
+                    ? "Customize this page with structured blocks in the CMS Page Builder."
+                    : _newMetaDescription.Trim(),
+                CtaLabel: "Book a Tour",
+                CtaHref: "/book-a-tour")
+        };
+
+        var request = new CreateCmsPageRequest(
+            Slug: slug,
+            Title: title,
+            MetaDescription: string.IsNullOrWhiteSpace(_newMetaDescription) ? null : _newMetaDescription.Trim(),
+            IsEnabled: _newIsEnabled,
+            IncludeInSitemap: _newIncludeInSitemap,
+            SortOrder: _pages.Count == 0 ? 10 : _pages.Max(p => p.SortOrder) + 10,
+            Blocks: starterBlocks);
+
+        _isCreating = true;
+        try
+        {
+            var result = await CmsService.CreatePageAsync(request, CancellationToken.None);
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to create custom page.";
+                return;
+            }
+
+            _pages.Add(ToSummary(result.Value));
+            _pages = SortPages(_pages);
+            _statusMessage = $"Created custom page '{result.Value.Title}' (/{result.Value.Slug}). Open Edit Blocks to customize and publish.";
+            _newTitle = string.Empty;
+            _newSlug = string.Empty;
+            _slugManuallyEdited = false;
+            _newMetaDescription = string.Empty;
+            _newIsEnabled = true;
+            _newIncludeInSitemap = true;
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task HandleToggleEnabledAsync(CmsPageSummaryResponse pageItem)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var request = new SaveCmsPageDraftRequest(
+                Slug: pageItem.Slug,
+                Title: pageItem.Title,
+                MetaDescription: pageItem.MetaDescription,
+                IsEnabled: !pageItem.IsEnabled,
+                IncludeInSitemap: pageItem.IncludeInSitemap,
+                SortOrder: pageItem.SortOrder,
+                Blocks: null);
+
+            var result = await CmsService.SavePageDraftAsync(pageItem.Id, request, CancellationToken.None);
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to update page visibility.";
+                return;
+            }
+
+            ReplaceSummary(result.Value);
+            _statusMessage = result.Value.IsEnabled
+                ? $"Enabled page '{result.Value.Title}'."
+                : $"Disabled page '{result.Value.Title}'.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleToggleSitemapAsync(CmsPageSummaryResponse pageItem)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var request = new SaveCmsPageDraftRequest(
+                Slug: pageItem.Slug,
+                Title: pageItem.Title,
+                MetaDescription: pageItem.MetaDescription,
+                IsEnabled: pageItem.IsEnabled,
+                IncludeInSitemap: !pageItem.IncludeInSitemap,
+                SortOrder: pageItem.SortOrder,
+                Blocks: null);
+
+            var result = await CmsService.SavePageDraftAsync(pageItem.Id, request, CancellationToken.None);
+            if (result is not { Succeeded: true, Value: not null })
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to update sitemap setting.";
+                return;
+            }
+
+            ReplaceSummary(result.Value);
+            _statusMessage = result.Value.IncludeInSitemap
+                ? $"Included '{result.Value.Title}' in sitemap.xml."
+                : $"Excluded '{result.Value.Title}' from sitemap.xml.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleDeletePageAsync(CmsPageSummaryResponse pageItem)
+    {
+        if (_isBusy || pageItem.IsBuiltIn)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await CmsService.DeletePageAsync(pageItem.Id, CancellationToken.None);
+            if (!result.Succeeded)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to delete page.";
+                return;
+            }
+
+            _pages.RemoveAll(p => p.Id == pageItem.Id);
+            _statusMessage = $"Page '{pageItem.Title}' (/{pageItem.Slug}) deleted.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void ReplaceSummary(CmsPageDetailResponse detail)
+    {
+        var summary = ToSummary(detail);
+        var index = _pages.FindIndex(p => p.Id == detail.Id);
+        if (index >= 0)
+        {
+            _pages[index] = summary;
+        }
+        else
+        {
+            _pages.Add(summary);
+        }
+
+        _pages = SortPages(_pages);
+    }
+
+    private static CmsPageSummaryResponse ToSummary(CmsPageDetailResponse detail) =>
+        new(
+            Id: detail.Id,
+            Slug: detail.Slug,
+            Title: detail.Title,
+            MetaDescription: detail.MetaDescription,
+            IsBuiltIn: detail.IsBuiltIn,
+            IsEnabled: detail.IsEnabled,
+            IncludeInSitemap: detail.IncludeInSitemap,
+            Status: detail.Status,
+            HasUnpublishedChanges: detail.HasUnpublishedChanges,
+            SortOrder: detail.SortOrder,
+            UpdatedAtUtc: detail.UpdatedAtUtc,
+            PublishedAtUtc: detail.PublishedAtUtc);
+
+    private static List<CmsPageSummaryResponse> SortPages(IEnumerable<CmsPageSummaryResponse> pages) =>
+        pages.OrderBy(p => p.SortOrder).ThenBy(p => p.Title, StringComparer.OrdinalIgnoreCase).ToList();
+}

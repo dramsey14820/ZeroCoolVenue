@@ -38,6 +38,26 @@ public static class HomePageEndpoints
             return ToHttpResult(result);
         });
 
+        var designGroup = endpoints.MapGroup("/api/admin/design")
+            .RequireAuthorization(AppPolicies.RequireVenueAdmin);
+
+        designGroup.MapGet(string.Empty, async (
+            IHomePageService homePageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await homePageService.GetAdminStyleAsync(cancellationToken);
+            return ToHttpResult(result);
+        });
+
+        designGroup.MapPut(string.Empty, async (
+            HomePageStyleDto request,
+            IHomePageService homePageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await homePageService.UpdateAdminStyleAsync(request, cancellationToken);
+            return ToHttpResult(result);
+        });
+
         return endpoints;
     }
 

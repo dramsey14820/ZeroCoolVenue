@@ -1,0 +1,181 @@
+@inject ICmsService CmsService
+@inject IStorefrontCatalogService StorefrontCatalogService
+@inject ITenantThemeService TenantThemeService
+@inject IAuthorizationService AuthorizationService
+@inject NavigationManager NavigationManager
+
+@if (_notFound)
+{
+    <PageNotFound />
+}
+else if (_page is not null)
+{
+    @if (_profile is not null)
+    {
+        <StorefrontSeoHead
+            Title="@($"{_page.Title} | {_profile.VenueName}")"
+            Description="@ResolveSeoDescription(_page, _profile)"
+            CanonicalPath="@($"/{_page.Slug}")"
+            VenueProfile="_profile"
+            IncludeEventVenueJsonLd="IncludeEventVenueJsonLd" />
+    }
+    else
+    {
+        <PageTitle>@_page.Title</PageTitle>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_catalogErrorMessage))
+    {
+        <p class="status-error shell" role="alert">@_catalogErrorMessage</p>
+    }
+
+    <CmsBlockRenderer Blocks="_page.Blocks"
+                      PageSlug="@_page.Slug"
+                      VenueProfile="_profile">
+        <FooterAsideContent>
+            @if (FooterAsideContent is not null)
+            {
+                @FooterAsideContent(_profile)
+            }
+        </FooterAsideContent>
+    </CmsBlockRenderer>
+
+    @if (_page.IsPreview)
+    {
+        <div class="cms-preview-banner" role="status" data-testid="cms-page-preview-banner">
+            <span>Previewing unpublished page draft (@_page.Title)</span>
+            <div class="cms-preview-banner__actions">
+                <a href="@($"/admin/pages/{_page.Id}")">Edit Page</a>
+                <a href="@($"/{_page.Slug}")">Exit Preview</a>
+            </div>
+        </div>
+    }
+}
+else if (!string.IsNullOrWhiteSpace(_pageErrorMessage))
+{
+    <p class="status-error shell" role="alert">@_pageErrorMessage</p>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Slug { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IncludeEventVenueJsonLd { get; set; }
+
+    [Parameter]
+    public Func<StorefrontVenueProfileResponse, string>? FallbackDescriptionFactory { get; set; }
+
+    [Parameter]
+    public RenderFragment<StorefrontVenueProfileResponse?>? FooterAsideContent { get; set; }
+
+    private PublicCmsPageResponse? _page;
+    private StorefrontVenueProfileResponse? _profile;
+    private string? _catalogErrorMessage;
+    private string? _pageErrorMessage;
+    private bool _notFound;
+    private string? _loadedSlug;
+    private bool _loadedPreviewRequest;
+    private bool _hasLoaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var normalizedSlug = (Slug ?? string.Empty).Trim().Trim('/').ToLowerInvariant();
+        var previewRequested = CmsRenderHelpers.IsPreviewRequested(NavigationManager.Uri);
+
+        if (_hasLoaded
+            && string.Equals(_loadedSlug, normalizedSlug, StringComparison.Ordinal)
+            && _loadedPreviewRequest == previewRequested)
+        {
+            return;
+        }
+
+        _loadedSlug = normalizedSlug;
+        _loadedPreviewRequest = previewRequested;
+        _hasLoaded = true;
+        _page = null;
+        _profile = null;
+        _catalogErrorMessage = null;
+        _pageErrorMessage = null;
+        _notFound = false;
+
+        var theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+        if (theme?.IsPlatformRoot == true || string.IsNullOrWhiteSpace(normalizedSlug))
+        {
+            _notFound = true;
+            return;
+        }
+
+        var includeDraftPreview = await ResolveAuthorizedPreviewAsync(previewRequested);
+        var pageResult = await CmsService.GetPublicPageBySlugAsync(
+            normalizedSlug,
+            includeDraftPreview,
+            CancellationToken.None);
+
+        if (!pageResult.Succeeded || pageResult.Value is null)
+        {
+            if (pageResult.StatusCode == 404)
+            {
+                _notFound = true;
+            }
+            else
+            {
+                _pageErrorMessage = pageResult.ErrorMessage ?? "Unable to load page content.";
+            }
+
+            return;
+        }
+
+        _page = pageResult.Value;
+
+        var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
+        if (snapshotResult.Succeeded && snapshotResult.Value is not null)
+        {
+            _profile = snapshotResult.Value.Profile;
+        }
+        else
+        {
+            _catalogErrorMessage = snapshotResult.ErrorMessage ?? "Unable to load venue details.";
+        }
+    }
+
+    private async Task<bool> ResolveAuthorizedPreviewAsync(bool previewRequested)
+    {
+        if (!previewRequested || AuthenticationStateTask is null)
+        {
+            return false;
+        }
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var authResult = await AuthorizationService.AuthorizeAsync(
+            user,
+            resource: null,
+            policyName: AppPolicies.RequireVenueAdmin);
+
+        return authResult.Succeeded;
+    }
+
+    private string ResolveSeoDescription(PublicCmsPageResponse page, StorefrontVenueProfileResponse profile)
+    {
+        if (!string.IsNullOrWhiteSpace(page.MetaDescription))
+        {
+            return page.MetaDescription;
+        }
+
+        if (FallbackDescriptionFactory is not null)
+        {
+            return FallbackDescriptionFactory(profile);
+        }
+
+        return $"{page.Title} at {profile.VenueName}.";
+    }
+}

@@ -34,7 +34,7 @@ public sealed class VenueAdminCalendarTests : TestContext
         cut.Markup.Should().Contain("Test Calendar Connection");
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         cut.Find("[data-testid='venue-admin-calendar-hero']").Should().NotBeNull();
-        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(9);
+        cut.Find("[data-testid='venue-admin-nav']").QuerySelectorAll("a").Should().HaveCount(12);
         cut.Find("button.btn-luxury[type='submit']").TextContent.Should().Contain("Save Calendar Settings");
         cut.Find("button.btn-luxury.btn-luxury--outline[type='submit']").TextContent.Should().Contain("Test Calendar Connection");
     }

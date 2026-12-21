@@ -14,16 +14,26 @@ namespace ZeroCoolVenue.Web.Features.Gallery;
 public sealed partial class GalleryMediaService : IGalleryMediaService
 {
     private const string StorageJsonSection = "Storage";
+    private const int MaxUrlLength = 1000;
 
     private static readonly Dictionary<string, (string MediaType, string[] Extensions)> AllowedMimeTypes =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["image/jpeg"] = ("Image", [".jpg", ".jpeg"]),
-            ["image/png"] = ("Image", [".png"]),
-            ["image/webp"] = ("Image", [".webp"]),
-            ["image/avif"] = ("Image", [".avif"]),
-            ["video/mp4"] = ("Video", [".mp4"]),
-            ["video/webm"] = ("Video", [".webm"])
+            ["image/jpeg"] = (MediaTypes.Image, [".jpg", ".jpeg"]),
+            ["image/png"] = (MediaTypes.Image, [".png"]),
+            ["image/webp"] = (MediaTypes.Image, [".webp"]),
+            ["image/avif"] = (MediaTypes.Image, [".avif"]),
+            ["video/mp4"] = (MediaTypes.Video, [".mp4"]),
+            ["video/webm"] = (MediaTypes.Video, [".webm"])
+        };
+
+    private static readonly Dictionary<string, string[]> AllowedPosterMimeTypes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["image/jpeg"] = [".jpg", ".jpeg"],
+            ["image/png"] = [".png"],
+            ["image/webp"] = [".webp"],
+            ["image/avif"] = [".avif"]
         };
 
     private static readonly HashSet<string> SupportedProviders = new(StringComparer.Ordinal)
@@ -82,7 +92,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var query = dbContext.GalleryMedia
             .AsNoTracking()
-            .Where(m => m.IsPublished);
+            .Where(m => m.IsPublished
+                && (m.UsageScope == MediaUsageScopes.Gallery || m.UsageScope == MediaUsageScopes.Both));
 
         if (!string.IsNullOrWhiteSpace(category))
         {
@@ -124,6 +135,118 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return GalleryResult.Ok(items);
     }
 
+    public Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryAdminMediaAsync(
+        MediaLibraryFilter? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.TenantId.HasValue)
+        {
+            return Task.FromResult(GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not resolved."));
+        }
+
+        return QueryMediaForTenantCoreAsync(_tenantContext.TenantId.Value, filter, verifyTenantExists: false, cancellationToken);
+    }
+
+    public Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryTenantMediaAsync(
+        Guid tenantId,
+        MediaLibraryFilter? filter = null,
+        CancellationToken cancellationToken = default) =>
+        QueryMediaForTenantCoreAsync(tenantId, filter, verifyTenantExists: true, cancellationToken);
+
+    private async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> QueryMediaForTenantCoreAsync(
+        Guid tenantId,
+        MediaLibraryFilter? filter,
+        bool verifyTenantExists,
+        CancellationToken cancellationToken)
+    {
+        string? normalizedScope = null;
+        if (!string.IsNullOrWhiteSpace(filter?.UsageScope))
+        {
+            if (!TryNormalizeUsageScope(filter.UsageScope, out normalizedScope))
+            {
+                return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                    StatusCodes.Status400BadRequest,
+                    "UsageScope must be Gallery, CmsAsset, or Both.");
+            }
+        }
+
+        string? normalizedMediaType = null;
+        if (!string.IsNullOrWhiteSpace(filter?.MediaType))
+        {
+            if (!TryNormalizeMediaType(filter.MediaType, out normalizedMediaType))
+            {
+                return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                    StatusCodes.Status400BadRequest,
+                    "MediaType must be Image or Video.");
+            }
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        if (verifyTenantExists)
+        {
+            var tenantExists = await dbContext.Tenants
+                .AsNoTracking()
+                .AnyAsync(t => t.Id == tenantId, cancellationToken);
+            if (!tenantExists)
+            {
+                return GalleryResult.Fail<IReadOnlyList<GalleryMediaItemResponse>>(
+                    StatusCodes.Status404NotFound,
+                    "Venue tenant was not found.");
+            }
+        }
+
+        IQueryable<GalleryMedia> query = dbContext.GalleryMedia
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId);
+
+        if (normalizedScope == MediaUsageScopes.Gallery)
+        {
+            query = query.Where(m => m.UsageScope == MediaUsageScopes.Gallery || m.UsageScope == MediaUsageScopes.Both);
+        }
+        else if (normalizedScope == MediaUsageScopes.CmsAsset)
+        {
+            query = query.Where(m => m.UsageScope == MediaUsageScopes.CmsAsset || m.UsageScope == MediaUsageScopes.Both);
+        }
+        else if (normalizedScope == MediaUsageScopes.Both)
+        {
+            query = query.Where(m => m.UsageScope == MediaUsageScopes.Both);
+        }
+
+        if (normalizedMediaType is not null)
+        {
+            query = query.Where(m => m.MediaType == normalizedMediaType);
+        }
+
+        var entities = await query.ToListAsync(cancellationToken);
+        IEnumerable<GalleryMedia> filtered = entities;
+
+        var categoryFilter = NormalizeOptional(filter?.Category);
+        if (categoryFilter is not null)
+        {
+            filtered = filtered.Where(m => string.Equals(m.Category, categoryFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var searchFilter = NormalizeOptional(filter?.Search);
+        if (searchFilter is not null)
+        {
+            filtered = filtered.Where(m =>
+                m.Title.Contains(searchFilter, StringComparison.OrdinalIgnoreCase)
+                || m.AltText.Contains(searchFilter, StringComparison.OrdinalIgnoreCase)
+                || m.Category.Contains(searchFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        IReadOnlyList<GalleryMediaItemResponse> items = filtered
+            .OrderBy(m => m.SortOrder)
+            .ThenBy(m => m.CreatedAtUtc)
+            .Select(MapItem)
+            .ToList();
+
+        return GalleryResult.Ok(items);
+    }
+
     public async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetTenantGalleryAsync(
         Guid tenantId,
         CancellationToken cancellationToken = default)
@@ -155,9 +278,17 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return GalleryResult.Ok(items);
     }
 
-    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaAsync(
+    public Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaAsync(
         UploadGalleryMediaRequest request,
         Stream content,
+        CancellationToken cancellationToken = default) =>
+        UploadMediaWithPosterAsync(request, content, posterRequest: null, posterContent: null, cancellationToken);
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadMediaWithPosterAsync(
+        UploadGalleryMediaRequest request,
+        Stream content,
+        UploadMediaPosterRequest? posterRequest,
+        Stream? posterContent,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -176,13 +307,22 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Active venue tenant was not found.");
         }
 
-        return await UploadForTenantAsync(tenant, request, content, cancellationToken);
+        return await UploadForTenantAsync(tenant, request, content, posterRequest, posterContent, cancellationToken);
     }
 
-    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
+    public Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaAsync(
         Guid tenantId,
         UploadGalleryMediaRequest request,
         Stream content,
+        CancellationToken cancellationToken = default) =>
+        UploadTenantMediaWithPosterAsync(tenantId, request, content, posterRequest: null, posterContent: null, cancellationToken);
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadTenantMediaWithPosterAsync(
+        Guid tenantId,
+        UploadGalleryMediaRequest request,
+        Stream content,
+        UploadMediaPosterRequest? posterRequest,
+        Stream? posterContent,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -203,60 +343,362 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Venue tenant was not found.");
         }
 
-        return await UploadForTenantAsync(tenant, request, content, cancellationToken);
+        return await UploadForTenantAsync(tenant, request, content, posterRequest, posterContent, cancellationToken);
+    }
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> CreateVideoEmbedAsync(
+        CreateVideoEmbedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        }
+
+        if (tenant is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        return await CreateVideoEmbedForTenantAsync(tenant, request, cancellationToken);
+    }
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> CreateTenantVideoEmbedAsync(
+        Guid tenantId,
+        CreateVideoEmbedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Tenant? tenant;
+        await using (var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await dbContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+        }
+
+        if (tenant is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Venue tenant was not found.");
+        }
+
+        return await CreateVideoEmbedForTenantAsync(tenant, request, cancellationToken);
+    }
+
+    private async Task<GalleryResult<GalleryMediaItemResponse>> CreateVideoEmbedForTenantAsync(
+        Tenant tenant,
+        CreateVideoEmbedRequest request,
+        CancellationToken cancellationToken)
+    {
+        var metadataError = ValidateMetadata(request.Title, request.Category, request.AltText);
+        if (metadataError is not null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, metadataError);
+        }
+
+        if (!TryNormalizeUsageScope(request.UsageScope, out var normalizedScope))
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status400BadRequest,
+                "UsageScope must be Gallery, CmsAsset, or Both.");
+        }
+
+        if (!VideoEmbedUrlParser.TryParse(request.VideoUrl, out var parsed, out var embedError) || parsed is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status400BadRequest,
+                embedError ?? "VideoUrl must be a valid https:// YouTube or Vimeo URL.");
+        }
+
+        var customThumbnail = NormalizeOptional(request.ThumbnailUrl);
+        if (customThumbnail is not null && !IsSafePublicUrl(customThumbnail))
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status400BadRequest,
+                "ThumbnailUrl must be a relative '/' path or an 'https://' URL.");
+        }
+
+        var id = Guid.NewGuid();
+        var entity = new GalleryMedia
+        {
+            Id = id,
+            TenantId = tenant.Id,
+            Title = request.Title.Trim(),
+            Category = request.Category.Trim(),
+            MediaType = MediaTypes.Video,
+            StorageProvider = MediaStorageProviders.ExternalEmbed,
+            StorageKey = $"tenants/{tenant.Slug}/embeds/{id:N}",
+            PublicUrl = parsed.PublicUrl,
+            ThumbnailUrl = customThumbnail ?? parsed.DefaultThumbnailUrl,
+            AltText = request.AltText.Trim(),
+            SortOrder = request.SortOrder,
+            IsPublished = request.IsPublished,
+            UsageScope = normalizedScope!,
+            VideoProvider = parsed.VideoProvider,
+            EmbedUrl = parsed.EmbedUrl,
+            PosterStorageKey = null,
+            CreatedAtUtc = _timeProvider.GetUtcNow()
+        };
+
+        await using var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        writeContext.GalleryMedia.Add(entity);
+        await writeContext.SaveChangesAsync(cancellationToken);
+
+        LogVideoEmbedCreated(_logger, entity.Id, tenant.Slug, parsed.VideoProvider);
+
+        return GalleryResult.Ok(MapItem(entity), StatusCodes.Status201Created);
+    }
+
+    public async Task<GalleryResult<GalleryMediaItemResponse>> UploadVideoPosterAsync(
+        Guid mediaId,
+        UploadMediaPosterRequest request,
+        Stream posterContent,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(posterContent);
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+        if (tenant is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant was not found.");
+        }
+
+        var entity = await dbContext.GalleryMedia
+            .SingleOrDefaultAsync(m => m.Id == mediaId, cancellationToken);
+
+        if (entity is null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(
+                StatusCodes.Status404NotFound,
+                "Gallery media item was not found.");
+        }
+
+        var posterError = ValidatePosterRequest(request, posterContent);
+        if (posterError is not null)
+        {
+            return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, posterError);
+        }
+
+        var signatureCheck = await MediaFileSignatureValidator.ValidateAndPrepareAsync(
+            posterContent,
+            request.ContentType.Trim(),
+            cancellationToken);
+
+        try
+        {
+            if (!signatureCheck.IsValid)
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(
+                    StatusCodes.Status400BadRequest,
+                    signatureCheck.ErrorMessage ?? "Poster image signature does not match content type.");
+            }
+
+            var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
+            var provider = _providerFactory.CreateProvider(tenantStorageConfig);
+
+            var uploadResult = await provider.UploadAsync(
+                new MediaStorageUploadRequest(
+                    TenantSlug: tenant.Slug,
+                    Folder: "posters",
+                    FileName: request.FileName,
+                    ContentType: request.ContentType.Trim(),
+                    Content: signatureCheck.ReadableStream),
+                cancellationToken);
+
+            var previousPosterKey = entity.PosterStorageKey;
+            entity.ThumbnailUrl = uploadResult.PublicUrl;
+            entity.PosterStorageKey = uploadResult.StorageKey;
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryDeleteStorageKeyAsync(provider, uploadResult.StorageKey, tenant.Slug, cancellationToken);
+                throw;
+            }
+
+            if (!string.IsNullOrWhiteSpace(previousPosterKey)
+                && !string.Equals(previousPosterKey, uploadResult.StorageKey, StringComparison.Ordinal))
+            {
+                await TryDeleteStorageKeyAsync(provider, previousPosterKey, tenant.Slug, cancellationToken);
+            }
+
+            return GalleryResult.Ok(MapItem(entity));
+        }
+        finally
+        {
+            if (signatureCheck.DisposeWrapper)
+            {
+                await signatureCheck.ReadableStream.DisposeAsync();
+            }
+        }
     }
 
     private async Task<GalleryResult<GalleryMediaItemResponse>> UploadForTenantAsync(
         Tenant tenant,
         UploadGalleryMediaRequest request,
         Stream content,
+        UploadMediaPosterRequest? posterRequest,
+        Stream? posterContent,
         CancellationToken cancellationToken)
     {
-        var validationError = ValidateUploadRequest(request, content, out var mediaType);
+        var validationError = ValidateUploadRequest(request, content, out var mediaType, out var normalizedScope);
         if (validationError is not null)
         {
             return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
-        var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
-        var provider = _providerFactory.CreateProvider(tenantStorageConfig);
-        var folder = string.Equals(request.Category.Trim(), "Homepage", StringComparison.OrdinalIgnoreCase)
-            ? "homepage"
-            : "gallery";
+        var hasPoster = posterRequest is not null || posterContent is not null;
+        if (hasPoster)
+        {
+            if (posterRequest is null || posterContent is null)
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "Poster metadata and content must both be provided.");
+            }
 
-        var uploadResult = await provider.UploadAsync(
-            new MediaStorageUploadRequest(
-                TenantSlug: tenant.Slug,
-                Folder: folder,
-                FileName: request.FileName,
-                ContentType: request.ContentType.Trim(),
-                Content: content),
+            var posterError = ValidatePosterRequest(posterRequest, posterContent);
+            if (posterError is not null)
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, posterError);
+            }
+        }
+
+        var primarySignature = await MediaFileSignatureValidator.ValidateAndPrepareAsync(
+            content,
+            request.ContentType.Trim(),
             cancellationToken);
 
-        var entity = new GalleryMedia
+        ValidatedMediaStreamResult? posterSignature = null;
+        try
         {
-            Id = Guid.NewGuid(),
-            TenantId = tenant.Id,
-            Title = request.Title.Trim(),
-            Category = request.Category.Trim(),
-            MediaType = mediaType,
-            StorageProvider = uploadResult.ProviderName,
-            StorageKey = uploadResult.StorageKey,
-            PublicUrl = uploadResult.PublicUrl,
-            ThumbnailUrl = null,
-            AltText = request.AltText.Trim(),
-            SortOrder = request.SortOrder,
-            IsPublished = request.IsPublished,
-            CreatedAtUtc = _timeProvider.GetUtcNow()
-        };
+            if (!primarySignature.IsValid)
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(
+                    StatusCodes.Status400BadRequest,
+                    primarySignature.ErrorMessage ?? "File contents do not match the declared media content type.");
+            }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        dbContext.GalleryMedia.Add(entity);
-        await dbContext.SaveChangesAsync(cancellationToken);
+            if (hasPoster)
+            {
+                posterSignature = await MediaFileSignatureValidator.ValidateAndPrepareAsync(
+                    posterContent!,
+                    posterRequest!.ContentType.Trim(),
+                    cancellationToken);
 
-        LogMediaUploaded(_logger, entity.Id, tenant.Slug, entity.StorageProvider);
+                if (!posterSignature.IsValid)
+                {
+                    return GalleryResult.Fail<GalleryMediaItemResponse>(
+                        StatusCodes.Status400BadRequest,
+                        posterSignature.ErrorMessage ?? "Poster image contents do not match the declared content type.");
+                }
+            }
 
-        return GalleryResult.Ok(MapItem(entity), StatusCodes.Status201Created);
+            var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
+            var provider = _providerFactory.CreateProvider(tenantStorageConfig);
+            var folder = ResolveStorageFolder(request.Category, normalizedScope, mediaType);
+
+            var uploadResult = await provider.UploadAsync(
+                new MediaStorageUploadRequest(
+                    TenantSlug: tenant.Slug,
+                    Folder: folder,
+                    FileName: request.FileName,
+                    ContentType: request.ContentType.Trim(),
+                    Content: primarySignature.ReadableStream),
+                cancellationToken);
+
+            MediaStorageUploadResult? posterUploadResult = null;
+            if (hasPoster && posterSignature is not null)
+            {
+                try
+                {
+                    posterUploadResult = await provider.UploadAsync(
+                        new MediaStorageUploadRequest(
+                            TenantSlug: tenant.Slug,
+                            Folder: "posters",
+                            FileName: posterRequest!.FileName,
+                            ContentType: posterRequest.ContentType.Trim(),
+                            Content: posterSignature.ReadableStream),
+                        cancellationToken);
+                }
+                catch
+                {
+                    await TryDeleteStorageKeyAsync(provider, uploadResult.StorageKey, tenant.Slug, cancellationToken);
+                    throw;
+                }
+            }
+
+            var entity = new GalleryMedia
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenant.Id,
+                Title = request.Title.Trim(),
+                Category = request.Category.Trim(),
+                MediaType = mediaType,
+                StorageProvider = uploadResult.ProviderName,
+                StorageKey = uploadResult.StorageKey,
+                PublicUrl = uploadResult.PublicUrl,
+                ThumbnailUrl = posterUploadResult?.PublicUrl ?? NormalizeOptional(request.ThumbnailUrl),
+                AltText = request.AltText.Trim(),
+                SortOrder = request.SortOrder,
+                IsPublished = request.IsPublished,
+                UsageScope = normalizedScope,
+                VideoProvider = string.Equals(mediaType, MediaTypes.Video, StringComparison.Ordinal)
+                    ? VideoProviders.Uploaded
+                    : null,
+                EmbedUrl = null,
+                PosterStorageKey = posterUploadResult?.StorageKey,
+                CreatedAtUtc = _timeProvider.GetUtcNow()
+            };
+
+            try
+            {
+                await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+                dbContext.GalleryMedia.Add(entity);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryDeleteStorageKeyAsync(provider, uploadResult.StorageKey, tenant.Slug, cancellationToken);
+                if (posterUploadResult is not null)
+                {
+                    await TryDeleteStorageKeyAsync(provider, posterUploadResult.StorageKey, tenant.Slug, cancellationToken);
+                }
+
+                throw;
+            }
+
+            LogMediaUploaded(_logger, entity.Id, tenant.Slug, entity.StorageProvider);
+
+            return GalleryResult.Ok(MapItem(entity), StatusCodes.Status201Created);
+        }
+        finally
+        {
+            if (primarySignature.DisposeWrapper)
+            {
+                await primarySignature.ReadableStream.DisposeAsync();
+            }
+
+            if (posterSignature is not null && posterSignature.DisposeWrapper)
+            {
+                await posterSignature.ReadableStream.DisposeAsync();
+            }
+        }
     }
 
     public async Task<GalleryResult<GalleryMediaItemResponse>> UpdateMediaAsync(
@@ -279,6 +721,29 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
             return GalleryResult.Fail<GalleryMediaItemResponse>(StatusCodes.Status400BadRequest, validationError);
         }
 
+        string? normalizedScope = null;
+        if (request.UsageScope is not null)
+        {
+            if (!TryNormalizeUsageScope(request.UsageScope, out normalizedScope))
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "UsageScope must be Gallery, CmsAsset, or Both.");
+            }
+        }
+
+        string? normalizedThumbnail = null;
+        if (request.ThumbnailUrl is not null)
+        {
+            normalizedThumbnail = NormalizeOptional(request.ThumbnailUrl);
+            if (normalizedThumbnail is not null && !IsSafePublicUrl(normalizedThumbnail))
+            {
+                return GalleryResult.Fail<GalleryMediaItemResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "ThumbnailUrl must be a relative '/' path or an 'https://' URL.");
+            }
+        }
+
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await dbContext.GalleryMedia
             .SingleOrDefaultAsync(m => m.Id == mediaId, cancellationToken);
@@ -290,13 +755,41 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
                 "Gallery media item was not found.");
         }
 
+        string? obsoletePosterKey = null;
         entity.Title = request.Title.Trim();
         entity.Category = request.Category.Trim();
         entity.AltText = request.AltText.Trim();
         entity.SortOrder = request.SortOrder;
         entity.IsPublished = request.IsPublished;
 
+        if (normalizedScope is not null)
+        {
+            entity.UsageScope = normalizedScope;
+        }
+
+        if (request.ThumbnailUrl is not null)
+        {
+            if (!string.Equals(normalizedThumbnail, entity.ThumbnailUrl, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(entity.PosterStorageKey))
+            {
+                obsoletePosterKey = entity.PosterStorageKey;
+                entity.PosterStorageKey = null;
+            }
+
+            entity.ThumbnailUrl = normalizedThumbnail;
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (obsoletePosterKey is not null)
+        {
+            var tenant = await GetActiveTenantAsync(dbContext, asNoTracking: true, cancellationToken);
+            if (tenant is not null)
+            {
+                var provider = _providerFactory.CreateProvider(ParseStorageConfig(tenant.ProviderConfigJson));
+                await TryDeleteStorageKeyAsync(provider, obsoletePosterKey, tenant.Slug, cancellationToken);
+            }
+        }
 
         return GalleryResult.Ok(MapItem(entity));
     }
@@ -321,17 +814,38 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         }
 
         var expectedPrefix = $"tenants/{tenant.Slug}/";
-        if (!entity.StorageKey.StartsWith(expectedPrefix, StringComparison.Ordinal))
+        var isExternalEmbed = string.Equals(
+            entity.StorageProvider,
+            MediaStorageProviders.ExternalEmbed,
+            StringComparison.Ordinal);
+
+        if (!isExternalEmbed && !entity.StorageKey.StartsWith(expectedPrefix, StringComparison.Ordinal))
         {
             return GalleryResult.Fail(StatusCodes.Status403Forbidden, "Storage key does not match the active tenant prefix.");
         }
 
-        var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
-        var provider = string.Equals(entity.StorageProvider, MediaStorageProviders.LocalDisk, StringComparison.Ordinal)
-            ? _providerFactory.CreateProvider(new TenantStorageConfig(MediaStorageProviders.LocalDisk))
-            : _providerFactory.CreateProvider(tenantStorageConfig);
+        if (!string.IsNullOrWhiteSpace(entity.PosterStorageKey)
+            && !entity.PosterStorageKey.StartsWith(expectedPrefix, StringComparison.Ordinal))
+        {
+            return GalleryResult.Fail(StatusCodes.Status403Forbidden, "Poster storage key does not match the active tenant prefix.");
+        }
 
-        await provider.DeleteAsync(entity.StorageKey, cancellationToken);
+        var tenantStorageConfig = ParseStorageConfig(tenant.ProviderConfigJson);
+
+        if (!isExternalEmbed)
+        {
+            var primaryProvider = string.Equals(entity.StorageProvider, MediaStorageProviders.LocalDisk, StringComparison.Ordinal)
+                ? _providerFactory.CreateProvider(new TenantStorageConfig(MediaStorageProviders.LocalDisk))
+                : _providerFactory.CreateProvider(tenantStorageConfig);
+
+            await primaryProvider.DeleteAsync(entity.StorageKey, cancellationToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(entity.PosterStorageKey))
+        {
+            var posterProvider = _providerFactory.CreateProvider(tenantStorageConfig);
+            await posterProvider.DeleteAsync(entity.PosterStorageKey, cancellationToken);
+        }
 
         dbContext.GalleryMedia.Remove(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -470,14 +984,36 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         return await query.SingleOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
     }
 
-    private string? ValidateUploadRequest(UploadGalleryMediaRequest request, Stream content, out string mediaType)
+    private string? ValidateUploadRequest(
+        UploadGalleryMediaRequest request,
+        Stream content,
+        out string mediaType,
+        out string normalizedScope)
     {
-        mediaType = "Image";
+        mediaType = MediaTypes.Image;
+        normalizedScope = MediaUsageScopes.Gallery;
 
         var metadataError = ValidateMetadata(request.Title, request.Category, request.AltText);
         if (metadataError is not null)
         {
             return metadataError;
+        }
+
+        var rawScope = string.IsNullOrWhiteSpace(request.UsageScope)
+            ? MediaUsageScopes.Gallery
+            : request.UsageScope;
+
+        if (!TryNormalizeUsageScope(rawScope, out var parsedScope) || parsedScope is null)
+        {
+            return "UsageScope must be Gallery, CmsAsset, or Both.";
+        }
+
+        normalizedScope = parsedScope;
+
+        var customThumbnail = NormalizeOptional(request.ThumbnailUrl);
+        if (customThumbnail is not null && !IsSafePublicUrl(customThumbnail))
+        {
+            return "ThumbnailUrl must be a relative '/' path or an 'https://' URL.";
         }
 
         if (string.IsNullOrWhiteSpace(request.FileName))
@@ -504,7 +1040,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         }
 
         mediaType = mimeSpec.MediaType;
-        var maxBytes = string.Equals(mediaType, "Video", StringComparison.Ordinal)
+        var maxBytes = string.Equals(mediaType, MediaTypes.Video, StringComparison.Ordinal)
             ? _storageOptions.MaxVideoBytes
             : _storageOptions.MaxImageBytes;
 
@@ -514,6 +1050,135 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         }
 
         return null;
+    }
+
+    private string? ValidatePosterRequest(UploadMediaPosterRequest request, Stream content)
+    {
+        if (string.IsNullOrWhiteSpace(request.FileName))
+        {
+            return "Poster file name is required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ContentType) ||
+            !AllowedPosterMimeTypes.TryGetValue(request.ContentType.Trim(), out var allowedExtensions))
+        {
+            return "Poster thumbnail must be a JPEG, PNG, WebP, or AVIF image.";
+        }
+
+        var extension = Path.GetExtension(request.FileName).ToLowerInvariant();
+        if (string.IsNullOrEmpty(extension) || !allowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            return "Poster file extension does not match the declared image content type.";
+        }
+
+        var effectiveSize = content.CanSeek ? Math.Max(request.FileSizeBytes, content.Length) : request.FileSizeBytes;
+        if (effectiveSize <= 0)
+        {
+            return "Poster image file cannot be empty.";
+        }
+
+        if (effectiveSize > _storageOptions.MaxImageBytes)
+        {
+            return $"Poster image exceeds the maximum allowed size of {_storageOptions.MaxImageBytes} bytes.";
+        }
+
+        return null;
+    }
+
+    private static string ResolveStorageFolder(string category, string usageScope, string mediaType)
+    {
+        if (string.Equals(category.Trim(), "Homepage", StringComparison.OrdinalIgnoreCase))
+        {
+            return "homepage";
+        }
+
+        if (string.Equals(usageScope, MediaUsageScopes.CmsAsset, StringComparison.Ordinal))
+        {
+            return "cms";
+        }
+
+        if (string.Equals(mediaType, MediaTypes.Video, StringComparison.Ordinal))
+        {
+            return "videos";
+        }
+
+        return "gallery";
+    }
+
+    private static bool TryNormalizeUsageScope(string? value, out string? normalized)
+    {
+        normalized = null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        if (string.Equals(trimmed, MediaUsageScopes.Gallery, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaUsageScopes.Gallery;
+            return true;
+        }
+
+        if (string.Equals(trimmed, MediaUsageScopes.CmsAsset, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaUsageScopes.CmsAsset;
+            return true;
+        }
+
+        if (string.Equals(trimmed, MediaUsageScopes.Both, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaUsageScopes.Both;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryNormalizeMediaType(string? value, out string? normalized)
+    {
+        normalized = null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        if (string.Equals(trimmed, MediaTypes.Image, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaTypes.Image;
+            return true;
+        }
+
+        if (string.Equals(trimmed, MediaTypes.Video, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaTypes.Video;
+            return true;
+        }
+
+        return false;
+    }
+
+    private async Task TryDeleteStorageKeyAsync(
+        IMediaStorageProvider provider,
+        string storageKey,
+        string tenantSlug,
+        CancellationToken cancellationToken)
+    {
+        var expectedPrefix = $"tenants/{tenantSlug}/";
+        if (!storageKey.StartsWith(expectedPrefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        try
+        {
+            await provider.DeleteAsync(storageKey, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            LogStorageCleanupFailed(_logger, storageKey, tenantSlug, ex);
+        }
     }
 
     private static string? ValidateMetadata(string? title, string? category, string? altText)
@@ -538,13 +1203,28 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
 
     private static bool IsSafePublicUrl(string url)
     {
+        if (url.Length == 0 || url.Length > MaxUrlLength)
+        {
+            return false;
+        }
+
+        foreach (var ch in url)
+        {
+            if (char.IsControl(ch) || ch == '\\')
+            {
+                return false;
+            }
+        }
+
         if (url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal))
         {
             return true;
         }
 
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-               string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+               string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+               !string.IsNullOrWhiteSpace(uri.Host) &&
+               string.IsNullOrEmpty(uri.UserInfo);
     }
 
     private static string? NormalizeOptional(string? value) =>
@@ -630,13 +1310,22 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
             AltText: entity.AltText,
             SortOrder: entity.SortOrder,
             IsPublished: entity.IsPublished,
-            CreatedAtUtc: entity.CreatedAtUtc);
+            CreatedAtUtc: entity.CreatedAtUtc,
+            UsageScope: entity.UsageScope,
+            VideoProvider: entity.VideoProvider,
+            EmbedUrl: entity.EmbedUrl);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Uploaded gallery media {MediaId} for tenant {TenantSlug} using provider {Provider}")]
     private static partial void LogMediaUploaded(ILogger logger, Guid mediaId, string tenantSlug, string provider);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Created video embed {MediaId} for tenant {TenantSlug} using provider {VideoProvider}")]
+    private static partial void LogVideoEmbedCreated(ILogger logger, Guid mediaId, string tenantSlug, string videoProvider);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted gallery media {MediaId} ({StorageKey}) for tenant {TenantSlug}")]
     private static partial void LogMediaDeleted(ILogger logger, Guid mediaId, string storageKey, string tenantSlug);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Best-effort cleanup of storage key {StorageKey} for tenant {TenantSlug} failed")]
+    private static partial void LogStorageCleanupFailed(ILogger logger, string storageKey, string tenantSlug, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Updated storage provider configuration to {Provider} for tenant {TenantSlug}")]
     private static partial void LogStorageConfigUpdated(ILogger logger, string provider, string tenantSlug);

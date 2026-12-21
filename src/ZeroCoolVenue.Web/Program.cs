@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
+using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
@@ -18,6 +20,7 @@ using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Calendar;
+using ZeroCoolVenue.Web.Features.Cms;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Homepage;
@@ -56,6 +59,23 @@ public class Program
             builder.Configuration.GetSection(DatabaseBootstrapOptions.SectionName));
         builder.Services.Configure<TenancyOptions>(
             builder.Configuration.GetSection(TenancyOptions.SectionName));
+
+        var tenancyOptions = builder.Configuration
+            .GetSection(TenancyOptions.SectionName)
+            .Get<TenancyOptions>() ?? new TenancyOptions();
+
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+            options.ForwardLimit = 2;
+            if (tenancyOptions.TrustForwardedHeaders)
+            {
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            }
+        });
         builder.Services.Configure<MediaStorageOptions>(
             builder.Configuration.GetSection(MediaStorageOptions.SectionName));
         builder.Services.Configure<NotificationOptions>(
@@ -89,7 +109,13 @@ public class Program
             client.BaseAddress = new Uri(calendarOptions.MicrosoftGraphBaseUrl);
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        builder.Services.AddHttpClient(DohDnsRecordLookup.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/dns-json");
+        });
 
+        builder.Services.AddSingleton<IDnsRecordLookup, DohDnsRecordLookup>();
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantThemeService, TenantContextThemeService>();
@@ -172,6 +198,7 @@ public class Program
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
         builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();
@@ -183,6 +210,7 @@ public class Program
         builder.Services.AddScoped<ICalendarSyncService, CalendarSyncService>();
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
         builder.Services.AddScoped<IHomePageService, HomePageService>();
+        builder.Services.AddScoped<ICmsService, CmsService>();
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();
@@ -200,6 +228,7 @@ public class Program
             app.UseHsts();
         }
 
+        app.UseForwardedHeaders();
         app.UseStaticFiles();
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseAuthentication();
@@ -215,6 +244,7 @@ public class Program
         app.MapCalendarEndpoints();
         app.MapStorefrontEndpoints();
         app.MapHomePageEndpoints();
+        app.MapCmsEndpoints();
         app.MapTourEndpoints();
         app.MapPipelineEndpoints();
         app.MapPaymentEndpoints();
