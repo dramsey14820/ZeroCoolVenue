@@ -1,6 +1,7 @@
 @page "/admin/catalog"
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IStorefrontCatalogService StorefrontCatalogService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Spaces &amp; Packages</PageTitle>
 
@@ -136,6 +137,11 @@
             }
         </div>
     </section>
+
+    @if (HasLocalizationService)
+    {
+        <CatalogTranslationsPanel Spaces="_spaces" Packages="_packages" />
+    }
 </section>
 
 @code {
@@ -149,6 +155,8 @@
     private IReadOnlyList<EventPackageResponse> _packages = [];
     private string? _statusMessage;
     private string? _errorMessage;
+    private bool HasLocalizationService =>
+        ServiceProvider.GetService(typeof(ILocalizationService)) is not null;
 
     protected override async Task OnInitializedAsync()
     {

@@ -1,0 +1,481 @@
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IServiceProvider ServiceProvider
+
+@if (_localizationService is not null && _enabledLanguages.Count > 1 && (Spaces.Count > 0 || Packages.Count > 0))
+{
+    <section class="loc-catalog-panel" aria-labelledby="catalog-translations-heading" data-testid="catalog-translations-panel">
+        <div class="loc-catalog-panel__header">
+            <div>
+                <h2 id="catalog-translations-heading">Spaces &amp; Packages Translations</h2>
+                <p class="loc-catalog-panel__subtitle">
+                    Select any venue space or event package below to manage its localized copy. Blank fields automatically fall back to English.
+                </p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="loc-banner loc-banner--success" role="status" data-testid="catalog-trans-status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="loc-banner loc-banner--error" role="alert" data-testid="catalog-trans-error">@_errorMessage</p>
+        }
+
+        <div class="loc-catalog-layout">
+            <aside class="loc-item-picker" aria-label="Localizable spaces and packages">
+                @if (Spaces.Count > 0)
+                {
+                    <div class="loc-picker-group">
+                        <h3>Venue Spaces</h3>
+                        @foreach (var space in Spaces)
+                        {
+                            var isSelected = _selectedEntityType == LocalizableEntityTypes.VenueSpace && _selectedEntityId == space.Id;
+                            <button type="button"
+                                    class="loc-picker-btn @(isSelected ? "loc-picker-btn--active" : string.Empty)"
+                                    data-testid="catalog-trans-space-@space.Id"
+                                    @onclick="() => SelectItemAsync(LocalizableEntityTypes.VenueSpace, space.Id)">
+                                <span>@space.Name</span>
+                                <small>Space</small>
+                            </button>
+                        }
+                    </div>
+                }
+
+                @if (Packages.Count > 0)
+                {
+                    <div class="loc-picker-group">
+                        <h3>Event Packages</h3>
+                        @foreach (var pkg in Packages)
+                        {
+                            var isSelected = _selectedEntityType == LocalizableEntityTypes.EventPackage && _selectedEntityId == pkg.Id;
+                            <button type="button"
+                                    class="loc-picker-btn @(isSelected ? "loc-picker-btn--active" : string.Empty)"
+                                    data-testid="catalog-trans-package-@pkg.Id"
+                                    @onclick="() => SelectItemAsync(LocalizableEntityTypes.EventPackage, pkg.Id)">
+                                <span>@pkg.Name</span>
+                                <small>Package</small>
+                            </button>
+                        }
+                    </div>
+                }
+            </aside>
+
+            <div class="loc-catalog-workspace">
+                @if (_selectedEntityId == Guid.Empty)
+                {
+                    <p class="loc-empty-hint">Select a space or package from the list to view or edit its translations.</p>
+                }
+                else
+                {
+                    <TranslationLanguageTabs Statuses="_statuses"
+                                             ActiveCultureCode="@_activeCultureCode"
+                                             UnsavedCultures="GetUnsavedCulturesForSelectedItem()"
+                                             OnSelectCulture="HandleSelectCultureAsync" />
+
+                    @if (IsDefaultCulture(_activeCultureCode))
+                    {
+                        <div class="loc-english-readonly">
+                            <h3>Canonical English Source</h3>
+                            @if (SelectedSpace is not null)
+                            {
+                                <p><strong>Name:</strong> @SelectedSpace.Name</p>
+                                <p><strong>Description:</strong> @SelectedSpace.Description</p>
+                                <p><strong>Amenities:</strong> @string.Join(", ", SelectedSpace.Amenities)</p>
+                            }
+                            else if (SelectedPackage is not null)
+                            {
+                                <p><strong>Name:</strong> @SelectedPackage.Name</p>
+                                <p><strong>Guest Tier:</strong> @SelectedPackage.GuestTierLabel</p>
+                                <p><strong>Price Display:</strong> @SelectedPackage.PriceDisplay</p>
+                                <p><strong>Features:</strong> @string.Join(", ", SelectedPackage.Features)</p>
+                            }
+                            <p class="loc-empty-hint">Select a non-English language tab above to edit its translation overlay.</p>
+                        </div>
+                    }
+                    else if (SelectedSpace is not null && ActiveSpaceEditor is not null)
+                    {
+                        <div class="loc-field-grid">
+                            <div class="loc-field">
+                                <label for="space-trans-name">Space Name</label>
+                                <span class="loc-source-ref">English: @SelectedSpace.Name</span>
+                                <input id="space-trans-name"
+                                       type="text"
+                                       placeholder="@SelectedSpace.Name"
+                                       data-testid="space-trans-name"
+                                       @bind="ActiveSpaceEditor.Name" />
+                            </div>
+                            <div class="loc-field">
+                                <label for="space-trans-availability">Availability Label</label>
+                                <span class="loc-source-ref">English: @(SelectedSpace.AvailabilityLabel ?? "(none)")</span>
+                                <input id="space-trans-availability" type="text" placeholder="@(SelectedSpace.AvailabilityLabel ?? string.Empty)" @bind="ActiveSpaceEditor.AvailabilityLabel" />
+                            </div>
+                            <div class="loc-field">
+                                <label for="space-trans-badge">Badge Label</label>
+                                <span class="loc-source-ref">English: @(SelectedSpace.BadgeLabel ?? "(none)")</span>
+                                <input id="space-trans-badge" type="text" placeholder="@(SelectedSpace.BadgeLabel ?? string.Empty)" @bind="ActiveSpaceEditor.BadgeLabel" />
+                            </div>
+                            <div class="loc-field">
+                                <label for="space-trans-bestfor">Best For</label>
+                                <span class="loc-source-ref">English: @(SelectedSpace.BestFor ?? "(none)")</span>
+                                <input id="space-trans-bestfor" type="text" placeholder="@(SelectedSpace.BestFor ?? string.Empty)" @bind="ActiveSpaceEditor.BestFor" />
+                            </div>
+                            <div class="loc-field loc-field--wide">
+                                <label for="space-trans-desc">Description</label>
+                                <span class="loc-source-ref">English: @SelectedSpace.Description</span>
+                                <textarea id="space-trans-desc"
+                                          rows="3"
+                                          placeholder="@SelectedSpace.Description"
+                                          data-testid="space-trans-desc"
+                                          @bind="ActiveSpaceEditor.Description"></textarea>
+                            </div>
+                            @for (var i = 0; i < ActiveSpaceEditor.Amenities.Count; i++)
+                            {
+                                var idx = i;
+                                var srcAmenity = idx < ActiveSpaceEditor.SourceAmenities.Count ? ActiveSpaceEditor.SourceAmenities[idx] : string.Empty;
+                                <div class="loc-field">
+                                    <label for="space-trans-amenity-@idx">Amenity @(idx + 1)</label>
+                                    <span class="loc-source-ref">English: @srcAmenity</span>
+                                    <input id="space-trans-amenity-@idx" type="text" placeholder="@srcAmenity" @bind="ActiveSpaceEditor.Amenities[idx]" />
+                                </div>
+                            }
+                        </div>
+
+                        <div class="loc-actions">
+                            <button type="button"
+                                    class="btn-luxury btn-luxury--outline"
+                                    data-testid="catalog-trans-save-draft-btn"
+                                    disabled="@_isSaving"
+                                    @onclick="() => HandleSaveCurrentAsync(publishImmediately: false)">
+                                @(_isSaving ? "Saving..." : "Save Translation Draft")
+                            </button>
+                            <button type="button"
+                                    class="btn-luxury"
+                                    data-testid="catalog-trans-publish-btn"
+                                    disabled="@_isSaving"
+                                    @onclick="() => HandleSaveCurrentAsync(publishImmediately: true)">
+                                @(_isSaving ? "Publishing..." : "Save & Publish Translation")
+                            </button>
+                        </div>
+                    }
+                    else if (SelectedPackage is not null && ActivePackageEditor is not null)
+                    {
+                        <div class="loc-field-grid">
+                            <div class="loc-field">
+                                <label for="pkg-trans-name">Package Name</label>
+                                <span class="loc-source-ref">English: @SelectedPackage.Name</span>
+                                <input id="pkg-trans-name"
+                                       type="text"
+                                       placeholder="@SelectedPackage.Name"
+                                       data-testid="package-trans-name"
+                                       @bind="ActivePackageEditor.Name" />
+                            </div>
+                            <div class="loc-field">
+                                <label for="pkg-trans-tier">Guest Tier Label</label>
+                                <span class="loc-source-ref">English: @SelectedPackage.GuestTierLabel</span>
+                                <input id="pkg-trans-tier" type="text" placeholder="@SelectedPackage.GuestTierLabel" @bind="ActivePackageEditor.GuestTierLabel" />
+                            </div>
+                            <div class="loc-field">
+                                <label for="pkg-trans-price">Price Display</label>
+                                <span class="loc-source-ref">English: @SelectedPackage.PriceDisplay</span>
+                                <input id="pkg-trans-price" type="text" placeholder="@SelectedPackage.PriceDisplay" @bind="ActivePackageEditor.PriceDisplay" />
+                            </div>
+                            <div class="loc-field loc-field--wide">
+                                <label for="pkg-trans-summary">Summary</label>
+                                <span class="loc-source-ref">English: @(SelectedPackage.Summary ?? "(none)")</span>
+                                <textarea id="pkg-trans-summary"
+                                          rows="2"
+                                          placeholder="@(SelectedPackage.Summary ?? string.Empty)"
+                                          data-testid="package-trans-summary"
+                                          @bind="ActivePackageEditor.Summary"></textarea>
+                            </div>
+                            @for (var i = 0; i < ActivePackageEditor.IncludedSpaces.Count; i++)
+                            {
+                                var idx = i;
+                                var srcSpace = idx < ActivePackageEditor.SourceIncludedSpaces.Count ? ActivePackageEditor.SourceIncludedSpaces[idx] : string.Empty;
+                                <div class="loc-field">
+                                    <label for="pkg-trans-space-@idx">Included Space @(idx + 1)</label>
+                                    <span class="loc-source-ref">English: @srcSpace</span>
+                                    <input id="pkg-trans-space-@idx" type="text" placeholder="@srcSpace" @bind="ActivePackageEditor.IncludedSpaces[idx]" />
+                                </div>
+                            }
+                            @for (var i = 0; i < ActivePackageEditor.Features.Count; i++)
+                            {
+                                var idx = i;
+                                var srcFeature = idx < ActivePackageEditor.SourceFeatures.Count ? ActivePackageEditor.SourceFeatures[idx] : string.Empty;
+                                <div class="loc-field">
+                                    <label for="pkg-trans-feature-@idx">Feature @(idx + 1)</label>
+                                    <span class="loc-source-ref">English: @srcFeature</span>
+                                    <input id="pkg-trans-feature-@idx" type="text" placeholder="@srcFeature" @bind="ActivePackageEditor.Features[idx]" />
+                                </div>
+                            }
+                        </div>
+
+                        <div class="loc-actions">
+                            <button type="button"
+                                    class="btn-luxury btn-luxury--outline"
+                                    data-testid="catalog-trans-save-draft-btn"
+                                    disabled="@_isSaving"
+                                    @onclick="() => HandleSaveCurrentAsync(publishImmediately: false)">
+                                @(_isSaving ? "Saving..." : "Save Translation Draft")
+                            </button>
+                            <button type="button"
+                                    class="btn-luxury"
+                                    data-testid="catalog-trans-publish-btn"
+                                    disabled="@_isSaving"
+                                    @onclick="() => HandleSaveCurrentAsync(publishImmediately: true)">
+                                @(_isSaving ? "Publishing..." : "Save & Publish Translation")
+                            </button>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<VenueSpaceResponse> Spaces { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<EventPackageResponse> Packages { get; set; } = [];
+
+    private ILocalizationService? _localizationService;
+    private IReadOnlyList<SupportedLanguageDto> _enabledLanguages = [];
+    private IReadOnlyList<ContentTranslationStatusDto> _statuses = [];
+    private string _selectedEntityType = LocalizableEntityTypes.VenueSpace;
+    private Guid _selectedEntityId = Guid.Empty;
+    private string _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
+
+    private readonly Dictionary<string, VenueSpaceTranslationEditorModel> _spaceBuffers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, EventPackageTranslationEditorModel> _packageBuffers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _savedJsonByKey = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool _isSaving;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private VenueSpaceResponse? SelectedSpace =>
+        _selectedEntityType == LocalizableEntityTypes.VenueSpace
+            ? Spaces.FirstOrDefault(s => s.Id == _selectedEntityId)
+            : null;
+
+    private EventPackageResponse? SelectedPackage =>
+        _selectedEntityType == LocalizableEntityTypes.EventPackage
+            ? Packages.FirstOrDefault(p => p.Id == _selectedEntityId)
+            : null;
+
+    private VenueSpaceTranslationEditorModel? ActiveSpaceEditor =>
+        _spaceBuffers.TryGetValue(BuildKey(_selectedEntityType, _selectedEntityId, _activeCultureCode), out var model)
+            ? model
+            : null;
+
+    private EventPackageTranslationEditorModel? ActivePackageEditor =>
+        _packageBuffers.TryGetValue(BuildKey(_selectedEntityType, _selectedEntityId, _activeCultureCode), out var model)
+            ? model
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
+        if (_localizationService is null)
+        {
+            return;
+        }
+
+        var enabledResult = await _localizationService.GetTenantEnabledLanguagesAsync(null, CancellationToken.None);
+        if (enabledResult.Succeeded && enabledResult.Value is not null)
+        {
+            _enabledLanguages = enabledResult.Value;
+        }
+    }
+
+    private async Task SelectItemAsync(string entityType, Guid entityId)
+    {
+        if (_localizationService is null)
+        {
+            return;
+        }
+
+        _selectedEntityType = entityType;
+        _selectedEntityId = entityId;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        await LoadStatusesAsync();
+
+        if (!IsDefaultCulture(_activeCultureCode))
+        {
+            await EnsureBufferLoadedAsync(_activeCultureCode);
+        }
+    }
+
+    private async Task HandleSelectCultureAsync(string cultureCode)
+    {
+        _activeCultureCode = cultureCode;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (!IsDefaultCulture(cultureCode))
+        {
+            await EnsureBufferLoadedAsync(cultureCode);
+        }
+    }
+
+    private async Task LoadStatusesAsync()
+    {
+        if (_localizationService is null || _selectedEntityId == Guid.Empty)
+        {
+            return;
+        }
+
+        var result = await _localizationService.GetContentTranslationStatusesAsync(
+            _selectedEntityType,
+            _selectedEntityId,
+            CancellationToken.None);
+
+        if (result.Succeeded && result.Value is not null)
+        {
+            _statuses = result.Value;
+        }
+    }
+
+    private async Task EnsureBufferLoadedAsync(string cultureCode)
+    {
+        if (_localizationService is null || _selectedEntityId == Guid.Empty)
+        {
+            return;
+        }
+
+        var key = BuildKey(_selectedEntityType, _selectedEntityId, cultureCode);
+        if (_selectedEntityType == LocalizableEntityTypes.VenueSpace && _spaceBuffers.ContainsKey(key))
+        {
+            return;
+        }
+
+        if (_selectedEntityType == LocalizableEntityTypes.EventPackage && _packageBuffers.ContainsKey(key))
+        {
+            return;
+        }
+
+        var existingResult = await _localizationService.GetContentTranslationAsync(
+            _selectedEntityType,
+            _selectedEntityId,
+            cultureCode,
+            CancellationToken.None);
+
+        var draftJson = existingResult is { Succeeded: true, Value: not null }
+            ? existingResult.Value.DraftPayloadJson
+            : null;
+
+        _savedJsonByKey[key] = draftJson;
+
+        if (_selectedEntityType == LocalizableEntityTypes.VenueSpace && SelectedSpace is not null)
+        {
+            _spaceBuffers[key] = VenueSpaceTranslationEditorModel.FromJson(draftJson, SelectedSpace);
+        }
+        else if (_selectedEntityType == LocalizableEntityTypes.EventPackage && SelectedPackage is not null)
+        {
+            _packageBuffers[key] = EventPackageTranslationEditorModel.FromJson(draftJson, SelectedPackage);
+        }
+    }
+
+    private async Task HandleSaveCurrentAsync(bool publishImmediately)
+    {
+        if (_localizationService is null || _isSaving || _selectedEntityId == Guid.Empty || IsDefaultCulture(_activeCultureCode))
+        {
+            return;
+        }
+
+        string? payloadJson = null;
+        if (_selectedEntityType == LocalizableEntityTypes.VenueSpace && ActiveSpaceEditor is not null)
+        {
+            payloadJson = ActiveSpaceEditor.ToJson();
+        }
+        else if (_selectedEntityType == LocalizableEntityTypes.EventPackage && ActivePackageEditor is not null)
+        {
+            payloadJson = ActivePackageEditor.ToJson();
+        }
+
+        if (payloadJson is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            var result = await _localizationService.SaveDraftTranslationAsync(
+                new SaveContentTranslationRequest(
+                    EntityType: _selectedEntityType,
+                    EntityId: _selectedEntityId,
+                    CultureCode: _activeCultureCode,
+                    DraftPayloadJson: payloadJson,
+                    PublishImmediately: publishImmediately),
+                CancellationToken.None);
+
+            if (!result.Succeeded)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save catalog translation.";
+                return;
+            }
+
+            var key = BuildKey(_selectedEntityType, _selectedEntityId, _activeCultureCode);
+            _savedJsonByKey[key] = payloadJson;
+            await LoadStatusesAsync();
+            _statusMessage = publishImmediately
+                ? $"Published {_activeCultureCode} translation."
+                : $"Saved {_activeCultureCode} translation draft.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private HashSet<string> GetUnsavedCulturesForSelectedItem()
+    {
+        var unsaved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (_selectedEntityId == Guid.Empty)
+        {
+            return unsaved;
+        }
+
+        foreach (var status in _statuses)
+        {
+            if (IsDefaultCulture(status.CultureCode))
+            {
+                continue;
+            }
+
+            var key = BuildKey(_selectedEntityType, _selectedEntityId, status.CultureCode);
+            _savedJsonByKey.TryGetValue(key, out var savedJson);
+
+            if (_selectedEntityType == LocalizableEntityTypes.VenueSpace
+                && _spaceBuffers.TryGetValue(key, out var spaceModel)
+                && !spaceModel.MatchesSavedJson(savedJson))
+            {
+                unsaved.Add(status.CultureCode);
+            }
+            else if (_selectedEntityType == LocalizableEntityTypes.EventPackage
+                && _packageBuffers.TryGetValue(key, out var pkgModel)
+                && !pkgModel.MatchesSavedJson(savedJson))
+            {
+                unsaved.Add(status.CultureCode);
+            }
+        }
+
+        return unsaved;
+    }
+
+    private static bool IsDefaultCulture(string cultureCode) =>
+        string.Equals(cultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+    private static string BuildKey(string entityType, Guid entityId, string cultureCode) =>
+        $"{entityType}:{entityId:N}:{cultureCode}";
+}

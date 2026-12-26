@@ -1,6 +1,7 @@
 @page "/admin"
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IVenueAdminService VenueAdminService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | @(_settings?.Name ?? "Administration")</PageTitle>
 
@@ -11,7 +12,15 @@
             <h1 id="venue-admin-heading">@(_settings?.Name ?? "Venue Administration")</h1>
             <p class="venue-admin-subtitle">Customize storefront branding, booking rules, payment policies, and admin team seats.</p>
         </div>
-        @if (_team is not null)
+        @if (HasLocalizationService)
+    {
+        <section class="panel" aria-labelledby="languages-heading">
+            <h2 id="languages-heading">Storefront Languages</h2>
+            <VenueLanguageSettingsPanel />
+        </section>
+    }
+
+    @if (_team is not null)
         {
             <div class="seat-pill" aria-label="Admin seat quota">
                 <span>Admin Seats</span>
@@ -132,6 +141,14 @@
         </section>
     }
 
+    @if (HasLocalizationService)
+    {
+        <section class="panel" aria-labelledby="languages-heading">
+            <h2 id="languages-heading">Storefront Languages</h2>
+            <VenueLanguageSettingsPanel />
+        </section>
+    }
+
     @if (_team is not null)
     {
         <section class="panel" aria-labelledby="team-heading">
@@ -202,6 +219,8 @@
     private VenueTeamResponse? _team;
     private string? _statusMessage;
     private string? _errorMessage;
+    private bool HasLocalizationService =>
+        ServiceProvider.GetService(typeof(ILocalizationService)) is not null;
 
     protected override void OnInitialized()
     {

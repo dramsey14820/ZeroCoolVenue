@@ -3,6 +3,7 @@
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @inject IHomePageService HomePageService
 @inject IGalleryMediaService GalleryMediaService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Homepage &amp; Style Studio</PageTitle>
 
@@ -20,16 +21,43 @@
 
     <VenueAdminNav />
 
+    @if (!string.IsNullOrWhiteSpace(_translationStatusMessage))
+    {
+        <p class="studio-banner studio-banner--success" role="status" data-testid="home-trans-status">@_translationStatusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_translationErrorMessage))
+    {
+        <p class="studio-banner studio-banner--error" role="alert" data-testid="home-trans-error">@_translationErrorMessage</p>
+    }
+
     @if (!string.IsNullOrWhiteSpace(_loadError))
     {
         <p class="studio-banner studio-banner--error" role="alert">@_loadError</p>
     }
     else if (_homePage is not null)
     {
-        <HomePageEditorPanel InitialHomePage="_homePage"
-                             MediaLibrary="_mediaLibrary"
-                             OnSaveAsync="HandleSaveHomePageAsync"
-                             OnUploadMediaAsync="HandleUploadMediaAsync" />
+        <TranslationLanguageTabs Statuses="_translationStatuses"
+                                 ActiveCultureCode="@_activeCultureCode"
+                                 UnsavedCultures="GetUnsavedCultures()"
+                                 OnSelectCulture="HandleSelectCultureAsync" />
+
+        <div hidden="@(!IsEnglishActive)">
+            <HomePageEditorPanel InitialHomePage="_homePage"
+                                 MediaLibrary="_mediaLibrary"
+                                 OnSaveAsync="HandleSaveHomePageAsync"
+                                 OnUploadMediaAsync="HandleUploadMediaAsync" />
+        </div>
+
+        @if (!IsEnglishActive && ActiveTranslationEditor is not null)
+        {
+            <HomePageTranslationEditor Model="ActiveTranslationEditor"
+                                       EnglishContent="_homePage.Content"
+                                       LanguageDisplayName="@ActiveLanguageDisplayName"
+                                       IsBusy="_isSavingTranslation"
+                                       OnSaveDraft="() => HandleSaveTranslationAsync(publishImmediately: false)"
+                                       OnSaveAndPublish="() => HandleSaveTranslationAsync(publishImmediately: true)" />
+        }
     }
 </section>
 
@@ -38,8 +66,34 @@
     private IReadOnlyList<GalleryMediaItemResponse> _mediaLibrary = [];
     private string? _loadError;
 
+    private ILocalizationService? _localizationService;
+    private IReadOnlyList<ContentTranslationStatusDto> _translationStatuses = [];
+    private string _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
+    private readonly Dictionary<string, HomePageTranslationEditorModel> _translationEditors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _savedTranslationJson = new(StringComparer.OrdinalIgnoreCase);
+    private bool _isSavingTranslation;
+    private string? _translationStatusMessage;
+    private string? _translationErrorMessage;
+
+    private bool IsEnglishActive =>
+        string.Equals(_activeCultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+    private HomePageTranslationEditorModel? ActiveTranslationEditor =>
+        _translationEditors.TryGetValue(_activeCultureCode, out var editor) ? editor : null;
+
+    private string ActiveLanguageDisplayName
+    {
+        get
+        {
+            var status = _translationStatuses.FirstOrDefault(s =>
+                string.Equals(s.CultureCode, _activeCultureCode, StringComparison.OrdinalIgnoreCase));
+            return status is null ? _activeCultureCode : $"{status.EnglishName} ({status.NativeName})";
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
         var homeResult = await HomePageService.GetAdminHomePageAsync(CancellationToken.None);
         if (homeResult.Succeeded && homeResult.Value is not null)
         {
@@ -56,12 +110,128 @@
         {
             _mediaLibrary = galleryResult.Value;
         }
+
+        await LoadTranslationStatusesAsync();
     }
 
-    private Task<HomePageResult<HomePageResponse>> HandleSaveHomePageAsync(
+    private async Task LoadTranslationStatusesAsync()
+    {
+        if (_localizationService is null || _homePage is null)
+        {
+            return;
+        }
+
+        var statusResult = await _localizationService.GetContentTranslationStatusesAsync(
+            LocalizableEntityTypes.HomePage,
+            _homePage.TenantId,
+            CancellationToken.None);
+
+        if (statusResult is { Succeeded: true, Value: not null })
+        {
+            _translationStatuses = statusResult.Value;
+        }
+    }
+
+    private async Task HandleSelectCultureAsync(string cultureCode)
+    {
+        _activeCultureCode = cultureCode;
+        _translationStatusMessage = null;
+        _translationErrorMessage = null;
+
+        if (IsEnglishActive || _localizationService is null || _homePage is null)
+        {
+            return;
+        }
+
+        if (_translationEditors.ContainsKey(cultureCode))
+        {
+            return;
+        }
+
+        var existing = await _localizationService.GetContentTranslationAsync(
+            LocalizableEntityTypes.HomePage,
+            _homePage.TenantId,
+            cultureCode,
+            CancellationToken.None);
+
+        var draftJson = existing is { Succeeded: true, Value: not null }
+            ? existing.Value.DraftPayloadJson
+            : null;
+
+        _savedTranslationJson[cultureCode] = draftJson;
+        _translationEditors[cultureCode] = HomePageTranslationEditorModel.FromJson(draftJson, _homePage.Content);
+    }
+
+    private async Task HandleSaveTranslationAsync(bool publishImmediately)
+    {
+        if (_localizationService is null || _homePage is null || ActiveTranslationEditor is null || _isSavingTranslation || IsEnglishActive)
+        {
+            return;
+        }
+
+        _translationStatusMessage = null;
+        _translationErrorMessage = null;
+        _isSavingTranslation = true;
+
+        try
+        {
+            var payloadJson = ActiveTranslationEditor.ToJson();
+            var result = await _localizationService.SaveDraftTranslationAsync(
+                new SaveContentTranslationRequest(
+                    EntityType: LocalizableEntityTypes.HomePage,
+                    EntityId: _homePage.TenantId,
+                    CultureCode: _activeCultureCode,
+                    DraftPayloadJson: payloadJson,
+                    PublishImmediately: publishImmediately),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _savedTranslationJson[_activeCultureCode] = payloadJson;
+                await LoadTranslationStatusesAsync();
+                _translationStatusMessage = publishImmediately
+                    ? $"Published {_activeCultureCode} homepage translation."
+                    : $"Saved {_activeCultureCode} homepage translation draft.";
+            }
+            else
+            {
+                _translationErrorMessage = result?.ErrorMessage ?? "Unable to save homepage translation.";
+            }
+        }
+        finally
+        {
+            _isSavingTranslation = false;
+        }
+    }
+
+    private HashSet<string> GetUnsavedCultures()
+    {
+        var unsaved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (culture, model) in _translationEditors)
+        {
+            _savedTranslationJson.TryGetValue(culture, out var savedJson);
+            if (!model.MatchesSavedJson(savedJson))
+            {
+                unsaved.Add(culture);
+            }
+        }
+
+        return unsaved;
+    }
+
+    private async Task<HomePageResult<HomePageResponse>> HandleSaveHomePageAsync(
         UpdateHomePageRequest request,
-        CancellationToken cancellationToken) =>
-        HomePageService.UpdateHomePageAsync(request, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var result = await HomePageService.UpdateHomePageAsync(request, cancellationToken);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _homePage = result.Value;
+            await LoadTranslationStatusesAsync();
+        }
+
+        return result;
+    }
 
     private Task<GalleryResult<GalleryMediaItemResponse>> HandleUploadMediaAsync(
         UploadGalleryMediaRequest request,

@@ -1,0 +1,134 @@
+.loc-editor {
+    display: grid;
+    gap: var(--space-lg);
+}
+
+.loc-editor__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.loc-editor__header h2 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.loc-editor__subtitle {
+    margin: var(--space-xs) 0 0;
+    color: var(--brand-text-soft);
+    font-size: 0.92rem;
+}
+
+.loc-panel {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--card-radius);
+    background-color: var(--brand-secondary);
+    border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.loc-panel h3 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.loc-block-stack,
+.loc-items-stack {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.loc-block-card {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    border-radius: 1rem;
+    background-color: var(--surface-warm);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.loc-block-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+}
+
+.loc-block-card__header h4 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.loc-item-card {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border-radius: 0.75rem;
+    background-color: var(--brand-secondary);
+    border: 1px solid color-mix(in srgb, var(--brand-text) 10%, transparent);
+}
+
+.loc-item-card h5 {
+    margin: 0;
+    color: var(--brand-accent-dark);
+}
+
+.loc-field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-md);
+}
+
+.loc-field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+}
+
+.loc-field--wide {
+    grid-column: 1 / -1;
+}
+
+.loc-field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--brand-text);
+}
+
+.loc-field__state {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--brand-text-soft);
+}
+
+.loc-source-ref {
+    font-size: 0.82rem;
+    color: var(--brand-text-soft);
+}
+
+.loc-field input,
+.loc-field textarea {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--brand-text) 18%, transparent);
+    background-color: var(--brand-secondary);
+    color: var(--brand-text);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+}
+
+.loc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}

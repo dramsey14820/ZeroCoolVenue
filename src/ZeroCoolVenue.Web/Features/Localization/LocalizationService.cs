@@ -220,10 +220,11 @@ public sealed class LocalizationService : ILocalizationService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var effectiveEntityId = ResolveEffectiveEntityId(entityType, entityId);
         var trimmedCulture = cultureCode.Trim();
         var candidates = await dbContext.ContentTranslations
             .AsNoTracking()
-            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
+            .Where(t => t.EntityType == entityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
 
         var entity = candidates.FirstOrDefault(t =>
@@ -260,9 +261,10 @@ public sealed class LocalizationService : ILocalizationService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var effectiveEntityId = ResolveEffectiveEntityId(entityType, entityId);
         var translations = await dbContext.ContentTranslations
             .AsNoTracking()
-            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
+            .Where(t => t.EntityType == entityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
 
         var byCulture = new Dictionary<string, ContentTranslation>(StringComparer.OrdinalIgnoreCase);
@@ -345,7 +347,8 @@ public sealed class LocalizationService : ILocalizationService
                 $"Unsupported localizable entity type '{request.EntityType}'.");
         }
 
-        if (request.EntityId == Guid.Empty)
+        var effectiveEntityId = ResolveEffectiveEntityId(request.EntityType, request.EntityId);
+        if (effectiveEntityId == Guid.Empty)
         {
             return LocalizationResult.Fail<ContentTranslationResponse>(
                 StatusCodes.Status400BadRequest,
@@ -393,7 +396,7 @@ public sealed class LocalizationService : ILocalizationService
         var canonicalCulture = language.CultureCode;
         var now = _timeProvider.GetUtcNow();
         var existingRows = await dbContext.ContentTranslations
-            .Where(t => t.EntityType == request.EntityType && t.EntityId == request.EntityId)
+            .Where(t => t.EntityType == request.EntityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
 
         var entity = existingRows.FirstOrDefault(t =>
@@ -406,7 +409,7 @@ public sealed class LocalizationService : ILocalizationService
                 Id = Guid.NewGuid(),
                 TenantId = _tenantContext.TenantId.Value,
                 EntityType = request.EntityType,
-                EntityId = request.EntityId,
+                EntityId = effectiveEntityId,
                 CultureCode = canonicalCulture,
                 DraftPayloadJson = request.DraftPayloadJson,
                 PublishedPayloadJson = request.PublishImmediately ? request.DraftPayloadJson : null,
@@ -460,9 +463,10 @@ public sealed class LocalizationService : ILocalizationService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var effectiveEntityId = ResolveEffectiveEntityId(entityType, entityId);
         var trimmedCulture = cultureCode.Trim();
         var rows = await dbContext.ContentTranslations
-            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
+            .Where(t => t.EntityType == entityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
 
         var entity = rows.FirstOrDefault(t =>
@@ -505,8 +509,9 @@ public sealed class LocalizationService : ILocalizationService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var effectiveEntityId = ResolveEffectiveEntityId(entityType, entityId);
         var translations = await dbContext.ContentTranslations
-            .Where(t => t.EntityType == entityType && t.EntityId == entityId)
+            .Where(t => t.EntityType == entityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
 
         if (translations.Count == 0)
@@ -697,6 +702,23 @@ public sealed class LocalizationService : ILocalizationService
         }
 
         return overlays;
+    }
+
+    private Guid ResolveEffectiveEntityId(string entityType, Guid entityId)
+    {
+        if (entityId != Guid.Empty)
+        {
+            return entityId;
+        }
+
+        if (_tenantContext.TenantId.HasValue
+            && (string.Equals(entityType, LocalizableEntityTypes.HomePage, StringComparison.Ordinal)
+                || string.Equals(entityType, LocalizableEntityTypes.SiteNavigation, StringComparison.Ordinal)))
+        {
+            return _tenantContext.TenantId.Value;
+        }
+
+        return entityId;
     }
 
     private static SupportedLanguageDto MapLanguage(SupportedLanguage entity) =>

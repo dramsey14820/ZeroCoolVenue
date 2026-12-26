@@ -39,13 +39,15 @@ public sealed partial class HomePageService : IHomePageService
     private readonly ITenantResolver _tenantResolver;
     private readonly ILocalizationService? _localizationService;
     private readonly ILanguageContext? _languageContext;
+    private readonly TimeProvider _timeProvider;
 
     public HomePageService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ITenantResolver tenantResolver,
         ILocalizationService? localizationService = null,
-        ILanguageContext? languageContext = null)
+        ILanguageContext? languageContext = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -56,6 +58,7 @@ public sealed partial class HomePageService : IHomePageService
         _tenantResolver = tenantResolver;
         _localizationService = localizationService;
         _languageContext = languageContext;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant)]
@@ -138,10 +141,47 @@ public sealed partial class HomePageService : IHomePageService
         tenant.HomePageConfigJson = JsonSerializer.Serialize(normalizedContent);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkHomeTranslationsStaleAsync(dbContext, tenantId, cancellationToken);
 
         EvictTenantCaches(tenant);
 
         return HomePageResult.Ok(MapToResponse(tenant));
+    }
+
+    private async Task MarkHomeTranslationsStaleAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        if (_localizationService is not null && _tenantContext.IsResolved && _tenantContext.TenantId == tenantId)
+        {
+            await _localizationService.MarkSourceUpdatedAsync(
+                LocalizableEntityTypes.HomePage,
+                tenantId,
+                cancellationToken);
+            return;
+        }
+
+        var translations = await dbContext.ContentTranslations
+            .IgnoreQueryFilters()
+            .Where(t => t.TenantId == tenantId
+                && t.EntityType == LocalizableEntityTypes.HomePage
+                && t.EntityId == tenantId)
+            .ToListAsync(cancellationToken);
+
+        if (translations.Count == 0)
+        {
+            return;
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        foreach (var translation in translations)
+        {
+            translation.IsStale = true;
+            translation.SourceUpdatedAtUtc = now;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<HomePageResult<HomePageStyleDto>> GetAdminStyleAsync(

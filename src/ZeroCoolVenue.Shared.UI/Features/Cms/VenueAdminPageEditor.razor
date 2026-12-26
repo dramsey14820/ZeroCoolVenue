@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @inject ICmsService CmsService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | @(_editor?.Title ?? "Page Builder")</PageTitle>
 
@@ -63,6 +64,23 @@
 
     @if (_page is not null && _editor is not null)
     {
+        <TranslationLanguageTabs Statuses="_translationStatuses"
+                                 ActiveCultureCode="@_activeCultureCode"
+                                 UnsavedCultures="GetUnsavedCultures()"
+                                 OnSelectCulture="HandleSelectCultureAsync" />
+
+        @if (!IsEnglishActive && ActiveTranslationEditor is not null)
+        {
+            <CmsPageTranslationEditor Model="ActiveTranslationEditor"
+                                      EnglishPage="_page"
+                                      LanguageDisplayName="@ActiveLanguageDisplayName"
+                                      PreviewHref="@GetLocalizedPreviewHref()"
+                                      IsBusy="_isSavingTranslation"
+                                      OnSaveDraft="() => HandleSaveTranslationAsync(publishImmediately: false)"
+                                      OnSaveAndPublish="() => HandleSaveTranslationAsync(publishImmediately: true)" />
+        }
+        else
+        {
         <datalist id="cms-page-route-options">
             @foreach (var route in _routeSuggestions)
             {
@@ -225,6 +243,7 @@
                 }
             </div>
         </form>
+        }
     }
 
     <MediaPickerModal IsOpen="_isMediaPickerOpen"
@@ -248,8 +267,16 @@
     private bool _isSaving;
     private bool _isPublishing;
     private bool _isUnpublishing;
+    private bool _isSavingTranslation;
     private string? _statusMessage;
     private string? _errorMessage;
+
+    private ILocalizationService? _localizationService;
+    private IReadOnlyList<SupportedLanguageDto> _enabledLanguages = [];
+    private IReadOnlyList<ContentTranslationStatusDto> _translationStatuses = [];
+    private string _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
+    private readonly Dictionary<string, CmsPageTranslationEditorModel> _translationEditors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _savedTranslationJson = new(StringComparer.OrdinalIgnoreCase);
 
     private bool _isMediaPickerOpen;
     private string _mediaPickerTitle = "Select Image or Video";
@@ -257,7 +284,23 @@
     private bool _mediaPickerLockType;
     private CmsMediaPickRequest? _pendingMediaPick;
 
-    private bool _isBusy => _isSaving || _isPublishing || _isUnpublishing;
+    private bool _isBusy => _isSaving || _isPublishing || _isUnpublishing || _isSavingTranslation;
+
+    private bool IsEnglishActive =>
+        string.Equals(_activeCultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+    private CmsPageTranslationEditorModel? ActiveTranslationEditor =>
+        _translationEditors.TryGetValue(_activeCultureCode, out var editor) ? editor : null;
+
+    private string ActiveLanguageDisplayName
+    {
+        get
+        {
+            var status = _translationStatuses.FirstOrDefault(s =>
+                string.Equals(s.CultureCode, _activeCultureCode, StringComparison.OrdinalIgnoreCase));
+            return status is null ? _activeCultureCode : $"{status.EnglishName} ({status.NativeName})";
+        }
+    }
 
     private bool HasLocalUnsavedEdits =>
         _editor is not null && _page is not null && !_editor.MatchesDetail(_page);
@@ -300,6 +343,12 @@
         _errorMessage = null;
         _page = null;
         _editor = null;
+        _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
+        _translationEditors.Clear();
+        _savedTranslationJson.Clear();
+        _translationStatuses = [];
+        _enabledLanguages = [];
+        _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
 
         var pageResult = await CmsService.GetAdminPageByIdAsync(Id, CancellationToken.None);
         if (pageResult is { Succeeded: true, Value: not null })
@@ -327,6 +376,142 @@
 
             _routeSuggestions = routes.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
         }
+
+        await LoadLocalizationMetadataAsync();
+    }
+
+    private async Task LoadLocalizationMetadataAsync()
+    {
+        if (_localizationService is null || _page is null)
+        {
+            return;
+        }
+
+        var langResult = await _localizationService.GetTenantEnabledLanguagesAsync(null, CancellationToken.None);
+        if (langResult is { Succeeded: true, Value: not null })
+        {
+            _enabledLanguages = langResult.Value;
+        }
+
+        var statusResult = await _localizationService.GetContentTranslationStatusesAsync(
+            LocalizableEntityTypes.CmsPage,
+            _page.Id,
+            CancellationToken.None);
+
+        if (statusResult is { Succeeded: true, Value: not null })
+        {
+            _translationStatuses = statusResult.Value;
+        }
+    }
+
+    private async Task HandleSelectCultureAsync(string cultureCode)
+    {
+        _activeCultureCode = cultureCode;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (IsEnglishActive || _localizationService is null || _page is null)
+        {
+            return;
+        }
+
+        if (_translationEditors.ContainsKey(cultureCode))
+        {
+            return;
+        }
+
+        var existing = await _localizationService.GetContentTranslationAsync(
+            LocalizableEntityTypes.CmsPage,
+            _page.Id,
+            cultureCode,
+            CancellationToken.None);
+
+        var draftJson = existing is { Succeeded: true, Value: not null }
+            ? existing.Value.DraftPayloadJson
+            : null;
+
+        _savedTranslationJson[cultureCode] = draftJson;
+        _translationEditors[cultureCode] = CmsPageTranslationEditorModel.FromJson(draftJson, _page);
+    }
+
+    private async Task HandleSaveTranslationAsync(bool publishImmediately)
+    {
+        if (_localizationService is null || _page is null || ActiveTranslationEditor is null || _isBusy || IsEnglishActive)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSavingTranslation = true;
+
+        try
+        {
+            var payloadJson = ActiveTranslationEditor.ToJson();
+            var result = await _localizationService.SaveDraftTranslationAsync(
+                new SaveContentTranslationRequest(
+                    EntityType: LocalizableEntityTypes.CmsPage,
+                    EntityId: _page.Id,
+                    CultureCode: _activeCultureCode,
+                    DraftPayloadJson: payloadJson,
+                    PublishImmediately: publishImmediately),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _savedTranslationJson[_activeCultureCode] = payloadJson;
+                await LoadLocalizationMetadataAsync();
+                _statusMessage = publishImmediately
+                    ? $"Published {_activeCultureCode} translation for '{_page.Title}'."
+                    : $"Saved {_activeCultureCode} translation draft for '{_page.Title}'.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save page translation.";
+            }
+        }
+        finally
+        {
+            _isSavingTranslation = false;
+        }
+    }
+
+    private HashSet<string> GetUnsavedCultures()
+    {
+        var unsaved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (HasLocalUnsavedEdits)
+        {
+            unsaved.Add(LocalizationDefaults.DefaultCultureCode);
+        }
+
+        foreach (var (culture, model) in _translationEditors)
+        {
+            _savedTranslationJson.TryGetValue(culture, out var savedJson);
+            if (!model.MatchesSavedJson(savedJson))
+            {
+                unsaved.Add(culture);
+            }
+        }
+
+        return unsaved;
+    }
+
+    private string? GetLocalizedPreviewHref()
+    {
+        if (_page is null)
+        {
+            return null;
+        }
+
+        var lang = _enabledLanguages.FirstOrDefault(l =>
+            string.Equals(l.CultureCode, _activeCultureCode, StringComparison.OrdinalIgnoreCase));
+        var slug = Uri.EscapeDataString(_page.Slug);
+        if (lang is null || string.IsNullOrWhiteSpace(lang.UrlPrefix))
+        {
+            return $"/{slug}?preview=true";
+        }
+
+        return $"/{Uri.EscapeDataString(lang.UrlPrefix)}/{slug}?preview=true";
     }
 
     private void HandleAddBlock()
@@ -387,6 +572,7 @@
             {
                 _page = result.Value;
                 _editor = CmsPageEditorModel.FromDetail(result.Value);
+                await LoadLocalizationMetadataAsync();
                 _statusMessage = "Draft saved. Preview your changes or publish to go live.";
             }
             else
@@ -431,6 +617,7 @@
             {
                 _page = publishResult.Value;
                 _editor = CmsPageEditorModel.FromDetail(publishResult.Value);
+                await LoadLocalizationMetadataAsync();
                 _statusMessage = $"Published '{publishResult.Value.Title}' to your live storefront.";
             }
             else

@@ -1,0 +1,103 @@
+.loc-settings {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.loc-settings__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+}
+
+.loc-settings__subtitle {
+    margin: 0;
+    color: var(--brand-text-soft);
+    font-size: 0.94rem;
+}
+
+.loc-settings__summary {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--btn-radius);
+    background-color: var(--surface-warm);
+    color: var(--brand-text-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.loc-settings__summary--active {
+    background-color: color-mix(in srgb, var(--brand-primary) 14%, var(--brand-secondary));
+    color: var(--brand-primary);
+}
+
+.loc-settings__banner {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.loc-settings__banner--success {
+    background-color: color-mix(in srgb, var(--brand-primary) 12%, var(--brand-secondary));
+    color: var(--brand-primary);
+}
+
+.loc-settings__banner--error {
+    background-color: color-mix(in srgb, var(--brand-error) 12%, var(--brand-secondary));
+    color: var(--brand-error);
+}
+
+.loc-settings__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-sm);
+}
+
+.loc-lang-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    min-height: 2.75rem;
+    padding: var(--space-md);
+    border-radius: 1rem;
+    border: 1px solid color-mix(in srgb, var(--brand-text) 14%, transparent);
+    background-color: var(--brand-secondary);
+    cursor: pointer;
+    transition: border-color var(--transition-smooth), background-color var(--transition-smooth);
+}
+
+.loc-lang-option--enabled {
+    border-color: var(--brand-primary);
+    background-color: var(--surface-warm);
+}
+
+.loc-lang-option__body {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.loc-lang-option__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs);
+}
+
+.loc-lang-option__native {
+    color: var(--brand-text-soft);
+    font-size: 0.9rem;
+}
+
+.loc-lang-option__meta {
+    color: var(--brand-text-soft);
+    font-size: 0.82rem;
+}
+
+.loc-settings__actions {
+    display: flex;
+    justify-content: flex-start;
+}

@@ -412,6 +412,7 @@ public sealed partial class CmsService : ICmsService
 
         tenant.SiteNavigationJson = JsonSerializer.Serialize(updated);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.SiteNavigation, tenantId, cancellationToken);
 
         return CmsResult.Ok(MapNavigationResponse(updated));
     }
@@ -440,6 +441,7 @@ public sealed partial class CmsService : ICmsService
 
         tenant.SiteNavigationJson = JsonSerializer.Serialize(published);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.SiteNavigation, tenantId, cancellationToken);
 
         return CmsResult.Ok(MapNavigationResponse(published));
     }
@@ -664,6 +666,8 @@ public sealed partial class CmsService : ICmsService
             throw;
         }
 
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.CmsPage, pageId, cancellationToken);
+
         return CmsResult.Ok(MapDetail(entity));
     }
 
@@ -695,7 +699,41 @@ public sealed partial class CmsService : ICmsService
         entity.UpdatedAtUtc = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.CmsPage, pageId, cancellationToken);
         return CmsResult.Ok(MapDetail(entity));
+    }
+
+    private async Task MarkTranslationsStaleAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        string entityType,
+        Guid entityId,
+        CancellationToken cancellationToken)
+    {
+        if (_localizationService is not null && _tenantContext.IsResolved && _tenantContext.TenantId == tenantId)
+        {
+            await _localizationService.MarkSourceUpdatedAsync(entityType, entityId, cancellationToken);
+            return;
+        }
+
+        var translations = await dbContext.ContentTranslations
+            .IgnoreQueryFilters()
+            .Where(t => t.TenantId == tenantId && t.EntityType == entityType && t.EntityId == entityId)
+            .ToListAsync(cancellationToken);
+
+        if (translations.Count == 0)
+        {
+            return;
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        foreach (var translation in translations)
+        {
+            translation.IsStale = true;
+            translation.SourceUpdatedAtUtc = now;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<CmsResult<CmsPageDetailResponse>> UnpublishPageForTenantCoreAsync(

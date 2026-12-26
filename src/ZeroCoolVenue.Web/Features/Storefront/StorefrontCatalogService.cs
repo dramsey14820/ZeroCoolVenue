@@ -389,6 +389,14 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.IsActive = request.IsActive;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (_localizationService is not null)
+        {
+            await _localizationService.MarkSourceUpdatedAsync(
+                LocalizableEntityTypes.VenueSpace,
+                spaceId,
+                cancellationToken);
+        }
+
         return StorefrontResult.Ok(MapSpace(entity));
     }
 
@@ -541,6 +549,14 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         entity.IsActive = request.IsActive;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (_localizationService is not null)
+        {
+            await _localizationService.MarkSourceUpdatedAsync(
+                LocalizableEntityTypes.EventPackage,
+                packageId,
+                cancellationToken);
+        }
+
         return StorefrontResult.Ok(MapPackage(entity));
     }
 

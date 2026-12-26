@@ -1,0 +1,306 @@
+<section class="loc-editor" aria-labelledby="home-trans-heading" data-testid="home-translation-editor">
+    <div class="loc-editor__header">
+        <div>
+            <h2 id="home-trans-heading">@LanguageDisplayName Homepage Content</h2>
+            <p class="loc-editor__subtitle">
+                Translate homepage sections below. Colors, typography, and layout stay shared across languages; blank fields fall back to English.
+            </p>
+        </div>
+    </div>
+
+    <details class="loc-section" open>
+        <summary class="loc-section__summary">1. Hero Section</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-hero-kicker">Kicker</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.Kicker</span>
+                <input id="home-trans-hero-kicker" type="text" placeholder="@EnglishContent.Hero.Kicker" @bind="Model.HeroKicker" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-headline">Headline</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.Headline</span>
+                <input id="home-trans-hero-headline" type="text" placeholder="@EnglishContent.Hero.Headline" data-testid="home-trans-hero-headline" @bind="Model.HeroHeadline" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-formerly">Formerly Line</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.FormerlyLine</span>
+                <input id="home-trans-hero-formerly" type="text" placeholder="@EnglishContent.Hero.FormerlyLine" @bind="Model.HeroFormerlyLine" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-sub">Subheadline</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.Subheadline</span>
+                <input id="home-trans-hero-sub" type="text" placeholder="@EnglishContent.Hero.Subheadline" @bind="Model.HeroSubheadline" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-events">Event Types Line</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.EventTypesLine</span>
+                <input id="home-trans-hero-events" type="text" placeholder="@EnglishContent.Hero.EventTypesLine" @bind="Model.HeroEventTypesLine" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-addr">Address Display</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.AddressDisplay</span>
+                <input id="home-trans-hero-addr" type="text" placeholder="@EnglishContent.Hero.AddressDisplay" @bind="Model.HeroAddressDisplay" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-cta">Primary CTA Label</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.PrimaryCtaLabel</span>
+                <input id="home-trans-hero-cta" type="text" placeholder="@EnglishContent.Hero.PrimaryCtaLabel" @bind="Model.HeroPrimaryCtaLabel" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-hero-alt">Background Image Alt</label>
+                <span class="loc-source-ref">English: @EnglishContent.Hero.BackgroundImageAlt</span>
+                <input id="home-trans-hero-alt" type="text" placeholder="@EnglishContent.Hero.BackgroundImageAlt" @bind="Model.HeroBackgroundImageAlt" />
+            </div>
+        </div>
+    </details>
+
+    <details class="loc-section">
+        <summary class="loc-section__summary">2. Venue Film Section</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-film-eyebrow">Eyebrow</label>
+                <span class="loc-source-ref">English: @EnglishContent.VenueFilm.Eyebrow</span>
+                <input id="home-trans-film-eyebrow" type="text" placeholder="@EnglishContent.VenueFilm.Eyebrow" @bind="Model.FilmEyebrow" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-film-headline">Headline</label>
+                <span class="loc-source-ref">English: @EnglishContent.VenueFilm.Headline</span>
+                <input id="home-trans-film-headline" type="text" placeholder="@EnglishContent.VenueFilm.Headline" @bind="Model.FilmHeadline" />
+            </div>
+            <div class="loc-field loc-field--wide">
+                <label for="home-trans-film-body">Body</label>
+                <span class="loc-source-ref">English: @EnglishContent.VenueFilm.Body</span>
+                <textarea id="home-trans-film-body" rows="3" placeholder="@EnglishContent.VenueFilm.Body" @bind="Model.FilmBody"></textarea>
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-film-cta">CTA Label</label>
+                <span class="loc-source-ref">English: @EnglishContent.VenueFilm.CtaLabel</span>
+                <input id="home-trans-film-cta" type="text" placeholder="@EnglishContent.VenueFilm.CtaLabel" @bind="Model.FilmCtaLabel" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-film-video">Localized Video URL (optional)</label>
+                <span class="loc-source-ref">English: @(EnglishContent.VenueFilm.VideoUrlEn ?? "(none)")</span>
+                <input id="home-trans-film-video" type="text" @bind="Model.FilmVideoUrl" />
+            </div>
+        </div>
+    </details>
+
+    <details class="loc-section">
+        <summary class="loc-section__summary">3. About Section</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-about-eyebrow">Eyebrow</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.Eyebrow</span>
+                <input id="home-trans-about-eyebrow" type="text" placeholder="@EnglishContent.About.Eyebrow" @bind="Model.AboutEyebrow" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-about-prefix">Headline Prefix</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.HeadlinePrefix</span>
+                <input id="home-trans-about-prefix" type="text" placeholder="@EnglishContent.About.HeadlinePrefix" @bind="Model.AboutHeadlinePrefix" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-about-formerly">Formerly Callout</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.FormerlyCallout</span>
+                <input id="home-trans-about-formerly" type="text" placeholder="@EnglishContent.About.FormerlyCallout" @bind="Model.AboutFormerlyCallout" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-about-suffix">Headline Suffix</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.HeadlineSuffix</span>
+                <input id="home-trans-about-suffix" type="text" placeholder="@EnglishContent.About.HeadlineSuffix" @bind="Model.AboutHeadlineSuffix" />
+            </div>
+            <div class="loc-field loc-field--wide">
+                <label for="home-trans-about-body">Body</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.Body</span>
+                <textarea id="home-trans-about-body" rows="3" placeholder="@EnglishContent.About.Body" @bind="Model.AboutBody"></textarea>
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-about-cta">CTA Label</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.CtaLabel</span>
+                <input id="home-trans-about-cta" type="text" placeholder="@EnglishContent.About.CtaLabel" @bind="Model.AboutCtaLabel" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-about-alt">Image Alt</label>
+                <span class="loc-source-ref">English: @EnglishContent.About.ImageAlt</span>
+                <input id="home-trans-about-alt" type="text" placeholder="@EnglishContent.About.ImageAlt" @bind="Model.AboutImageAlt" />
+            </div>
+        </div>
+    </details>
+
+    <details class="loc-section">
+        <summary class="loc-section__summary">4. Experiences &amp; Cards (@Model.ExperienceCards.Count)</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-exp-eyebrow">Eyebrow</label>
+                <span class="loc-source-ref">English: @EnglishContent.Experiences.Eyebrow</span>
+                <input id="home-trans-exp-eyebrow" type="text" placeholder="@EnglishContent.Experiences.Eyebrow" @bind="Model.ExperiencesEyebrow" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-exp-headline">Headline</label>
+                <span class="loc-source-ref">English: @EnglishContent.Experiences.Headline</span>
+                <input id="home-trans-exp-headline" type="text" placeholder="@EnglishContent.Experiences.Headline" @bind="Model.ExperiencesHeadline" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-exp-footer">Footer Text</label>
+                <span class="loc-source-ref">English: @EnglishContent.Experiences.FooterText</span>
+                <input id="home-trans-exp-footer" type="text" placeholder="@EnglishContent.Experiences.FooterText" @bind="Model.ExperiencesFooterText" />
+            </div>
+        </div>
+        <div class="loc-sub-grid">
+            @for (var i = 0; i < Model.ExperienceCards.Count; i++)
+            {
+                var idx = i;
+                var card = Model.ExperienceCards[idx];
+                <div class="loc-sub-card">
+                    <div class="loc-field">
+                        <label for="home-trans-exp-card-@idx-label">Card @(idx + 1) Label</label>
+                        <span class="loc-source-ref">English: @card.SourceLabel</span>
+                        <input id="home-trans-exp-card-@idx-label" type="text" placeholder="@card.SourceLabel" @bind="card.Label" />
+                    </div>
+                    <div class="loc-field">
+                        <label for="home-trans-exp-card-@idx-alt">Image Alt</label>
+                        <span class="loc-source-ref">English: @card.SourceAltText</span>
+                        <input id="home-trans-exp-card-@idx-alt" type="text" placeholder="@card.SourceAltText" @bind="card.AltText" />
+                    </div>
+                </div>
+            }
+        </div>
+    </details>
+
+    <details class="loc-section">
+        <summary class="loc-section__summary">5. Gallery Preview &amp; Slots (@Model.GallerySlots.Count)</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-gal-eyebrow">Eyebrow</label>
+                <span class="loc-source-ref">English: @EnglishContent.GalleryPreview.Eyebrow</span>
+                <input id="home-trans-gal-eyebrow" type="text" placeholder="@EnglishContent.GalleryPreview.Eyebrow" @bind="Model.GalleryEyebrow" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-gal-headline">Headline</label>
+                <span class="loc-source-ref">English: @EnglishContent.GalleryPreview.Headline</span>
+                <input id="home-trans-gal-headline" type="text" placeholder="@EnglishContent.GalleryPreview.Headline" @bind="Model.GalleryHeadline" />
+            </div>
+            <div class="loc-field loc-field--wide">
+                <label for="home-trans-gal-intro">Intro</label>
+                <span class="loc-source-ref">English: @EnglishContent.GalleryPreview.Intro</span>
+                <textarea id="home-trans-gal-intro" rows="2" placeholder="@EnglishContent.GalleryPreview.Intro" @bind="Model.GalleryIntro"></textarea>
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-gal-cta">CTA Label</label>
+                <span class="loc-source-ref">English: @EnglishContent.GalleryPreview.CtaLabel</span>
+                <input id="home-trans-gal-cta" type="text" placeholder="@EnglishContent.GalleryPreview.CtaLabel" @bind="Model.GalleryCtaLabel" />
+            </div>
+        </div>
+        <div class="loc-sub-grid">
+            @for (var i = 0; i < Model.GallerySlots.Count; i++)
+            {
+                var idx = i;
+                var slot = Model.GallerySlots[idx];
+                <div class="loc-sub-card">
+                    <div class="loc-field">
+                        <label for="home-trans-gal-slot-@idx-cat">Slot @(idx + 1) Category</label>
+                        <span class="loc-source-ref">English: @slot.SourceCategoryLabel</span>
+                        <input id="home-trans-gal-slot-@idx-cat" type="text" placeholder="@slot.SourceCategoryLabel" @bind="slot.CategoryLabel" />
+                    </div>
+                    <div class="loc-field">
+                        <label for="home-trans-gal-slot-@idx-cap">Caption Headline</label>
+                        <span class="loc-source-ref">English: @slot.SourceCaptionHeadline</span>
+                        <input id="home-trans-gal-slot-@idx-cap" type="text" placeholder="@slot.SourceCaptionHeadline" @bind="slot.CaptionHeadline" />
+                    </div>
+                    <div class="loc-field">
+                        <label for="home-trans-gal-slot-@idx-alt">Image Alt</label>
+                        <span class="loc-source-ref">English: @slot.SourceAltText</span>
+                        <input id="home-trans-gal-slot-@idx-alt" type="text" placeholder="@slot.SourceAltText" @bind="slot.AltText" />
+                    </div>
+                </div>
+            }
+        </div>
+    </details>
+
+    <details class="loc-section">
+        <summary class="loc-section__summary">6. Tour Banner &amp; Footer Copy</summary>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="home-trans-tour-eyebrow">Tour Eyebrow</label>
+                <span class="loc-source-ref">English: @EnglishContent.TourBanner.Eyebrow</span>
+                <input id="home-trans-tour-eyebrow" type="text" placeholder="@EnglishContent.TourBanner.Eyebrow" @bind="Model.TourEyebrow" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-tour-headline">Tour Headline</label>
+                <span class="loc-source-ref">English: @EnglishContent.TourBanner.Headline</span>
+                <input id="home-trans-tour-headline" type="text" placeholder="@EnglishContent.TourBanner.Headline" @bind="Model.TourHeadline" />
+            </div>
+            <div class="loc-field loc-field--wide">
+                <label for="home-trans-tour-body">Tour Body</label>
+                <span class="loc-source-ref">English: @EnglishContent.TourBanner.Body</span>
+                <textarea id="home-trans-tour-body" rows="2" placeholder="@EnglishContent.TourBanner.Body" @bind="Model.TourBody"></textarea>
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-tour-cta">Tour CTA Label</label>
+                <span class="loc-source-ref">English: @EnglishContent.TourBanner.CtaLabel</span>
+                <input id="home-trans-tour-cta" type="text" placeholder="@EnglishContent.TourBanner.CtaLabel" @bind="Model.TourCtaLabel" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-tour-alt">Tour Background Alt</label>
+                <span class="loc-source-ref">English: @EnglishContent.TourBanner.BackgroundImageAlt</span>
+                <input id="home-trans-tour-alt" type="text" placeholder="@EnglishContent.TourBanner.BackgroundImageAlt" @bind="Model.TourBackgroundImageAlt" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-footer-tagline">Footer Tagline</label>
+                <span class="loc-source-ref">English: @EnglishContent.Footer.Tagline</span>
+                <input id="home-trans-footer-tagline" type="text" placeholder="@EnglishContent.Footer.Tagline" @bind="Model.FooterTagline" />
+            </div>
+            <div class="loc-field loc-field--wide">
+                <label for="home-trans-footer-desc">Footer Description</label>
+                <span class="loc-source-ref">English: @EnglishContent.Footer.Description</span>
+                <textarea id="home-trans-footer-desc" rows="2" placeholder="@EnglishContent.Footer.Description" @bind="Model.FooterDescription"></textarea>
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-footer-legacy">Footer Legacy Name</label>
+                <span class="loc-source-ref">English: @EnglishContent.Footer.LegacyName</span>
+                <input id="home-trans-footer-legacy" type="text" placeholder="@EnglishContent.Footer.LegacyName" @bind="Model.FooterLegacyName" />
+            </div>
+            <div class="loc-field">
+                <label for="home-trans-footer-attr">Footer Attribution Text</label>
+                <span class="loc-source-ref">English: @EnglishContent.Footer.AttributionText</span>
+                <input id="home-trans-footer-attr" type="text" placeholder="@EnglishContent.Footer.AttributionText" @bind="Model.FooterAttributionText" />
+            </div>
+        </div>
+    </details>
+
+    <div class="loc-actions">
+        <button type="button"
+                class="btn-luxury btn-luxury--outline"
+                data-testid="home-trans-save-draft-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveDraft.InvokeAsync()">
+            @(IsBusy ? "Saving..." : "Save Translation Draft")
+        </button>
+        <button type="button"
+                class="btn-luxury"
+                data-testid="home-trans-publish-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveAndPublish.InvokeAsync()">
+            @(IsBusy ? "Publishing..." : "Save & Publish Translation")
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public HomePageTranslationEditorModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public HomePageContentDto EnglishContent { get; set; } = default!;
+
+    [Parameter]
+    public string LanguageDisplayName { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveDraft { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveAndPublish { get; set; }
+}

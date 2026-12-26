@@ -1,0 +1,237 @@
+<section class="loc-editor" aria-labelledby="cms-trans-heading" data-testid="cms-translation-editor">
+    <div class="loc-editor__header">
+        <div>
+            <h2 id="cms-trans-heading">@LanguageDisplayName Translation</h2>
+            <p class="loc-editor__subtitle">
+                Enter translated copy below. Leave any field empty to fall back to the English source text.
+            </p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(PreviewHref))
+        {
+            <a class="btn-luxury btn-luxury--outline"
+               href="@PreviewHref"
+               target="_blank"
+               rel="noopener noreferrer"
+               data-testid="cms-trans-preview-link">
+                Preview Localized Draft
+            </a>
+        }
+    </div>
+
+    <div class="loc-panel">
+        <h3>Page Metadata</h3>
+        <div class="loc-field-grid">
+            <div class="loc-field">
+                <label for="cms-trans-title">
+                    Page Title
+                    <span class="loc-field__state">@(string.IsNullOrWhiteSpace(Model.Title) ? "Fallback to English" : "Translated")</span>
+                </label>
+                <span class="loc-source-ref">English: @EnglishPage.Title</span>
+                <input id="cms-trans-title"
+                       type="text"
+                       maxlength="@CmsPageEditorLimits.MaxTitleLength"
+                       placeholder="@EnglishPage.Title"
+                       data-testid="cms-trans-title"
+                       @bind="Model.Title" />
+            </div>
+
+            <div class="loc-field">
+                <label for="cms-trans-meta">
+                    SEO Meta Description
+                    <span class="loc-field__state">@(string.IsNullOrWhiteSpace(Model.MetaDescription) ? "Fallback to English" : "Translated")</span>
+                </label>
+                <span class="loc-source-ref">English: @(string.IsNullOrWhiteSpace(EnglishPage.MetaDescription) ? "(none)" : EnglishPage.MetaDescription)</span>
+                <textarea id="cms-trans-meta"
+                          rows="2"
+                          maxlength="@CmsPageEditorLimits.MaxMetaDescriptionLength"
+                          placeholder="@(EnglishPage.MetaDescription ?? string.Empty)"
+                          data-testid="cms-trans-meta"
+                          @bind="Model.MetaDescription"></textarea>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Blocks.Count > 0)
+    {
+        <div class="loc-panel">
+            <h3>Content Blocks (@Model.Blocks.Count)</h3>
+            <div class="loc-block-stack">
+                @for (var i = 0; i < Model.Blocks.Count; i++)
+                {
+                    var blockIndex = i;
+                    var block = Model.Blocks[blockIndex];
+                    <article class="loc-block-card" @key="block.BlockId">
+                        <header class="loc-block-card__header">
+                            <h4>Block @(blockIndex + 1): @block.BlockType</h4>
+                            <code>@block.BlockId</code>
+                        </header>
+
+                        <div class="loc-field-grid">
+                            @if (!string.IsNullOrWhiteSpace(block.SourceEyebrow) || !string.IsNullOrWhiteSpace(block.Eyebrow))
+                            {
+                                <div class="loc-field">
+                                    <label for="cms-trans-b-@blockIndex-eyebrow">Eyebrow</label>
+                                    <span class="loc-source-ref">English: @block.SourceEyebrow</span>
+                                    <input id="cms-trans-b-@blockIndex-eyebrow" type="text" placeholder="@block.SourceEyebrow" @bind="block.Eyebrow" />
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceHeading) || !string.IsNullOrWhiteSpace(block.Heading))
+                            {
+                                <div class="loc-field">
+                                    <label for="cms-trans-b-@blockIndex-heading">Heading</label>
+                                    <span class="loc-source-ref">English: @block.SourceHeading</span>
+                                    <input id="cms-trans-b-@blockIndex-heading" type="text" placeholder="@block.SourceHeading" data-testid="cms-trans-block-heading-@blockIndex" @bind="block.Heading" />
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceSubheading) || !string.IsNullOrWhiteSpace(block.Subheading))
+                            {
+                                <div class="loc-field loc-field--wide">
+                                    <label for="cms-trans-b-@blockIndex-subheading">Subheading</label>
+                                    <span class="loc-source-ref">English: @block.SourceSubheading</span>
+                                    <textarea id="cms-trans-b-@blockIndex-subheading" rows="2" placeholder="@block.SourceSubheading" @bind="block.Subheading"></textarea>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceBody) || !string.IsNullOrWhiteSpace(block.Body))
+                            {
+                                <div class="loc-field loc-field--wide">
+                                    <label for="cms-trans-b-@blockIndex-body">Body Copy</label>
+                                    <span class="loc-source-ref">English: @block.SourceBody</span>
+                                    <textarea id="cms-trans-b-@blockIndex-body" rows="4" placeholder="@block.SourceBody" @bind="block.Body"></textarea>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceMediaAlt) || !string.IsNullOrWhiteSpace(block.MediaAlt))
+                            {
+                                <div class="loc-field">
+                                    <label for="cms-trans-b-@blockIndex-alt">Media Alt Text</label>
+                                    <span class="loc-source-ref">English: @block.SourceMediaAlt</span>
+                                    <input id="cms-trans-b-@blockIndex-alt" type="text" placeholder="@block.SourceMediaAlt" @bind="block.MediaAlt" />
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceCtaLabel) || !string.IsNullOrWhiteSpace(block.CtaLabel))
+                            {
+                                <div class="loc-field">
+                                    <label for="cms-trans-b-@blockIndex-cta">Primary CTA Label</label>
+                                    <span class="loc-source-ref">English: @block.SourceCtaLabel</span>
+                                    <input id="cms-trans-b-@blockIndex-cta" type="text" placeholder="@block.SourceCtaLabel" @bind="block.CtaLabel" />
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(block.SourceSecondaryCtaLabel) || !string.IsNullOrWhiteSpace(block.SecondaryCtaLabel))
+                            {
+                                <div class="loc-field">
+                                    <label for="cms-trans-b-@blockIndex-sec-cta">Secondary CTA Label</label>
+                                    <span class="loc-source-ref">English: @block.SourceSecondaryCtaLabel</span>
+                                    <input id="cms-trans-b-@blockIndex-sec-cta" type="text" placeholder="@block.SourceSecondaryCtaLabel" @bind="block.SecondaryCtaLabel" />
+                                </div>
+                            }
+                        </div>
+
+                        @if (block.Items.Count > 0)
+                        {
+                            <div class="loc-items-stack">
+                                @for (var j = 0; j < block.Items.Count; j++)
+                                {
+                                    var itemIndex = j;
+                                    var item = block.Items[itemIndex];
+                                    <div class="loc-item-card">
+                                        <h5>Item @(itemIndex + 1)</h5>
+                                        <div class="loc-field-grid">
+                                            <div class="loc-field">
+                                                <label for="cms-trans-b-@blockIndex-i-@itemIndex-heading">Heading</label>
+                                                <span class="loc-source-ref">English: @item.SourceHeading</span>
+                                                <input id="cms-trans-b-@blockIndex-i-@itemIndex-heading" type="text" placeholder="@item.SourceHeading" @bind="item.Heading" />
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.SourceBody) || !string.IsNullOrWhiteSpace(item.Body))
+                                            {
+                                                <div class="loc-field loc-field--wide">
+                                                    <label for="cms-trans-b-@blockIndex-i-@itemIndex-body">Body</label>
+                                                    <span class="loc-source-ref">English: @item.SourceBody</span>
+                                                    <textarea id="cms-trans-b-@blockIndex-i-@itemIndex-body" rows="2" placeholder="@item.SourceBody" @bind="item.Body"></textarea>
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(item.SourceLinkLabel) || !string.IsNullOrWhiteSpace(item.LinkLabel))
+                                            {
+                                                <div class="loc-field">
+                                                    <label for="cms-trans-b-@blockIndex-i-@itemIndex-link">Link Label</label>
+                                                    <span class="loc-source-ref">English: @item.SourceLinkLabel</span>
+                                                    <input id="cms-trans-b-@blockIndex-i-@itemIndex-link" type="text" placeholder="@item.SourceLinkLabel" @bind="item.LinkLabel" />
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(item.SourceBadge) || !string.IsNullOrWhiteSpace(item.Badge))
+                                            {
+                                                <div class="loc-field">
+                                                    <label for="cms-trans-b-@blockIndex-i-@itemIndex-badge">Badge</label>
+                                                    <span class="loc-source-ref">English: @item.SourceBadge</span>
+                                                    <input id="cms-trans-b-@blockIndex-i-@itemIndex-badge" type="text" placeholder="@item.SourceBadge" @bind="item.Badge" />
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(item.SourceMediaAlt) || !string.IsNullOrWhiteSpace(item.MediaAlt))
+                                            {
+                                                <div class="loc-field">
+                                                    <label for="cms-trans-b-@blockIndex-i-@itemIndex-alt">Media Alt</label>
+                                                    <span class="loc-source-ref">English: @item.SourceMediaAlt</span>
+                                                    <input id="cms-trans-b-@blockIndex-i-@itemIndex-alt" type="text" placeholder="@item.SourceMediaAlt" @bind="item.MediaAlt" />
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="loc-actions">
+        <button type="button"
+                class="btn-luxury btn-luxury--outline"
+                data-testid="cms-trans-save-draft-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveDraft.InvokeAsync()">
+            @(IsBusy ? "Saving..." : "Save Translation Draft")
+        </button>
+
+        <button type="button"
+                class="btn-luxury"
+                data-testid="cms-trans-publish-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveAndPublish.InvokeAsync()">
+            @(IsBusy ? "Publishing..." : "Save & Publish Translation")
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public CmsPageTranslationEditorModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public CmsPageDetailResponse EnglishPage { get; set; } = default!;
+
+    [Parameter]
+    public string LanguageDisplayName { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? PreviewHref { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveDraft { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveAndPublish { get; set; }
+}
