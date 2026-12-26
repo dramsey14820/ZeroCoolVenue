@@ -32,6 +32,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<EventReservation> EventReservations => Set<EventReservation>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<CmsPage> CmsPages => Set<CmsPage>();
+    public DbSet<SupportedLanguage> SupportedLanguages => Set<SupportedLanguage>();
+    public DbSet<ContentTranslation> ContentTranslations => Set<ContentTranslation>();
+    public DbSet<UiStringTranslation> UiStringTranslations => Set<UiStringTranslation>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -65,6 +68,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var providerProp = entity.Property(e => e.ProviderConfigJson).HasColumnName("provider_config_json").IsRequired();
             var homePageProp = entity.Property(e => e.HomePageConfigJson).HasColumnName("home_page_config_json").IsRequired();
             var siteNavProp = entity.Property(e => e.SiteNavigationJson).HasColumnName("site_navigation_json").IsRequired();
+            var localizationProp = entity.Property(e => e.LocalizationConfigJson).HasColumnName("localization_config_json").IsRequired();
 
             if (isNpgsql)
             {
@@ -74,6 +78,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 providerProp.HasColumnType("jsonb");
                 homePageProp.HasColumnType("jsonb");
                 siteNavProp.HasColumnType("jsonb");
+                localizationProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -443,6 +448,70 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SupportedLanguage>(entity =>
+        {
+            entity.ToTable("supported_languages");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CultureCode).HasColumnName("culture_code").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.ParentCultureCode).HasColumnName("parent_culture_code").HasMaxLength(32);
+            entity.Property(e => e.EnglishName).HasColumnName("english_name").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.NativeName).HasColumnName("native_name").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.UrlPrefix).HasColumnName("url_prefix").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.IsDefault).HasColumnName("is_default").HasDefaultValue(false);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.CultureCode, "ux_supported_languages_culture_code").IsUnique();
+            entity.HasIndex(e => e.UrlPrefix, "ux_supported_languages_url_prefix").IsUnique();
+        });
+
+        builder.Entity<ContentTranslation>(entity =>
+        {
+            entity.ToTable("content_translations");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.EntityType).HasColumnName("entity_type").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.EntityId).HasColumnName("entity_id").IsRequired();
+            entity.Property(e => e.CultureCode).HasColumnName("culture_code").HasMaxLength(32).IsRequired();
+
+            var draftPayloadProp = entity.Property(e => e.DraftPayloadJson).HasColumnName("draft_payload_json").IsRequired();
+            var publishedPayloadProp = entity.Property(e => e.PublishedPayloadJson).HasColumnName("published_payload_json");
+            if (isNpgsql)
+            {
+                draftPayloadProp.HasColumnType("jsonb");
+                publishedPayloadProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.IsStale).HasColumnName("is_stale").HasDefaultValue(false);
+            entity.Property(e => e.SourceUpdatedAtUtc).HasColumnName("source_updated_at_utc");
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(e => e.PublishedAtUtc).HasColumnName("published_at_utc");
+
+            entity.HasIndex(e => new { e.TenantId, e.EntityType, e.EntityId, e.CultureCode }, "ux_content_translations_tenant_entity_culture").IsUnique();
+            entity.HasIndex(e => e.CultureCode, "ix_content_translations_culture");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UiStringTranslation>(entity =>
+        {
+            entity.ToTable("ui_string_translations");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CultureCode).HasColumnName("culture_code").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.StringKey).HasColumnName("string_key").HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Value).HasColumnName("value").HasMaxLength(2000).IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.CultureCode, e.StringKey }, "ux_ui_string_translations_culture_key").IsUnique();
         });
 
         ApplyTenantQueryFilters(builder);
