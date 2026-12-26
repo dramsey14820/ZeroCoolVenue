@@ -7,7 +7,7 @@ description: Step-by-step workflow to implement a single vertical slice from .ai
 
 Follow this exact 5-step workflow to implement **one** vertical slice at a time. Never implement multiple slices in a single pass.
 
-> **Slice `Type: UI` with an active Reference Website?** When `.ai/ui/ui.config.json` has `"enabled": true` (accessible `referenceUrl`), do not use Steps 2-4 below—use `.agents/skills/ui-fidelity/SKILL.md` (`.\.ai\ui\ui-loop.ps1 -SlicePath ...`). When there is **no** reference website (`enabled: false`), keep using Steps 1-5 below with `-IncludeUiRules` and `bUnit`. Local calls: `run-stage.ps1 -Apply` writes files directly (only to allowed paths); prefer it to pasting model output through the chat.
+> **Slice `Type: UI` with an active Reference Website?** When `.ai/ui/ui.config.json` has `"enabled": true` (accessible `referenceUrl`), do not use Steps 2-4 belowâ€”use `.agents/skills/ui-fidelity/SKILL.md` (`.\.ai\ui\ui-loop.ps1 -SlicePath ...`). When there is **no** reference website (`enabled: false`), keep using Steps 1-5 below with `-IncludeUiRules` and `bUnit`. Local calls: `run-stage.ps1 -Apply` writes files directly (only to allowed paths); prefer it to pasting model output through the chat.
 
 ## Prerequisites
 
@@ -56,13 +56,12 @@ Follow this exact 5-step workflow to implement **one** vertical slice at a time.
    ```
 2. If any gate fails:
    - **Build / test / CSS failure**: Local Ollama `Fix` (`qwen3:8b`, `think: true`, with fallback chain in `.ai/models.json`) against `.ai/last-error.txt`.
-   - **Visual gate failure (UI slices)**: Follow `.agents/skills/ui-fix/SKILL.md` — `run-stage.ps1 -Stage UiFix -VisualDiff .ai\last-visual-diff.txt` (`qwen3.5:9b`, lean prompt: diff + `.razor.css` + tokens only).
+   - **Visual gate failure (UI slices)**: Follow `.agents/skills/ui-fix/SKILL.md` â€” `run-stage.ps1 -Stage UiFix -VisualDiff .ai\last-visual-diff.txt` (`qwen3.5:9b`, lean prompt: diff + `.razor.css` + tokens only).
    - Apply the targeted fix and re-run `.\.ai\verify-slice.ps1`.
-3. **Retry Cap & Expert Fix**:
+3. **Retry Cap & Escalation**:
    - Logic slices: max **2** local attempts (`-Attempt 1`, `-Attempt 2`).
    - UI slices (when the visual gate exists): max **3** local attempts (`-Attempt 1..3`); without the visual gate, use the logic cap of 2.
-   - **Expert Fix** (`-Attempt 3` logic / `-Attempt 4` UI): one free attempt on `qwen3-coder:30b` Q2_K (slow, memory-checked by `.ai/check-memory.ps1`) before spending frontier tokens.
-   - If still red after the Expert Fix, **STOP** local retries immediately and escalate to a frontier model (Logic: **Gemini High/Medium**; UI: **Claude Sonnet 5.5 High**) with the active slice ID, `.ai/last-error.txt` (or `.ai/escalation.md`), and current `git diff`.
+   - If still red after the local cap, **STOP** local retries immediately and escalate to a frontier model (Logic: **Gemini High/Medium**; UI: **Claude Sonnet 5.5 High**) with the active slice ID, `.ai/last-error.txt` (or `.ai/escalation.md`), and current `git diff`.
 
 ---
 

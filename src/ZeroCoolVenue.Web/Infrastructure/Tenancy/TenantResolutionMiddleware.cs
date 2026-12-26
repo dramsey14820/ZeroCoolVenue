@@ -17,11 +17,11 @@ public sealed class TenantResolutionMiddleware
 
     public async Task InvokeAsync(
         HttpContext context,
-        ITenantResolver tenantResolver,
+        ITenantHostResolver hostResolver,
         ITenantContext tenantContext)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(tenantResolver);
+        ArgumentNullException.ThrowIfNull(hostResolver);
         ArgumentNullException.ThrowIfNull(tenantContext);
 
         var path = context.Request.Path;
@@ -33,7 +33,7 @@ public sealed class TenantResolutionMiddleware
 
         var host = context.Request.Host.Host;
 
-        if (IsPlatformHost(host))
+        if (hostResolver.IsPlatformHost(host))
         {
             tenantContext.SetPlatformRoot();
             if (!IsAllowedPlatformRootPath(path))
@@ -46,23 +46,14 @@ public sealed class TenantResolutionMiddleware
             return;
         }
 
-        if (!IsLocalHost(host) && IsSuperAdminPath(path))
+        if (!hostResolver.IsLocalHost(host) && IsSuperAdminPath(path))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
-        var resolved = await tenantResolver.ResolveByHostAsync(host, context.RequestAborted);
-
-        if (resolved is null && TryExtractPlatformSubdomainSlug(host, out var subdomainSlug))
-        {
-            resolved = await tenantResolver.ResolveBySlugAsync(subdomainSlug, context.RequestAborted);
-        }
-
-        if (resolved is null && IsLocalHost(host) && !string.IsNullOrWhiteSpace(_options.FallbackSlug))
-        {
-            resolved = await tenantResolver.ResolveBySlugAsync(_options.FallbackSlug, context.RequestAborted);
-        }
+        var resolution = await hostResolver.ResolveAsync(host, context.RequestAborted);
+        var resolved = resolution.Tenant;
 
         if (resolved is null)
         {
@@ -71,7 +62,7 @@ public sealed class TenantResolutionMiddleware
         }
 
         if (_options.EnableCanonicalCustomDomainRedirect
-            && IsPlatformSubdomain(host)
+            && hostResolver.IsPlatformSubdomain(host)
             && !string.IsNullOrWhiteSpace(resolved.CanonicalCustomHost)
             && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
             && !path.StartsWithSegments("/api/payments/webhooks", StringComparison.OrdinalIgnoreCase))
@@ -86,56 +77,6 @@ public sealed class TenantResolutionMiddleware
         await _next(context);
     }
 
-    private bool IsPlatformHost(string host)
-    {
-        if (string.IsNullOrWhiteSpace(host))
-        {
-            return false;
-        }
-
-        var trimmed = host.Trim();
-        return _options.PlatformHosts.Any(ph =>
-            !string.IsNullOrWhiteSpace(ph)
-            && string.Equals(trimmed, ph.Trim(), StringComparison.OrdinalIgnoreCase));
-    }
-
-    private bool IsPlatformSubdomain(string host)
-    {
-        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(_options.PlatformBaseDomain))
-        {
-            return false;
-        }
-
-        var trimmedHost = host.Trim();
-        var suffix = $".{_options.PlatformBaseDomain.Trim()}";
-        return trimmedHost.Length > suffix.Length
-            && trimmedHost.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
-            && !IsPlatformHost(trimmedHost);
-    }
-
-    private bool TryExtractPlatformSubdomainSlug(string host, out string slug)
-    {
-        slug = string.Empty;
-        if (!IsPlatformSubdomain(host))
-        {
-            return false;
-        }
-
-        var trimmedHost = host.Trim();
-        var suffixLength = _options.PlatformBaseDomain.Trim().Length + 1;
-        var label = trimmedHost[..^suffixLength];
-
-        if (string.IsNullOrWhiteSpace(label)
-            || label.Contains('.', StringComparison.Ordinal)
-            || string.Equals(label, "www", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        slug = label;
-        return true;
-    }
-
     private static bool IsSuperAdminPath(PathString path) =>
         path.StartsWithSegments("/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/superadmin", StringComparison.OrdinalIgnoreCase);
@@ -144,6 +85,7 @@ public sealed class TenantResolutionMiddleware
         !path.HasValue
         || string.Equals(path.Value, "/", StringComparison.Ordinal)
         || path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/access-denied", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase)
@@ -159,8 +101,4 @@ public sealed class TenantResolutionMiddleware
         || path.StartsWithSegments("/_content", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/css", StringComparison.OrdinalIgnoreCase)
         || (path.HasValue && path.Value.EndsWith(".styles.css", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsLocalHost(string host) =>
-        string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(host, "127.0.0.1", StringComparison.Ordinal);
 }

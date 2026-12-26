@@ -20,7 +20,10 @@ public static class PaymentEndpoints
             return ToHttpResult(result);
         });
 
-        publicGroup.MapPost("/checkout", async (
+        var authenticatedPaymentGroup = endpoints.MapGroup("/api/payments")
+            .RequireAuthorization(AppPolicies.RequireTenantAccess);
+
+        authenticatedPaymentGroup.MapPost("/checkout", async (
             CreateCheckoutRequest request,
             IPaymentService paymentService,
             CancellationToken cancellationToken) =>

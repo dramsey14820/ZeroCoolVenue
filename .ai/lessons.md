@@ -33,3 +33,4 @@
 
 - [efcore] Never use `.Include(child => child.Parent).ThenInclude(parent => parent.Children)` with `.AsNoTracking()` (EF Core throws cycle error); query from the parent DbSet (`Tenants.AsNoTracking().Include(t => t.Domains)`) instead.
 - [csharp] Use exact option/result types (`TenancyOptions`, `PlatformResult.Ok(v)` / `PlatformResult.Fail<T>(statusCode, msg)`) rather than guessing class names from filenames (`TenantSettingsModels`) or inventing `PlatformResult<T>.NotFound()`.
+- [blazor] Scoped ITenantContext and HttpCurrentUserService are empty inside InteractiveServer SignalR circuits; resolve both in a scoped CircuitHandler (OnCircuitOpenedAsync + CreateInboundActivityHandler) using NavigationManager.BaseUri and AuthenticationStateProvider.

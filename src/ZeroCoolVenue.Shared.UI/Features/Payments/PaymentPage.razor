@@ -13,7 +13,9 @@
         IncludeEventVenueJsonLd="false" />
 }
 
-<section class="payment-page" aria-labelledby="payment-heading">
+<AuthorizeView Policy="@AppPolicies.RequireTenantAccess">
+    <Authorized Context="authContext">
+        <section class="payment-page" aria-labelledby="payment-heading">
     <div class="payment-shell">
         <article class="payment-intro" data-testid="payment-page-hero">
             <div class="payment-intro__inner">
@@ -189,3 +191,15 @@
         }
     </div>
 </section>
+    </Authorized>
+    <NotAuthorized Context="unauthContext">
+        @if (unauthContext.User.Identity?.IsAuthenticated == true)
+        {
+            <AccessDenied />
+        }
+        else
+        {
+            <SignInRequired />
+        }
+    </NotAuthorized>
+</AuthorizeView>

@@ -5,13 +5,13 @@ description: Build and use the minimal escalation packet when the local loop sta
 
 # Escalation brief
 
-Escalate only after the local loop stalls (`ui-loop.ps1` exit code 3, or Stage 5 red after local retries + the 1 free Expert Fix `qwen3-coder:30b` Q2_K attempt: Logic cap 2 + Expert, UI with visual gate cap 3 + Expert). Never send whole files or chat history.
+Escalate only after the local loop stalls (`ui-loop.ps1` exit code 3, or Stage 5 red after local retries: Logic cap 2, UI with visual gate cap 3). Never send whole files or chat history.
 
 ## UI track
 
 ```powershell
 .\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-XX.md          # also written automatically by ui-loop
-# optional: compress a long attempt log locally with qwen3.5:4b, and/or describe crops locally with gemma3:4b
+# optional: compress a long attempt log locally with phi4-mini, and/or describe crops locally via CropCheck (gemma4:e4b -> qwen3.5:9b -> gemma3:4b)
 .\.ai\ui\build-escalation.ps1 -SlicePath .ai\slices\slice-XX.md -Compress -CropCheck
 ```
 

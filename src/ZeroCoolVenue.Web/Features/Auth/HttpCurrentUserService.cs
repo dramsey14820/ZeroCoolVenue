@@ -6,14 +6,18 @@ namespace ZeroCoolVenue.Web.Features.Auth;
 public sealed class HttpCurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ICircuitUserAccessor? _circuitUserAccessor;
 
-    public HttpCurrentUserService(IHttpContextAccessor httpContextAccessor)
+    public HttpCurrentUserService(
+        IHttpContextAccessor httpContextAccessor,
+        ICircuitUserAccessor? circuitUserAccessor = null)
     {
         ArgumentNullException.ThrowIfNull(httpContextAccessor);
         _httpContextAccessor = httpContextAccessor;
+        _circuitUserAccessor = circuitUserAccessor;
     }
 
-    private ClaimsPrincipal? Principal => _httpContextAccessor.HttpContext?.User;
+    private ClaimsPrincipal? Principal => _httpContextAccessor.HttpContext?.User ?? _circuitUserAccessor?.User;
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 

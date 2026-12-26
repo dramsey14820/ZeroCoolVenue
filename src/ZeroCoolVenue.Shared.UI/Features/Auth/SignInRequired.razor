@@ -1,3 +1,5 @@
+@inject NavigationManager NavigationManager
+
 <PageTitle>Sign In Required | ZeroCoolVenue</PageTitle>
 
 <section class="auth-prompt" role="alert" aria-labelledby="signin-required-heading">
@@ -8,8 +10,13 @@
             Please sign in with an authorized account to access this page, or return to the venue storefront.
         </p>
         <div class="auth-prompt__actions">
-            <a class="btn-luxury" href="/login">Sign In</a>
+            <a class="btn-luxury" href="@LoginHref">Sign In</a>
             <a class="btn-luxury btn-luxury--outline" href="/">Return to Home</a>
         </div>
     </div>
 </section>
+
+@code {
+    private string LoginHref =>
+        AuthNavigationHelper.BuildLoginUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+}

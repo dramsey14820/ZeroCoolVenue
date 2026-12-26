@@ -12,7 +12,8 @@
 param(
     [switch]$SkipBrowser,
     [switch]$OllamaTuning,
-    [switch]$PullModels
+    [switch]$PullModels,
+    [switch]$PullFallbacks
 )
 
 Set-StrictMode -Version Latest
@@ -51,13 +52,28 @@ if ($OllamaTuning) {
     Write-Host '  Quit and restart the Ollama tray app for these to take effect.' -ForegroundColor Yellow
 }
 
-if ($PullModels -and (Test-Path -Path '.ai\models.json' -PathType Leaf)) {
+if (($PullModels -or $PullFallbacks) -and (Test-Path -Path '.ai\models.json' -PathType Leaf)) {
     if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) { Write-Warning 'ollama CLI not found; skipping model pulls.' }
     else {
-        $wanted = ((Read-Utf8 -Path '.ai\models.json') | ConvertFrom-Json).stages.PSObject.Properties | ForEach-Object { $_.Value.model } | Select-Object -Unique
-        $have = (& ollama list 2>$null | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] })
+        $mj = (Read-Utf8 -Path '.ai\models.json') | ConvertFrom-Json
+        $wantedList = [System.Collections.Generic.List[string]]::new()
+        foreach ($prop in $mj.stages.PSObject.Properties) {
+            if ($prop.Value.PSObject.Properties['model'] -and $prop.Value.model) { $wantedList.Add([string]$prop.Value.model) }
+            if ($PullFallbacks -and $prop.Value.PSObject.Properties['fallbacks'] -and $prop.Value.fallbacks) {
+                foreach ($fb in @($prop.Value.fallbacks)) {
+                    if ($fb.PSObject.Properties['model'] -and $fb.model) { $wantedList.Add([string]$fb.model) }
+                }
+            }
+        }
+        if ($mj.PSObject.Properties['embedding'] -and $mj.embedding.PSObject.Properties['model'] -and $mj.embedding.model) {
+            $wantedList.Add([string]$mj.embedding.model)
+        }
+        $wanted = @($wantedList | Select-Object -Unique)
+        $have = @(& ollama list 2>$null | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] })
         foreach ($m in $wanted) {
-            if ($have -contains $m) { Write-Host "  have $m" -ForegroundColor DarkGray }
+            $bare = $m -replace ':latest$', ''
+            $hasIt = ($have -contains $m) -or ($have -contains "$bare:latest") -or ($have -contains $bare)
+            if ($hasIt) { Write-Host "  have $m" -ForegroundColor DarkGray }
             else { Write-Host "  pulling $m ..." -ForegroundColor Cyan; & ollama pull $m }
         }
     }

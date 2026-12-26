@@ -20,8 +20,7 @@
 
     On failure it writes a concise log to .ai\last-error.txt (build/test/CSS checks) or .ai\last-visual-diff.txt (visual gate),
     counts the Stage 5 attempt for the slice (.ai\out\attempts-<slice>.txt, reset on green) and prints the exact next command.
-    Retry cap: logic slices 2; UI slices 3 once the visual gate exists (models.json retryCaps). The attempt after the cap is the
-    single free "Expert Fix" (qwen3-coder:30b Q2_K); after that escalate to a frontier model.
+    Retry cap: logic slices 2; UI slices 3 once the visual gate exists (models.json retryCaps); after that escalate to a frontier model.
 
     Exit codes: 0 green | 1 red (build/test/css/visual; dotnet's own exit code for build/test) | 2 visual gate could not run (tool error)
 
@@ -255,17 +254,39 @@ function Step-Attempt {
     return $n
 }
 
+function Test-HasExpertFallback {
+    param([string]$StageName)
+    try {
+        if (Test-Path -Path '.ai\models.json' -PathType Leaf) {
+            $mj = Get-Utf8Text -Path '.ai\models.json' | ConvertFrom-Json
+            if ($mj.PSObject.Properties['stages'] -and $mj.stages.PSObject.Properties[$StageName]) {
+                $st = $mj.stages.$StageName
+                if ($st.PSObject.Properties['fallbacks'] -and $st.fallbacks) {
+                    foreach ($fb in @($st.fallbacks)) {
+                        if ($fb.PSObject.Properties['when']) {
+                            $w = @($fb.when | ForEach-Object { ([string]$_).Trim().ToLowerInvariant() })
+                            if ($w -contains 'retries-exhausted') { return $true }
+                        }
+                    }
+                }
+            }
+        }
+    } catch { }
+    return $false
+}
+
 function Write-NextStep {
-    param([int]$Attempt, [int]$Cap, [string]$Cmd)
+    param([int]$Attempt, [int]$Cap, [string]$Cmd, [string]$StageName = 'Fix')
+    $hasExpert = Test-HasExpertFallback -StageName $StageName
     if ($Attempt -le $Cap) {
         Write-Host "Next step (local attempt $Attempt of $Cap):" -ForegroundColor Yellow
         Write-Host "  $Cmd -Attempt $Attempt -Apply" -ForegroundColor Yellow
-    } elseif ($Attempt -eq ($Cap + 1)) {
-        Write-Host "Local retry cap ($Cap) reached. One free EXPERT attempt is left (qwen3-coder:30b Q2_K; slow, memory-checked, runs in the background):" -ForegroundColor Yellow
+    } elseif ($hasExpert -and $Attempt -eq ($Cap + 1)) {
+        Write-Host "Next step (EXPERT local attempt $Attempt - retries-exhausted fallback before frontier escalation):" -ForegroundColor Yellow
         Write-Host "  $Cmd -Attempt $Attempt -Apply" -ForegroundColor Yellow
-        Write-Host "If that is still red: stop local retries and escalate to a frontier model with the concise log + git diff." -ForegroundColor Yellow
     } else {
-        Write-Host "STOP: local retries AND the expert attempt are used up. Escalate to a frontier model (fresh chat) with the concise log + git diff." -ForegroundColor Red
+        $extra = if ($hasExpert) { ' + 1 expert attempt' } else { '' }
+        Write-Host "STOP: local retry cap ($Cap$extra) reached. Escalate to a frontier model (fresh chat) with the concise log + git diff." -ForegroundColor Red
     }
 }
 
@@ -306,7 +327,7 @@ function Write-ConciseErrorLog {
 
     Write-Host ""
     Write-Host "FAILED ($Phase). Concise error log saved to: $ErrorLogPath ($($clipped.Count) lines)" -ForegroundColor Red
-    Write-NextStep -Attempt $attempt -Cap $cap -Cmd ".\.ai\run-stage.ps1 -Stage Fix -SlicePath $sliceArg -TargetFiles $files -ErrorLog $ErrorLogPath"
+    Write-NextStep -Attempt $attempt -Cap $cap -Cmd ".\.ai\run-stage.ps1 -Stage Fix -SlicePath $sliceArg -TargetFiles $files -ErrorLog $ErrorLogPath" -StageName 'Fix'
 }
 
 # Does the visual gate exist for this repo? (reference configured/captured AND UI tools installed)
@@ -420,7 +441,7 @@ if ($CssChecksOnly) {
         $files = if ($cssTargets.Count) { $cssTargets -join ',' } else { '<the slice .razor.css>' }
         Write-Host ""
         Write-Host "FAILED (visual gate). Diff summary saved to: $VisualDiffPath" -ForegroundColor Red
-        Write-NextStep -Attempt $attempt -Cap $cap -Cmd ".\.ai\run-stage.ps1 -Stage UiFix -SlicePath $sliceArg -TargetFiles $files -VisualDiff $VisualDiffPath"
+        Write-NextStep -Attempt $attempt -Cap $cap -Cmd ".\.ai\run-stage.ps1 -Stage UiFix -SlicePath $sliceArg -TargetFiles $files -VisualDiff $VisualDiffPath" -StageName 'UiFix'
         exit 1
     }
     if (Test-Path -Path $VisualDiffPath -PathType Leaf) { Remove-Item -Path $VisualDiffPath -Force }

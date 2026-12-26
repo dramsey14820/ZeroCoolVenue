@@ -1,0 +1,69 @@
+.account-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-sm) var(--space-md);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  color: var(--brand-primary);
+  font-family: var(--font-body);
+}
+
+.account-panel__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-panel__email,
+.account-panel__role {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--brand-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.account-panel__role {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.account-panel__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--brand-accent-dark);
+  text-decoration: none;
+}
+
+.account-panel__link:hover,
+.account-panel__link:focus-visible {
+  text-decoration: underline;
+}
+
+.account-panel__form {
+  display: flex;
+  margin: 0;
+}
+
+.account-panel__signout {
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--brand-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+.account-panel__signout:hover,
+.account-panel__signout:focus-visible {
+  background: var(--brand-primary);
+  color: var(--brand-secondary);
+}

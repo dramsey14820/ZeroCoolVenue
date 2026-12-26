@@ -3,7 +3,7 @@
 - **Type**: `UI`
 - **Status**: `Draft` | `Ready` | `In Progress` | `In Review` | `Done`
 - **Risk**: `Low` while the visual gate passes; `High` if it adds/changes an `I*Service`, auth, data access, or the MAUI/WiX host.
-- **Owner / Stage**: Stage 2 (Claude Opus 5.5 High) -> Stage 3 Red (`qwen2.5-coder:7b`, `8192`) -> Stage 4 Green (Claude Sonnet 5.5 High, or `ui-loop.ps1`) -> Stage 5 (`verify-slice.ps1` CSS+visual gate, `qwen3.5:9b` max 3 retries + Expert Fix) -> Stage 6 (`qwen3:8b` `16384` -> Claude Opus 5.5 High)
+- **Owner / Stage**: Stage 2 (Claude Opus 5.5 High) -> Stage 3 Red (`qwen2.5-coder:7b`, `8192`) -> Stage 4 Green (Claude Sonnet 5.5 High, or `ui-loop.ps1`) -> Stage 5 (`verify-slice.ps1` CSS+visual gate, `qwen3.5:9b` max 3 retries) -> Stage 6 (`qwen3:8b` `16384` -> Claude Opus 5.5 High)
 
 ---
 

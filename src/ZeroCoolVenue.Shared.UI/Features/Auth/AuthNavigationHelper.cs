@@ -1,0 +1,171 @@
+namespace ZeroCoolVenue.Shared.UI.Features.Auth;
+
+public static class AuthNavigationHelper
+{
+    private static readonly HashSet<string> GenericPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/",
+        "/login",
+        "/register",
+        "/access-denied",
+        "/logout"
+    };
+
+    public static string GetDefaultLandingPath(
+        IReadOnlyCollection<string>? roles,
+        bool allowSuperAdminRoute = true)
+    {
+        if (roles is null || roles.Count == 0)
+        {
+            return "/";
+        }
+
+        if (HasRole(roles, AppRoles.Administrator))
+        {
+            return allowSuperAdminRoute ? "/superadmin" : "/admin";
+        }
+
+        if (HasRole(roles, AppRoles.VenueAdmin))
+        {
+            return "/admin";
+        }
+
+        if (HasRole(roles, AppRoles.VenueCustomer))
+        {
+            return "/portal";
+        }
+
+        return "/";
+    }
+
+    public static string ResolvePostLoginPath(
+        IReadOnlyCollection<string>? roles,
+        string? returnUrl,
+        bool allowSuperAdminRoute = true)
+    {
+        var defaultLanding = GetDefaultLandingPath(roles, allowSuperAdminRoute);
+        if (!TrySanitizeLocalReturnUrl(returnUrl, out var sanitized, out var pathOnly))
+        {
+            return defaultLanding;
+        }
+
+        if (GenericPaths.Contains(pathOnly))
+        {
+            return defaultLanding;
+        }
+
+        if (!IsPathAllowedForRoles(pathOnly, roles, allowSuperAdminRoute))
+        {
+            return defaultLanding;
+        }
+
+        return sanitized;
+    }
+
+    public static string BuildLoginUrl(string? currentRelativePath)
+    {
+        if (string.IsNullOrWhiteSpace(currentRelativePath))
+        {
+            return "/login";
+        }
+
+        var trimmed = currentRelativePath.Trim();
+        var queryOrFragmentIndex = trimmed.IndexOfAny(['?', '#']);
+        var pathPart = queryOrFragmentIndex >= 0 ? trimmed[..queryOrFragmentIndex] : trimmed;
+        var normalizedPath = "/" + pathPart.Trim('/');
+
+        if (GenericPaths.Contains(normalizedPath))
+        {
+            return "/login";
+        }
+
+        var fullRelative = queryOrFragmentIndex >= 0
+            ? normalizedPath + trimmed[queryOrFragmentIndex..]
+            : normalizedPath;
+
+        if (!TrySanitizeLocalReturnUrl(fullRelative, out var sanitized, out _))
+        {
+            return "/login";
+        }
+
+        return $"/login?ReturnUrl={Uri.EscapeDataString(sanitized)}";
+    }
+
+    public static bool IsLocalHostUri(string? uri)
+    {
+        if (string.IsNullOrWhiteSpace(uri) || !Uri.TryCreate(uri, UriKind.Absolute, out var parsed))
+        {
+            return false;
+        }
+
+        return string.Equals(parsed.Host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(parsed.Host, "127.0.0.1", StringComparison.Ordinal);
+    }
+
+    private static bool TrySanitizeLocalReturnUrl(
+        string? returnUrl,
+        out string sanitized,
+        out string pathOnly)
+    {
+        sanitized = string.Empty;
+        pathOnly = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(returnUrl))
+        {
+            return false;
+        }
+
+        var candidate = returnUrl.Trim();
+        if (!candidate.StartsWith('/')
+            || candidate.StartsWith("//", StringComparison.Ordinal)
+            || candidate.StartsWith("/\\", StringComparison.Ordinal)
+            || candidate.IndexOfAny(['\r', '\n']) >= 0)
+        {
+            return false;
+        }
+
+        var queryOrFragmentIndex = candidate.IndexOfAny(['?', '#']);
+        var rawPath = queryOrFragmentIndex >= 0 ? candidate[..queryOrFragmentIndex] : candidate;
+        var trimmedPath = rawPath.TrimEnd('/');
+        pathOnly = string.IsNullOrEmpty(trimmedPath) ? "/" : trimmedPath;
+        sanitized = candidate;
+        return true;
+    }
+
+    private static bool IsPathAllowedForRoles(
+        string pathOnly,
+        IReadOnlyCollection<string>? roles,
+        bool allowSuperAdminRoute)
+    {
+        if (roles is null || roles.Count == 0)
+        {
+            return false;
+        }
+
+        if (IsPathSegment(pathOnly, "/superadmin"))
+        {
+            return allowSuperAdminRoute && HasRole(roles, AppRoles.Administrator);
+        }
+
+        if (IsPathSegment(pathOnly, "/admin"))
+        {
+            return HasRole(roles, AppRoles.VenueAdmin) || HasRole(roles, AppRoles.Administrator);
+        }
+
+        if (IsPathSegment(pathOnly, "/portal"))
+        {
+            return HasRole(roles, AppRoles.VenueCustomer);
+        }
+
+        return true;
+    }
+
+    private static bool IsPathSegment(string path, string prefix) =>
+        string.Equals(path, prefix, StringComparison.OrdinalIgnoreCase)
+        || (path.Length > prefix.Length
+            && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && path[prefix.Length] == '/');
+
+    private static bool HasRole(IReadOnlyCollection<string> roles, string role) =>
+        roles.Contains(role, StringComparer.Ordinal);
+}

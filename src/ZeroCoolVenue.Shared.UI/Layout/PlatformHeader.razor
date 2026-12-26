@@ -2,15 +2,43 @@
     <div class="platform-header__inner">
         <a href="/" class="platform-header__brand">ZeroCoolVenue</a>
 
-        <nav class="platform-header__nav" aria-label="Platform navigation">
-            <a href="#features" class="platform-header__link">Features</a>
-            <a href="#how-it-works" class="platform-header__link">How It Works</a>
-            <a href="#contact" class="platform-header__link">Contact</a>
-        </nav>
+        @if (!AccountMenuHelper.IsSuperAdminPath(CurrentPath))
+        {
+            <nav class="platform-header__nav" aria-label="Platform navigation">
+                <a href="#features" class="platform-header__link">Features</a>
+                <a href="#how-it-works" class="platform-header__link">How It Works</a>
+                <a href="#contact" class="platform-header__link">Contact</a>
+            </nav>
+        }
 
         <div class="platform-header__actions">
-            <a href="/login" class="platform-header__signin">Sign In</a>
-            <a href="#contact" class="btn-luxury">Request a Demo</a>
+            @if (AccountUser is not null)
+            {
+                <details class="platform-header__account" data-testid="platform-account-menu">
+                    <summary class="platform-header__account-trigger" aria-label="Account menu">
+                        <span class="platform-header__account-name">@AccountUser.DisplayName</span>
+                    </summary>
+                    <div class="platform-header__account-menu">
+                        <AccountPanel User="AccountUser" />
+                    </div>
+                </details>
+            }
+            else
+            {
+                <a href="/login" class="platform-header__signin">Sign In</a>
+                @if (!AccountMenuHelper.IsSuperAdminPath(CurrentPath))
+                {
+                    <a href="#contact" class="btn-luxury">Request a Demo</a>
+                }
+            }
         </div>
     </div>
 </header>
+
+@code {
+    [Parameter]
+    public AccountMenuUser? AccountUser { get; set; }
+
+    [Parameter]
+    public string CurrentPath { get; set; } = "/";
+}

@@ -3,7 +3,7 @@ name: pipeline-guide
 description: Interactive stage-by-stage coach that detects the current ZeroCool AI Coding Pipeline stage and guides the user from requirements through vertical slice specs, local Ollama TDD, the deterministic gates, and two-tier diff review. Routes models by slice type (UI vs Logic) and handles frontier quota failures.
 ---
 
-# ZeroCool Pipeline Interactive Guide (v3)
+# ZeroCool Pipeline Interactive Guide (v4)
 
 Use this skill whenever the user asks to **start the pipeline**, **guide me through the next stage**, **where am I in the pipeline**, or **run a new app through the pipeline**.
 
@@ -58,7 +58,7 @@ A slice is a **UI slice** if it touches `.razor`, `.razor.css`, `app.css`, or an
 | Logic | 6 Pass-2 — Audit | Gemini (High/Medium), risk-gated | High |
 
 Notes:
-- **Local models are chosen by `.ai/models.json`, not here.** Today: Fix = `qwen3:8b` (think on) → fallbacks `qwen3.5:9b` → `qwen3-coder:30b` Q2_K → `qwen2.5-coder:7b`; UI Fix = `qwen3.5:9b`; Review = `qwen3:8b` (think off); Review2 = `gemma4:e4b`; optional Review3 = `llama3.1:8b`. Tests/Implement stay on `qwen2.5-coder:7b`.
+- **Local models are chosen by `.ai/models.json`, not here.** Today: Fix = `qwen3:8b` (think on, temp 0.6) → expert `retries-exhausted` `deepseek-r1:8b` → RAM-guarded `deepseek-coder-v2:16b` → `qwen3.5:9b` → `qwen2.5-coder:7b`; UI Fix = `qwen3.5:9b` → expert `deepseek-coder-v2:16b` → `deepseek-r1:8b`; Review = `qwen3:8b` (think off); Review2 = `gemma4:e4b`; optional Review3 = `llama3.1:8b` → `mistral:7b` (strictly non-Qwen); Summarize/CommitMsg = `phi4-mini:latest`. Tests/Implement stay on `qwen2.5-coder:7b` (floor `qwen2.5-coder:3b`).
 - **UI slices use `num_ctx: 16384`** for Implement, UiImplement and Review/Review2/Review3 (the `ui` override in `models.json`, applied automatically when the slice says `Type: UI`; fits the 8 GB card). **Tests stay at 8192.** Slice spec + UI rules + target files + Astro excerpts crowd an 8K window.
 - **Do not route everything to Opus.** Sonnet is the workhorse (UI Green); Opus is the architect/auditor (UI slice spec, UI Pass-2). Claude and Gemini are separate quota pools in Antigravity — Claude work does not touch the Gemini quota.
 - Frontier stages run in **chat** (you cannot switch your own model). If the current chat model differs from the table, tell the user once which model/effort to switch to, then proceed if they say to.
@@ -72,8 +72,8 @@ Stages 1, 2, 6 Pass-2 and UI escalations run in chat, so no script catches a quo
 
 1. **Say so in one line**, naming what failed and what you are switching to. Never silently downgrade.
 2. **Ladder** (use the highest step that is available):
-   `Gemini High` → `Gemini Medium` → `Claude Sonnet 5.5` → **local `qwen3:8b` (think ON — reasoning substitute)** → **local `qwen3-coder:30b` Q2_K (code substitute; warn it is slow, ~5–10 tok/s)**.
-   *Never substitute the Q4_K_M version — it cannot load on this 16 GB box (needs ~13 GB free RAM). The Q2_K build is `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K`; run `.ai/check-memory.ps1` first.*
+   `Gemini High` → `Gemini Medium` → `Claude Sonnet 5.5` → **local `qwen3:8b` (think ON — reasoning substitute)** → **local `qwen3.5:9b` (think OFF — code/UI substitute)**.
+   *Do not wire `qwen3-coder:30b` (Q4_K_M or Q2_K) on this 16 GB box — revisit after a RAM upgrade to 32 GB.*
 3. **High-risk work** (auth, SQL/data, new `I*Service` contracts, Stage 5 escalations) must **not** drop below Claude Sonnet without the user explicitly agreeing — offer to **wait** instead.
 4. **Low-risk work** (slice specs, copy changes) may drop straight to local.
 5. **Log the switch** in `.ai/ledger.csv` as a manual row so the next slice knows the frontier budget was the constraint, e.g.
@@ -99,7 +99,7 @@ Stages 1, 2, 6 Pass-2 and UI escalations run in chat, so no script catches a quo
 5. **Checkpoint**: Ask the user to approve `.ai/requirements.md` before moving to Stage 2.
 
 ### Stage 2: Vertical Slice Technical Mini-Spec *(UI: Claude Opus 5.5 High · Logic: Gemini High/Medium)*
-1. Read `.ai/repo-map.md` (if present) instead of scanning the full repository to check existing interfaces, Razor routes, and SQL tables.
+1. Read `.ai/repo-map.md` (if present) instead of scanning the full repository to check existing interfaces, Razor routes, and SQL tables. On larger repos (10+ slices), run `.\.ai\embed-index.ps1 -Mode SliceContext -Query "<next feature>"` locally (`nomic-embed-text`, 0 frontier tokens) and read `.ai/slice-context.md` instead of the full repo map.
 2. Propose a numbered vertical-slice roadmap (short bullet list), **marking each slice `UI` or `Logic`**.
    - For a **brand-new application**, always make **`slice-01.md`** the **Walking Skeleton** (`.NET 10+` LTS solution with `*.Shared.UI`, `*.Web`, `*.Maui` with `WindowsPackageType=None`, `*.Tests`, explicit `Program.Main`, base CSS Grid/Flexbox shell, and one passing smoke/bUnit test).
    - For slices configuring the Windows desktop **WiX v7** MSI installer or per-machine `Program Files` runtime paths (`Installer.wixproj`, `installer/Directory.Build.props`, `Package.wxs`, `Platforms/Windows/App.xaml.cs`, `MainPage.xaml.cs`, `MauiProgram.cs`, `WindowsPackagingTests.cs`), follow `.agents/rules/wix-maui-packaging.md` and mark `Risk: High`.
@@ -135,8 +135,7 @@ Stages 1, 2, 6 Pass-2 and UI escalations run in chat, so no script catches a quo
    - build/test/CSS failure: `.\.ai\run-stage.ps1 -Stage Fix -SlicePath … -TargetFiles <failing-files> -ErrorLog .ai\last-error.txt -Attempt N -Apply`
    - visual failure (skill `ui-fix`): `.\.ai\run-stage.ps1 -Stage UiFix -SlicePath … -TargetFiles <slice .razor.css> -VisualDiff .ai\last-visual-diff.txt -Attempt N -Apply` — the prompt carries only the diff summary, the `.razor.css` and the token lines.
    - Track attempts explicitly (**Attempt 1/2**, **2/2**; UI **1/3 … 3/3**). The 3-retry cap for UI slices applies **only** when the visual gate exists; otherwise the logic cap (2) applies.
-   - **Expert Fix**: the attempt after the cap (3 for logic, 4 for UI) is the one free `qwen3-coder:30b` Q2_K attempt (slow, memory-checked by `.ai/check-memory.ps1`; if the PC is short on RAM it offers close-apps / fall back / proceed). `run-stage.ps1 -Attempt N` picks it automatically.
-   - **Hard Escalation Cap**: if still red after the expert attempt, stop local retries and escalate to a frontier model (**Gemini High/Medium** for logic, **Claude Sonnet 5.5 High** for UI; see the degraded-mode ladder) with `.ai/last-error.txt` (or `.ai/escalation.md` for UI) and the current `git diff`.
+   - **Expert Retry & Hard Escalation Cap**: When the normal local cap is reached, `verify-slice.ps1` offers **one Expert local attempt** (`-Attempt 3` Logic / `-Attempt 4` UI) routed to `retries-exhausted` (`deepseek-r1:8b` / RAM-guarded `deepseek-coder-v2:16b`). If still red after that expert attempt, stop local retries and escalate to a frontier model (**Gemini High/Medium** for logic, **Claude Sonnet 5.5 High** for UI; see the degraded-mode ladder) with `.ai/last-error.txt` (or `.ai/escalation.md` for UI) and the current `git diff`.
    - Ollama problems (unreachable, model not pulled, timeout, empty output) are **not** attempts: `run-stage.ps1` walks the model fallback chain itself and logs each step to `.ai/ledger.csv`.
 
 ### Stage 6: Two-Tier Quality Gate & Commit *(local reviewer → Logic: Gemini · UI: Claude Opus 5.5)*
@@ -156,7 +155,7 @@ Stages 1, 2, 6 Pass-2 and UI escalations run in chat, so no script catches a quo
    - **`Risk: Low`** *(copy, established CRUD, or UI work that passed the visual gate, zero Stage 5 escalations)*: Pass-1 local review + green deterministic gates are sufficient (defer the frontier audit to milestone/PR level).
 4. **Completion Checkpoint**:
    - Mark `slice-XX.md` as `Status: Done`.
-   - Provide the commit & repo-map refresh commands:
+   - Optionally draft the commit message locally at zero frontier tokens (`.\.ai\run-stage.ps1 -Stage CommitMsg -SlicePath .ai\slices\slice-XX.md`), then provide the commit & repo-map/index refresh commands:
      ```powershell
      git commit -m "feat(slice-XX): <summary>"
      .\.ai\update-repo-map.ps1

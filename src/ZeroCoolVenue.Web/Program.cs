@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -118,6 +119,9 @@ public class Program
         builder.Services.AddSingleton<IDnsRecordLookup, DohDnsRecordLookup>();
         builder.Services.AddScoped<ITenantContext, TenantContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
+        builder.Services.AddScoped<ITenantHostResolver, TenantHostResolver>();
+        builder.Services.AddScoped<ICircuitUserAccessor, CircuitUserAccessor>();
+        builder.Services.AddScoped<CircuitHandler, TenantCircuitHandler>();
         builder.Services.AddScoped<ITenantThemeService, TenantContextThemeService>();
 
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

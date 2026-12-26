@@ -9,11 +9,20 @@
 
 .EXAMPLE
     .\.ai\update-repo-map.ps1
+
+.EXAMPLE
+    .\.ai\update-repo-map.ps1 -SkipEmbeddings
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
-    [string]$OutputPath = '.ai\repo-map.md'
+    [string]$OutputPath = '.ai\repo-map.md',
+
+    [Parameter(Mandatory = $false)]
+    [switch]$SkipEmbeddings,
+
+    [Parameter(Mandatory = $false)]
+    [string]$OllamaUrl = 'http://localhost:11434'
 )
 
 Set-StrictMode -Version Latest
@@ -134,4 +143,11 @@ Set-Content -Path $OutputPath -Value $outputText -Encoding UTF8
 
 $estTokens = [math]::Ceiling($outputText.Length / 3.8)
 Write-Host "Updated $OutputPath (~$estTokens tokens; $($csFiles.Count) .cs, $($razorFiles.Count) .razor, $($sqlFiles.Count) .sql scanned)." -ForegroundColor Green
+
+if (-not $SkipEmbeddings) {
+    $embedScript = Join-Path $PSScriptRoot 'embed-index.ps1'
+    if (Test-Path -Path $embedScript -PathType Leaf) {
+        & $embedScript -Mode Index -RepoMapPath $OutputPath -OllamaUrl $OllamaUrl -BestEffort
+    }
+}
 

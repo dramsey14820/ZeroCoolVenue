@@ -151,7 +151,23 @@ public sealed class PaymentEndpointsTests : IAsyncLifetime, IAsyncDisposable
     public async Task CheckoutAndWebhook_EnforcesTermsVerifiesSignatureAndIdempotentlyHoldsDate()
     {
         // Arrange
-        using var client = CreateClient(OasisHost);
+        using var anonClient = CreateClient(OasisHost);
+        using var client = await CreateAuthenticatedClientAsync(OasisHost, "admin@oasisgrandhall.com");
+
+        // Act 0: Anonymous checkout -> 401 Unauthorized
+        var anonCheckoutResp = await anonClient.PostAsJsonAsync(
+            "/api/payments/checkout",
+            new CreateCheckoutRequest(
+                PaymentType: PaymentTypes.Deposit,
+                ReservationId: null,
+                EventDate: new DateOnly(2027, 8, 14),
+                FullName: "Harper Lane",
+                Email: "harper@example.com",
+                Phone: "+14055550188",
+                EventType: "Wedding",
+                PackageName: "Signature Grand Package",
+                AcceptedNonRefundableTerms: true));
+        anonCheckoutResp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         // Act 1: Terms not accepted -> 400 Bad Request
         var rejectedResp = await client.PostAsJsonAsync(
@@ -207,7 +223,7 @@ public sealed class PaymentEndpointsTests : IAsyncLifetime, IAsyncDisposable
             Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
         };
         badSigReq.Headers.Add("Stripe-Signature", "t=12345,v1=deadbeef");
-        var badSigResp = await client.SendAsync(badSigReq);
+        var badSigResp = await anonClient.SendAsync(badSigReq);
         badSigResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         // Act 4: Valid signed webhook -> 200 OK, DateHeld, BalanceDueDate = 2027-07-15, PaymentReceipt sent
@@ -217,7 +233,7 @@ public sealed class PaymentEndpointsTests : IAsyncLifetime, IAsyncDisposable
             Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
         };
         goodReq1.Headers.Add("Stripe-Signature", validSig);
-        var goodResp1 = await client.SendAsync(goodReq1);
+        var goodResp1 = await anonClient.SendAsync(goodReq1);
         goodResp1.StatusCode.Should().Be(HttpStatusCode.OK);
         var processed1 = await goodResp1.Content.ReadFromJsonAsync<WebhookProcessingResponse>();
         processed1.Should().NotBeNull();
@@ -232,7 +248,7 @@ public sealed class PaymentEndpointsTests : IAsyncLifetime, IAsyncDisposable
             Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
         };
         goodReq2.Headers.Add("Stripe-Signature", validSig);
-        var goodResp2 = await client.SendAsync(goodReq2);
+        var goodResp2 = await anonClient.SendAsync(goodReq2);
         goodResp2.StatusCode.Should().Be(HttpStatusCode.OK);
         var processed2 = await goodResp2.Content.ReadFromJsonAsync<WebhookProcessingResponse>();
         processed2!.AlreadyProcessed.Should().BeTrue();

@@ -1,5 +1,6 @@
 @page "/login"
 @inject IAuthService AuthService
+@inject ITenantThemeService TenantThemeService
 @inject NavigationManager NavigationManager
 
 <section class="auth-page" aria-labelledby="login-heading">
@@ -41,7 +42,7 @@
         }
 
         <p class="auth-footer">
-            Need an account? <a href="/register">Create a customer account</a>
+            Need an account? <a href="@RegisterHref">Create a customer account</a>
         </p>
     </div>
 </section>
@@ -54,6 +55,11 @@
     private string? ReturnUrl { get; set; }
 
     private string? _errorMessage;
+
+    private string RegisterHref =>
+        string.IsNullOrWhiteSpace(ReturnUrl)
+            ? "/register"
+            : $"/register?ReturnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
     protected override void OnInitialized()
     {
@@ -73,24 +79,16 @@
             return;
         }
 
-        NavigationManager.NavigateTo(SanitizeReturnUrl(ReturnUrl));
-    }
+        var theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+        var allowSuperAdminRoute = theme?.IsPlatformRoot == true
+            || AuthNavigationHelper.IsLocalHostUri(NavigationManager.Uri);
 
-    private static string SanitizeReturnUrl(string? returnUrl)
-    {
-        if (string.IsNullOrWhiteSpace(returnUrl))
-        {
-            return "/";
-        }
+        var targetPath = AuthNavigationHelper.ResolvePostLoginPath(
+            result.User?.Roles,
+            ReturnUrl,
+            allowSuperAdminRoute);
 
-        if (!returnUrl.StartsWith('/')
-            || returnUrl.StartsWith("//", StringComparison.Ordinal)
-            || returnUrl.StartsWith("/\\", StringComparison.Ordinal))
-        {
-            return "/";
-        }
-
-        return returnUrl;
+        NavigationManager.NavigateTo(targetPath);
     }
 
     private sealed class LoginInput

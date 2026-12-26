@@ -1,8 +1,10 @@
 using Bunit;
+using Bunit.TestDoubles;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 
@@ -14,6 +16,10 @@ public sealed class PaymentUiTests : TestContext
     public void PaymentPage_RendersDepositPolicyAndNonRefundableTermsCheckbox()
     {
         // Arrange
+        var auth = this.AddTestAuthorization();
+        auth.SetAuthorized("customer@oasisgrandhall.com");
+        auth.SetPolicies(AppPolicies.RequireTenantAccess);
+
         var paymentService = Substitute.For<IPaymentService>();
         var storefrontService = Substitute.For<IStorefrontCatalogService>();
 
@@ -45,6 +51,34 @@ public sealed class PaymentUiTests : TestContext
         var submitButton = cut.Find("button.btn-luxury[type='submit']");
         submitButton.TextContent.Should().Contain("Pay Now");
         submitButton.GetAttribute("title").Should().Be("Proceed to Payment");
+    }
+
+    [Fact]
+    public void PaymentPage_WhenAnonymous_RendersSignInRequiredImmediately()
+    {
+        // Arrange
+        this.AddTestAuthorization();
+
+        var paymentService = Substitute.For<IPaymentService>();
+        var storefrontService = Substitute.For<IStorefrontCatalogService>();
+        paymentService.GetPublicPolicyAsync(Arg.Any<CancellationToken>())
+            .Returns(PaymentResult.Fail<PublicPaymentPolicyResponse>(404, "Not needed"));
+        storefrontService.GetStorefrontSnapshotAsync(Arg.Any<CancellationToken>())
+            .Returns(StorefrontResult.Fail<StorefrontSnapshotResponse>(404, "Not needed"));
+
+        Services.AddSingleton(paymentService);
+        Services.AddSingleton(storefrontService);
+
+        var nav = Services.GetRequiredService<FakeNavigationManager>();
+        nav.NavigateTo("http://localhost/payment");
+
+        // Act
+        var cut = RenderComponent<PaymentPage>();
+
+        // Assert
+        cut.Find("[data-testid='signin-required-hero']").Should().NotBeNull();
+        cut.Find("a.btn-luxury").GetAttribute("href").Should().Be("/login?ReturnUrl=%2Fpayment");
+        cut.FindAll("form#payment-checkout-form").Should().BeEmpty();
     }
 
     [Fact]
