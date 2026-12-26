@@ -25,17 +25,22 @@
                    rel="@GetRel(VisiblePrimaryCta)">@VisiblePrimaryCta.Label</a>
             }
 
-            @if (VisibleUtilityLinks.Count > 0)
+            @if (VisibleUtilityLinks.Count > 0 || AccountUser is not null)
             {
                 <details class="site-utility">
                     <summary class="site-utility__trigger" aria-label="Account and utility menu" title="Account">
                         <svg class="site-utility__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="8" r="4" />
-                            <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" />
+                            <line x1="4" y1="7" x2="20" y2="7" />
+                            <line x1="4" y1="12" x2="20" y2="12" />
+                            <line x1="4" y1="17" x2="20" y2="17" />
                         </svg>
                         <span class="sr-only">Account</span>
                     </summary>
                     <div class="site-utility__menu" role="menu">
+                        @if (AccountUser is not null)
+                        {
+                            <AccountPanel User="AccountUser" />
+                        }
                         @foreach (var link in VisibleUtilityLinks)
                         {
                             <a href="@link.Href" role="menuitem" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
@@ -80,6 +85,12 @@
     [Parameter]
     public SiteNavigationConfigDto? Navigation { get; set; }
 
+    [Parameter]
+    public AccountMenuUser? AccountUser { get; set; }
+
+    [Parameter]
+    public bool ShowPrimaryCta { get; set; } = true;
+
     private string EffectiveHeaderCssClass
     {
         get
@@ -100,10 +111,12 @@
         SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.HeaderLinks);
 
     private SiteNavLinkDto? VisiblePrimaryCta =>
-        SiteNavigationDefaults.GetVisibleSafePrimaryCta(EffectiveNavigation.PrimaryCta);
+        ShowPrimaryCta ? SiteNavigationDefaults.GetVisibleSafePrimaryCta(EffectiveNavigation.PrimaryCta) : null;
 
     private IReadOnlyList<SiteNavLinkDto> VisibleUtilityLinks =>
-        SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks);
+        AccountMenuHelper.FilterUtilityLinks(
+            SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks),
+            AccountUser);
 
     private bool IsActiveRoute(string href) =>
         string.Equals(CurrentPath, href, StringComparison.OrdinalIgnoreCase);

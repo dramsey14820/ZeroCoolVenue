@@ -88,3 +88,47 @@
     gap: var(--space-md);
   }
 }
+
+.platform-header__account {
+  position: relative;
+}
+
+.platform-header__account-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--btn-radius);
+  color: var(--brand-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.platform-header__account-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.platform-header__account-name {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.platform-header__account-menu {
+  position: absolute;
+  top: calc(100% + var(--space-sm));
+  right: 0;
+  z-index: 110;
+  min-width: 14rem;
+  padding: var(--space-sm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  border-radius: var(--space-md);
+  background: var(--brand-secondary);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-text) 12%, transparent);
+}

@@ -16,7 +16,7 @@
 {
     @* zc-allow-inline-style *@
     <div class="platform-shell" style="@ThemeCssBuilder.BuildShellStyle(_theme)">
-        <PlatformHeader />
+        <PlatformHeader AccountUser="_accountUser" CurrentPath="@CurrentPath" />
 
         <main class="platform-main">
             @Body
@@ -35,7 +35,9 @@ else
                     HeaderCssClass="@HeaderCssClass"
                     HeaderVariant="@_theme?.HeaderVariant"
                     CurrentPath="@ActiveNavPath"
-                    Navigation="@EffectiveNavigation" />
+                    Navigation="@EffectiveNavigation"
+                    AccountUser="_accountUser"
+                    ShowPrimaryCta="@ShowPrimaryCta" />
 
         <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
         <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
@@ -55,9 +57,13 @@ else
                 }
             </nav>
 
-            @if (VisibleUtilityLinks.Count > 0)
+            @if (VisibleUtilityLinks.Count > 0 || _accountUser is not null)
             {
                 <div class="mobile-drawer__utility">
+                    @if (_accountUser is not null)
+                    {
+                        <AccountPanel User="_accountUser" />
+                    }
                     @foreach (var link in VisibleUtilityLinks)
                     {
                         <a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
@@ -119,11 +125,17 @@ else
     private IReadOnlyList<SiteNavLinkDto> VisibleHeaderLinks =>
         SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.HeaderLinks);
 
+    private AccountMenuUser? _accountUser;
+
+    private bool ShowPrimaryCta => !AccountMenuHelper.ShouldHidePrimaryCta(CurrentPath);
+
     private SiteNavLinkDto? VisiblePrimaryCta =>
-        SiteNavigationDefaults.GetVisibleSafePrimaryCta(EffectiveNavigation.PrimaryCta);
+        ShowPrimaryCta ? SiteNavigationDefaults.GetVisibleSafePrimaryCta(EffectiveNavigation.PrimaryCta) : null;
 
     private IReadOnlyList<SiteNavLinkDto> VisibleUtilityLinks =>
-        SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks);
+        AccountMenuHelper.FilterUtilityLinks(
+            SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks),
+            _accountUser);
 
     private string VenueName => _homePage?.Style.VenueTitle ?? _theme?.VenueName ?? "ZeroCoolVenue";
 
@@ -268,6 +280,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         _theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
+        await RefreshAccountUserAsync();
 
         if (_theme?.IsPlatformRoot == true)
         {
@@ -287,6 +300,11 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_initialized)
+        {
+            await RefreshAccountUserAsync();
+        }
+
         if (!_initialized || _theme?.IsPlatformRoot == true)
         {
             return;
@@ -297,6 +315,20 @@ else
         {
             await LoadNavigationForCurrentUriAsync();
         }
+    }
+
+    private async Task RefreshAccountUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            _accountUser = null;
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        var allowSuperAdminRoute = _theme?.IsPlatformRoot == true
+            || AuthNavigationHelper.IsLocalHostUri(NavigationManager.Uri);
+        _accountUser = AccountMenuHelper.Create(authState.User, allowSuperAdminRoute);
     }
 
     private async Task LoadNavigationForCurrentUriAsync()
