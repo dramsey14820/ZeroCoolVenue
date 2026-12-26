@@ -1,12 +1,21 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 
 namespace ZeroCoolVenue.Shared.UI.Features.Payments;
 
 public partial class PaymentPage
 {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Inject]
+    private IAuthorizationService AuthorizationService { get; set; } = null!;
+
     [SupplyParameterFromForm(FormName = "payment-checkout")]
     private CheckoutInputModel? Input { get; set; }
 
@@ -54,6 +63,29 @@ public partial class PaymentPage
     {
         if (Input is null)
         {
+            return;
+        }
+
+        if (AuthenticationStateTask is null)
+        {
+            _errorMessage = "Please sign in to submit a payment.";
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        if (authState.User.Identity?.IsAuthenticated != true)
+        {
+            _errorMessage = "Please sign in to submit a payment.";
+            return;
+        }
+
+        var authResult = await AuthorizationService.AuthorizeAsync(
+            authState.User,
+            resource: null,
+            policyName: AppPolicies.RequireTenantAccess);
+        if (!authResult.Succeeded)
+        {
+            _errorMessage = "You do not have permission to submit a payment for this venue.";
             return;
         }
 

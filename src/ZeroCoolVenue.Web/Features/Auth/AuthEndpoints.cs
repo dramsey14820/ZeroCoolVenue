@@ -52,6 +52,14 @@ public static class AuthEndpoints
             return Results.Ok();
         }).AllowAnonymous();
 
+        endpoints.MapPost("/logout", async (
+            IAuthService authService,
+            CancellationToken cancellationToken) =>
+        {
+            await authService.LogoutAsync(cancellationToken);
+            return Results.LocalRedirect("/");
+        }).AllowAnonymous();
+
         group.MapGet("/me", (ICurrentUserService currentUser) =>
         {
             if (!currentUser.IsAuthenticated || !currentUser.UserId.HasValue)

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Theming;
 
 namespace ZeroCoolVenue.Tests.Features.Auth;
 
@@ -14,6 +15,18 @@ public sealed class AuthPagesUiTests : TestContext
     {
         // Arrange
         Services.AddSingleton(Substitute.For<IAuthService>());
+        var themeService = Substitute.For<ITenantThemeService>();
+        themeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(new TenantThemeSnapshot(
+                VenueName: "Oasis Grand Hall",
+                Tagline: "Luxury Venue",
+                PrimaryColor: "#093d2f",
+                SecondaryColor: "#f8f4ee",
+                AccentColor: "#a98754",
+                TextColor: "#1a1a1a",
+                HeadingFont: "'Cormorant Garamond', serif",
+                BodyFont: "'Plus Jakarta Sans', sans-serif"));
+        Services.AddSingleton(themeService);
 
         // Act
         var cut = RenderComponent<Login>();
@@ -32,6 +45,18 @@ public sealed class AuthPagesUiTests : TestContext
     {
         // Arrange
         Services.AddSingleton(Substitute.For<IAuthService>());
+        var themeService = Substitute.For<ITenantThemeService>();
+        themeService.GetCurrentThemeAsync(Arg.Any<CancellationToken>())
+            .Returns(new TenantThemeSnapshot(
+                VenueName: "Oasis Grand Hall",
+                Tagline: "Luxury Venue",
+                PrimaryColor: "#093d2f",
+                SecondaryColor: "#f8f4ee",
+                AccentColor: "#a98754",
+                TextColor: "#1a1a1a",
+                HeadingFont: "'Cormorant Garamond', serif",
+                BodyFont: "'Plus Jakarta Sans', sans-serif"));
+        Services.AddSingleton(themeService);
 
         // Act
         var cut = RenderComponent<Register>();

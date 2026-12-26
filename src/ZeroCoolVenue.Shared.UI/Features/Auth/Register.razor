@@ -50,6 +50,9 @@
     [SupplyParameterFromForm(FormName = "register")]
     private RegisterInput? Input { get; set; }
 
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
     private string? _errorMessage;
 
     protected override void OnInitialized()
@@ -70,7 +73,12 @@
             return;
         }
 
-        NavigationManager.NavigateTo("/");
+        var targetPath = AuthNavigationHelper.ResolvePostLoginPath(
+            result.User?.Roles ?? [AppRoles.VenueCustomer],
+            ReturnUrl,
+            allowSuperAdminRoute: false);
+
+        NavigationManager.NavigateTo(targetPath);
     }
 
     private sealed class RegisterInput
