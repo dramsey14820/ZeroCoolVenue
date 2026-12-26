@@ -36,6 +36,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor.cs`: public partial class BookTour
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/TourModels.cs`: public static class TourBookingStatuses; public static class LeadSources; public static class LeadStatuses; public static class TourSlotUnavailableReasons; public sealed record TourSlotResponse(; public sealed record TourDaySlotsResponse(; public sealed record BookTourRequest(; public sealed record TourBookingResponse(; public sealed record AdminTourBookingResponse(; public sealed record TourResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record TourResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ITourBookingService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminModels.cs`: public sealed record VenueBrandingDto(; public sealed record VenueBookingRulesDto(; public sealed record VenuePaymentRulesDto(; public sealed record VenueSettingsResponse(; public sealed record UpdateVenueSettingsRequest(; public sealed record VenueTeamMemberResponse(; public sealed record VenueTeamResponse(; public sealed record AddVenueAdminRequest(; public sealed record SetVenueAdminStatusRequest(bool IsActive);; public sealed record VenueAdminResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record VenueAdminResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IVenueAdminService
+- `src/ZeroCoolVenue.Shared.UI/Layout/AccountMenu.cs`: public sealed record AccountMenuUser(; public static class AccountMenuHelper
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthEndpoints.cs`: public static class AuthEndpoints
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthService.cs`: public sealed class AuthService : IAuthService
 - `src/ZeroCoolVenue.Web/Features/Auth/CircuitUserAccessor.cs`: public interface ICircuitUserAccessor; public sealed class CircuitUserAccessor : ICircuitUserAccessor
@@ -183,6 +184,7 @@
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Providers/Storage/MediaStorageProviderFactoryTests.cs`: public sealed class MediaStorageProviderFactoryTests : IDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/PlatformRootAndSubdomainTests.cs`: public sealed class PlatformRootAndSubdomainTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Tenancy/TenantResolutionTests.cs`: public sealed class TenantResolutionTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Layout/AccountMenuUiTests.cs`: public sealed class AccountMenuHelperTests; public sealed class AccountMenuUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Layout/MainLayoutTests.cs`: public sealed class MainLayoutTests : TestContext
 
 ## Razor Components
@@ -252,6 +254,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
+- `src/ZeroCoolVenue.Shared.UI/Layout/AccountPanel.razor`: @inject IServiceProvider Services
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject ICmsService CmsService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Layout/PageNotFound.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/PlatformFooter.razor`
