@@ -1,7 +1,11 @@
 @page "/weddings-events"
 @page "/pricing"
+@page "/{LangPrefix}/weddings-events"
+@page "/{LangPrefix}/pricing"
 @using ZeroCoolVenue.Shared.UI.Features.Storefront.Pricing
 @inject IStorefrontCatalogService StorefrontCatalogService
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_snapshot is not null)
 {
@@ -109,8 +113,12 @@
                                  BalanceDueDaysBeforeEvent="@_snapshot.Profile.BalanceDueDaysBeforeEvent" />
     }
 </div>
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private StorefrontSnapshotResponse? _snapshot;
     private string? _errorMessage;
 

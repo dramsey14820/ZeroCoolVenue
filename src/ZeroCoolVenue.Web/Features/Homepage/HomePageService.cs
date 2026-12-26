@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -36,11 +37,15 @@ public sealed partial class HomePageService : IHomePageService
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly ITenantResolver _tenantResolver;
+    private readonly ILocalizationService? _localizationService;
+    private readonly ILanguageContext? _languageContext;
 
     public HomePageService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
-        ITenantResolver tenantResolver)
+        ITenantResolver tenantResolver,
+        ILocalizationService? localizationService = null,
+        ILanguageContext? languageContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -49,6 +54,8 @@ public sealed partial class HomePageService : IHomePageService
         _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _tenantResolver = tenantResolver;
+        _localizationService = localizationService;
+        _languageContext = languageContext;
     }
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant)]
@@ -62,11 +69,11 @@ public sealed partial class HomePageService : IHomePageService
 
     public Task<HomePageResult<HomePageResponse>> GetPublicHomePageAsync(
         CancellationToken cancellationToken = default) =>
-        GetCurrentTenantHomePageAsync(cancellationToken);
+        GetCurrentTenantHomePageAsync(applyLocalization: true, cancellationToken);
 
     public Task<HomePageResult<HomePageResponse>> GetAdminHomePageAsync(
         CancellationToken cancellationToken = default) =>
-        GetCurrentTenantHomePageAsync(cancellationToken);
+        GetCurrentTenantHomePageAsync(applyLocalization: false, cancellationToken);
 
     public Task<HomePageResult<HomePageResponse>> UpdateHomePageAsync(
         UpdateHomePageRequest request,
@@ -254,6 +261,7 @@ public sealed partial class HomePageService : IHomePageService
     }
 
     private async Task<HomePageResult<HomePageResponse>> GetCurrentTenantHomePageAsync(
+        bool applyLocalization,
         CancellationToken cancellationToken)
     {
         if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
@@ -274,7 +282,21 @@ public sealed partial class HomePageService : IHomePageService
             return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
         }
 
-        return HomePageResult.Ok(MapToResponse(tenant));
+        var response = MapToResponse(tenant);
+        if (applyLocalization
+            && _localizationService is not null
+            && _languageContext is not null
+            && !_languageContext.IsDefaultLanguage)
+        {
+            var localizedContent = await _localizationService.ResolveHomePageAsync(
+                response.Content,
+                _languageContext.CurrentCultureCode,
+                includeDraft: false,
+                cancellationToken);
+            response = response with { Content = localizedContent };
+        }
+
+        return HomePageResult.Ok(response);
     }
 
     private static HomePageResponse MapToResponse(Tenant tenant)

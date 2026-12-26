@@ -1,9 +1,12 @@
 @page "/book-a-tour"
+@page "/{LangPrefix}/book-a-tour"
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @using System.Globalization
 @inject ITourBookingService TourBookingService
 @inject IStorefrontCatalogService StorefrontCatalogService
 @inject TimeProvider TimeProvider
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_profile is not null)
 {
@@ -240,3 +243,9 @@
         </article>
     </div>
 </section>
+</LocalizedPageGuard>
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+}

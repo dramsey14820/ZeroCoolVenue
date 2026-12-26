@@ -2,6 +2,7 @@
 @inject IHomePageService HomePageService
 @inject ITenantThemeService TenantThemeService
 @inject IStorefrontCatalogService StorefrontCatalogService
+@inject IServiceProvider ServiceProvider
 
 @if (_theme?.IsPlatformRoot == true)
 {
@@ -35,28 +36,29 @@ else
 
         <div class="luxury-home">
             @* Band 1: Full-Bleed Hero *@
-            <HomeHero Hero="hero" MapsUrl="@mapsUrl" />
+            <HomeHero Hero="hero" MapsUrl="@mapsUrl" UrlPrefix="@CurrentUrlPrefix" />
 
             @* Band 2: Venue Film / Showcase Video (Optional Toggle) *@
-            <HomeVenueFilm Film="film" VenueTitle="@_homePage.Style.VenueTitle" />
+            <HomeVenueFilm Film="film" VenueTitle="@_homePage.Style.VenueTitle" UrlPrefix="@CurrentUrlPrefix" />
 
             @* Band 3: About Us Editorial Split *@
-            <HomeAboutUs About="about" />
+            <HomeAboutUs About="about" UrlPrefix="@CurrentUrlPrefix" />
 
             @* Band 4: "What You Can Do..." Experiences Mosaic *@
             <HomeExperiences Experiences="experiences" />
 
             @* Band 5: Curated Gallery Preview Bento Grid *@
-            <HomeGalleryPreview GalleryPreview="gallery" />
+            <HomeGalleryPreview GalleryPreview="gallery" UrlPrefix="@CurrentUrlPrefix" />
 
             @* Band 6: Full-Bleed Tour Banner CTA *@
-            <HomeTourBanner TourBanner="tourBanner" />
+            <HomeTourBanner TourBanner="tourBanner" UrlPrefix="@CurrentUrlPrefix" />
         </div>
     }
     else
     {
         <HomeHero FallbackTitle="@(_theme?.VenueName ?? _snapshot?.Profile.VenueName ?? "ZeroCoolVenue")"
-                  FallbackSubheadline="@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)" />
+                  FallbackSubheadline="@(_theme?.Tagline ?? _snapshot?.Profile.Tagline)"
+                  UrlPrefix="@CurrentUrlPrefix" />
     }
 }
 
@@ -64,6 +66,9 @@ else
     private HomePageResponse? _homePage;
     private TenantThemeSnapshot? _theme;
     private StorefrontSnapshotResponse? _snapshot;
+
+    private string CurrentUrlPrefix =>
+        (ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext)?.CurrentUrlPrefix ?? string.Empty;
 
     protected override async Task OnInitializedAsync()
     {

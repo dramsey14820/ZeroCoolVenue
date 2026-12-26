@@ -28,6 +28,8 @@
     const drawerOpen = drawer ? drawer.classList.contains('is-open') : false;
     const utility = document.querySelector('details.site-utility');
     const utilityOpen = utility ? utility.hasAttribute('open') : false;
+    const langSwitcher = document.querySelector('details.site-lang-switcher');
+    const langOpen = langSwitcher ? langSwitcher.hasAttribute('open') : false;
 
     if (currentY > SCROLL_THRESHOLD) {
       header.classList.add('is-scrolled');
@@ -35,7 +37,7 @@
       header.classList.remove('is-scrolled');
     }
 
-    if (drawerOpen || utilityOpen || prefersReducedMotion() || currentY <= HIDE_THRESHOLD) {
+    if (drawerOpen || utilityOpen || langOpen || prefersReducedMotion() || currentY <= HIDE_THRESHOLD) {
       header.classList.remove('is-hidden');
     } else if (currentY > lastScrollY + 4) {
       header.classList.add('is-hidden');
@@ -164,6 +166,12 @@
     });
   }
 
+  function closeLangSwitcher() {
+    document.querySelectorAll('details.site-lang-switcher[open]').forEach((details) => {
+      details.removeAttribute('open');
+    });
+  }
+
   function bindWindowListeners() {
     if (initializedWindowListeners) {
       return;
@@ -189,12 +197,16 @@
       if (!target.closest('details.site-utility')) {
         closeUtilityMenu();
       }
+      if (!target.closest('details.site-lang-switcher')) {
+        closeLangSwitcher();
+      }
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         setDrawerOpen(false);
         closeUtilityMenu();
+        closeLangSwitcher();
       }
     });
   }

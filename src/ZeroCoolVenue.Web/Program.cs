@@ -120,6 +120,7 @@ public class Program
 
         builder.Services.AddSingleton<IDnsRecordLookup, DohDnsRecordLookup>();
         builder.Services.AddScoped<ITenantContext, TenantContext>();
+        builder.Services.AddScoped<ILanguageContext, LanguageContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantHostResolver, TenantHostResolver>();
         builder.Services.AddScoped<ICircuitUserAccessor, CircuitUserAccessor>();
@@ -238,6 +239,7 @@ public class Program
         app.UseForwardedHeaders();
         app.UseStaticFiles();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<LanguageResolutionMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();

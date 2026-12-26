@@ -1,6 +1,6 @@
 <header class="@EffectiveHeaderCssClass">
     <div class="site-header__inner">
-        <a class="site-brand" href="/">
+        <a class="site-brand" href="@LocalizeHref("/")">
             @if (CmsRenderHelpers.IsSafeHref(LogoUrl))
             {
                 <img class="site-brand__logo" src="@LogoUrl" alt="@VenueName" />
@@ -14,16 +14,18 @@
             </span>
         </a>
 
-        <nav class="site-nav" aria-label="Primary navigation">@foreach (var link in VisibleHeaderLinks){<a href="@link.Href" class="@GetNavLinkClass(link.Href)" aria-current="@GetAriaCurrent(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>}<span class="site-nav__indicator" aria-hidden="true"></span></nav>
+        <nav class="site-nav" aria-label="Primary navigation">@foreach (var link in VisibleHeaderLinks){<a href="@LocalizeHref(link.Href)" class="@GetNavLinkClass(link.Href)" aria-current="@GetAriaCurrent(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>}<span class="site-nav__indicator" aria-hidden="true"></span></nav>
 
         <div class="site-actions">
             @if (VisiblePrimaryCta is not null)
             {
                 <a class="site-cta btn-luxury"
-                   href="@VisiblePrimaryCta.Href"
+                   href="@LocalizeHref(VisiblePrimaryCta.Href)"
                    target="@GetTarget(VisiblePrimaryCta)"
                    rel="@GetRel(VisiblePrimaryCta)">@VisiblePrimaryCta.Label</a>
             }
+
+            <LanguageSwitcher />
 
             @if (VisibleUtilityLinks.Count > 0 || AccountUser is not null)
             {
@@ -43,7 +45,7 @@
                         }
                         @foreach (var link in VisibleUtilityLinks)
                         {
-                            <a href="@link.Href" role="menuitem" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
+                            <a href="@LocalizeHref(link.Href)" role="menuitem" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
                         }
                     </div>
                 </details>
@@ -83,6 +85,9 @@
     public string CurrentPath { get; set; } = "/";
 
     [Parameter]
+    public string? UrlPrefix { get; set; }
+
+    [Parameter]
     public SiteNavigationConfigDto? Navigation { get; set; }
 
     [Parameter]
@@ -117,6 +122,9 @@
         AccountMenuHelper.FilterUtilityLinks(
             SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks),
             AccountUser);
+
+    private string LocalizeHref(string href) =>
+        LocalizationPathHelper.BuildLocalizedPath(href, UrlPrefix);
 
     private bool IsActiveRoute(string href) =>
         string.Equals(CurrentPath, href, StringComparison.OrdinalIgnoreCase);

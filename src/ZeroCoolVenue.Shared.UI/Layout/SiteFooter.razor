@@ -1,7 +1,7 @@
 <footer class="@EffectiveFooterCssClass" id="contact">
     <div class="site-footer__grid">
         <div class="site-footer__brand">
-            <a class="site-footer__brand-link" href="/">
+            <a class="site-footer__brand-link" href="@LocalizeHref("/")">
                 <span class="site-footer__lockup">
                     <strong class="site-footer__title">@VenueName</strong>@if (!string.IsNullOrWhiteSpace(FooterTagline))
                     {@(" ")<small class="site-footer__tagline">@FooterTagline</small>}
@@ -24,7 +24,7 @@
                 <ul class="site-footer__links">
                     @foreach (var link in column.Links)
                     {
-                        <li><a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a></li>@(" ")
+                        <li><a href="@LocalizeHref(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a></li>@(" ")
                     }
                 </ul>
             </div>
@@ -113,6 +113,12 @@
 
     [Parameter]
     public string? FooterVariant { get; set; }
+
+    [Parameter]
+    public string? UrlPrefix { get; set; }
+
+    private string LocalizeHref(string href) =>
+        LocalizationPathHelper.BuildLocalizedPath(href, UrlPrefix);
 
     private string EffectiveFooterCssClass
     {

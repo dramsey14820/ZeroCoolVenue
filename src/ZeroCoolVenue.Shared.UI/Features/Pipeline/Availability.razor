@@ -1,8 +1,11 @@
 @page "/availability"
+@page "/{LangPrefix}/availability"
 @using System.Globalization
 @inject IPipelineService PipelineService
 @inject IStorefrontCatalogService StorefrontCatalogService
 @inject TimeProvider TimeProvider
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_profile is not null)
 {
@@ -149,8 +152,12 @@
         </section>
     </div>
 </section>
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     [SupplyParameterFromQuery(Name = "date")]
     private string? DateQuery { get; set; }
 

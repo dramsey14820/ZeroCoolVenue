@@ -282,3 +282,19 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T15:24:57,slice-69,Review,qwen3:8b,11277,79,54.6,
 2026-12-26T15:26:18,slice-69,Review2,gemma4:e4b,13045,2,75,
 2026-12-26T15:27:00,slice-69,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-tenant-isolation-idempotent-ddl-fallback-chain-merger-staleness-verified
+
+2026-12-26T15:40:00,slice-70,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:neon-high-instead-of-opus
+2026-12-26T15:42:53,slice-70,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T15:43:35,slice-70,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T15:44:17,slice-70,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T15:46:04,slice-70,Tests,qwen2.5-coder:7b,4777,1041,64.8,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T15:47:46,slice-70,Tests,qwen2.5-coder:7b,4777,1732,78.6,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T15:50:00,slice-70,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-bunit-and-integration-test-alignment
+2026-12-26T16:00:00,slice-70,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:neon-high-instead-of-sonnet
+2026-12-26T15:56:56,slice-70,Review,qwen3:8b,12375,1024,80.2,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T15:58:39,slice-70,Review2,gemma4:e4b,14278,2,77.2,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T16:00:17,slice-70,Review,qwen3:8b,15656,2,55.8,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T16:01:52,slice-70,Review2,gemma4:e4b,0,0,71.9,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-26T16:02:27,slice-70,Review2,qwen3.5:4b,0,0,35.5,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-26T16:04:24,slice-70,Review2,gemma4:e4b,14346,2,76,slice:UI
+2026-12-26T16:06:00,slice-70,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-open-redirect-guard-and-circuit-thread-culture-hardening

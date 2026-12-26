@@ -1,7 +1,11 @@
 @page "/payment"
 @page "/pay-retainer"
+@page "/{LangPrefix}/payment"
+@page "/{LangPrefix}/pay-retainer"
 @inject IPaymentService PaymentService
 @inject IStorefrontCatalogService StorefrontCatalogService
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_profile is not null)
 {
@@ -203,3 +207,9 @@
         }
     </NotAuthorized>
 </AuthorizeView>
+</LocalizedPageGuard>
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+}

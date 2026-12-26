@@ -1,0 +1,40 @@
+@inject IServiceProvider ServiceProvider
+
+@if (IsValidPrefix)
+{
+    @ChildContent
+}
+else
+{
+    <PageNotFound />
+}
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool IsValidPrefix
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(LangPrefix))
+            {
+                return true;
+            }
+
+            var languageContext = ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+            if (languageContext is null || languageContext.IsInvalidLanguagePrefix)
+            {
+                return false;
+            }
+
+            return LocalizationPathHelper.TryMatchEnabledNonDefaultPrefix(
+                LangPrefix,
+                languageContext.EnabledLanguages,
+                out _);
+        }
+    }
+}

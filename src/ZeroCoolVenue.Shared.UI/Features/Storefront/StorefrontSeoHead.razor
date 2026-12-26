@@ -1,11 +1,16 @@
 @using System.Text.Encodings.Web
 @using System.Text.Json
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>@Title</PageTitle>
 
 <HeadContent>
     <meta name="description" content="@Description" />
     <link rel="canonical" href="@CanonicalUrl" />
+    @foreach (var alt in AlternateLinks)
+    {
+        <link rel="alternate" hreflang="@alt.HrefLang" href="@alt.Href" />
+    }
     <meta property="og:title" content="@Title" />
     <meta property="og:description" content="@Description" />
     <meta property="og:type" content="website" />
@@ -38,22 +43,34 @@
     [Parameter]
     public bool IncludeEventVenueJsonLd { get; set; }
 
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private string CanonicalHost =>
+        string.IsNullOrWhiteSpace(VenueProfile?.PrimaryHost)
+            ? "oasisgrandhall.com"
+            : VenueProfile.PrimaryHost.Trim();
+
     private string CanonicalUrl
     {
         get
         {
-            var host = string.IsNullOrWhiteSpace(VenueProfile?.PrimaryHost)
-                ? "oasisgrandhall.com"
-                : VenueProfile.PrimaryHost.Trim();
             var path = string.IsNullOrWhiteSpace(CanonicalPath) ? "/" : CanonicalPath.Trim();
             if (!path.StartsWith('/'))
             {
                 path = "/" + path;
             }
 
-            return $"https://{host}{path}";
+            var localizedPath = LocalizationPathHelper.BuildLocalizedPath(path, LanguageContext?.CurrentUrlPrefix);
+            return $"https://{CanonicalHost}{localizedPath}";
         }
     }
+
+    private IReadOnlyList<AlternateLanguageLink> AlternateLinks =>
+        LocalizationPathHelper.BuildAlternateLinks(
+            CanonicalHost,
+            CanonicalPath,
+            LanguageContext?.EnabledLanguages ?? [ZeroCoolVenue.Shared.UI.Features.Localization.LanguageContext.DefaultEnglishLanguage]);
 
     private static string BuildEventVenueJsonLd(
         StorefrontVenueProfileResponse profile,

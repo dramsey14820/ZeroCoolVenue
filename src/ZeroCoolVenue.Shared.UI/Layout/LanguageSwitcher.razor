@@ -1,0 +1,94 @@
+@inject IServiceProvider ServiceProvider
+@inject NavigationManager NavigationManager
+
+@if (HasMultipleLanguages)
+{
+    @if (IsDrawerVariant)
+    {
+        <div class="lang-drawer" data-testid="mobile-language-switcher" role="navigation" aria-label="Language">
+            <span class="lang-drawer__label">Language</span>
+            <div class="lang-drawer__list">
+                @foreach (var language in EnabledLanguages)
+                {
+                    var isCurrent = IsCurrentLanguage(language);
+                    <a class="@(isCurrent ? "lang-drawer__item is-active" : "lang-drawer__item")"
+                       href="@GetSwitchUrl(language)"
+                       hreflang="@language.CultureCode"
+                       aria-current="@(isCurrent ? "true" : null)"
+                       data-enhance-nav="false">
+                        @language.NativeName
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <details class="site-lang-switcher" data-testid="language-switcher">
+            <summary class="site-lang-switcher__trigger" aria-label="Select language" title="@CurrentLanguage.NativeName">
+                <svg class="site-lang-switcher__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3.6 9h16.8" />
+                    <path d="M3.6 15h16.8" />
+                    <path d="M12 3a14.5 14.5 0 0 1 0 18" />
+                    <path d="M12 3a14.5 14.5 0 0 0 0 18" />
+                </svg>
+                <span class="site-lang-switcher__current">@CurrentLanguage.NativeName</span>
+                <svg class="site-lang-switcher__caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 6l4 4 4-4" />
+                </svg>
+            </summary>
+            <div class="site-lang-switcher__menu" role="menu" aria-label="Available languages">
+                @foreach (var language in EnabledLanguages)
+                {
+                    var isCurrent = IsCurrentLanguage(language);
+                    <a class="@(isCurrent ? "site-lang-switcher__option is-active" : "site-lang-switcher__option")"
+                       href="@GetSwitchUrl(language)"
+                       hreflang="@language.CultureCode"
+                       role="menuitem"
+                       aria-current="@(isCurrent ? "true" : null)"
+                       data-enhance-nav="false">
+                        <span class="site-lang-switcher__native">@language.NativeName</span>
+                        @if (isCurrent)
+                        {
+                            <span class="site-lang-switcher__check" aria-hidden="true">&#10003;</span>
+                        }
+                    </a>
+                }
+            </div>
+        </details>
+    }
+}
+
+@code {
+    [Parameter]
+    public string Variant { get; set; } = "header";
+
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private IReadOnlyList<SupportedLanguageDto> EnabledLanguages =>
+        LanguageContext?.EnabledLanguages ?? [ZeroCoolVenue.Shared.UI.Features.Localization.LanguageContext.DefaultEnglishLanguage];
+
+    private SupportedLanguageDto CurrentLanguage =>
+        LanguageContext?.CurrentLanguage ?? ZeroCoolVenue.Shared.UI.Features.Localization.LanguageContext.DefaultEnglishLanguage;
+
+    private bool HasMultipleLanguages => EnabledLanguages.Count > 1;
+
+    private bool IsDrawerVariant => string.Equals(Variant, "drawer", StringComparison.OrdinalIgnoreCase);
+
+    private string CurrentRelativeUri
+    {
+        get
+        {
+            var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            return string.IsNullOrWhiteSpace(relative) ? "/" : $"/{relative.TrimStart('/')}";
+        }
+    }
+
+    private string GetSwitchUrl(SupportedLanguageDto targetLanguage) =>
+        LocalizationPathHelper.BuildSwitchUrl(CurrentRelativeUri, EnabledLanguages, targetLanguage);
+
+    private bool IsCurrentLanguage(SupportedLanguageDto language) =>
+        string.Equals(language.CultureCode, CurrentLanguage.CultureCode, StringComparison.OrdinalIgnoreCase);
+}

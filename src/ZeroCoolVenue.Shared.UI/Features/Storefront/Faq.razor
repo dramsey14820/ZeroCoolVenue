@@ -1,10 +1,16 @@
 @page "/faq"
+@page "/{LangPrefix}/faq"
 
-<CmsPageView Slug="faq"
-             IncludeEventVenueJsonLd="true"
-             FallbackDescriptionFactory="BuildDescription" />
+<LocalizedPageGuard LangPrefix="@LangPrefix">
+    <CmsPageView Slug="faq"
+                 IncludeEventVenueJsonLd="true"
+                 FallbackDescriptionFactory="BuildDescription" />
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private static string BuildDescription(StorefrontVenueProfileResponse profile) =>
         $"Frequently asked questions about tours, pricing, bookings, and hosting events at {profile.VenueName}.";
 }

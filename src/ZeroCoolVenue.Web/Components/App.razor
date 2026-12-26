@@ -1,5 +1,8 @@
+@using ZeroCoolVenue.Shared.UI.Features.Localization
+@inject ILanguageContext LanguageContext
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@LanguageContext.CurrentCultureCode">
 
 <head>
     <meta charset="utf-8" />

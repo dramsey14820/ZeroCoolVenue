@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -32,15 +33,21 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
+    private readonly ILocalizationService? _localizationService;
+    private readonly ILanguageContext? _languageContext;
 
     public StorefrontCatalogService(
         IDbContextFactory<AppDbContext> dbContextFactory,
-        ITenantContext tenantContext)
+        ITenantContext tenantContext,
+        ILocalizationService? localizationService = null,
+        ILanguageContext? languageContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
         _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
+        _localizationService = localizationService;
+        _languageContext = languageContext;
     }
 
     public async Task<StorefrontResult<StorefrontSnapshotResponse>> GetStorefrontSnapshotAsync(
@@ -90,10 +97,12 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             .ToList();
 
         var profile = MapProfile(tenant);
+        var mappedSpaces = await ResolveSpacesIfLocalizedAsync(spaces.Select(MapSpace).ToList(), cancellationToken);
+        var mappedPackages = await ResolvePackagesIfLocalizedAsync(packages.Select(MapPackage).ToList(), cancellationToken);
         var snapshot = new StorefrontSnapshotResponse(
             Profile: profile,
-            Spaces: spaces.Select(MapSpace).ToList(),
-            Packages: packages.Select(MapPackage).ToList(),
+            Spaces: mappedSpaces,
+            Packages: mappedPackages,
             FeaturedGallery: galleryItems.Select(MapGalleryItem).ToList());
 
         return StorefrontResult.Ok(snapshot);
@@ -115,7 +124,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             .ThenBy(s => s.Name)
             .ToListAsync(cancellationToken);
 
-        IReadOnlyList<VenueSpaceResponse> result = spaces.Select(MapSpace).ToList();
+        var result = await ResolveSpacesIfLocalizedAsync(spaces.Select(MapSpace).ToList(), cancellationToken);
         return StorefrontResult.Ok(result);
     }
 
@@ -135,8 +144,54 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
-        IReadOnlyList<EventPackageResponse> result = packages.Select(MapPackage).ToList();
+        var result = await ResolvePackagesIfLocalizedAsync(packages.Select(MapPackage).ToList(), cancellationToken);
         return StorefrontResult.Ok(result);
+    }
+
+    private async Task<IReadOnlyList<VenueSpaceResponse>> ResolveSpacesIfLocalizedAsync(
+        List<VenueSpaceResponse> spaces,
+        CancellationToken cancellationToken)
+    {
+        if (_localizationService is null || _languageContext is null || _languageContext.IsDefaultLanguage || spaces.Count == 0)
+        {
+            return spaces;
+        }
+
+        var cultureCode = _languageContext.CurrentCultureCode;
+        var localized = new List<VenueSpaceResponse>(spaces.Count);
+        foreach (var space in spaces)
+        {
+            localized.Add(await _localizationService.ResolveVenueSpaceAsync(
+                space,
+                cultureCode,
+                includeDraft: false,
+                cancellationToken));
+        }
+
+        return localized;
+    }
+
+    private async Task<IReadOnlyList<EventPackageResponse>> ResolvePackagesIfLocalizedAsync(
+        List<EventPackageResponse> packages,
+        CancellationToken cancellationToken)
+    {
+        if (_localizationService is null || _languageContext is null || _languageContext.IsDefaultLanguage || packages.Count == 0)
+        {
+            return packages;
+        }
+
+        var cultureCode = _languageContext.CurrentCultureCode;
+        var localized = new List<EventPackageResponse>(packages.Count);
+        foreach (var pkg in packages)
+        {
+            localized.Add(await _localizationService.ResolveEventPackageAsync(
+                pkg,
+                cultureCode,
+                includeDraft: false,
+                cancellationToken));
+        }
+
+        return localized;
     }
 
     public async Task<StorefrontResult<string>> GenerateSitemapXmlAsync(

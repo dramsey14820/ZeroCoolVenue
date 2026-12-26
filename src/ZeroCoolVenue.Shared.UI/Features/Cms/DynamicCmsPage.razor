@@ -1,8 +1,45 @@
 @page "/{Slug}"
+@page "/{LangPrefix}/{Slug}"
+@using ZeroCoolVenue.Shared.UI.Features.Storefront.Home
+@inject IServiceProvider ServiceProvider
 
-<CmsPageView Slug="@Slug" IncludeEventVenueJsonLd="false" />
+@if (IsLanguageHomeRoute)
+{
+    <Home />
+}
+else
+{
+    <LocalizedPageGuard LangPrefix="@LangPrefix">
+        <CmsPageView Slug="@Slug" IncludeEventVenueJsonLd="false" />
+    </LocalizedPageGuard>
+}
 
 @code {
     [Parameter]
+    public string? LangPrefix { get; set; }
+
+    [Parameter]
     public string Slug { get; set; } = string.Empty;
+
+    private bool IsLanguageHomeRoute
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(LangPrefix) || string.IsNullOrWhiteSpace(Slug))
+            {
+                return false;
+            }
+
+            var languageContext = ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+            if (languageContext is null)
+            {
+                return false;
+            }
+
+            return LocalizationPathHelper.TryMatchEnabledNonDefaultPrefix(
+                Slug,
+                languageContext.EnabledLanguages,
+                out _);
+        }
+    }
 }

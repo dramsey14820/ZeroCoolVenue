@@ -1,6 +1,9 @@
 @page "/gallery"
+@page "/{LangPrefix}/gallery"
 @inject IGalleryMediaService GalleryMediaService
 @inject IStorefrontCatalogService StorefrontCatalogService
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_profile is not null)
 {
@@ -104,8 +107,12 @@
         </div>
     </div>
 </section>
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private sealed record GallerySlide(string Title, string Caption, string ImageUrl, string AltText, string ThumbName, bool IsVideo = false);
 
     private static readonly string[] DefaultCategories = ["Weddings", "Spaces", "Ceremony", "Reception"];
