@@ -34,10 +34,9 @@ No constitution, no slice text, no rules dump: `run-stage.ps1 -Stage UiFix -Visu
 | Attempt | Model (from `.ai/models.json`) | Notes |
 | :--- | :--- | :--- |
 | 1–3 | `qwen3.5:9b` (UiFix), falling back through the chain on Ollama errors | cap is **3** only because the visual gate exists |
-| 4 | **Expert Fix** `qwen3-coder:30b` Q2_K (≈ 5–10 tok/s, memory-checked) | one free attempt before frontier spend; runs in the background |
-| after 4 | stop → `escalation-brief` (one T2 call per UI slice) | send `.ai/escalation.md` only, never screenshots/CSS dumps |
+| after 3 | stop → `escalation-brief` (one T2 call per UI slice) | send `.ai/escalation.md` only, never screenshots/CSS dumps |
 
-Never use the Q4_K_M 30B build (needs ~13 GB free RAM; cannot load on the 16 GB box).
+Do not wire `qwen3-coder:30b` (Q4_K_M or Q2_K) on this 16 GB box.
 
 ## Fix discipline
 

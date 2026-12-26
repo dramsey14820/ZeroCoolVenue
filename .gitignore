@@ -432,3 +432,5 @@ FodyWeavers.xsd
 .ai/out/
 .ai/repo-map.md
 .ai/last-visual-diff.txt
+.ai/index.json
+.ai/slice-context.md

@@ -6,14 +6,14 @@
     Stages:
       Tests, Implement, Fix, Review, Review2, Review3 - logic track (Review3 = optional third-family opinion)
       UiImplement, UiFix                               - UI-fidelity track (uses .ai\last-ui-diff.txt from verify-ui.ps1)
-      Summarize                                        - cheap helper (qwen3.5:4b by default)
+      Summarize, CommitMsg                             - cheap helpers (phi4-mini:latest by default)
 
-    Model routing, num_ctx, output cap and the 'think' flag come from .ai\models.json (built-in defaults are used
-    when the file is missing). num_ctx is the TOTAL window; the runner reserves num_predict for the answer, trims
-    optional context sections automatically when over budget, and refuses to send prompts that cannot fit. After the
-    call it checks Ollama's prompt_eval_count to detect silent truncation.
+    Model routing, num_ctx, output cap, temperature and the 'think' flag come from .ai\models.json (built-in defaults
+    are used when the file is missing). num_ctx is the TOTAL window; the runner reserves num_predict for the answer,
+    trims optional context sections automatically when over budget, and refuses to send prompts that cannot fit. After
+    the call it checks Ollama's prompt_eval_count to detect silent truncation.
 
-    v3 routing (all declared in models.json, none hard-coded here):
+    v4 routing (all declared in models.json, none hard-coded here):
       * Slice type - the slice file's 'Type: UI | Logic' line selects the stage's optional "ui" override
         (num_ctx 16384 for UI Implement / UiImplement / Review*; Tests always stays 8192).
       * Fallback chain - each stage may list ordered "fallbacks". The runner walks primary -> fallbacks when a
@@ -21,10 +21,16 @@
         inconclusive output). Every failed attempt is logged to .ai\ledger.csv and announced with ONE warning line.
         If every candidate fails it throws a clear 'all models in the chain failed' error.
         A build that is still red after a model answered is NOT a chain trigger (Stage 5 retry cap owns that).
-      * Expert Fix - with -Attempt greater than the slice type's retry cap (models.json retryCaps: logic 2, ui 3) the
-        entries marked "retries-exhausted" (qwen3-coder:30b Q2_K) are tried FIRST, then the normal chain.
+      * Expert retries-exhausted tier - Fix and UiFix declare entries with "when": "retries-exhausted"
+        (deepseek-r1:8b / deepseek-coder-v2:16b), tried FIRST when -Attempt exceeds retryCaps (logic 2, ui 3),
+        before escalating to a frontier model.
+      * Per-candidate temperature - thinking models (qwen3:8b think:true, deepseek-r1:8b) run at 0.6 while
+        deterministic code/review/summary stages run at 0.2.
+      * Semantic lessons retrieval - when .ai\lessons.md grows beyond 1500 chars and .ai\index.json exists
+        (built via .ai\embed-index.ps1 using nomic-embed-text), only the top-K relevant lessons are injected.
       * Memory preflight - before each candidate, .ai\check-memory.ps1 checks live RAM/VRAM when the candidate
-        declares needsRamGB/needsVramGB (or is a >8 GB model) and offers [C]lose apps / [F]all back / [P]roceed anyway.
+        declares needsRamGB/needsVramGB (or is a >8 GB total-footprint model) and offers [C]lose apps / [F]all back /
+        [P]roceed anyway.
       * Prompting - interactive (default): before switching to a different model family or a slower model you are
         asked [Y/n] (one line). -NonInteractive (agent loops such as ui-loop.ps1, or redirected input) walks the
         chain silently. An explicit -Model disables the chain (so bake-offs measure exactly that model).
@@ -54,7 +60,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Tests', 'Implement', 'Fix', 'Review', 'Review2', 'Review3', 'UiImplement', 'UiFix', 'Summarize')]
+    [ValidateSet('Tests', 'Implement', 'Fix', 'Review', 'Review2', 'Review3', 'UiImplement', 'UiFix', 'Summarize', 'CommitMsg')]
     [string]$Stage,
 
     [string]$SlicePath,
@@ -82,6 +88,8 @@ param(
     [switch]$Apply,
     [switch]$ShowOutput,
     [switch]$NoLessons,
+    [switch]$NoSemanticRetrieval,
+    [switch]$UseSemanticLessons,
     [switch]$NoLedger,
     [switch]$AllowOver,
     [string]$SliceId
@@ -120,27 +128,28 @@ function Get-SliceType {
     if ($t -match '`[^`\r\n]+\.(razor|razor\.css)`' -or $t -match '`[^`\r\n]*app\.css`') { return 'UI' }
     return 'Logic'
 }
-$sliceType = if ($Stage -eq 'Summarize') { 'Logic' } else { Get-SliceType -Path $SlicePath }
+$sliceType = if ($Stage -in @('Summarize', 'CommitMsg')) { 'Logic' } else { Get-SliceType -Path $SlicePath }
 $uiSlice = ($sliceType -eq 'UI')
 
 # ---------- routing ----------
 function New-Defaults {
-    param([string]$Model, [int]$Ctx, [int]$Predict, $Think, [int]$UiCtx = 0)
-    $o = [ordered]@{ model = $Model; numCtx = $Ctx; numPredict = $Predict; think = $Think }
+    param([string]$Model, [int]$Ctx, [int]$Predict, $Think, [int]$UiCtx = 0, [double]$Temp = 0.2)
+    $o = [ordered]@{ model = $Model; numCtx = $Ctx; numPredict = $Predict; think = $Think; temperature = $Temp }
     if ($UiCtx -gt 0) { $o['ui'] = [pscustomobject]@{ numCtx = $UiCtx } }
     return [pscustomobject]$o
 }
 # Built-in routing: primaries only (used when .ai\models.json is missing). Fallback chains live in models.json.
 $defaults = @{
-    Tests       = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null
-    Implement   = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null 16384
-    Fix         = New-Defaults 'qwen3:8b'         8192 3072 $true
-    Review      = New-Defaults 'qwen3:8b'         8192 1024 $false 16384
-    Review2     = New-Defaults 'gemma4:e4b'       8192 1024 $false 16384
-    Review3     = New-Defaults 'llama3.1:8b'      8192 1024 $null 16384
-    UiImplement = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null 16384
-    UiFix       = New-Defaults 'qwen3.5:9b'       8192 2560 $false
-    Summarize   = New-Defaults 'qwen3.5:4b'       8192 600  $false
+    Tests       = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null  0     0.2
+    Implement   = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null  16384 0.2
+    Fix         = New-Defaults 'qwen3:8b'         8192 3072 $true  0     0.6
+    Review      = New-Defaults 'qwen3:8b'         8192 1024 $false 16384 0.2
+    Review2     = New-Defaults 'gemma4:e4b'       8192 1024 $false 16384 0.2
+    Review3     = New-Defaults 'llama3.1:8b'      8192 1024 $null  16384 0.2
+    UiImplement = New-Defaults 'qwen2.5-coder:7b' 8192 3072 $null  16384 0.2
+    UiFix       = New-Defaults 'qwen3.5:9b'       8192 2560 $false 0     0.2
+    Summarize   = New-Defaults 'phi4-mini:latest' 8192 600  $null  0     0.2
+    CommitMsg   = New-Defaults 'phi4-mini:latest' 8192 300  $null  0     0.2
 }
 $retryCaps = @{ logic = 2; ui = 3 }
 $stageSrc = $defaults[$Stage]
@@ -161,15 +170,16 @@ function ConvertTo-WhenList {
     return @(@($When) | ForEach-Object { ([string]$_).Trim().ToLowerInvariant() } | Where-Object { $_ })
 }
 
-# Candidate = one concrete model to try with its own ctx/predict/think. $Src is a JSON object; $Base supplies inherited values.
+# Candidate = one concrete model to try with its own ctx/predict/think/temperature. $Src is a JSON object; $Base supplies inherited values.
 function New-Candidate {
     param($Src, $Base, [string]$Role)
-    $c = [ordered]@{ model = ''; numCtx = 8192; numPredict = 2048; think = $null; needsRamGB = 0.0; needsVramGB = 0.0; when = @('ollama-error'); role = $Role }
-    if ($Base) { foreach ($k in 'numCtx', 'numPredict', 'think') { $c[$k] = $Base[$k] } }
+    $c = [ordered]@{ model = ''; numCtx = 8192; numPredict = 2048; think = $null; temperature = 0.2; needsRamGB = 0.0; needsVramGB = 0.0; when = @('ollama-error'); role = $Role }
+    if ($Base) { foreach ($k in 'numCtx', 'numPredict', 'think', 'temperature') { $c[$k] = $Base[$k] } }
     $c['model'] = [string](Get-Prop $Src 'model' '')
     if (Test-HasProp $Src 'numCtx') { $c['numCtx'] = [int]$Src.numCtx }
     if (Test-HasProp $Src 'numPredict') { $c['numPredict'] = [int]$Src.numPredict }
     if (Test-HasProp $Src 'think') { $c['think'] = $(if ($null -eq $Src.think) { $null } else { [bool]$Src.think }) }
+    if (Test-HasProp $Src 'temperature') { $c['temperature'] = [double]$Src.temperature }
     if (Test-HasProp $Src 'needsRamGB') { $c['needsRamGB'] = [double]$Src.needsRamGB }
     if (Test-HasProp $Src 'needsVramGB') { $c['needsVramGB'] = [double]$Src.needsVramGB }
     if (Test-HasProp $Src 'when') { $c['when'] = ConvertTo-WhenList $Src.when }
@@ -182,6 +192,7 @@ if ($uiSlice -and (Test-HasProp $stageSrc 'ui')) {
     if (Test-HasProp $uo 'numCtx') { $primary['numCtx'] = [int]$uo.numCtx }
     if (Test-HasProp $uo 'numPredict') { $primary['numPredict'] = [int]$uo.numPredict }
     if (Test-HasProp $uo 'think') { $primary['think'] = $(if ($null -eq $uo.think) { $null } else { [bool]$uo.think }) }
+    if (Test-HasProp $uo 'temperature') { $primary['temperature'] = [double]$uo.temperature }
 }
 if ($Model) { $primary['model'] = $Model; $primary['needsRamGB'] = 0.0; $primary['needsVramGB'] = 0.0 }
 if ($NumCtx -gt 0) { $primary['numCtx'] = $NumCtx }
@@ -207,7 +218,8 @@ if (-not $Model -and -not $NoFallback) {
 $visualGateExists = (Test-Path -Path '.ai\ui\reference\manifest.json' -PathType Leaf) -and (Test-Path -Path '.ai\ui\node_modules\playwright' -PathType Container)
 $capKey = if ($uiSlice -and $visualGateExists) { 'ui' } else { 'logic' }
 $retryCap = [int]$retryCaps[$capKey]
-$expertMode = ($Stage -in @('Fix', 'UiFix')) -and ($Attempt -gt $retryCap)
+$hasExpertEntry = @($fallbackCands | Where-Object { $_['when'] -contains 'retries-exhausted' }).Count -gt 0
+$expertMode = ($Stage -in @('Fix', 'UiFix')) -and ($Attempt -gt $retryCap) -and $hasExpertEntry
 $chain = [System.Collections.Generic.List[object]]::new()
 if ($expertMode) {
     foreach ($e in @($fallbackCands | Where-Object { $_['when'] -contains 'retries-exhausted' })) { $chain.Add($e) }
@@ -222,10 +234,12 @@ $firstCand = $chain[0]
 # ---------- validation ----------
 $constitutionPath = '.ai\constitution.md'
 if (-not (Test-Path -Path $constitutionPath -PathType Leaf)) { throw "Missing '$constitutionPath'. Run this script from the repository root." }
-if ($Stage -ne 'Summarize') {
-    if ([string]::IsNullOrWhiteSpace($SlicePath) -or -not (Test-Path -Path $SlicePath -PathType Leaf)) { throw "Slice file not found: '$SlicePath'." }
-} else {
+if ($Stage -eq 'Summarize') {
     if ([string]::IsNullOrWhiteSpace($InputFile) -or -not (Test-Path -Path $InputFile -PathType Leaf)) { throw "Stage 'Summarize' requires -InputFile." }
+} elseif ($Stage -eq 'CommitMsg') {
+    if (-not [string]::IsNullOrWhiteSpace($SlicePath) -and -not (Test-Path -Path $SlicePath -PathType Leaf)) { throw "Slice file not found: '$SlicePath'." }
+} else {
+    if ([string]::IsNullOrWhiteSpace($SlicePath) -or -not (Test-Path -Path $SlicePath -PathType Leaf)) { throw "Slice file not found: '$SlicePath'." }
 }
 if ([string]::IsNullOrWhiteSpace($SliceId)) {
     $SliceId = if ($SlicePath -match '(slice-[A-Za-z0-9]+)') { $Matches[1] } else { 'n/a' }
@@ -277,6 +291,18 @@ function Add-Section { param([string]$Name, [string]$Text, [int]$Drop = 0) $sect
 
 if ($Stage -eq 'Summarize') {
     Add-Section 'input' ("## Input ($InputFile)`n``````text`n" + (Read-Capped -Path $InputFile -MaxChars 12000) + "`n``````")
+} elseif ($Stage -eq 'CommitMsg') {
+    $diffStat = (git diff --staged --stat) -join "`n"
+    $stagedDiff = (git diff --staged -U1 -- . ':(exclude)*.Designer.cs' ':(exclude)*ModelSnapshot.cs' ':(exclude)*.g.cs' ':(exclude)*.svg' ':(exclude)*.lock' ':(exclude).ai/ui/reference/*') -join "`n"
+    if ([string]::IsNullOrWhiteSpace($diffStat) -and [string]::IsNullOrWhiteSpace($stagedDiff)) {
+        throw "No staged changes found. Stage your files with 'git add' before running Stage 'CommitMsg'."
+    }
+    if (-not [string]::IsNullOrWhiteSpace($SlicePath) -and (Test-Path -Path $SlicePath -PathType Leaf)) {
+        Add-Section 'slice' ("## Slice Header ($SlicePath)`n" + (Read-Capped -Path $SlicePath -MaxChars 1200)) 2
+    }
+    Add-Section 'diffstat' ("## Staged Diff Stat`n``````text`n$diffStat`n``````")
+    if ($stagedDiff.Length -gt 10000) { $stagedDiff = $stagedDiff.Substring(0, 10000) + "`n...[truncated]" }
+    Add-Section 'diff' ("## Staged Diff`n``````diff`n$stagedDiff`n``````") 1
 } elseif ($leanVisual) {
     # Lean visual-fix prompt: diff summary + target file(s) + token vocabulary + previous attempt. Nothing else.
     if (-not (Test-Path -Path $VisualDiff -PathType Leaf)) { throw "Stage 'UiFix' -VisualDiff file not found: '$VisualDiff'. Run .\.ai\verify-slice.ps1 first (visual gate)." }
@@ -311,7 +337,18 @@ if ($Stage -eq 'Summarize') {
         else { Write-Warning "Golden slice example not found at '$p'; continuing without it." }
     }
     if (-not $NoLessons -and (Test-Path -Path '.ai\lessons.md' -PathType Leaf)) {
-        Add-Section 'lessons' ("## Lessons Learned (.ai/lessons.md)`n" + (Read-Capped -Path '.ai\lessons.md' -MaxChars 1500)) 4
+        $rawLessons = Get-Text -Path '.ai\lessons.md'
+        $lessonsBody = $null
+        $embedScript = Join-Path $PSScriptRoot 'embed-index.ps1'
+        if (-not $NoSemanticRetrieval -and -not $DryRun -and ($UseSemanticLessons -or $rawLessons.Length -gt 1500) -and (Test-Path -Path $embedScript -PathType Leaf) -and (Test-Path -Path '.ai\index.json' -PathType Leaf)) {
+            try {
+                $sliceQuery = Read-Capped -Path $SlicePath -MaxChars 1200
+                $hits = @(& $embedScript -Mode Query -Kind lessons -Query $sliceQuery -OllamaUrl $OllamaUrl -Quiet 2>$null)
+                if ($hits.Count -gt 0) { $lessonsBody = ($hits -join "`n") }
+            } catch { $lessonsBody = $null }
+        }
+        if ([string]::IsNullOrWhiteSpace($lessonsBody)) { $lessonsBody = Read-Capped -Path '.ai\lessons.md' -MaxChars 1500 }
+        Add-Section 'lessons' ("## Lessons Learned (.ai/lessons.md)`n" + $lessonsBody) 4
     }
     if ($isUiStage) {
         $pb = '.agents\skills\css-debug-playbook\SKILL.md'
@@ -371,6 +408,7 @@ Strictly follow the Project Constitution:
 Keep responses focused strictly on the active slice. Be concise: no preamble, no explanations beyond what is requested.
 "@
 if ($Stage -eq 'Summarize') { $systemPrompt = 'You are a concise technical summarizer. Output only the requested summary.' }
+if ($Stage -eq 'CommitMsg') { $systemPrompt = 'You write crisp Conventional Commit messages from staged git diffs. Output ONLY the commit message (subject line <= 72 chars + optional 2-4 concise bullet lines). No markdown code fences, no preamble.' }
 if ($leanVisual) {
     $systemPrompt = @"
 You are a senior CSS / Blazor engineer in the ZeroCool AI Coding Pipeline. Repair ONLY the divergences listed in the visual diff report.
@@ -401,6 +439,7 @@ $stageTask = switch ($Stage) {
     'Review2'     { "Stage 6 Pass-1b (Second-opinion Review): Independently audit the staged git diff against the Project Constitution and the active slice's Gherkin scenarios. $reviewTail" }
     'Review3'     { "Stage 6 Pass-1c (Third-family Review): Independently audit the staged git diff against the Project Constitution and the active slice's Gherkin scenarios. $reviewTail" }
     'Summarize'   { $(if ($Instruction) { $Instruction } else { 'Summarize the input in at most 8 short bullet points, keeping exact error codes, file names, and numbers.' }) }
+    'CommitMsg'   { $(if ($Instruction) { $Instruction } else { "Write a Conventional Commit message (e.g., feat($SliceId): <imperative summary>) plus 2-4 brief bullet points describing the concrete changes in the staged diff." }) }
 }
 
 # ---------- budget ----------
@@ -443,16 +482,16 @@ if ($chain.Count -gt 1) {
 
 Write-Host "ZeroCool Local Ollama Runner" -ForegroundColor Cyan
 Write-Host "  Stage            : $Stage   (slice type: $sliceType$(if ($leanVisual) { ', lean visual-fix prompt' }))"
-Write-Host "  Model            : $($firstCand['model']) (num_ctx: $($firstCand['numCtx']), num_predict: $($firstCand['numPredict']), think: $(Format-Think $firstCand['think']))"
+Write-Host "  Model            : $($firstCand['model']) (num_ctx: $($firstCand['numCtx']), num_predict: $($firstCand['numPredict']), think: $(Format-Think $firstCand['think']), temp: $($firstCand['temperature']))"
 if ($chain.Count -gt 1) { Write-Host "  Fallback chain   : $fbText" -ForegroundColor DarkCyan }
 elseif ($Model -or $NoFallback) { Write-Host "  Fallback chain   : disabled ($(if ($Model) { 'explicit -Model' } else { '-NoFallback' }))" -ForegroundColor DarkGray }
 else { Write-Host "  Fallback chain   : (none declared in models.json for this stage)" -ForegroundColor DarkGray }
 if ($Stage -in @('Fix', 'UiFix')) {
     $attemptNote = ''
-    if ($expertMode) { $attemptNote = ' -> EXPERT route first (qwen3-coder:30b Q2_K), then the normal chain' }
-    elseif ($Attempt -gt $retryCap) { $attemptNote = ' -> cap exceeded but no expert entry in models.json' }
-    Write-Host "  Attempt          : $Attempt (retry cap = ${retryCap}: $(if ($capKey -eq 'ui') { 'UI slice with visual gate' } else { 'logic / no visual gate' }))$attemptNote" -ForegroundColor $(if ($expertMode) { 'Yellow' } else { 'Gray' })
-    if ($Attempt -gt ($retryCap + 1)) { Write-Warning "Attempt $Attempt is beyond the retry cap ($retryCap) + one expert attempt: stop and escalate to a frontier model with the concise error log." }
+    if ($expertMode) { $attemptNote = " -> EXPERT route first ($($firstCand['model'])), then the normal chain" }
+    elseif ($Attempt -gt $retryCap) { $attemptNote = ' -> retry cap exceeded (escalate to frontier)' }
+    Write-Host "  Attempt          : $Attempt (retry cap = ${retryCap}: $(if ($capKey -eq 'ui') { 'UI slice with visual gate' } else { 'logic / no visual gate' }))$attemptNote" -ForegroundColor $(if ($expertMode -or $Attempt -gt $retryCap) { 'Yellow' } else { 'Gray' })
+    if (($hasExpertEntry -and $Attempt -gt ($retryCap + 1)) -or (-not $hasExpertEntry -and $Attempt -gt $retryCap)) { Write-Warning "Attempt $Attempt is beyond the local retry cap ($retryCap): stop and escalate to a frontier model with the concise error log." }
 }
 if ($uiSlice -and $Stage -in @('Implement', 'Review', 'Review2', 'Review3', 'UiImplement') -and $firstCand['numCtx'] -ge 16384) { Write-Host "  UI slice         : num_ctx raised to $($firstCand['numCtx']) (models.json 'ui' override)" -ForegroundColor DarkCyan }
 if ($uiSlice -and $Stage -eq 'Implement' -and -not $Model) { Write-Host "  Routing note     : on a UI slice the default Stage 4 (Green) route is a frontier model (Claude Sonnet) in chat; this local run is the zero-frontier-token alternative." -ForegroundColor DarkGray }
@@ -494,7 +533,7 @@ if ($DryRun) {
             $mr = Invoke-MemoryPreflight -Cand $c -Next $nextName -ReportOnly
             $mem = "  memory: $($mr.Action) ($($mr.Reason))"
         }
-        Write-Host ("  {0}. {1}  [ctx {2}, predict {3}, think {4}, ~{5} input tok, when {6}]{7}" -f $n, $c['model'], $c['numCtx'], $c['numPredict'], (Format-Think $c['think']), $fit.Est, ($c['when'] -join '+'), $mem)
+        Write-Host ("  {0}. {1}  [ctx {2}, predict {3}, think {4}, temp {5}, ~{6} input tok, when {7}]{8}" -f $n, $c['model'], $c['numCtx'], $c['numPredict'], (Format-Think $c['think']), $c['temperature'], $fit.Est, ($c['when'] -join '+'), $mem)
     }
     Write-Host "`n[DryRun] Request not sent to Ollama." -ForegroundColor Yellow
     exit 0
@@ -536,7 +575,7 @@ function Test-NeedsConfirm {
 
 function Invoke-OllamaChat {
     param($Cand, [string]$UserPrompt)
-    $options = [ordered]@{ num_ctx = [int]$Cand['numCtx']; num_predict = [int]$Cand['numPredict']; temperature = 0.2; seed = 42 }
+    $options = [ordered]@{ num_ctx = [int]$Cand['numCtx']; num_predict = [int]$Cand['numPredict']; temperature = [double]$Cand['temperature']; seed = 42 }
     $sendThink = ($null -ne $Cand['think'])
     for ($try = 1; $try -le 2; $try++) {
         $body = [ordered]@{

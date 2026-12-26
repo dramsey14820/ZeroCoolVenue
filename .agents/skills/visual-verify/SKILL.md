@@ -27,7 +27,7 @@ Exit codes: `0` green · `1` red (diff or CSS/build/test failure) · `2` tool/se
 ## Rules for you (the frontier-model agent)
 
 1. **Never** open screenshots, `elements.json` or raw CSS dumps. Read only `.ai/last-visual-diff.txt` (≈ 70 lines) — and normally don't even do that: hand it to the local fixer (`ui-fix` skill).
-2. Do **not** hand-edit CSS to chase a diff before the local fixer has had its attempts. Retry cap: **3** for UI slices once this gate exists (attempt 4 = the one free Expert Fix), then escalate once (`escalation-brief`).
+2. Do **not** hand-edit CSS to chase a diff before the local fixer has had its attempts. Retry cap: **3** for UI slices once this gate exists, then escalate once (`escalation-brief`).
 3. `[REGRESSION]` lines mean an element that previously passed (locked baseline) broke again — fix those before anything else.
 4. `ADVISORY` lines (a11y, runtime) never block.
 5. Frontier-token policy is unchanged: one T2 call for style extraction, at most one T2 escalation per UI slice, one T1 per milestone.

@@ -52,14 +52,20 @@ $ErrorActionPreference = 'Stop'
 # Weights + KV cache at 8K ctx + ~1 GB headroom. VramGB = wanted on the GPU, RamGB = wanted in system RAM when offloaded.
 # Order matters: first matching pattern wins (Q2_K must be tested before the Q4 patterns).
 $MemoryProfiles = @(
-    @{ Key = 'qwen3-coder:30b Q2_K';  Pattern = '(?i)(Qwen3-Coder-30B.*Q2_K|qwen3-coder:30b.*q2_k)';              WeightsGB = 11.3; KvGB = 1.0; VramGB = 8.0; RamGB = 3.5;  DoNotWire = $false }
+    @{ Key = 'qwen3-coder:30b Q2_K';   Pattern = '(?i)(Qwen3-Coder-30B.*Q2_K|qwen3-coder:30b.*q2_k)';                             WeightsGB = 11.3; KvGB = 1.0; VramGB = 8.0; RamGB = 3.5;  DoNotWire = $false }
     @{ Key = 'qwen3-coder:30b Q4_K_M'; Pattern = '(?i)(Qwen3-Coder-30B.*Q4_K_M|^qwen3-coder:30b(-a3b)?(-instruct)?(-q4_k_m)?$)'; WeightsGB = 19.0; KvGB = 1.0; VramGB = 8.0; RamGB = 11.5; DoNotWire = $true }
-    @{ Key = 'qwen2.5-coder:7b';      Pattern = '(?i)^qwen2\.5-coder:7b';       WeightsGB = 4.7; KvGB = 1.0; VramGB = 6.0; RamGB = 0.0; DoNotWire = $false }
-    @{ Key = 'qwen3.5:9b';            Pattern = '(?i)^qwen3\.5:9b';             WeightsGB = 6.6; KvGB = 1.0; VramGB = 7.5; RamGB = 0.0; DoNotWire = $false }
-    @{ Key = 'qwen3:8b';              Pattern = '(?i)^qwen3:8b';                WeightsGB = 5.2; KvGB = 1.0; VramGB = 6.5; RamGB = 0.0; DoNotWire = $false }
-    @{ Key = 'llama3.1:8b';           Pattern = '(?i)^llama3\.1:8b';            WeightsGB = 4.9; KvGB = 1.0; VramGB = 6.0; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'deepseek-coder-v2:16b';  Pattern = '(?i)^deepseek-coder-v2:16b';  WeightsGB = 8.9; KvGB = 1.0; VramGB = 8.0; RamGB = 1.0; DoNotWire = $false }
+    @{ Key = 'qwen3.5:9b';             Pattern = '(?i)^qwen3\.5:9b';            WeightsGB = 6.6; KvGB = 1.0; VramGB = 7.5; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'gemma4:e4b';             Pattern = '(?i)^gemma4:e4b';             WeightsGB = 6.6; KvGB = 1.0; VramGB = 7.5; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'qwen3:8b';               Pattern = '(?i)^qwen3:8b';               WeightsGB = 5.2; KvGB = 1.0; VramGB = 6.5; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'deepseek-r1:8b';         Pattern = '(?i)^deepseek-r1:8b';         WeightsGB = 5.2; KvGB = 1.0; VramGB = 6.5; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'llama3.1:8b';            Pattern = '(?i)^llama3\.1:8b';           WeightsGB = 4.9; KvGB = 1.0; VramGB = 6.0; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'qwen2.5-coder:7b';       Pattern = '(?i)^qwen2\.5-coder:7b';      WeightsGB = 4.7; KvGB = 1.0; VramGB = 6.0; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'mistral:7b';             Pattern = '(?i)^mistral:7b';             WeightsGB = 4.4; KvGB = 1.0; VramGB = 5.5; RamGB = 0.0; DoNotWire = $false }
     @{ Key = 'gemma3:4b / qwen3.5:4b'; Pattern = '(?i)^(gemma3:4b|qwen3\.5:4b)'; WeightsGB = 3.4; KvGB = 0.5; VramGB = 4.0; RamGB = 0.0; DoNotWire = $false }
-    @{ Key = 'deepseek-coder-v2:16b'; Pattern = '(?i)^deepseek-coder-v2:16b';  WeightsGB = 8.9; KvGB = 1.0; VramGB = 8.0; RamGB = 1.0; DoNotWire = $false }
+    @{ Key = 'phi4-mini';              Pattern = '(?i)^phi4-mini(:|$)';         WeightsGB = 2.5; KvGB = 0.5; VramGB = 3.2; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'qwen2.5-coder:3b';       Pattern = '(?i)^qwen2\.5-coder:3b';      WeightsGB = 1.9; KvGB = 0.5; VramGB = 2.5; RamGB = 0.0; DoNotWire = $false }
+    @{ Key = 'nomic-embed-text';       Pattern = '(?i)^nomic-embed-text(:|$)';  WeightsGB = 0.3; KvGB = 0.1; VramGB = 0.5; RamGB = 0.0; DoNotWire = $false }
 )
 
 function Get-MemoryProfile {
@@ -155,7 +161,7 @@ $profile = Get-MemoryProfile -Name $Model
 
 if ($null -ne $profile -and $profile.DoNotWire) {
     Write-Host "CHECK: $Model ($($profile.Key)) is NOT WIRED IN: it needs ~$((Format-GB ($profile.VramGB + $profile.RamGB))) with ~13 GB of FREE RAM and this 16 GB box tops out near 8.5 GB free (about 11.5 GB with the IDE closed)." -ForegroundColor Red
-    Write-Host '       Kept in the table only so nobody re-adds it by mistake. Revisit after a RAM upgrade to 32 GB. Use the Q2_K build (hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q2_K) instead.' -ForegroundColor Red
+    Write-Host '       Kept in the table only so nobody re-adds it by mistake. Revisit after a RAM upgrade to 32 GB.' -ForegroundColor Red
     Complete -Action 'Fallback' -Reason 'q4-not-wired'
 }
 
@@ -163,8 +169,12 @@ $kvExtra = 0.0
 if ($null -ne $profile -and $NumCtx -gt 8192) { $kvExtra = [math]::Round($profile.KvGB * (($NumCtx / 8192.0) - 1.0), 1) }
 
 $declared = ($NeedsRamGB -gt 0 -or $NeedsVramGB -gt 0)
-if (-not $declared -and ($null -eq $profile -or $profile.WeightsGB -le 8.0)) {
+$estFootprint = if ($null -ne $profile) { $profile.VramGB + $profile.RamGB + $kvExtra } else { 0.0 }
+if (-not $declared -and -not $ReportOnly -and ($null -eq $profile -or ($profile.WeightsGB -le 8.0 -and $estFootprint -le 8.0))) {
     Complete -Action 'Proceed' -Reason 'small or unprofiled model: no preflight needed'
+}
+if (-not $declared -and $null -eq $profile) {
+    Complete -Action 'Proceed' -Reason 'unprofiled model: no preflight table entry'
 }
 
 if ($declared) {
