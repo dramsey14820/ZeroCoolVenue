@@ -1,18 +1,20 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Vendors;
+using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
 namespace ZeroCoolVenue.Web.Features.Localization;
 
-public sealed class LocalizationService : ILocalizationService
+public sealed partial class LocalizationService : ILocalizationService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -22,11 +24,21 @@ public sealed class LocalizationService : ILocalizationService
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly TimeProvider _timeProvider;
+    private readonly ICurrentUserService? _currentUserService;
+    private readonly IVenueMembershipService? _membershipService;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly ICircuitUserAccessor? _circuitUserAccessor;
+    private readonly ILogger<LocalizationService>? _logger;
 
     public LocalizationService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ICurrentUserService? currentUserService = null,
+        IVenueMembershipService? membershipService = null,
+        IHttpContextAccessor? httpContextAccessor = null,
+        ICircuitUserAccessor? circuitUserAccessor = null,
+        ILogger<LocalizationService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -35,6 +47,11 @@ public sealed class LocalizationService : ILocalizationService
         _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _timeProvider = timeProvider;
+        _currentUserService = currentUserService;
+        _membershipService = membershipService;
+        _httpContextAccessor = httpContextAccessor;
+        _circuitUserAccessor = circuitUserAccessor;
+        _logger = logger;
     }
 
     public async Task<LocalizationResult<IReadOnlyList<SupportedLanguageDto>>> GetSupportedLanguagesAsync(
@@ -76,6 +93,14 @@ public sealed class LocalizationService : ILocalizationService
             return LocalizationResult.Fail<IReadOnlyList<SupportedLanguageDto>>(
                 StatusCodes.Status404NotFound,
                 "Active venue tenant not resolved.");
+        }
+
+        var readGuard = await AuthorizeTenantReadOverrideAsync(tenantId, resolvedTenantId.Value, cancellationToken);
+        if (readGuard is not null)
+        {
+            return LocalizationResult.Fail<IReadOnlyList<SupportedLanguageDto>>(
+                readGuard.Value.StatusCode,
+                readGuard.Value.Message);
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -121,6 +146,14 @@ public sealed class LocalizationService : ILocalizationService
             return LocalizationResult.Fail<IReadOnlyList<SupportedLanguageDto>>(
                 StatusCodes.Status404NotFound,
                 "Active venue tenant not resolved.");
+        }
+
+        var mutationGuard = await AuthorizeTenantMutationAsync(tenantId, resolvedTenantId.Value, cancellationToken);
+        if (mutationGuard is not null)
+        {
+            return LocalizationResult.Fail<IReadOnlyList<SupportedLanguageDto>>(
+                mutationGuard.Value.StatusCode,
+                mutationGuard.Value.Message);
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -341,6 +374,14 @@ public sealed class LocalizationService : ILocalizationService
                 "Active venue tenant not resolved.");
         }
 
+        var draftGuard = await AuthorizeTenantMutationAsync(null, _tenantContext.TenantId.Value, cancellationToken);
+        if (draftGuard is not null)
+        {
+            return LocalizationResult.Fail<ContentTranslationResponse>(
+                draftGuard.Value.StatusCode,
+                draftGuard.Value.Message);
+        }
+
         if (!LocalizableEntityTypes.All.Contains(request.EntityType))
         {
             return LocalizationResult.Fail<ContentTranslationResponse>(
@@ -449,6 +490,14 @@ public sealed class LocalizationService : ILocalizationService
                 "Active venue tenant not resolved.");
         }
 
+        var publishGuard = await AuthorizeTenantMutationAsync(null, _tenantContext.TenantId.Value, cancellationToken);
+        if (publishGuard is not null)
+        {
+            return LocalizationResult.Fail<ContentTranslationResponse>(
+                publishGuard.Value.StatusCode,
+                publishGuard.Value.Message);
+        }
+
         if (!LocalizableEntityTypes.All.Contains(entityType))
         {
             return LocalizationResult.Fail<ContentTranslationResponse>(
@@ -511,6 +560,18 @@ public sealed class LocalizationService : ILocalizationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var effectiveEntityId = ResolveEffectiveEntityId(entityType, entityId);
+
+        var staleGuard = await AuthorizeSourceUpdateAsync(
+            dbContext,
+            _tenantContext.TenantId.Value,
+            entityType,
+            effectiveEntityId,
+            cancellationToken);
+        if (staleGuard is not null)
+        {
+            return LocalizationResult.Fail(staleGuard.Value.StatusCode, staleGuard.Value.Message);
+        }
+
         var translations = await dbContext.ContentTranslations
             .Where(t => t.EntityType == entityType && t.EntityId == effectiveEntityId)
             .ToListAsync(cancellationToken);
@@ -856,6 +917,192 @@ public sealed class LocalizationService : ILocalizationService
             _ => false
         };
 
+    private async Task<(int StatusCode, string Message)?> AuthorizeTenantReadOverrideAsync(
+        Guid? explicitTenantId,
+        Guid resolvedTenantId,
+        CancellationToken cancellationToken)
+    {
+        if (!explicitTenantId.HasValue)
+        {
+            return null;
+        }
+
+        if (_currentUserService?.IsAdministrator == true)
+        {
+            return null;
+        }
+
+        var isCrossTenantOverride = _tenantContext.IsResolved
+            && _tenantContext.TenantId.HasValue
+            && explicitTenantId.Value != _tenantContext.TenantId.Value;
+
+        var isAuthenticatedOverrideWithoutActiveTenant = !_tenantContext.IsResolved
+            && _currentUserService?.IsAuthenticated == true;
+
+        if (!isCrossTenantOverride && !isAuthenticatedOverrideWithoutActiveTenant)
+        {
+            return null;
+        }
+
+        if (_currentUserService?.IsAuthenticated == true && _currentUserService.UserId.HasValue)
+        {
+            if (_membershipService is not null)
+            {
+                var hasAccess = await _membershipService.HasAccessAsync(
+                    _currentUserService.UserId.Value,
+                    resolvedTenantId,
+                    VenueMembershipRoles.ReadOnly,
+                    cancellationToken);
+                if (hasAccess)
+                {
+                    return null;
+                }
+            }
+            else if (_currentUserService.IsInRole(AppRoles.VenueAdmin)
+                     && _currentUserService.TenantId.HasValue
+                     && _currentUserService.TenantId.Value == resolvedTenantId)
+            {
+                return null;
+            }
+        }
+
+        if (_logger is not null)
+        {
+            LogUnauthorizedLocalizationOverride(_logger, "Read", _currentUserService?.UserId, resolvedTenantId);
+        }
+
+        return (StatusCodes.Status403Forbidden, "Cross-tenant localization access is not permitted.");
+    }
+
+    private async Task<(int StatusCode, string Message)?> AuthorizeTenantMutationAsync(
+        Guid? explicitTenantId,
+        Guid resolvedTenantId,
+        CancellationToken cancellationToken)
+    {
+        var isCrossTenantOverride = explicitTenantId.HasValue
+            && _tenantContext.IsResolved
+            && _tenantContext.TenantId.HasValue
+            && explicitTenantId.Value != _tenantContext.TenantId.Value;
+
+        if (isCrossTenantOverride && _currentUserService?.IsAdministrator != true)
+        {
+            if (_logger is not null)
+            {
+                LogUnauthorizedLocalizationOverride(_logger, "Mutate", _currentUserService?.UserId, resolvedTenantId);
+            }
+
+            return (StatusCodes.Status403Forbidden, "Cross-tenant localization override is not permitted.");
+        }
+
+        if (_currentUserService is null)
+        {
+            return null;
+        }
+
+        if (!_currentUserService.IsAuthenticated)
+        {
+            var hasExternalCaller = (_httpContextAccessor is null && _circuitUserAccessor is null)
+                || _httpContextAccessor?.HttpContext is not null
+                || _circuitUserAccessor?.User is not null;
+
+            if (hasExternalCaller)
+            {
+                if (_logger is not null)
+                {
+                    LogUnauthorizedLocalizationOverride(_logger, "AnonymousMutate", null, resolvedTenantId);
+                }
+
+                return (StatusCodes.Status401Unauthorized, "Authentication is required to modify venue localization.");
+            }
+
+            return null;
+        }
+
+        if (_currentUserService.IsAdministrator)
+        {
+            return null;
+        }
+
+        if (_membershipService is not null && _currentUserService.UserId.HasValue)
+        {
+            var isManager = await _membershipService.HasAccessAsync(
+                _currentUserService.UserId.Value,
+                resolvedTenantId,
+                VenueMembershipRoles.Manager,
+                cancellationToken);
+            if (isManager)
+            {
+                return null;
+            }
+        }
+        else if (_currentUserService.IsInRole(AppRoles.VenueAdmin)
+                 && _currentUserService.TenantId.HasValue
+                 && _currentUserService.TenantId.Value == resolvedTenantId)
+        {
+            return null;
+        }
+
+        if (_logger is not null)
+        {
+            LogUnauthorizedLocalizationOverride(_logger, "ForbiddenMutate", _currentUserService.UserId, resolvedTenantId);
+        }
+
+        return (StatusCodes.Status403Forbidden, "You do not have permission to modify localization settings or translations for this venue.");
+    }
+
+    private async Task<(int StatusCode, string Message)?> AuthorizeSourceUpdateAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        string entityType,
+        Guid effectiveEntityId,
+        CancellationToken cancellationToken)
+    {
+        var standardGuard = await AuthorizeTenantMutationAsync(null, tenantId, cancellationToken);
+        if (standardGuard is null)
+        {
+            return null;
+        }
+
+        // Vendors updating their own profile or offering legitimately trigger translation staleness.
+        if (standardGuard.Value.StatusCode == StatusCodes.Status403Forbidden
+            && _currentUserService is { IsAuthenticated: true, UserId: not null }
+            && _currentUserService.IsInRole(AppRoles.Vendor))
+        {
+            var vendorUserId = _currentUserService.UserId.Value;
+            if (string.Equals(entityType, LocalizableEntityTypes.VenueVendor, StringComparison.Ordinal))
+            {
+                var ownsVendor = await dbContext.VenueVendors
+                    .AsNoTracking()
+                    .AnyAsync(
+                        v => v.Id == effectiveEntityId
+                             && v.VendorAccount != null
+                             && v.VendorAccount.UserId == vendorUserId,
+                        cancellationToken);
+                if (ownsVendor)
+                {
+                    return null;
+                }
+            }
+            else if (string.Equals(entityType, LocalizableEntityTypes.VendorOffering, StringComparison.Ordinal))
+            {
+                var ownsOffering = await dbContext.VendorOfferings
+                    .AsNoTracking()
+                    .AnyAsync(
+                        o => o.Id == effectiveEntityId
+                             && o.VenueVendor != null
+                             && o.VenueVendor.VendorAccount != null
+                             && o.VenueVendor.VendorAccount.UserId == vendorUserId,
+                        cancellationToken);
+                if (ownsOffering)
+                {
+                    return null;
+                }
+            }
+        }
+
+        return standardGuard;
+    }
+
     private static TPayload? TryDeserialize<TPayload>(string json)
         where TPayload : class
     {
@@ -868,4 +1115,7 @@ public sealed class LocalizationService : ILocalizationService
             return null;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Denied unauthorized localization {Action} attempt by user {UserId} targeting tenant {TenantId}")]
+    private static partial void LogUnauthorizedLocalizationOverride(ILogger logger, string action, Guid? userId, Guid tenantId);
 }

@@ -56,6 +56,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly VendorMarketplacePolicyOptions _vendorPolicyDefaults;
     private readonly IVendorBookingRequestService? _vendorBookingRequestService;
     private readonly IVenueRequirementRuleService? _requirementRuleService;
+    private readonly IVenueMembershipService? _membershipService;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -72,7 +73,8 @@ public sealed partial class PaymentService : IPaymentService
         ILogger<PaymentService> logger,
         IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null,
         IVendorBookingRequestService? vendorBookingRequestService = null,
-        IVenueRequirementRuleService? requirementRuleService = null)
+        IVenueRequirementRuleService? requirementRuleService = null,
+        IVenueMembershipService? membershipService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -93,6 +95,7 @@ public sealed partial class PaymentService : IPaymentService
         _vendorPolicyDefaults = vendorPolicyOptions?.Value ?? new VendorMarketplacePolicyOptions();
         _vendorBookingRequestService = vendorBookingRequestService;
         _requirementRuleService = requirementRuleService;
+        _membershipService = membershipService;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -289,6 +292,16 @@ public sealed partial class PaymentService : IPaymentService
                     return PaymentResult.Fail<CheckoutSessionResponse>(
                         StatusCodes.Status404NotFound,
                         "Event reservation not found for this venue.");
+                }
+
+                var checkoutAuthFailure = await AuthorizeExistingReservationCheckoutAsync(
+                    tenant.Id,
+                    reservation.Id,
+                    reservation.CustomerUserId,
+                    cancellationToken);
+                if (checkoutAuthFailure is not null)
+                {
+                    return checkoutAuthFailure;
                 }
 
                 lead = reservation.Lead;
@@ -904,6 +917,60 @@ public sealed partial class PaymentService : IPaymentService
         return await query.FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
     }
 
+    private async Task<PaymentResult<CheckoutSessionResponse>?> AuthorizeExistingReservationCheckoutAsync(
+        Guid tenantId,
+        Guid reservationId,
+        Guid? reservationCustomerUserId,
+        CancellationToken cancellationToken)
+    {
+        if (!_currentUserService.IsAuthenticated || !_currentUserService.UserId.HasValue)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status401Unauthorized,
+                "Authentication is required to create a checkout session for an existing reservation.");
+        }
+
+        if (_currentUserService.IsAdministrator)
+        {
+            return null;
+        }
+
+        var currentUserId = _currentUserService.UserId.Value;
+
+        if (_membershipService is not null)
+        {
+            var isVenueManager = await _membershipService.HasAccessAsync(
+                currentUserId,
+                tenantId,
+                VenueMembershipRoles.Manager,
+                cancellationToken);
+            if (isVenueManager)
+            {
+                return null;
+            }
+        }
+        else if (_currentUserService.IsInRole(AppRoles.VenueAdmin)
+                 && _currentUserService.TenantId.HasValue
+                 && _currentUserService.TenantId.Value == tenantId)
+        {
+            return null;
+        }
+
+        if (_currentUserService.IsInRole(AppRoles.VenueCustomer)
+            && _currentUserService.TenantId.HasValue
+            && _currentUserService.TenantId.Value == tenantId
+            && reservationCustomerUserId.HasValue
+            && reservationCustomerUserId.Value == currentUserId)
+        {
+            return null;
+        }
+
+        LogUnauthorizedReservationCheckout(_logger, currentUserId, reservationId, tenantId);
+        return PaymentResult.Fail<CheckoutSessionResponse>(
+            StatusCodes.Status403Forbidden,
+            "You do not have permission to create a checkout session for this reservation.");
+    }
+
     private Guid? ResolveLinkedCustomerUserId(Guid tenantId)
     {
         if (!_currentUserService.IsAuthenticated || !_currentUserService.UserId.HasValue)
@@ -1142,4 +1209,7 @@ public sealed partial class PaymentService : IPaymentService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Payment receipt {Channel} notification failed for tenant {TenantId}")]
     private static partial void LogReceiptNotificationFailed(ILogger logger, string channel, Guid tenantId, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Denied unauthorized checkout attempt by user {UserId} for reservation {ReservationId} on tenant {TenantId}")]
+    private static partial void LogUnauthorizedReservationCheckout(ILogger logger, Guid userId, Guid reservationId, Guid tenantId);
 }

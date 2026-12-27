@@ -492,3 +492,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T02:40:00,slice-88,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
 2026-12-27T02:42:30,slice-88,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-rollup-calculator-bunit-and-integration-alignment
 2026-12-27T02:43:00,slice-88,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T03:08:18,slice-89,Tests,qwen2.5-coder:7b,2969,793,58.1,
+2026-12-27T03:12:59,slice-89,Review,qwen3:8b,6254,2,49.7,trimmed:lessons
+2026-12-27T03:14:39,slice-89,Review2,gemma4:e4b,7000,2,73.7,trimmed:lessons
+
+2026-12-27T03:06:00,slice-89,Stage2,gemini-neon-xhigh,0,0,0,slice:Logic;preexisting-scoping-hardening-checkout-idor-and-localization-guards
+2026-12-27T03:09:00,slice-89,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-checkout-integration-and-localization-guard-alignment
+2026-12-27T03:10:00,slice-89,Implement,gemini-neon-xhigh,0,0,0,slice:Logic;risk-high-auth-guards-payment-and-localization-services
+2026-12-27T03:15:00,slice-89,ReviewPass2,gemini-neon-xhigh,0,0,0,pass2-audit:PASS-checkout-customer-ownership-and-localization-tenant-override-role-guards
