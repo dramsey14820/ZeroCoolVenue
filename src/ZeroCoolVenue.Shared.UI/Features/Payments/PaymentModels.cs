@@ -73,7 +73,9 @@ public sealed record CreateCheckoutRequest(
     Guid? PackageId = null,
     int? GuestCount = null,
     decimal? EventDurationHours = null,
-    IReadOnlyList<CheckoutVendorAddOnInput>? VendorAddOns = null);
+    IReadOnlyList<CheckoutVendorAddOnInput>? VendorAddOns = null,
+    bool IncludesAlcoholService = false,
+    IReadOnlyList<Guid>? AcceptedAttestationRuleIds = null);
 
 public sealed record CheckoutSessionResponse(
     Guid PaymentId,

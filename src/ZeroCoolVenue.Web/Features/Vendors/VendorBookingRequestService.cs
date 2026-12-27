@@ -31,6 +31,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
     private readonly ICurrentUserService _currentUserService;
     private readonly IPaymentProviderFactory _paymentProviderFactory;
     private readonly INotificationService _notificationService;
+    private readonly IVenueRequirementRuleService _requirementRuleService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly PaymentOptions _paymentOptions;
     private readonly VendorMarketplacePolicyOptions _policyDefaults;
@@ -43,6 +44,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         ICurrentUserService currentUserService,
         IPaymentProviderFactory paymentProviderFactory,
         INotificationService notificationService,
+        IVenueRequirementRuleService requirementRuleService,
         IServiceScopeFactory serviceScopeFactory,
         IOptions<PaymentOptions> paymentOptions,
         IOptions<VendorMarketplacePolicyOptions> policyOptions,
@@ -54,6 +56,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         ArgumentNullException.ThrowIfNull(currentUserService);
         ArgumentNullException.ThrowIfNull(paymentProviderFactory);
         ArgumentNullException.ThrowIfNull(notificationService);
+        ArgumentNullException.ThrowIfNull(requirementRuleService);
         ArgumentNullException.ThrowIfNull(serviceScopeFactory);
         ArgumentNullException.ThrowIfNull(paymentOptions);
         ArgumentNullException.ThrowIfNull(policyOptions);
@@ -65,6 +68,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         _currentUserService = currentUserService;
         _paymentProviderFactory = paymentProviderFactory;
         _notificationService = notificationService;
+        _requirementRuleService = requirementRuleService;
         _serviceScopeFactory = serviceScopeFactory;
         _paymentOptions = paymentOptions.Value;
         _policyDefaults = policyOptions.Value;
@@ -1041,84 +1045,20 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         return externalRefundId;
     }
 
-    private static async Task ReevaluateReservationHardRequirementsAsync(
+    private async Task ReevaluateReservationHardRequirementsAsync(
         AppDbContext dbContext,
         EventReservation reservation,
         CancellationToken cancellationToken)
     {
-        var rules = await dbContext.VenueRequirementRules
-            .AsNoTracking()
-            .Where(r => r.IsActive && r.Severity == RequirementRuleSeverities.HardBlock && r.RequirementType == RequirementRuleRequirementTypes.RequireCategory)
-            .ToListAsync(cancellationToken);
-
-        if (rules.Count == 0)
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var eval = await _requirementRuleService.EvaluateReservationAsync(
+            reservation.Id,
+            persistStatus: true,
+            cancellationToken);
+        if (eval.Succeeded && eval.Value is not null)
         {
-            return;
-        }
-
-        var legs = await dbContext.ReservationVendorLegs
-            .AsNoTracking()
-            .Where(l => l.ReservationId == reservation.Id)
-            .ToListAsync(cancellationToken);
-
-        var waivers = (await dbContext.ReservationRequirementWaivers
-            .AsNoTracking()
-            .Where(w => w.ReservationId == reservation.Id)
-            .Select(w => w.RuleId)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
-
-        var activeLegs = legs.Where(l =>
-            string.Equals(l.LegStatus, VendorLegStatuses.PendingVendorConfirmation, StringComparison.Ordinal)
-            || string.Equals(l.LegStatus, VendorLegStatuses.Confirmed, StringComparison.Ordinal))
-            .ToList();
-
-        var allSelectedCategories = legs.Select(l => l.CategorySnapshot).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var activeCategories = activeLegs.Select(l => l.CategorySnapshot).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var missingDescriptions = new List<string>();
-        foreach (var rule in rules)
-        {
-            if (waivers.Contains(rule.Id))
-            {
-                continue;
-            }
-
-            var triggered = rule.TriggerType switch
-            {
-                RequirementRuleTriggerTypes.Always => true,
-                RequirementRuleTriggerTypes.CategorySelected => !string.IsNullOrWhiteSpace(rule.TriggerCategory)
-                    && (activeCategories.Contains(rule.TriggerCategory) || allSelectedCategories.Contains(rule.TriggerCategory)),
-                RequirementRuleTriggerTypes.GuestCountExceeds => rule.TriggerGuestCountThreshold.HasValue
-                    && (reservation.GuestCount ?? 0) > rule.TriggerGuestCountThreshold.Value,
-                _ => false
-            };
-
-            if (!triggered || string.IsNullOrWhiteSpace(rule.RequiredCategory))
-            {
-                continue;
-            }
-
-            var activeQty = activeLegs
-                .Where(l => string.Equals(l.CategorySnapshot, rule.RequiredCategory, StringComparison.OrdinalIgnoreCase))
-                .Sum(l => Math.Max(1, l.Quantity));
-
-            if (activeQty < Math.Max(1, rule.MinimumQuantity))
-            {
-                missingDescriptions.Add($"Missing required {rule.RequiredCategory} ({rule.Name})");
-            }
-        }
-
-        if (missingDescriptions.Count > 0)
-        {
-            reservation.ComplianceStatus = ReservationComplianceStatuses.NonCompliant;
-            var summary = string.Join("; ", missingDescriptions);
-            reservation.ComplianceSummary = summary.Length <= 500 ? summary : summary[..500];
-        }
-        else if (string.Equals(reservation.ComplianceStatus, ReservationComplianceStatuses.NonCompliant, StringComparison.Ordinal))
-        {
-            reservation.ComplianceStatus = ReservationComplianceStatuses.Compliant;
-            reservation.ComplianceSummary = null;
+            reservation.ComplianceStatus = eval.Value.ComplianceStatus;
+            reservation.ComplianceSummary = eval.Value.ComplianceSummary;
         }
     }
 

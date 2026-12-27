@@ -55,6 +55,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly PaymentOptions _options;
     private readonly VendorMarketplacePolicyOptions _vendorPolicyDefaults;
     private readonly IVendorBookingRequestService? _vendorBookingRequestService;
+    private readonly IVenueRequirementRuleService? _requirementRuleService;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -70,7 +71,8 @@ public sealed partial class PaymentService : IPaymentService
         TimeProvider timeProvider,
         ILogger<PaymentService> logger,
         IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null,
-        IVendorBookingRequestService? vendorBookingRequestService = null)
+        IVendorBookingRequestService? vendorBookingRequestService = null,
+        IVenueRequirementRuleService? requirementRuleService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -90,6 +92,7 @@ public sealed partial class PaymentService : IPaymentService
         _options = options.Value;
         _vendorPolicyDefaults = vendorPolicyOptions?.Value ?? new VendorMarketplacePolicyOptions();
         _vendorBookingRequestService = vendorBookingRequestService;
+        _requirementRuleService = requirementRuleService;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -518,6 +521,51 @@ public sealed partial class PaymentService : IPaymentService
                     amountCents = Math.Max(100, paymentRules.DepositAmountCents);
                 }
 
+                // Evaluate per-venue requirement rules before creating reservation/payment
+                int? acceptedRuleSetVersion = null;
+                var complianceStatus = ReservationComplianceStatuses.NotApplicable;
+                string? complianceSummary = null;
+                var ruleAcknowledgmentsJson = "[]";
+
+                if (_requirementRuleService is not null)
+                {
+                    var legCandidates = pendingLegs
+                        .Select(l => new CheckoutRuleLegCandidate(l.VenueVendorId, l.CategorySnapshot, l.Quantity))
+                        .ToList();
+
+                    var evalResult = await _requirementRuleService.EvaluateCheckoutAsync(
+                        new EvaluateCheckoutRulesRequest(
+                            EventDate: eventDate,
+                            GuestCount: request.GuestCount,
+                            IncludesAlcoholService: request.IncludesAlcoholService,
+                            SelectedLegs: legCandidates,
+                            AcceptedAttestationRuleIds: request.AcceptedAttestationRuleIds),
+                        cancellationToken);
+
+                    if (evalResult.Succeeded && evalResult.Value is not null)
+                    {
+                        var eval = evalResult.Value;
+                        if (eval.HasHardBlock)
+                        {
+                            var blocking = string.Join(" ", eval.Items.Where(i => i.IsHardBlocked).Select(i => i.Message));
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                $"Checkout blocked by venue requirements: {blocking}");
+                        }
+
+                        if (eval.RuleSetVersion > 0)
+                        {
+                            acceptedRuleSetVersion = eval.RuleSetVersion;
+                            complianceStatus = eval.OverallComplianceStatus;
+                            complianceSummary = eval.Summary;
+                            ruleAcknowledgmentsJson = JsonSerializer.Serialize(new StoredRuleAcknowledgments(
+                                IncludesAlcoholService: request.IncludesAlcoholService,
+                                AcceptedAttestationRuleIds: request.AcceptedAttestationRuleIds ?? [],
+                                RecordedAtUtc: nowUtc));
+                        }
+                    }
+                }
+
                 lead = new Lead
                 {
                     Id = Guid.NewGuid(),
@@ -548,6 +596,10 @@ public sealed partial class PaymentService : IPaymentService
                     PackageName = resolvedPackageName,
                     SelectedOptionsJson = "[]",
                     Status = ReservationStatuses.PendingDeposit,
+                    ComplianceStatus = complianceStatus,
+                    ComplianceSummary = complianceSummary,
+                    AcceptedRuleSetVersion = acceptedRuleSetVersion,
+                    RuleAcknowledgmentsJson = ruleAcknowledgmentsJson,
                     TotalContractCents = amountCents,
                     DepositPaidCents = 0,
                     CreatedAtUtc = nowUtc,

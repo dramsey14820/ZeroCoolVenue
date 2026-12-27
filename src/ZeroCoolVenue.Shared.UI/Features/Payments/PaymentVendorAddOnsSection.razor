@@ -51,6 +51,15 @@
             </label>
         </div>
 
+        <label class="checkout-addon-card__toggle" data-testid="checkout-alcohol-toggle">
+            <input type="checkbox"
+                   name="Input.IncludesAlcoholService"
+                   value="true"
+                   checked="@IncludesAlcoholService"
+                   @onchange="HandleAlcoholChanged" />
+            <span>My event will include alcohol service (subject to venue bartender, security, and insurance rules)</span>
+        </label>
+
         <div class="checkout-addons__grid" data-testid="checkout-addons-list">
             @foreach (var offering in Catalog.Offerings)
             {
@@ -162,6 +171,12 @@
     public EventCallback<decimal?> EventDurationHoursChanged { get; set; }
 
     [Parameter]
+    public bool IncludesAlcoholService { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IncludesAlcoholServiceChanged { get; set; }
+
+    [Parameter]
     public IDictionary<Guid, int> SelectedQuantities { get; set; } = new Dictionary<Guid, int>();
 
     [Parameter]
@@ -189,6 +204,12 @@
             ? val
             : (decimal?)null;
         await EventDurationHoursChanged.InvokeAsync(parsed);
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task HandleAlcoholChanged(ChangeEventArgs args)
+    {
+        await IncludesAlcoholServiceChanged.InvokeAsync(args.Value is true);
         await OnSelectionChanged.InvokeAsync();
     }
 

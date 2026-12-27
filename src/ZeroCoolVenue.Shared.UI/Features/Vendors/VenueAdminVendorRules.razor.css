@@ -1,0 +1,215 @@
+.vrules-page {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(var(--container-max), calc(100% - (var(--space-md) * 2)));
+  margin: 0 auto;
+  padding: var(--space-xl) 0 calc(var(--space-xl) * 1.5);
+}
+
+.vrules-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.vrules-hero__intro {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.vrules-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.vrules-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.vrules-hero h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.vrules-subtitle {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--brand-text-soft);
+  line-height: 1.55;
+}
+
+.vrules-disclaimer {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  color: var(--brand-text);
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+
+.vrules-banner {
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.5);
+}
+
+.vrules-banner--success {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--section-about-bg));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, transparent);
+}
+
+.vrules-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 30%, transparent);
+}
+
+.vrules-panel {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+}
+
+.vrules-panel h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 2.4vw, 1.95rem);
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.vrules-form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.vrules-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 768px) {
+  .vrules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vrules-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.vrules-field label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.vrules-field ::deep input,
+.vrules-field ::deep select,
+.vrules-field ::deep textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.4);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+.vrules-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.vrules-list {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.vrules-card {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.65);
+  background: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+}
+
+.vrules-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.vrules-card__header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  color: var(--brand-primary);
+}
+
+.vrules-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--brand-text-soft);
+}
+
+.vrules-card__desc {
+  margin: 0;
+  color: var(--brand-text);
+  line-height: 1.55;
+}
+
+.vrules-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+}
+
+.vrules-pill--block {
+  background: color-mix(in srgb, var(--brand-error) 10%, var(--section-about-bg));
+  color: var(--brand-error);
+}
+
+.vrules-empty {
+  margin: 0;
+  color: var(--brand-text-soft);
+}

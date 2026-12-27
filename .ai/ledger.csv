@@ -407,3 +407,15 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T22:40:00,slice-79,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-webhook-refund-and-bunit-alignment
 2026-12-26T22:41:00,slice-79,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-26T22:50:00,slice-79,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-atomic-decision-idempotent-refund-privacy-and-tenant-sweep
+2026-12-26T23:17:29,slice-80,Tests,qwen2.5-coder:7b,4672,658,56.6,trimmed:lessons;slice:UI
+2026-12-26T23:24:46,slice-80,Review,qwen3:8b,12491,610,69.1,trimmed:lessons;slice:UI
+2026-12-26T23:26:30,slice-80,Review2,gemma4:e4b,14219,2,78,trimmed:lessons;slice:UI
+2026-12-26T23:27:44,slice-80,Review,qwen3:8b,7248,68,51,slice:UI
+2026-12-26T23:29:05,slice-80,Review2,gemma4:e4b,8014,2,74,slice:UI
+2026-12-26T23:30:26,slice-80,Review,qwen3:8b,10288,82,53.2,slice:UI
+2026-12-26T23:31:47,slice-80,Review2,gemma4:e4b,11458,2,74.2,slice:UI
+
+2026-12-26T23:16:00,slice-80,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T23:18:00,slice-80,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-rules-waiver-and-bunit-alignment
+2026-12-26T23:19:00,slice-80,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-26T23:32:00,slice-80,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-checkout-hardblock-no-orphan-tenant-waiver-oklahoma-disclaimer

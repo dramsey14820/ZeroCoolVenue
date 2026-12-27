@@ -151,7 +151,8 @@ public partial class PaymentPage
                 PackageId: Input.PackageId,
                 GuestCount: Input.GuestCount,
                 EventDurationHours: Input.EventDurationHours,
-                VendorAddOns: selectedAddOns.Count > 0 ? selectedAddOns : null),
+                VendorAddOns: selectedAddOns.Count > 0 ? selectedAddOns : null,
+                IncludesAlcoholService: Input.IncludesAlcoholService),
             CancellationToken.None);
 
         if (!result.Succeeded || result.Value is null)
@@ -230,6 +231,8 @@ public partial class PaymentPage
         public Guid[]? SelectedAddOnOfferingIds { get; set; }
 
         public Dictionary<Guid, int>? AddOnQuantities { get; set; }
+
+        public bool IncludesAlcoholService { get; set; }
 
         public decimal? AmountDollars { get; set; }
 

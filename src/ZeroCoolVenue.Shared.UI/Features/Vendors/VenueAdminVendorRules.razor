@@ -1,0 +1,330 @@
+@page "/admin/vendors/rules"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVenueRequirementRuleService RuleService
+
+<PageTitle>Venue Admin | Requirement Rules</PageTitle>
+
+<section class="vrules-page" aria-labelledby="vrules-heading">
+    <header class="vrules-hero" data-testid="admin-rules-hero">
+        <div class="vrules-hero__intro">
+            <p class="vrules-eyebrow">Curated Vendor Marketplace</p>
+            <h1 id="vrules-heading">Event Requirement Rules</h1>
+            <p class="vrules-subtitle">
+                Configure data-driven venue policies for required vendor categories, staffing ratios, insurance/license documents, and customer attestations.
+            </p>
+        </div>
+        <div class="vrules-hero__actions">
+            <a href="/admin/vendors" class="btn-luxury btn-luxury--outline">Back to Vendors</a>
+            <EditForm Model="ActionStub" FormName="seed-alcohol-rules" OnSubmit="HandleSeedAlcoholAsync" method="post">
+                <button type="submit" class="btn-luxury btn-luxury--gold" data-testid="seed-alcohol-template-btn">
+                    Adopt Oklahoma Alcohol Template
+                </button>
+            </EditForm>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    <aside class="vrules-disclaimer" data-testid="rules-legal-disclaimer" role="note">
+        <strong>Policy Tracking Notice (Not Legal Advice):</strong>
+        This software tracks venue rules, licenses, and insurance documents to support your operations — it does <strong>not</strong> certify legal or insurance compliance.
+        Oklahoma's Marissa Murrow Act (effective July 1, 2026) establishes the ABLE Event Bartender License; security ratios are venue-policy and insurer-driven. Have your rules and copy reviewed by your attorney and insurance provider before launch.
+    </aside>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vrules-banner vrules-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vrules-banner vrules-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="vrules-panel" aria-labelledby="vrules-create-heading">
+        <h2 id="vrules-create-heading">Create Requirement Rule</h2>
+        @if (CreateInput is not null)
+        {
+            <EditForm Model="CreateInput" FormName="create-venue-rule" OnValidSubmit="HandleCreateAsync" method="post" class="vrules-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="vrules-grid">
+                    <div class="vrules-field">
+                        <label for="vr-name">Rule Name</label>
+                        <InputText id="vr-name" @bind-Value="CreateInput.Name" />
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-trigger">Trigger</label>
+                        <InputSelect id="vr-trigger" @bind-Value="CreateInput.TriggerType">
+                            <option value="@RequirementRuleTriggerTypes.CategorySelected">When Category Selected (or Alcohol Included)</option>
+                            <option value="@RequirementRuleTriggerTypes.GuestCountExceeds">When Guest Count Exceeds N</option>
+                            <option value="@RequirementRuleTriggerTypes.Always">Always (Every Booking)</option>
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-trigger-cat">Trigger Category (Optional)</label>
+                        <InputSelect id="vr-trigger-cat" @bind-Value="CreateInput.TriggerCategory">
+                            <option value="">None</option>
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-trigger-guests">Guest Count Threshold (Optional)</label>
+                        <InputNumber id="vr-trigger-guests" @bind-Value="CreateInput.TriggerGuestCountThreshold" />
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-req">Requirement Type</label>
+                        <InputSelect id="vr-req" @bind-Value="CreateInput.RequirementType">
+                            <option value="@RequirementRuleRequirementTypes.RequireCategory">Require Vendor Category</option>
+                            <option value="@RequirementRuleRequirementTypes.RequireDocument">Require Verified Document</option>
+                            <option value="@RequirementRuleRequirementTypes.RequireAttestation">Require Customer Attestation</option>
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-req-cat">Required Category (Optional)</label>
+                        <InputSelect id="vr-req-cat" @bind-Value="CreateInput.RequiredCategory">
+                            <option value="">None</option>
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-req-doc">Required Document Type (Optional)</label>
+                        <InputSelect id="vr-req-doc" @bind-Value="CreateInput.RequiredDocumentType">
+                            <option value="">None</option>
+                            <option value="@VendorDocumentTypes.CertificateOfInsurance">Certificate of Insurance (COI)</option>
+                            <option value="@VendorDocumentTypes.LiquorLiability">Liquor Liability</option>
+                            <option value="@VendorDocumentTypes.BartenderLicense">Bartender License</option>
+                            <option value="@VendorDocumentTypes.OtherLicense">Other License</option>
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-severity">Severity</label>
+                        <InputSelect id="vr-severity" @bind-Value="CreateInput.Severity">
+                            <option value="@RequirementRuleSeverities.HardBlock">Hard Block at Checkout</option>
+                            <option value="@RequirementRuleSeverities.Deadline">Deadline Before Event</option>
+                        </InputSelect>
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-deadline">Deadline Days Before Event (Optional)</label>
+                        <InputNumber id="vr-deadline" @bind-Value="CreateInput.DeadlineDaysBeforeEvent" />
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-per-guests">Quantity Formula: 1 per N Guests (Optional)</label>
+                        <InputNumber id="vr-per-guests" @bind-Value="CreateInput.QuantityPerGuests" />
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-min-qty">Minimum Quantity</label>
+                        <InputNumber id="vr-min-qty" @bind-Value="CreateInput.MinimumQuantity" />
+                    </div>
+                    <div class="vrules-field">
+                        <label for="vr-attestation">Attestation Text (Optional)</label>
+                        <InputText id="vr-attestation" @bind-Value="CreateInput.AttestationText" />
+                    </div>
+                </div>
+
+                <div class="vrules-field">
+                    <label for="vr-desc">Description (Optional)</label>
+                    <InputTextArea id="vr-desc" @bind-Value="CreateInput.Description" rows="2" />
+                </div>
+
+                <div class="vrules-actions">
+                    <button type="submit" class="btn-luxury">Create Rule</button>
+                </div>
+            </EditForm>
+        }
+    </section>
+
+    <section class="vrules-panel" aria-labelledby="vrules-list-heading">
+        <h2 id="vrules-list-heading">Configured Rules (@_rules.Count)</h2>
+        @if (_rules.Count == 0)
+        {
+            <p class="vrules-empty">No requirement rules configured yet. Click "Adopt Oklahoma Alcohol Template" above or add a custom venue rule.</p>
+        }
+        else
+        {
+            <div class="vrules-list" data-testid="admin-rules-list">
+                @foreach (var rule in _rules)
+                {
+                    <article class="vrules-card" data-testid="rule-card-@rule.Id">
+                        <header class="vrules-card__header">
+                            <div>
+                                <h3>@rule.Name</h3>
+                                <p class="vrules-card__meta">
+                                    <span>Trigger: @rule.TriggerType @(rule.TriggerCategory ?? rule.TriggerGuestCountThreshold?.ToString())</span>
+                                    <span>Requires: @rule.RequirementType @(rule.RequiredCategory ?? rule.RequiredDocumentType)</span>
+                                    @if (rule.QuantityPerGuests.HasValue)
+                                    {
+                                        <span>Formula: 1 per @rule.QuantityPerGuests guests (min @rule.MinimumQuantity)</span>
+                                    }
+                                    @if (rule.DeadlineDaysBeforeEvent.HasValue)
+                                    {
+                                        <span>Deadline: T-@rule.DeadlineDaysBeforeEvent d</span>
+                                    }
+                                    <span>v@rule.RuleVersion</span>
+                                </p>
+                            </div>
+                            <span class="vrules-pill @(rule.Severity == RequirementRuleSeverities.HardBlock ? "vrules-pill--block" : string.Empty)">
+                                @rule.Severity
+                            </span>
+                        </header>
+
+                        @if (!string.IsNullOrWhiteSpace(rule.Description))
+                        {
+                            <p class="vrules-card__desc">@rule.Description</p>
+                        }
+
+                        <div class="vrules-actions">
+                            <EditForm Model="ActionStub" FormName="@($"toggle-rule-{rule.Id:N}")" OnSubmit="() => HandleToggleActiveAsync(rule.Id, !rule.IsActive)" method="post">
+                                <button type="submit" class="btn-luxury btn-luxury--outline">
+                                    @(rule.IsActive ? "Disable Rule" : "Enable Rule")
+                                </button>
+                            </EditForm>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "create-venue-rule")]
+    private RuleFormModel? CreateInput { get; set; }
+
+    private readonly object ActionStub = new();
+    private IReadOnlyList<VenueRequirementRuleDto> _rules = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CreateInput ??= new RuleFormModel();
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var result = await RuleService.GetRulesAsync(includeInactive: true, CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _rules = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load requirement rules.";
+        }
+    }
+
+    private async Task HandleSeedAlcoholAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await RuleService.SeedOklahomaAlcoholTemplateAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to seed alcohol template.";
+            return;
+        }
+
+        _rules = result.Value;
+        _statusMessage = "Adopted Oklahoma alcohol seed template rules. Review and edit ratios with your attorney and insurer before going live.";
+    }
+
+    private async Task HandleCreateAsync()
+    {
+        CreateInput ??= new RuleFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await RuleService.CreateRuleAsync(
+            new UpsertVenueRequirementRuleRequest(
+                Name: CreateInput.Name,
+                Description: CreateInput.Description,
+                TriggerType: CreateInput.TriggerType,
+                TriggerCategory: string.IsNullOrWhiteSpace(CreateInput.TriggerCategory) ? null : CreateInput.TriggerCategory,
+                TriggerGuestCountThreshold: CreateInput.TriggerGuestCountThreshold,
+                RequirementType: CreateInput.RequirementType,
+                RequiredCategory: string.IsNullOrWhiteSpace(CreateInput.RequiredCategory) ? null : CreateInput.RequiredCategory,
+                RequiredDocumentType: string.IsNullOrWhiteSpace(CreateInput.RequiredDocumentType) ? null : CreateInput.RequiredDocumentType,
+                AttestationText: CreateInput.AttestationText,
+                Severity: CreateInput.Severity,
+                DeadlineDaysBeforeEvent: CreateInput.DeadlineDaysBeforeEvent,
+                QuantityPerGuests: CreateInput.QuantityPerGuests,
+                MinimumQuantity: CreateInput.MinimumQuantity),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create rule.";
+            return;
+        }
+
+        _statusMessage = $"Created requirement rule \"{result.Value.Name}\".";
+        CreateInput = new RuleFormModel();
+        await ReloadAsync();
+    }
+
+    private async Task HandleToggleActiveAsync(Guid ruleId, bool isActive)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await RuleService.SetRuleActiveAsync(ruleId, isActive, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update rule.";
+            return;
+        }
+
+        _statusMessage = $"Rule \"{result.Value.Name}\" is now {(result.Value.IsActive ? "Active" : "Disabled")}.";
+        await ReloadAsync();
+    }
+
+    private sealed class RuleFormModel
+    {
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(1000)]
+        public string? Description { get; set; }
+
+        [Required]
+        public string TriggerType { get; set; } = RequirementRuleTriggerTypes.CategorySelected;
+
+        public string? TriggerCategory { get; set; } = VendorCategories.Bartending;
+
+        [Range(1, 10000)]
+        public int? TriggerGuestCountThreshold { get; set; }
+
+        [Required]
+        public string RequirementType { get; set; } = RequirementRuleRequirementTypes.RequireCategory;
+
+        public string? RequiredCategory { get; set; } = VendorCategories.Security;
+
+        public string? RequiredDocumentType { get; set; }
+
+        [StringLength(500)]
+        public string? AttestationText { get; set; }
+
+        [Required]
+        public string Severity { get; set; } = RequirementRuleSeverities.HardBlock;
+
+        [Range(0, 365)]
+        public int? DeadlineDaysBeforeEvent { get; set; }
+
+        [Range(1, 5000)]
+        public int? QuantityPerGuests { get; set; }
+
+        [Range(1, 100)]
+        public int MinimumQuantity { get; set; } = 1;
+    }
+}
