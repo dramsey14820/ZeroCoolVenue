@@ -1,0 +1,164 @@
+@page "/vendor/invite"
+@inject IVendorManagementService VendorManagementService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Vendor Invitation | @(_preview?.VenueName ?? "Setup")</PageTitle>
+
+<section class="vendor-invite-page" aria-labelledby="vendor-invite-heading">
+    <div class="vendor-invite-card" data-testid="vendor-invite-card">
+        <header class="vendor-invite-header">
+            <p class="vendor-invite-eyebrow">Preferred Vendor Invitation</p>
+            <h1 id="vendor-invite-heading">
+                @(_preview is null ? "Vendor Invitation" : $"Join {_preview.VenueName}")
+            </h1>
+            @if (_preview is not null)
+            {
+                <p class="vendor-invite-lead">
+                    You were invited as a <strong>@_preview.Category</strong> partner for <strong>@_preview.VenueName</strong>
+                    using <strong>@_preview.InviteeEmail</strong>. Nothing appears publicly until the venue reviews and approves your profile.
+                </p>
+            }
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="vendor-invite-error" role="alert">@_errorMessage</p>
+        }
+
+        @if (_preview is not null && Input is not null)
+        {
+            <EditForm Model="Input" FormName="vendor-invite-accept" OnValidSubmit="HandleAcceptAsync" method="post" class="vendor-invite-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                @if (_preview.AccountAlreadyExists)
+                {
+                    <p class="vendor-invite-info" role="status">
+                        An existing vendor login was found for @_preview.InviteeEmail. Enter your existing password to link your vendor account with @_preview.VenueName.
+                    </p>
+                }
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-business-name">Business Name</label>
+                    <InputText id="vendor-business-name" @bind-Value="Input.BusinessName" />
+                </div>
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-contact-name">Primary Contact Name</label>
+                    <InputText id="vendor-contact-name" @bind-Value="Input.ContactName" />
+                </div>
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-phone">Phone (Optional)</label>
+                    <InputText id="vendor-phone" @bind-Value="Input.Phone" />
+                </div>
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-website">Website (Optional)</label>
+                    <InputText id="vendor-website" @bind-Value="Input.WebsiteUrl" />
+                </div>
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-description">Services Description (Optional)</label>
+                    <InputTextArea id="vendor-description" @bind-Value="Input.Description" rows="3" />
+                </div>
+
+                <div class="vendor-invite-field">
+                    <label for="vendor-password">@(_preview.AccountAlreadyExists ? "Existing Account Password" : "Create Password")</label>
+                    <InputText id="vendor-password" @bind-Value="Input.Password" type="password" autocomplete="@(_preview.AccountAlreadyExists ? "current-password" : "new-password")" />
+                </div>
+
+                <button type="submit" class="btn-luxury vendor-invite-submit">
+                    @(_preview.AccountAlreadyExists ? "Sign In & Link Vendor Profile" : "Create Vendor Account")
+                </button>
+            </EditForm>
+        }
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "token")]
+    private string? Token { get; set; }
+
+    [SupplyParameterFromForm(FormName = "vendor-invite-accept")]
+    private AcceptInviteInputModel? Input { get; set; }
+
+    private InvitePreviewResponse? _preview;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Token))
+        {
+            _errorMessage = "Invitation token is missing.";
+            return;
+        }
+
+        var result = await VendorManagementService.PreviewInviteAsync(Token, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "This invitation link is invalid or expired.";
+            return;
+        }
+
+        _preview = result.Value;
+        Input ??= new AcceptInviteInputModel
+        {
+            BusinessName = _preview.InviteeName,
+            ContactName = _preview.InviteeName
+        };
+    }
+
+    private async Task HandleAcceptAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Token) || Input is null)
+        {
+            _errorMessage = "Invitation token is missing.";
+            return;
+        }
+
+        _errorMessage = null;
+        var result = await VendorManagementService.AcceptInviteAsync(
+            new AcceptVendorInviteRequest(
+                Token: Token,
+                Password: Input.Password,
+                BusinessName: Input.BusinessName,
+                ContactName: Input.ContactName,
+                Phone: Input.Phone,
+                WebsiteUrl: Input.WebsiteUrl,
+                Description: Input.Description),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to accept vendor invitation.";
+            return;
+        }
+
+        NavigationManager.NavigateTo(result.Value.RedirectPath);
+    }
+
+    private sealed class AcceptInviteInputModel
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string BusinessName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string ContactName { get; set; } = string.Empty;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(500)]
+        public string? WebsiteUrl { get; set; }
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+
+        [Required]
+        [MinLength(8)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

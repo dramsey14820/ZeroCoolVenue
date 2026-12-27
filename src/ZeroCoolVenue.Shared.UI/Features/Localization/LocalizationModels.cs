@@ -1,6 +1,7 @@
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
 namespace ZeroCoolVenue.Shared.UI.Features.Localization;
 
@@ -16,6 +17,7 @@ public static class LocalizableEntityTypes
     public const string SiteNavigation = "SiteNavigation";
     public const string VenueSpace = "VenueSpace";
     public const string EventPackage = "EventPackage";
+    public const string VenueVendor = "VenueVendor";
 
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -23,7 +25,8 @@ public static class LocalizableEntityTypes
         HomePage,
         SiteNavigation,
         VenueSpace,
-        EventPackage
+        EventPackage,
+        VenueVendor
     };
 }
 
@@ -208,6 +211,10 @@ public sealed record EventPackageTranslationPayload(
     string? PriceDisplay = null,
     string? Summary = null);
 
+public sealed record VenueVendorTranslationPayload(
+    string? DisplayName = null,
+    string? Description = null);
+
 public sealed record LocalizationResult(bool Succeeded, int StatusCode, string? ErrorMessage)
 {
     public static LocalizationResult Ok(int statusCode = 200) => new(true, statusCode, null);
@@ -289,6 +296,12 @@ public interface ILocalizationService
 
     Task<EventPackageResponse> ResolveEventPackageAsync(
         EventPackageResponse englishPackage,
+        string cultureCode,
+        bool includeDraft = false,
+        CancellationToken cancellationToken = default);
+
+    Task<VenueVendorSummaryDto> ResolveVenueVendorAsync(
+        VenueVendorSummaryDto englishVendor,
         string cultureCode,
         bool includeDraft = false,
         CancellationToken cancellationToken = default);

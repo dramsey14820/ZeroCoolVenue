@@ -23,6 +23,8 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.ReservationUpdate => RenderReservationUpdate(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.PaymentReceipt => RenderPaymentReceipt(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.TestNotification => RenderTestNotification(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorInvite => RenderVendorInvite(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorProfileAwaitingApproval => RenderVendorProfileAwaitingApproval(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -144,6 +146,58 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
                 : $"<p>Timestamp (UTC): {WebUtility.HtmlEncode(sentAtPlain)}</p>"));
 
         var sms = TruncateSms($"{venuePlain}: Test SMS notification delivered successfully.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorInvite(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var inviteePlain = GetToken(tokens, "InviteeName", "Vendor Partner");
+        var categoryPlain = GetToken(tokens, "Category", "Event Services");
+        var inviteUrlPlain = GetToken(tokens, "InviteUrl", string.Empty);
+        var expiresPlain = GetToken(tokens, "ExpiresAtUtc", string.Empty);
+
+        var subject = SanitizeHeader($"You Are Invited as a Preferred Vendor — {venuePlain}");
+        var plain = $"Hello {inviteePlain},\n\n{venuePlain} has invited you to set up your vendor profile ({categoryPlain})." +
+            (string.IsNullOrWhiteSpace(inviteUrlPlain) ? string.Empty : $"\nAccept invitation: {inviteUrlPlain}") +
+            (string.IsNullOrWhiteSpace(expiresPlain) ? string.Empty : $"\nThis single-use link expires on {expiresPlain}.");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Vendor Invitation — {venueHtml}",
+            $"<p>Hello {WebUtility.HtmlEncode(inviteePlain)},</p>" +
+            $"<p><strong>{venueHtml}</strong> has invited you to join their curated vendor catalog ({WebUtility.HtmlEncode(categoryPlain)}).</p>" +
+            (string.IsNullOrWhiteSpace(inviteUrlPlain)
+                ? string.Empty
+                : $"<p>Accept your single-use invitation: <a href=\"{WebUtility.HtmlEncode(inviteUrlPlain)}\">{WebUtility.HtmlEncode(inviteUrlPlain)}</a></p>") +
+            (string.IsNullOrWhiteSpace(expiresPlain)
+                ? string.Empty
+                : $"<p>Expires: {WebUtility.HtmlEncode(expiresPlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain}: You have been invited to set up your vendor profile.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorProfileAwaitingApproval(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var businessPlain = GetToken(tokens, "BusinessName", "A vendor");
+        var categoryPlain = GetToken(tokens, "Category", "Event Services");
+
+        var subject = SanitizeHeader($"Vendor Profile Awaiting Approval: {businessPlain} — {venuePlain}");
+        var plain = $"Hello {venuePlain} team,\n\n{businessPlain} ({categoryPlain}) has completed their vendor setup and is awaiting your review and approval in Venue Admin.";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "Vendor Profile Awaiting Approval",
+            $"<p><strong>{WebUtility.HtmlEncode(businessPlain)}</strong> ({WebUtility.HtmlEncode(categoryPlain)}) has completed their vendor profile and is ready for review in Venue Admin.</p>" +
+            "<p>Nothing appears publicly on your site until you approve this vendor.</p>");
+
+        var sms = TruncateSms($"{venuePlain}: Vendor {businessPlain} is awaiting your approval.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

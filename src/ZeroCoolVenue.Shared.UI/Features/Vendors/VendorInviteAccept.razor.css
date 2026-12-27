@@ -1,0 +1,95 @@
+.vendor-invite-page {
+  display: grid;
+  place-items: center;
+  width: min(var(--container-max), calc(100% - (var(--space-md) * 2)));
+  margin: 0 auto;
+  padding: var(--space-xl) 0 calc(var(--space-xl) * 1.5);
+}
+
+.vendor-invite-card {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(38rem, 100%);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.vendor-invite-header {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.vendor-invite-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.vendor-invite-header h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.vendor-invite-lead {
+  margin: 0;
+  color: var(--brand-text-soft);
+  line-height: 1.55;
+}
+
+.vendor-invite-error {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 30%, transparent);
+}
+
+.vendor-invite-info {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+}
+
+.vendor-invite-form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.vendor-invite-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.vendor-invite-field label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.vendor-invite-field ::deep input,
+.vendor-invite-field ::deep textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.4);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+
+.vendor-invite-submit {
+  width: 100%;
+}

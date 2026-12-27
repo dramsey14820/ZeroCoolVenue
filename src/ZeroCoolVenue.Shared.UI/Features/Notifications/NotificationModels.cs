@@ -26,6 +26,8 @@ public static class NotificationTemplates
     public const string ReservationUpdate = "ReservationUpdate";
     public const string PaymentReceipt = "PaymentReceipt";
     public const string TestNotification = "TestNotification";
+    public const string VendorInvite = "VendorInvite";
+    public const string VendorProfileAwaitingApproval = "VendorProfileAwaitingApproval";
 }
 
 public sealed record NotificationConfigResponse(

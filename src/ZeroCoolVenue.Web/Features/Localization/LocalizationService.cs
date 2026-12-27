@@ -5,6 +5,7 @@ using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -628,6 +629,24 @@ public sealed class LocalizationService : ILocalizationService
             cancellationToken);
 
         return LocalizationContentMerger.MergeEventPackage(englishPackage, overlays);
+    }
+
+    public async Task<VenueVendorSummaryDto> ResolveVenueVendorAsync(
+        VenueVendorSummaryDto englishVendor,
+        string cultureCode,
+        bool includeDraft = false,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(englishVendor);
+
+        var overlays = await LoadOrderedOverlaysAsync<VenueVendorTranslationPayload>(
+            LocalizableEntityTypes.VenueVendor,
+            englishVendor.Id,
+            cultureCode,
+            includeDraft,
+            cancellationToken);
+
+        return LocalizationContentMerger.MergeVenueVendor(englishVendor, overlays);
     }
 
     private async Task<IReadOnlyList<TPayload>> LoadOrderedOverlaysAsync<TPayload>(

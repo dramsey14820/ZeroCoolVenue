@@ -112,7 +112,7 @@ public sealed class VenueAdminDashboardTests : TestContext
         // Assert
         cut.Find(".eyebrow").TextContent.Should().Contain("Venue Administration");
         var nav = cut.Find("[data-testid='venue-admin-nav']");
-        nav.QuerySelectorAll("a").Should().HaveCount(12);
+        nav.QuerySelectorAll("a").Should().HaveCount(13);
         nav.QuerySelector("a[href='/admin/design']").Should().NotBeNull();
         nav.QuerySelector("a[href='/admin/navigation']").Should().NotBeNull();
         nav.QuerySelector("a[href='/admin/pages']").Should().NotBeNull();

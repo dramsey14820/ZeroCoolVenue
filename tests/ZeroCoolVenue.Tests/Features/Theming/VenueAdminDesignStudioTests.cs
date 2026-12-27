@@ -85,7 +85,7 @@ public sealed class VenueAdminDesignStudioTests : TestContext
         // Assert
         cut.Find("[data-testid='venue-admin-design-hero']").Should().NotBeNull();
         var nav = cut.Find("[data-testid='venue-admin-nav']");
-        nav.QuerySelectorAll("a").Should().HaveCount(12);
+        nav.QuerySelectorAll("a").Should().HaveCount(13);
         nav.QuerySelector("a[href='/admin/design']").Should().NotBeNull();
 
         var preview = cut.Find("[data-testid='design-live-preview']");

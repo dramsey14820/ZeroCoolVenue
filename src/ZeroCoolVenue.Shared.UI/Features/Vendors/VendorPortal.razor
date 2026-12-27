@@ -1,0 +1,195 @@
+@page "/vendor"
+@attribute [Authorize(Policy = AppPolicies.RequireVendor)]
+@inject IVendorManagementService VendorManagementService
+
+<PageTitle>Vendor Portal | @(_profile?.DisplayName ?? "Profile")</PageTitle>
+
+<section class="vendor-portal-page" aria-labelledby="vendor-portal-heading">
+    <header class="vendor-portal-hero" data-testid="vendor-portal-hero">
+        <div class="vendor-portal-hero__intro">
+            <p class="vendor-portal-eyebrow">Vendor Portal</p>
+            <h1 id="vendor-portal-heading">@(_profile?.DisplayName ?? "Your Vendor Profile")</h1>
+            <p class="vendor-portal-subtitle">
+                Manage your business profile for this venue. Your listing and offerings appear to customers only after the venue approves them.
+            </p>
+        </div>
+
+        @if (_profile is not null)
+        {
+            <div class="vendor-portal-status" data-testid="vendor-approval-badge">
+                <span>Venue Approval</span>
+                <strong>@_profile.ApprovalStatus</strong>
+            </div>
+        }
+    </header>
+
+    <nav class="vendor-portal-nav" aria-label="Vendor portal sections">
+        <a href="/vendor" class="vendor-portal-nav__link vendor-portal-nav__link--active">Profile</a>
+        <span class="vendor-portal-nav__soon">Offerings (Next)</span>
+        <span class="vendor-portal-nav__soon">Booking Requests</span>
+        <span class="vendor-portal-nav__soon">Documents &amp; Licenses</span>
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vendor-portal-banner vendor-portal-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vendor-portal-banner vendor-portal-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_profile is not null && Input is not null)
+    {
+        <section class="vendor-portal-panel" aria-labelledby="vendor-profile-form-heading">
+            <h2 id="vendor-profile-form-heading">Business &amp; Venue Profile</h2>
+
+            <EditForm Model="Input" FormName="vendor-self-profile" OnValidSubmit="HandleSaveProfileAsync" method="post" class="vendor-portal-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="vendor-portal-grid">
+                    <div class="vendor-portal-field">
+                        <label for="vp-business">Business Name</label>
+                        <InputText id="vp-business" @bind-Value="Input.BusinessName" />
+                    </div>
+                    <div class="vendor-portal-field">
+                        <label for="vp-contact">Contact Name</label>
+                        <InputText id="vp-contact" @bind-Value="Input.ContactName" />
+                    </div>
+                    <div class="vendor-portal-field">
+                        <label for="vp-phone">Phone</label>
+                        <InputText id="vp-phone" @bind-Value="Input.Phone" />
+                    </div>
+                    <div class="vendor-portal-field">
+                        <label for="vp-website">Website URL</label>
+                        <InputText id="vp-website" @bind-Value="Input.WebsiteUrl" />
+                    </div>
+                    <div class="vendor-portal-field">
+                        <label for="vp-logo">Logo URL (Optional)</label>
+                        <InputText id="vp-logo" @bind-Value="Input.LogoUrl" />
+                    </div>
+                    <div class="vendor-portal-field">
+                        <label for="vp-display-override">Venue Display Name Override (Optional)</label>
+                        <InputText id="vp-display-override" @bind-Value="Input.DisplayNameOverride" />
+                    </div>
+                </div>
+
+                <div class="vendor-portal-field">
+                    <label for="vp-description">Business Description</label>
+                    <InputTextArea id="vp-description" @bind-Value="Input.Description" rows="3" />
+                </div>
+
+                <div class="vendor-portal-field">
+                    <label for="vp-loadin">Load-In &amp; Event-Day Notes</label>
+                    <InputTextArea id="vp-loadin" @bind-Value="Input.LoadInNotes" rows="2" />
+                </div>
+
+                <div class="vendor-portal-actions">
+                    <button type="submit" class="btn-luxury">Save Vendor Profile</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "vendor-self-profile")]
+    private VendorSelfProfileInput? Input { get; set; }
+
+    private VenueVendorSummaryDto? _profile;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProfileAsync();
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        var result = await VendorManagementService.GetMyVendorProfileAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load your vendor profile.";
+            return;
+        }
+
+        _profile = result.Value;
+        Input ??= new VendorSelfProfileInput
+        {
+            BusinessName = _profile.BusinessName,
+            ContactName = _profile.ContactName,
+            Phone = _profile.Phone,
+            WebsiteUrl = _profile.WebsiteUrl,
+            Description = _profile.Description,
+            LogoUrl = _profile.LogoUrl,
+            DisplayNameOverride = _profile.DisplayNameOverride,
+            LoadInNotes = _profile.LoadInNotes
+        };
+    }
+
+    private async Task HandleSaveProfileAsync()
+    {
+        if (Input is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.UpdateMyVendorProfileAsync(
+            new UpdateVendorSelfProfileRequest(
+                BusinessName: Input.BusinessName,
+                ContactName: Input.ContactName,
+                Phone: Input.Phone,
+                WebsiteUrl: Input.WebsiteUrl,
+                Description: Input.Description,
+                LogoUrl: Input.LogoUrl,
+                DisplayNameOverride: Input.DisplayNameOverride,
+                DescriptionOverride: _profile?.DescriptionOverride,
+                LoadInNotes: Input.LoadInNotes,
+                PhotoUrls: _profile?.PhotoUrls),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save vendor profile.";
+            return;
+        }
+
+        _profile = result.Value;
+        _statusMessage = "Vendor profile saved.";
+    }
+
+    private sealed class VendorSelfProfileInput
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string BusinessName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string ContactName { get; set; } = string.Empty;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(500)]
+        public string? WebsiteUrl { get; set; }
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+
+        [StringLength(1000)]
+        public string? LogoUrl { get; set; }
+
+        [StringLength(200)]
+        public string? DisplayNameOverride { get; set; }
+
+        [StringLength(1000)]
+        public string? LoadInNotes { get; set; }
+    }
+}

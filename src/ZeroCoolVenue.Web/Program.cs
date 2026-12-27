@@ -37,6 +37,7 @@ using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
 using ZeroCoolVenue.Web.Features.Tours;
 using ZeroCoolVenue.Web.Features.VenueAdmin;
+using ZeroCoolVenue.Web.Features.Vendors;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -235,6 +236,7 @@ public class Program
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
         builder.Services.AddScoped<IPaymentService, PaymentService>();
         builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
+        builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -268,6 +270,7 @@ public class Program
         app.MapPipelineEndpoints();
         app.MapPaymentEndpoints();
         app.MapCustomerPortalEndpoints();
+        app.MapVendorManagementEndpoints();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()

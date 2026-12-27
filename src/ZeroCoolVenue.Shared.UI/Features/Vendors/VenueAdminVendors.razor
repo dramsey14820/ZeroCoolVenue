@@ -1,0 +1,493 @@
+@page "/admin/vendors"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVendorManagementService VendorManagementService
+
+<PageTitle>Venue Admin | Curated Vendors</PageTitle>
+
+<section class="vendor-admin-page" aria-labelledby="vendor-admin-heading">
+    <header class="vendor-admin-header" data-testid="venue-admin-vendors-hero">
+        <div class="vendor-admin-header__intro">
+            <p class="vendor-eyebrow">Curated Vendor Marketplace</p>
+            <h1 id="vendor-admin-heading">Preferred Vendors</h1>
+            <p class="vendor-subtitle">
+                Invite outside service providers, approve profiles before they appear on your storefront, or manage vendor profiles on their behalf.
+            </p>
+        </div>
+        <div class="vendor-stat-pill" aria-label="Approved vendors count">
+            <span>Approved</span>
+            <strong>@_vendors.Count(v => v.ApprovalStatus == VenueVendorApprovalStatuses.Approved) / @_vendors.Count</strong>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vendor-banner vendor-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_lastInviteUrl))
+    {
+        <div class="vendor-invite-callout" data-testid="generated-invite-link" role="status">
+            <strong>Single-Use Invitation Link:</strong>
+            <code>@_lastInviteUrl</code>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vendor-banner vendor-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <div class="vendor-admin-forms-grid">
+        <section class="vendor-panel" aria-labelledby="invite-vendor-heading">
+            <h2 id="invite-vendor-heading">Invite a Vendor</h2>
+            <p class="vendor-panel-lead">Send an expiring, single-use link so the provider can create or link their vendor login and complete their profile.</p>
+            @if (InviteInput is not null)
+            {
+                <EditForm Model="InviteInput" FormName="invite-vendor" OnValidSubmit="HandleInviteVendorAsync" method="post" class="vendor-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="vendor-field">
+                        <label for="invite-name">Business or Provider Name</label>
+                        <InputText id="invite-name" @bind-Value="InviteInput.InviteeName" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="invite-category">Category</label>
+                        <InputSelect id="invite-category" @bind-Value="InviteInput.Category">
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="vendor-field">
+                        <label for="invite-email">Email</label>
+                        <InputText id="invite-email" @bind-Value="InviteInput.Email" type="email" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="invite-expiry">Link Expiry (Days)</label>
+                        <InputNumber id="invite-expiry" @bind-Value="InviteInput.ExpiryDays" />
+                    </div>
+                    <div class="vendor-actions">
+                        <button type="submit" class="btn-luxury">Send Invitation</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+
+        <section class="vendor-panel" aria-labelledby="managed-vendor-heading">
+            <h2 id="managed-vendor-heading">Add Vendor on Their Behalf</h2>
+            <p class="vendor-panel-lead">Create a venue-managed profile for trusted providers who prefer not to log in themselves.</p>
+            @if (ManagedInput is not null)
+            {
+                <EditForm Model="ManagedInput" FormName="create-managed-vendor" OnValidSubmit="HandleCreateManagedAsync" method="post" class="vendor-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="vendor-field">
+                        <label for="managed-business">Business Name</label>
+                        <InputText id="managed-business" @bind-Value="ManagedInput.BusinessName" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-contact">Contact Name</label>
+                        <InputText id="managed-contact" @bind-Value="ManagedInput.ContactName" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-email">Email</label>
+                        <InputText id="managed-email" @bind-Value="ManagedInput.Email" type="email" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-category">Category</label>
+                        <InputSelect id="managed-category" @bind-Value="ManagedInput.PrimaryCategory">
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-phone">Phone (Optional)</label>
+                        <InputText id="managed-phone" @bind-Value="ManagedInput.Phone" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-desc">Description (Optional)</label>
+                        <InputTextArea id="managed-desc" @bind-Value="ManagedInput.Description" rows="2" />
+                    </div>
+                    <div class="vendor-field">
+                        <label for="managed-loadin">Load-In Notes (Optional)</label>
+                        <InputText id="managed-loadin" @bind-Value="ManagedInput.LoadInNotes" />
+                    </div>
+                    <label class="vendor-checkbox">
+                        <InputCheckbox @bind-Value="ManagedInput.ApproveImmediately" />
+                        <span>Approve and make visible on storefront immediately</span>
+                    </label>
+                    <div class="vendor-actions">
+                        <button type="submit" class="btn-luxury btn-luxury--gold">Create Managed Vendor</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+    </div>
+
+    <section class="vendor-panel" aria-labelledby="vendor-directory-heading">
+        <div class="vendor-panel-header">
+            <h2 id="vendor-directory-heading">Venue Vendors (@_vendors.Count)</h2>
+            <p class="vendor-panel-lead">Nothing appears on your public site until a vendor is Approved. Removing a vendor hides them from future bookings while keeping past order history intact.</p>
+        </div>
+
+        @if (_vendors.Count == 0)
+        {
+            <p class="vendor-empty">No vendors have been invited or added for this venue yet. Your storefront and checkout remain unchanged until you approve vendors.</p>
+        }
+        else
+        {
+            <div class="vendor-list" data-testid="venue-vendor-list">
+                @foreach (var vendor in _vendors)
+                {
+                    <article class="vendor-card" data-testid="vendor-card-@vendor.Id">
+                        <header class="vendor-card__header">
+                            <div class="vendor-card__title">
+                                <h3>@vendor.DisplayName</h3>
+                                <p class="vendor-card__meta">
+                                    <span>@vendor.PrimaryCategory</span>
+                                    <span>@vendor.Email</span>
+                                    @if (vendor.HasLoginAccount)
+                                    {
+                                        <span>Vendor Login Linked</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Venue-Managed / Pending Login</span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="vendor-status-pill vendor-status-pill--@vendor.ApprovalStatus.ToLowerInvariant()">@vendor.ApprovalStatus</span>
+                        </header>
+
+                        @if (!string.IsNullOrWhiteSpace(vendor.EffectiveDescription))
+                        {
+                            <p class="vendor-card__desc">@vendor.EffectiveDescription</p>
+                        }
+
+                        <div class="vendor-card__details">
+                            <span><strong>Contact:</strong> @vendor.ContactName</span>
+                            @if (!string.IsNullOrWhiteSpace(vendor.Phone))
+                            {
+                                <span><strong>Phone:</strong> @vendor.Phone</span>
+                            }
+                            <span><strong>Storefront:</strong> @(vendor.IsVisibleOnStorefront ? "Visible" : "Hidden")</span>
+                            @if (vendor.LatestInvite is not null)
+                            {
+                                <span><strong>Latest Invite:</strong> @vendor.LatestInvite.Status</span>
+                            }
+                        </div>
+
+                        <div class="vendor-card__actions">
+                            @if (vendor.ApprovalStatus != VenueVendorApprovalStatuses.Approved)
+                            {
+                                <EditForm Model="StatusAction" FormName="@($"approve-vendor-{vendor.Id:N}")" OnSubmit="() => HandleSetStatusAsync(vendor.Id, VenueVendorApprovalStatuses.Approved)" method="post">
+                                    <button type="submit" class="btn-luxury">Approve</button>
+                                </EditForm>
+                            }
+                            @if (vendor.ApprovalStatus == VenueVendorApprovalStatuses.Approved || vendor.ApprovalStatus == VenueVendorApprovalStatuses.PendingSetup)
+                            {
+                                <EditForm Model="StatusAction" FormName="@($"suspend-vendor-{vendor.Id:N}")" OnSubmit="() => HandleSetStatusAsync(vendor.Id, VenueVendorApprovalStatuses.Suspended)" method="post">
+                                    <button type="submit" class="btn-luxury btn-luxury--outline">Suspend</button>
+                                </EditForm>
+                            }
+                            @if (vendor.ApprovalStatus != VenueVendorApprovalStatuses.Removed)
+                            {
+                                <EditForm Model="StatusAction" FormName="@($"remove-vendor-{vendor.Id:N}")" OnSubmit="() => HandleSetStatusAsync(vendor.Id, VenueVendorApprovalStatuses.Removed)" method="post">
+                                    <button type="submit" class="vendor-danger-btn">Remove</button>
+                                </EditForm>
+                            }
+                            @if (vendor.LatestInvite is { Status: VendorInviteStatuses.Pending })
+                            {
+                                <EditForm Model="StatusAction" FormName="@($"revoke-invite-{vendor.LatestInvite.Id:N}")" OnSubmit="() => HandleRevokeInviteAsync(vendor.LatestInvite.Id)" method="post">
+                                    <button type="submit" class="btn-luxury btn-luxury--outline">Revoke Invite</button>
+                                </EditForm>
+                            }
+                        </div>
+
+                        <details class="vendor-edit-details">
+                            <summary>Edit Profile on Vendor's Behalf</summary>
+                            @if (EditInput is not null)
+                            {
+                                <EditForm Model="EditInput" FormName="@($"edit-vendor-{vendor.Id:N}")" OnValidSubmit="() => HandleEditVendorAsync(vendor)" method="post" class="vendor-form vendor-edit-form">
+                                    <div class="vendor-edit-grid">
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-biz-{vendor.Id:N}")">Business Name</label>
+                                            <InputText id="@($"edit-biz-{vendor.Id:N}")" @bind-Value="EditInput.BusinessName" placeholder="@vendor.BusinessName" />
+                                        </div>
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-contact-{vendor.Id:N}")">Contact Name</label>
+                                            <InputText id="@($"edit-contact-{vendor.Id:N}")" @bind-Value="EditInput.ContactName" placeholder="@vendor.ContactName" />
+                                        </div>
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-cat-{vendor.Id:N}")">Category</label>
+                                            <InputSelect id="@($"edit-cat-{vendor.Id:N}")" @bind-Value="EditInput.PrimaryCategory">
+                                                @foreach (var category in VendorCategories.All)
+                                                {
+                                                    <option value="@category">@category</option>
+                                                }
+                                            </InputSelect>
+                                        </div>
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-override-{vendor.Id:N}")">Venue Display Name Override</label>
+                                            <InputText id="@($"edit-override-{vendor.Id:N}")" @bind-Value="EditInput.DisplayNameOverride" placeholder="@vendor.DisplayNameOverride" />
+                                        </div>
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-phone-{vendor.Id:N}")">Phone</label>
+                                            <InputText id="@($"edit-phone-{vendor.Id:N}")" @bind-Value="EditInput.Phone" placeholder="@vendor.Phone" />
+                                        </div>
+                                        <div class="vendor-field">
+                                            <label for="@($"edit-loadin-{vendor.Id:N}")">Load-In Notes</label>
+                                            <InputText id="@($"edit-loadin-{vendor.Id:N}")" @bind-Value="EditInput.LoadInNotes" placeholder="@vendor.LoadInNotes" />
+                                        </div>
+                                    </div>
+                                    <div class="vendor-field">
+                                        <label for="@($"edit-desc-{vendor.Id:N}")">Venue Description Override</label>
+                                        <InputTextArea id="@($"edit-desc-{vendor.Id:N}")" @bind-Value="EditInput.DescriptionOverride" rows="2" placeholder="@vendor.EffectiveDescription" />
+                                    </div>
+                                    <label class="vendor-checkbox">
+                                        <InputCheckbox @bind-Value="EditInput.IsVisibleOnStorefront" />
+                                        <span>Visible on storefront (applies when Approved)</span>
+                                    </label>
+                                    <div class="vendor-actions">
+                                        <button type="submit" class="btn-luxury">Save Vendor Edits</button>
+                                    </div>
+                                </EditForm>
+                            }
+                        </details>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "invite-vendor")]
+    private InviteVendorFormModel? InviteInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "create-managed-vendor")]
+    private ManagedVendorFormModel? ManagedInput { get; set; }
+
+    [SupplyParameterFromForm]
+    private EditVendorFormModel? EditInput { get; set; }
+
+    private readonly object StatusAction = new();
+    private IReadOnlyList<VenueVendorSummaryDto> _vendors = [];
+    private string? _statusMessage;
+    private string? _lastInviteUrl;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        InviteInput ??= new InviteVendorFormModel();
+        ManagedInput ??= new ManagedVendorFormModel();
+        EditInput ??= new EditVendorFormModel();
+        await ReloadVendorsAsync();
+    }
+
+    private async Task ReloadVendorsAsync()
+    {
+        var result = await VendorManagementService.GetVenueVendorsAsync(cancellationToken: CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _vendors = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue vendors.";
+        }
+    }
+
+    private async Task HandleInviteVendorAsync()
+    {
+        InviteInput ??= new InviteVendorFormModel();
+        _statusMessage = null;
+        _lastInviteUrl = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.InviteVendorAsync(
+            new InviteVendorRequest(
+                InviteInput.InviteeName,
+                InviteInput.Category,
+                InviteInput.Email,
+                InviteInput.ExpiryDays),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to send vendor invitation.";
+            return;
+        }
+
+        _statusMessage = $"Invitation created for {result.Value.InviteeEmail}.";
+        _lastInviteUrl = result.Value.InviteUrl;
+        InviteInput = new InviteVendorFormModel();
+        await ReloadVendorsAsync();
+    }
+
+    private async Task HandleCreateManagedAsync()
+    {
+        ManagedInput ??= new ManagedVendorFormModel();
+        _statusMessage = null;
+        _lastInviteUrl = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.CreateVenueManagedVendorAsync(
+            new CreateVenueManagedVendorRequest(
+                ManagedInput.BusinessName,
+                ManagedInput.ContactName,
+                ManagedInput.Email,
+                ManagedInput.PrimaryCategory,
+                ManagedInput.Phone,
+                WebsiteUrl: null,
+                ManagedInput.Description,
+                ManagedInput.LoadInNotes,
+                PhotoUrls: null,
+                ManagedInput.ApproveImmediately),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create vendor profile.";
+            return;
+        }
+
+        _statusMessage = $"Created vendor profile for {result.Value.DisplayName}.";
+        ManagedInput = new ManagedVendorFormModel();
+        await ReloadVendorsAsync();
+    }
+
+    private async Task HandleSetStatusAsync(Guid venueVendorId, string targetStatus)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.SetVendorApprovalStatusAsync(
+            venueVendorId,
+            new SetVendorApprovalStatusRequest(targetStatus),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update vendor status.";
+            return;
+        }
+
+        _statusMessage = $"Updated {result.Value.DisplayName} status to {result.Value.ApprovalStatus}.";
+        await ReloadVendorsAsync();
+    }
+
+    private async Task HandleRevokeInviteAsync(Guid inviteId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.RevokeInviteAsync(inviteId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to revoke invitation.";
+            return;
+        }
+
+        _statusMessage = "Pending invitation revoked.";
+        await ReloadVendorsAsync();
+    }
+
+    private async Task HandleEditVendorAsync(VenueVendorSummaryDto existing)
+    {
+        EditInput ??= new EditVendorFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorManagementService.UpdateVenueVendorAsAdminAsync(
+            existing.Id,
+            new UpdateVenueVendorAdminRequest(
+                BusinessName: string.IsNullOrWhiteSpace(EditInput.BusinessName) ? existing.BusinessName : EditInput.BusinessName,
+                ContactName: string.IsNullOrWhiteSpace(EditInput.ContactName) ? existing.ContactName : EditInput.ContactName,
+                Phone: string.IsNullOrWhiteSpace(EditInput.Phone) ? existing.Phone : EditInput.Phone,
+                WebsiteUrl: existing.WebsiteUrl,
+                Description: existing.Description,
+                PrimaryCategory: string.IsNullOrWhiteSpace(EditInput.PrimaryCategory) ? existing.PrimaryCategory : EditInput.PrimaryCategory,
+                DisplayNameOverride: string.IsNullOrWhiteSpace(EditInput.DisplayNameOverride) ? existing.DisplayNameOverride : EditInput.DisplayNameOverride,
+                DescriptionOverride: string.IsNullOrWhiteSpace(EditInput.DescriptionOverride) ? existing.DescriptionOverride : EditInput.DescriptionOverride,
+                LoadInNotes: string.IsNullOrWhiteSpace(EditInput.LoadInNotes) ? existing.LoadInNotes : EditInput.LoadInNotes,
+                PhotoUrls: existing.PhotoUrls,
+                IsVisibleOnStorefront: EditInput.IsVisibleOnStorefront),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save vendor edits.";
+            return;
+        }
+
+        _statusMessage = $"Updated vendor profile for {result.Value.DisplayName}.";
+        EditInput = new EditVendorFormModel();
+        await ReloadVendorsAsync();
+    }
+
+    private sealed class InviteVendorFormModel
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string InviteeName { get; set; } = string.Empty;
+
+        [Required]
+        public string Category { get; set; } = VendorCategories.Catering;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Range(1, 30)]
+        public int ExpiryDays { get; set; } = 7;
+    }
+
+    private sealed class ManagedVendorFormModel
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string BusinessName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string ContactName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        public string PrimaryCategory { get; set; } = VendorCategories.Catering;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+
+        [StringLength(1000)]
+        public string? LoadInNotes { get; set; }
+
+        public bool ApproveImmediately { get; set; }
+    }
+
+    private sealed class EditVendorFormModel
+    {
+        public string? BusinessName { get; set; }
+        public string? ContactName { get; set; }
+        public string PrimaryCategory { get; set; } = VendorCategories.Catering;
+        public string? DisplayNameOverride { get; set; }
+        public string? DescriptionOverride { get; set; }
+        public string? Phone { get; set; }
+        public string? LoadInNotes { get; set; }
+        public bool IsVisibleOnStorefront { get; set; } = true;
+    }
+}

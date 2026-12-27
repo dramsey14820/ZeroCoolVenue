@@ -2,6 +2,7 @@ using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
 namespace ZeroCoolVenue.Web.Features.Localization;
 
@@ -177,6 +178,36 @@ public static class LocalizationContentMerger
                 Features = MergeStringList(current.Features, overlay.Features),
                 PriceDisplay = Pick(overlay.PriceDisplay, current.PriceDisplay),
                 Summary = PickNullable(overlay.Summary, current.Summary)
+            };
+        }
+
+        return current;
+    }
+
+    public static VenueVendorSummaryDto MergeVenueVendor(
+        VenueVendorSummaryDto englishVendor,
+        IReadOnlyList<VenueVendorTranslationPayload> overlaysLeastToMostSpecific)
+    {
+        ArgumentNullException.ThrowIfNull(englishVendor);
+        ArgumentNullException.ThrowIfNull(overlaysLeastToMostSpecific);
+
+        if (overlaysLeastToMostSpecific.Count == 0)
+        {
+            return englishVendor;
+        }
+
+        var current = englishVendor;
+        foreach (var overlay in overlaysLeastToMostSpecific)
+        {
+            if (overlay is null)
+            {
+                continue;
+            }
+
+            current = current with
+            {
+                DisplayName = Pick(overlay.DisplayName, current.DisplayName),
+                EffectiveDescription = PickNullable(overlay.Description, current.EffectiveDescription)
             };
         }
 
