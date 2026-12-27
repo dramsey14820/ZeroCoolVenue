@@ -1,0 +1,165 @@
+@using System.ComponentModel.DataAnnotations
+@using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin
+@inject IPlatformMultiVenueService MultiVenueService
+
+<section class="mv-panel" aria-labelledby="add-venue-owner-heading" data-testid="superadmin-add-venue-panel">
+    <div class="mv-panel__header">
+        <div>
+            <h2 id="add-venue-owner-heading">Add Location for Existing Owner</h2>
+            <p class="mv-panel__hint">
+                Platform-admin-assisted multi-location onboarding. Creates a fresh venue (English-only defaults, independent Stripe config, and its own per-venue SaaS subscription) linked to an existing owner account.
+            </p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="mv-banner mv-banner--success" role="status" data-testid="add-venue-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="mv-banner mv-banner--error" role="alert" data-testid="add-venue-error">@_errorMessage</p>
+    }
+
+    @if (Input is not null)
+    {
+        <EditForm Model="Input" FormName="add-venue-for-owner" OnValidSubmit="HandleSubmitAsync" method="post" class="mv-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mv-form-grid">
+                <div class="mv-field">
+                    <label for="mv-owner-email">Existing Owner Email</label>
+                    <InputText id="mv-owner-email" @bind-Value="Input.OwnerEmail" type="email" list="mv-owner-list" placeholder="owner@venue.com" />
+                    <datalist id="mv-owner-list">
+                        @foreach (var owner in _owners)
+                        {
+                            <option value="@owner.Email">@owner.FullName (@owner.ActiveVenueCount location(s))</option>
+                        }
+                    </datalist>
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-name">New Venue Name</label>
+                    <InputText id="mv-venue-name" @bind-Value="Input.Name" placeholder="Sister Hall Downtown" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-slug">URL Slug</label>
+                    <InputText id="mv-venue-slug" @bind-Value="Input.Slug" placeholder="sister-hall-downtown" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-host">Primary Hostname (optional — defaults to slug subdomain)</label>
+                    <InputText id="mv-venue-host" @bind-Value="Input.PrimaryHostName" placeholder="sister-hall.zerocoolvenue.com" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-city">City, State, ZIP (shown in switcher)</label>
+                    <InputText id="mv-venue-city" @bind-Value="Input.CityStateZip" placeholder="Tulsa, OK 74103" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-tz">IANA Timezone</label>
+                    <InputText id="mv-venue-tz" @bind-Value="Input.TimeZoneId" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-seats">Max Admin Seats</label>
+                    <InputNumber id="mv-venue-seats" @bind-Value="Input.MaxAdminSeats" />
+                </div>
+                <div class="mv-field">
+                    <label for="mv-venue-plan">SaaS Plan Code (optional)</label>
+                    <InputText id="mv-venue-plan" @bind-Value="Input.PlanCode" placeholder="standard-venue" />
+                </div>
+            </div>
+
+            <div class="mv-actions">
+                <button type="submit" class="btn-luxury btn-luxury--gold" data-testid="add-venue-submit">
+                    Create &amp; Link Venue
+                </button>
+            </div>
+        </EditForm>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public EventCallback OnVenueAdded { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-venue-for-owner")]
+    private AddVenueInput? Input { get; set; }
+
+    private IReadOnlyList<PlatformOwnerSummaryDto> _owners = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new AddVenueInput();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ownersResult = await MultiVenueService.GetOwnerAccountsAsync(CancellationToken.None);
+        if (ownersResult.Succeeded && ownersResult.Value is not null)
+        {
+            _owners = ownersResult.Value;
+        }
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        Input ??= new AddVenueInput();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await MultiVenueService.AddVenueForExistingOwnerAsync(
+            new AddVenueForOwnerRequest(
+                OwnerEmail: Input.OwnerEmail,
+                Name: Input.Name,
+                Slug: Input.Slug,
+                PrimaryHostName: Input.PrimaryHostName,
+                TimeZoneId: Input.TimeZoneId,
+                MaxAdminSeats: Input.MaxAdminSeats,
+                CityStateZip: Input.CityStateZip,
+                PlanCode: Input.PlanCode),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create and link venue.";
+            return;
+        }
+
+        _statusMessage = $"Created '{result.Value.Name}' ({result.Value.Slug}) and linked it to {Input.OwnerEmail}.";
+        Input = new AddVenueInput();
+
+        if (OnVenueAdded.HasDelegate)
+        {
+            await OnVenueAdded.InvokeAsync();
+        }
+    }
+
+    private sealed class AddVenueInput
+    {
+        [Required]
+        [EmailAddress]
+        public string OwnerEmail { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100)]
+        public string Slug { get; set; } = string.Empty;
+
+        public string? PrimaryHostName { get; set; }
+        public string? CityStateZip { get; set; }
+
+        [Required]
+        [StringLength(100)]
+        public string TimeZoneId { get; set; } = "America/Chicago";
+
+        [Range(1, 50)]
+        public int MaxAdminSeats { get; set; } = 5;
+
+        public string? PlanCode { get; set; }
+    }
+}

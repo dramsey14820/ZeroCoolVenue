@@ -93,6 +93,8 @@ public class Program
             builder.Configuration.GetSection(VendorMarketplacePolicyOptions.SectionName));
         builder.Services.Configure<MultiVenueOptions>(
             builder.Configuration.GetSection(MultiVenueOptions.SectionName));
+        builder.Services.Configure<SaasBillingOptions>(
+            builder.Configuration.GetSection(SaasBillingOptions.SectionName));
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
@@ -226,6 +228,8 @@ public class Program
         builder.Services.AddScoped<IVenueMembershipService, VenueMembershipService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<ISaasBillingService, SaasBillingService>();
+        builder.Services.AddScoped<IPlatformMultiVenueService, PlatformMultiVenueService>();
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
@@ -281,6 +285,7 @@ public class Program
         app.MapHealthEndpoint();
         app.MapAuthEndpoints();
         app.MapPlatformAdminEndpoints();
+        app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
         app.MapGalleryEndpoints();
         app.MapNotificationEndpoints();

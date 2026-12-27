@@ -1,6 +1,7 @@
 @page "/superadmin"
 @attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
 @inject IPlatformAdminService PlatformAdminService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Platform Administration | ZeroCoolVenue</PageTitle>
 
@@ -154,6 +155,11 @@
             </EditForm>
         }
     </section>
+
+    @if (HasMultiVenueService)
+    {
+        <SuperAdminAddVenuePanel OnVenueAdded="HandleVenueAddedAsync" />
+    }
 </section>
 
 @code {
@@ -163,6 +169,12 @@
     private PlatformOverviewResponse? _overview;
     private string? _statusMessage;
     private string? _errorMessage;
+    private bool HasMultiVenueService => ServiceProvider.GetService(typeof(IPlatformMultiVenueService)) is not null;
+
+    private async Task HandleVenueAddedAsync()
+    {
+        _overview = await PlatformAdminService.GetOverviewAsync(CancellationToken.None);
+    }
 
     protected override void OnInitialized()
     {

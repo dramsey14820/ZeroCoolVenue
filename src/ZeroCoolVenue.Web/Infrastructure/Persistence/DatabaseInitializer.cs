@@ -370,6 +370,30 @@ public static partial class DatabaseInitializer
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_user_venue_memberships_tenant_primary_owner ON user_venue_memberships (tenant_id) WHERE is_primary_owner = TRUE AND is_active = TRUE;"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlVenueSubscriptionsSchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS venue_subscriptions (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            billing_owner_user_id uuid NULL REFERENCES users("Id") ON DELETE SET NULL,
+            billing_mode character varying(32) NOT NULL DEFAULT 'PerVenue',
+            plan_code character varying(64) NOT NULL DEFAULT 'standard-venue',
+            status character varying(24) NOT NULL DEFAULT 'Active',
+            monthly_price_cents integer NOT NULL DEFAULT 0,
+            currency character varying(10) NOT NULL DEFAULT 'usd',
+            provider character varying(32) NOT NULL DEFAULT 'Stub',
+            external_subscription_id character varying(128) NULL,
+            current_period_start_utc timestamp with time zone NOT NULL,
+            current_period_end_utc timestamp with time zone NOT NULL,
+            lapsed_at_utc timestamp with time zone NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_subscriptions_tenant_id ON venue_subscriptions (tenant_id);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -439,6 +463,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlMultiVenueMembershipSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlVenueSubscriptionsSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

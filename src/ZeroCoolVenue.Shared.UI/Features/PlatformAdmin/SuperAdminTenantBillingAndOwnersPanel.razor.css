@@ -1,0 +1,164 @@
+.mv-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-lg);
+}
+
+.mv-card {
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.65);
+  background: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.mv-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.mv-card h3 {
+  margin: 0;
+  color: var(--brand-primary);
+  font-family: var(--font-heading);
+}
+
+.mv-note {
+  margin: 0;
+  color: var(--brand-text-soft);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+}
+
+.mv-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.mv-meta-grid dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brand-text-soft);
+}
+
+.mv-meta-grid dd {
+  margin: var(--space-xs) 0 0;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.mv-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.mv-member-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.4);
+  background: var(--section-about-bg);
+}
+
+.mv-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.mv-member-email {
+  font-size: 0.82rem;
+  color: var(--brand-text-soft);
+}
+
+.mv-member-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.mv-role-pill,
+.mv-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--btn-radius);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+}
+
+.mv-inline-form,
+.mv-link-form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.mv-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-sm);
+}
+
+.mv-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.mv-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.mv-field ::deep input,
+.mv-field ::deep select {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  background: var(--section-about-bg);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.mv-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.88rem;
+}
+
+.mv-banner {
+  margin: 0;
+  padding: var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.4);
+  font-weight: 600;
+}
+
+.mv-banner--success {
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+}
+
+.mv-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 12%, var(--section-about-bg));
+  color: var(--brand-error);
+}

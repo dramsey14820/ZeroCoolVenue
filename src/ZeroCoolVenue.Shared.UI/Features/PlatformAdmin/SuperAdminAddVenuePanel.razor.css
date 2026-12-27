@@ -1,0 +1,80 @@
+.mv-panel {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.mv-panel__header h2 {
+  margin-bottom: var(--space-xs);
+  color: var(--brand-primary);
+  font-family: var(--font-heading);
+}
+
+.mv-panel__hint {
+  margin: 0;
+  color: var(--brand-text-soft);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+}
+
+.mv-banner {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.mv-banner--success {
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+}
+
+.mv-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 12%, var(--section-about-bg));
+  color: var(--brand-error);
+}
+
+.mv-form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.mv-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.mv-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.mv-field label {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.mv-field ::deep input,
+.mv-field ::deep select {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.mv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

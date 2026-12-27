@@ -24,6 +24,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
     public DbSet<UserVenueMembership> UserVenueMemberships => Set<UserVenueMembership>();
+    public DbSet<VenueSubscription> VenueSubscriptions => Set<VenueSubscription>();
     public DbSet<GalleryMedia> GalleryMedia => Set<GalleryMedia>();
     public DbSet<VenueSpace> VenueSpaces => Set<VenueSpace>();
     public DbSet<EventPackage> EventPackages => Set<EventPackage>();
@@ -164,6 +165,39 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VenueSubscription>(entity =>
+        {
+            entity.ToTable("venue_subscriptions");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.BillingOwnerUserId).HasColumnName("billing_owner_user_id");
+            entity.Property(e => e.BillingMode).HasColumnName("billing_mode").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.PlanCode).HasColumnName("plan_code").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(e => e.MonthlyPriceCents).HasColumnName("monthly_price_cents").IsRequired();
+            entity.Property(e => e.Currency).HasColumnName("currency").HasMaxLength(10).IsRequired();
+            entity.Property(e => e.Provider).HasColumnName("provider").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.ExternalSubscriptionId).HasColumnName("external_subscription_id").HasMaxLength(128);
+            entity.Property(e => e.CurrentPeriodStartUtc).HasColumnName("current_period_start_utc").IsRequired();
+            entity.Property(e => e.CurrentPeriodEndUtc).HasColumnName("current_period_end_utc").IsRequired();
+            entity.Property(e => e.LapsedAtUtc).HasColumnName("lapsed_at_utc");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.TenantId, "ux_venue_subscriptions_tenant_id").IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.BillingOwnerUser)
+                .WithMany()
+                .HasForeignKey(e => e.BillingOwnerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<IdentityRole<Guid>>(entity => entity.ToTable("roles"));

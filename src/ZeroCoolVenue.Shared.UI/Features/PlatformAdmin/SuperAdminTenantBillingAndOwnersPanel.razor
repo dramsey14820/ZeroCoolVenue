@@ -1,0 +1,243 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin
+@inject IPlatformMultiVenueService MultiVenueService
+@inject ISaasBillingService SaasBillingService
+
+<div class="mv-detail-grid" data-testid="superadmin-tenant-billing-owners-panel">
+    <section class="mv-card" aria-labelledby="saas-subscription-heading" data-testid="tenant-subscription-panel">
+        <div class="mv-card__header">
+            <h3 id="saas-subscription-heading">Per-Venue SaaS Subscription</h3>
+            @if (_subscription is not null)
+            {
+                <span class="mv-status-pill" data-testid="subscription-status-badge">@_subscription.Status</span>
+            }
+        </div>
+
+        <p class="mv-note">
+            ZeroCoolVenue collects only its software/SaaS fee. Lapsing this venue's subscription affects only this location and never suspends sibling locations.
+        </p>
+
+        @if (_subscription is not null)
+        {
+            <dl class="mv-meta-grid">
+                <div>
+                    <dt>Billing Mode</dt>
+                    <dd>@_subscription.BillingMode</dd>
+                </div>
+                <div>
+                    <dt>Plan Code</dt>
+                    <dd>@_subscription.PlanCode</dd>
+                </div>
+                <div>
+                    <dt>Monthly Fee</dt>
+                    <dd>@FormatCents(_subscription.MonthlyPriceCents) @_subscription.Currency.ToUpperInvariant()</dd>
+                </div>
+                <div>
+                    <dt>Provider</dt>
+                    <dd>@_subscription.Provider</dd>
+                </div>
+            </dl>
+        }
+        else
+        {
+            <p class="mv-note">No SaaS subscription record initialized for this venue yet.</p>
+        }
+
+        @if (SubscriptionInput is not null)
+        {
+            <EditForm Model="SubscriptionInput" FormName="update-venue-subscription" OnValidSubmit="HandleUpdateSubscriptionAsync" method="post" class="mv-inline-form">
+                <div class="mv-field">
+                    <label for="sub-status">Subscription Status</label>
+                    <InputSelect id="sub-status" @bind-Value="SubscriptionInput.Status">
+                        @foreach (var status in VenueSubscriptionStatuses.All)
+                        {
+                            <option value="@status">@status</option>
+                        }
+                    </InputSelect>
+                </div>
+                <button type="submit" class="btn-luxury btn-luxury--outline" data-testid="update-subscription-btn">
+                    Update Subscription
+                </button>
+            </EditForm>
+        }
+    </section>
+
+    <section class="mv-card" aria-labelledby="linked-memberships-heading" data-testid="tenant-memberships-panel">
+        <h3 id="linked-memberships-heading">Linked Owners &amp; Venue Members (@_memberships.Count)</h3>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="mv-banner mv-banner--success" role="status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="mv-banner mv-banner--error" role="alert">@_errorMessage</p>
+        }
+
+        @if (_memberships.Count == 0)
+        {
+            <p class="mv-note">No explicit memberships linked yet.</p>
+        }
+        else
+        {
+            <ul class="mv-member-list">
+                @foreach (var member in _memberships)
+                {
+                    <li class="mv-member-item">
+                        <div class="mv-member-info">
+                            <strong>@member.FullName</strong>
+                            <span class="mv-member-email">@member.Email</span>
+                        </div>
+                        <div class="mv-member-badges">
+                            <span class="mv-role-pill">@member.Role@(member.IsPrimaryOwner ? " (Primary)" : string.Empty)</span>
+                            <span class="mv-status-pill">@(member.IsActive ? "Active" : "Inactive")</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (LinkInput is not null)
+        {
+            <EditForm Model="LinkInput" FormName="link-venue-owner" OnValidSubmit="HandleLinkUserAsync" method="post" class="mv-link-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mv-form-grid">
+                    <div class="mv-field">
+                        <label for="link-user-email">Existing User Email</label>
+                        <InputText id="link-user-email" @bind-Value="LinkInput.UserEmail" type="email" placeholder="owner@venue.com" />
+                    </div>
+                    <div class="mv-field">
+                        <label for="link-user-role">Per-Venue Role</label>
+                        <InputSelect id="link-user-role" @bind-Value="LinkInput.Role">
+                            @foreach (var role in VenueMembershipRoles.All)
+                            {
+                                <option value="@role">@role</option>
+                            }
+                        </InputSelect>
+                    </div>
+                </div>
+
+                <label class="mv-checkbox">
+                    <InputCheckbox @bind-Value="LinkInput.IsPrimaryOwner" />
+                    <span>Designate as Primary Owner for this location</span>
+                </label>
+
+                <button type="submit" class="btn-luxury" data-testid="link-owner-submit">
+                    Link User to Venue
+                </button>
+            </EditForm>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "update-venue-subscription")]
+    private SubscriptionFormModel? SubscriptionInput { get; set; }
+
+    [SupplyParameterFromForm(FormName = "link-venue-owner")]
+    private LinkMemberFormModel? LinkInput { get; set; }
+
+    private VenueSubscriptionDto? _subscription;
+    private IReadOnlyList<VenueMembershipDto> _memberships = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        SubscriptionInput ??= new SubscriptionFormModel();
+        LinkInput ??= new LinkMemberFormModel();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var subResult = await SaasBillingService.GetVenueSubscriptionAsync(TenantId, CancellationToken.None);
+        if (subResult.Succeeded && subResult.Value is not null)
+        {
+            _subscription = subResult.Value;
+            SubscriptionInput = new SubscriptionFormModel { Status = _subscription.Status };
+        }
+
+        var memResult = await MultiVenueService.GetTenantMembershipsAsync(TenantId, CancellationToken.None);
+        if (memResult.Succeeded && memResult.Value is not null)
+        {
+            _memberships = memResult.Value;
+        }
+    }
+
+    private async Task HandleUpdateSubscriptionAsync()
+    {
+        SubscriptionInput ??= new SubscriptionFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SaasBillingService.UpdateSubscriptionStatusAsync(
+            TenantId,
+            new UpdateVenueSubscriptionStatusRequest(SubscriptionInput.Status),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update subscription status.";
+            return;
+        }
+
+        _subscription = result.Value;
+        _statusMessage = $"Subscription status updated to {_subscription.Status}.";
+    }
+
+    private async Task HandleLinkUserAsync()
+    {
+        LinkInput ??= new LinkMemberFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await MultiVenueService.LinkExistingVenueToUserAsync(
+            TenantId,
+            new LinkVenueOwnerRequest(LinkInput.UserEmail, LinkInput.Role, LinkInput.IsPrimaryOwner),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to link user to venue.";
+            return;
+        }
+
+        _statusMessage = $"Linked {LinkInput.UserEmail} as {LinkInput.Role}.";
+        LinkInput = new LinkMemberFormModel();
+        await LoadAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+
+    private sealed class SubscriptionFormModel
+    {
+        [Required]
+        public string Status { get; set; } = VenueSubscriptionStatuses.Active;
+    }
+
+    private sealed class LinkMemberFormModel
+    {
+        [Required]
+        [EmailAddress]
+        public string UserEmail { get; set; } = string.Empty;
+
+        [Required]
+        public string Role { get; set; } = VenueMembershipRoles.Owner;
+
+        public bool IsPrimaryOwner { get; set; }
+    }
+}

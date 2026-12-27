@@ -22,13 +22,15 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
     private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly ITenantResolver _tenantResolver;
     private readonly TimeProvider _timeProvider;
+    private readonly ISaasBillingService? _saasBillingService;
 
     public PlatformAdminService(
         AppDbContext dbContext,
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         ITenantResolver tenantResolver,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ISaasBillingService? saasBillingService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(userManager);
@@ -41,6 +43,7 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
         _roleManager = roleManager;
         _tenantResolver = tenantResolver;
         _timeProvider = timeProvider;
+        _saasBillingService = saasBillingService;
     }
 
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
@@ -425,6 +428,11 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
         if (transaction is not null)
         {
             await transaction.CommitAsync(cancellationToken);
+        }
+
+        if (_saasBillingService is not null)
+        {
+            await _saasBillingService.StartVenueSubscriptionAsync(tenantId, adminUser.Id, cancellationToken: cancellationToken);
         }
 
         _tenantResolver.EvictHost(primaryHost);
