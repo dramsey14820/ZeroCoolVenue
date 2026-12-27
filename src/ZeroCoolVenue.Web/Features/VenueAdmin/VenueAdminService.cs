@@ -130,7 +130,8 @@ public sealed partial class VenueAdminService : IVenueAdminService
                 HeadingFont = request.Branding.HeadingFont.Trim(),
                 BodyFont = request.Branding.BodyFont.Trim(),
                 LogoUrl = NormalizeOptionalUrl(request.Branding.LogoUrl),
-                FaviconUrl = NormalizeOptionalUrl(request.Branding.FaviconUrl)
+                FaviconUrl = NormalizeOptionalUrl(request.Branding.FaviconUrl),
+                IncludeInOwnerPublicDirectory = request.Branding.IncludeInOwnerPublicDirectory
             }
             : new TenantThemeConfig(
                 Tagline: request.Branding.Tagline.Trim(),
@@ -141,7 +142,8 @@ public sealed partial class VenueAdminService : IVenueAdminService
                 HeadingFont: request.Branding.HeadingFont.Trim(),
                 BodyFont: request.Branding.BodyFont.Trim(),
                 LogoUrl: NormalizeOptionalUrl(request.Branding.LogoUrl),
-                FaviconUrl: NormalizeOptionalUrl(request.Branding.FaviconUrl));
+                FaviconUrl: NormalizeOptionalUrl(request.Branding.FaviconUrl),
+                IncludeInOwnerPublicDirectory: request.Branding.IncludeInOwnerPublicDirectory);
 
         var bookingRules = new TenantBookingRules(
             AllowedDaysOfWeek: request.BookingRules.AllowedDaysOfWeek.Distinct().Order().ToList(),
@@ -715,7 +717,8 @@ public sealed partial class VenueAdminService : IVenueAdminService
                 theme.HeadingFont,
                 theme.BodyFont,
                 theme.LogoUrl,
-                theme.FaviconUrl),
+                theme.FaviconUrl,
+                theme.IncludeInOwnerPublicDirectory),
             BookingRules: new VenueBookingRulesDto(
                 booking.AllowedDaysOfWeek,
                 booking.StartHourLocal,

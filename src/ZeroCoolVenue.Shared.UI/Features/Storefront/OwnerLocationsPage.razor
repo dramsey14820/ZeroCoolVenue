@@ -1,0 +1,73 @@
+@page "/locations"
+@page "/{LangPrefix}/locations"
+@inject IOwnerLocationsDirectoryService DirectoryService
+
+<PageTitle>@(_directory?.IsEnabled == true ? $"Our Locations | {_directory.CurrentVenueName}" : "Locations")</PageTitle>
+
+<section class="locations-page" aria-labelledby="owner-locations-heading" data-testid="owner-locations-page">
+    @if (_directory is null || !_directory.IsEnabled)
+    {
+        <div class="locations-disabled" data-testid="locations-disabled-state">
+            <h1 id="owner-locations-heading">Locations Directory Unavailable</h1>
+            <p>This venue does not publish a multi-location directory.</p>
+            <a href="/" class="btn-luxury">Return to Venue Home</a>
+        </div>
+    }
+    else
+    {
+        <header class="locations-hero" data-testid="owner-locations-directory">
+            <p class="locations-eyebrow">Sister Venues</p>
+            <h1 id="owner-locations-heading">Our Locations</h1>
+            <p class="locations-subtitle">
+                Explore each independently operated event venue location. Bookings, availability, and packages are managed separately at each venue's own website.
+            </p>
+        </header>
+
+        <div class="locations-grid" data-testid="owner-locations-grid">
+            @foreach (var location in _directory.Locations)
+            {
+                <article class="location-card" data-testid="owner-location-card-@location.Slug">
+                    <div class="location-card__top">
+                        <h2>@location.Name</h2>
+                        @if (location.IsCurrentVenue)
+                        {
+                            <span class="location-card__badge" data-testid="current-location-badge">Current Location</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(location.Tagline))
+                    {
+                        <p class="location-card__tagline">@location.Tagline</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(location.AddressLine) || !string.IsNullOrWhiteSpace(location.CityStateZip))
+                    {
+                        <p class="location-card__address">
+                            @location.AddressLine@(!string.IsNullOrWhiteSpace(location.AddressLine) && !string.IsNullOrWhiteSpace(location.CityStateZip) ? " · " : string.Empty)@location.CityStateZip
+                        </p>
+                    }
+
+                    <div class="location-card__actions">
+                        <a href="@location.PrimaryUrl"
+                           class="btn-luxury"
+                           data-testid="visit-location-link-@location.Slug">
+                            Visit Venue Site
+                        </a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
+    private PublicOwnerLocationsDirectoryResponse? _directory;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _directory = await DirectoryService.GetPublicLocationsForCurrentVenueAsync(CancellationToken.None);
+    }
+}

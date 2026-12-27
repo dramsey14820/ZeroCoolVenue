@@ -514,3 +514,9 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T03:46:00,slice-91,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-clone-bunit-and-integration-alignment
 2026-12-27T03:46:30,slice-91,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T03:51:30,slice-91,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,pass2-audit:PASS-selective-clone-secret-exclusion-cross-owner-isolation
+2026-12-27T03:54:18,slice-92,Tests,qwen2.5-coder:7b,4306,1063,64.5,slice:UI
+2026-12-27T04:01:28,slice-92,Review2,gemma4:e4b,10392,2,74.3,slice:UI
+
+2026-12-27T03:52:30,slice-92,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T03:54:30,slice-92,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-owner-directory-bunit-and-integration-alignment
+2026-12-27T03:55:00,slice-92,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green

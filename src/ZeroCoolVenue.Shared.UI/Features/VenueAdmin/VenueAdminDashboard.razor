@@ -127,6 +127,11 @@
                     <span>Deposit is non-refundable</span>
                 </label>
 
+                <label class="checkbox-field">
+                    <InputCheckbox @bind-Value="SettingsInput.IncludeInOwnerPublicDirectory" />
+                    <span>List this location on my opt-in public Locations directory (/locations)</span>
+                </label>
+
                 <div class="form-actions">
                     <button type="submit" class="btn-luxury">Save Settings</button>
                 </div>
@@ -264,6 +269,7 @@
                     BodyFont = _settings.Branding.BodyFont,
                     LogoUrl = _settings.Branding.LogoUrl,
                     FaviconUrl = _settings.Branding.FaviconUrl,
+                    IncludeInOwnerPublicDirectory = _settings.Branding.IncludeInOwnerPublicDirectory,
                     StartHourLocal = _settings.BookingRules.StartHourLocal,
                     EndHourLocal = _settings.BookingRules.EndHourLocal,
                     SlotDurationMinutes = _settings.BookingRules.SlotDurationMinutes,
@@ -306,7 +312,8 @@
                     SettingsInput.HeadingFont,
                     SettingsInput.BodyFont,
                     SettingsInput.LogoUrl,
-                    SettingsInput.FaviconUrl),
+                    SettingsInput.FaviconUrl,
+                    SettingsInput.IncludeInOwnerPublicDirectory),
                 BookingRules: new VenueBookingRulesDto(
                     allowedDays,
                     SettingsInput.StartHourLocal,
@@ -417,6 +424,7 @@
 
         public string? LogoUrl { get; set; }
         public string? FaviconUrl { get; set; }
+        public bool IncludeInOwnerPublicDirectory { get; set; }
         public int StartHourLocal { get; set; } = 11;
         public int EndHourLocal { get; set; } = 19;
         public int SlotDurationMinutes { get; set; } = 60;

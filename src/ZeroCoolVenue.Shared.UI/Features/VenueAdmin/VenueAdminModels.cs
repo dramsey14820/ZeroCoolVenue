@@ -11,7 +11,8 @@ public sealed record VenueBrandingDto(
     string HeadingFont,
     string BodyFont,
     string? LogoUrl = null,
-    string? FaviconUrl = null);
+    string? FaviconUrl = null,
+    bool IncludeInOwnerPublicDirectory = false);
 
 public sealed record VenueBookingRulesDto(
     IReadOnlyList<int> AllowedDaysOfWeek,

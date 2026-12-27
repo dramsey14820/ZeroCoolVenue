@@ -246,6 +246,7 @@ public class Program
         builder.Services.AddSingleton<ICalendarProviderFactory, CalendarProviderFactory>();
         builder.Services.AddScoped<ICalendarSyncService, CalendarSyncService>();
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
+        builder.Services.AddScoped<IOwnerLocationsDirectoryService, OwnerLocationsDirectoryService>();
         builder.Services.AddScoped<IHomePageService, HomePageService>();
         builder.Services.AddScoped<ICmsService, CmsService>();
         builder.Services.AddScoped<ILocalizationService, LocalizationService>();
@@ -298,6 +299,7 @@ public class Program
         app.MapNotificationEndpoints();
         app.MapCalendarEndpoints();
         app.MapStorefrontEndpoints();
+        app.MapOwnerLocationsEndpoints();
         app.MapHomePageEndpoints();
         app.MapCmsEndpoints();
         app.MapTourEndpoints();
