@@ -214,6 +214,36 @@ public static class LocalizationContentMerger
         return current;
     }
 
+    public static VendorOfferingDto MergeVendorOffering(
+        VendorOfferingDto englishOffering,
+        IReadOnlyList<VendorOfferingTranslationPayload> overlaysLeastToMostSpecific)
+    {
+        ArgumentNullException.ThrowIfNull(englishOffering);
+        ArgumentNullException.ThrowIfNull(overlaysLeastToMostSpecific);
+
+        if (overlaysLeastToMostSpecific.Count == 0)
+        {
+            return englishOffering;
+        }
+
+        var current = englishOffering;
+        foreach (var overlay in overlaysLeastToMostSpecific)
+        {
+            if (overlay is null)
+            {
+                continue;
+            }
+
+            current = current with
+            {
+                Name = Pick(overlay.Name, current.Name),
+                Description = Pick(overlay.Description, current.Description)
+            };
+        }
+
+        return current;
+    }
+
     private static Dictionary<string, CmsBlockTranslationDto> BuildBlockMap(
         IReadOnlyList<CmsBlockTranslationDto>? blocks)
     {

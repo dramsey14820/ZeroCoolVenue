@@ -1,0 +1,337 @@
+@page "/admin/vendors/offerings"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVendorManagementService VendorManagementService
+@inject IVendorOfferingService VendorOfferingService
+
+<PageTitle>Venue Admin | Vendor Offerings</PageTitle>
+
+<section class="admin-offerings-page" aria-labelledby="admin-offerings-heading">
+    <header class="admin-offerings-hero" data-testid="admin-offerings-hero">
+        <div class="admin-offerings-hero__intro">
+            <p class="admin-offerings-eyebrow">Curated Vendor Marketplace</p>
+            <h1 id="admin-offerings-heading">Vendor Offerings &amp; Storefront Visibility</h1>
+            <p class="admin-offerings-subtitle">
+                Create or edit offerings on a vendor's behalf and control which approved offerings customers can add during checkout.
+            </p>
+        </div>
+        <a href="/admin/vendors" class="btn-luxury btn-luxury--outline">Back to Vendors</a>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="admin-offerings-banner admin-offerings-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="admin-offerings-banner admin-offerings-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="admin-offerings-panel" aria-labelledby="admin-create-offering-heading">
+        <h2 id="admin-create-offering-heading">Create Offering on a Vendor's Behalf</h2>
+        @if (_vendors.Count == 0)
+        {
+            <p class="admin-offerings-empty">Invite or add a vendor first before creating offerings.</p>
+        }
+        else if (CreateInput is not null)
+        {
+            <EditForm Model="CreateInput" FormName="admin-create-offering" OnValidSubmit="HandleCreateAsync" method="post" class="admin-offerings-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="admin-offerings-grid">
+                    <div class="admin-offerings-field">
+                        <label for="ao-vendor">Vendor</label>
+                        <InputSelect id="ao-vendor" @bind-Value="CreateInput.VenueVendorId">
+                            @foreach (var vendor in _vendors)
+                            {
+                                <option value="@vendor.Id">@vendor.DisplayName (@vendor.ApprovalStatus)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-name">Offering Name</label>
+                        <InputText id="ao-name" @bind-Value="CreateInput.Name" />
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-category">Category</label>
+                        <InputSelect id="ao-category" @bind-Value="CreateInput.Category">
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-pricing">Pricing Model</label>
+                        <InputSelect id="ao-pricing" @bind-Value="CreateInput.PricingModel">
+                            <option value="@VendorPricingModels.Flat">Flat Price</option>
+                            <option value="@VendorPricingModels.PerHour">Per Hour</option>
+                            <option value="@VendorPricingModels.PerGuest">Per Guest</option>
+                            <option value="@VendorPricingModels.Quantity">Quantity</option>
+                        </InputSelect>
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-price">Unit Price (USD)</label>
+                        <InputNumber id="ao-price" @bind-Value="CreateInput.UnitPriceDollars" />
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-min-guests">Minimum Guest Count</label>
+                        <InputNumber id="ao-min-guests" @bind-Value="CreateInput.MinimumGuestCount" />
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-min-charge">Minimum Charge (USD)</label>
+                        <InputNumber id="ao-min-charge" @bind-Value="CreateInput.MinimumChargeDollars" />
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-lead">Lead Time (Days)</label>
+                        <InputNumber id="ao-lead" @bind-Value="CreateInput.LeadTimeDays" />
+                    </div>
+                    <div class="admin-offerings-field">
+                        <label for="ao-capacity">Capacity Note</label>
+                        <InputText id="ao-capacity" @bind-Value="CreateInput.CapacityNote" />
+                    </div>
+                </div>
+
+                <div class="admin-offerings-field">
+                    <label for="ao-desc">Description</label>
+                    <InputTextArea id="ao-desc" @bind-Value="CreateInput.Description" rows="2" />
+                </div>
+
+                <label class="admin-offerings-checkbox">
+                    <InputCheckbox @bind-Value="CreateInput.VisibleOnStorefront" />
+                    <span>Show on storefront immediately (requires Approved vendor)</span>
+                </label>
+
+                <div class="admin-offerings-actions">
+                    <button type="submit" class="btn-luxury">Create Offering</button>
+                </div>
+            </EditForm>
+        }
+    </section>
+
+    <section class="admin-offerings-panel" aria-labelledby="admin-offerings-list-heading">
+        <h2 id="admin-offerings-list-heading">All Venue Vendor Offerings (@_offerings.Count)</h2>
+
+        @if (_offerings.Count == 0)
+        {
+            <p class="admin-offerings-empty">No vendor offerings exist yet for this venue.</p>
+        }
+        else
+        {
+            <div class="admin-offerings-list" data-testid="admin-offerings-list">
+                @foreach (var offering in _offerings)
+                {
+                    <article class="admin-offering-card" data-testid="admin-offering-card-@offering.Id">
+                        <header class="admin-offering-card__header">
+                            <div>
+                                <h3>@offering.Name</h3>
+                                <p class="admin-offering-card__meta">
+                                    <strong>@offering.VendorDisplayName</strong>
+                                    <span>@offering.Category</span>
+                                    <span>@FormatPricing(offering)</span>
+                                    <span>Lead: @offering.LeadTimeDays d</span>
+                                </p>
+                            </div>
+                            <span class="admin-offering-pill @(offering.IsVisibleOnStorefront ? "admin-offering-pill--live" : string.Empty)">
+                                @(offering.IsVisibleOnStorefront ? "Visible on Storefront" : "Hidden")
+                            </span>
+                        </header>
+
+                        <p class="admin-offering-card__desc">@offering.Description</p>
+
+                        <div class="admin-offerings-actions">
+                            @if (offering.IsActive)
+                            {
+                                <EditForm Model="ActionStub" FormName="@($"toggle-vis-{offering.Id:N}")" OnSubmit="() => HandleToggleVisibilityAsync(offering.Id, !offering.IsVisibleOnStorefront)" method="post">
+                                    <button type="submit" class="btn-luxury @(offering.IsVisibleOnStorefront ? "btn-luxury--outline" : string.Empty)">
+                                        @(offering.IsVisibleOnStorefront ? "Hide from Storefront" : "Show on Storefront")
+                                    </button>
+                                </EditForm>
+                                <EditForm Model="ActionStub" FormName="@($"admin-archive-{offering.Id:N}")" OnSubmit="() => HandleArchiveAsync(offering.Id)" method="post">
+                                    <button type="submit" class="admin-offering-danger-btn">Archive</button>
+                                </EditForm>
+                            }
+                            else
+                            {
+                                <span class="admin-offering-pill">Archived</span>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "admin-create-offering")]
+    private AdminOfferingFormModel? CreateInput { get; set; }
+
+    private readonly object ActionStub = new();
+    private IReadOnlyList<VenueVendorSummaryDto> _vendors = [];
+    private IReadOnlyList<VendorOfferingDto> _offerings = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+        CreateInput ??= new AdminOfferingFormModel
+        {
+            VenueVendorId = _vendors.FirstOrDefault()?.Id ?? Guid.Empty
+        };
+    }
+
+    private async Task ReloadAsync()
+    {
+        var vendorsResult = await VendorManagementService.GetVenueVendorsAsync(cancellationToken: CancellationToken.None);
+        if (vendorsResult.Succeeded && vendorsResult.Value is not null)
+        {
+            _vendors = vendorsResult.Value.Where(v => v.ApprovalStatus != VenueVendorApprovalStatuses.Removed).ToList();
+        }
+
+        var offeringsResult = await VendorOfferingService.GetAdminOfferingsAsync(includeInactive: true, cancellationToken: CancellationToken.None);
+        if (offeringsResult.Succeeded && offeringsResult.Value is not null)
+        {
+            _offerings = offeringsResult.Value;
+        }
+        else
+        {
+            _errorMessage = offeringsResult.ErrorMessage ?? "Unable to load offerings.";
+        }
+    }
+
+    private async Task HandleCreateAsync()
+    {
+        CreateInput ??= new AdminOfferingFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (CreateInput.VenueVendorId == Guid.Empty)
+        {
+            _errorMessage = "Please choose a vendor.";
+            return;
+        }
+
+        var result = await VendorOfferingService.CreateOfferingAsAdminAsync(
+            CreateInput.VenueVendorId,
+            CreateInput.ToRequest(),
+            CreateInput.VisibleOnStorefront,
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create offering.";
+            return;
+        }
+
+        _statusMessage = $"Created offering \"{result.Value.Name}\".";
+        var selectedVendorId = CreateInput.VenueVendorId;
+        CreateInput = new AdminOfferingFormModel { VenueVendorId = selectedVendorId };
+        await ReloadAsync();
+    }
+
+    private async Task HandleToggleVisibilityAsync(Guid offeringId, bool visible)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorOfferingService.SetOfferingVisibilityAsync(
+            offeringId,
+            new SetOfferingVisibilityRequest(visible),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update visibility.";
+            return;
+        }
+
+        _statusMessage = $"Updated \"{result.Value.Name}\" storefront visibility to {(result.Value.IsVisibleOnStorefront ? "Visible" : "Hidden")}.";
+        await ReloadAsync();
+    }
+
+    private async Task HandleArchiveAsync(Guid offeringId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorOfferingService.ArchiveOfferingAsAdminAsync(offeringId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to archive offering.";
+            return;
+        }
+
+        _statusMessage = "Offering archived.";
+        await ReloadAsync();
+    }
+
+    private static string FormatPricing(VendorOfferingDto offering)
+    {
+        var unit = (offering.UnitPriceCents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+        return offering.PricingModel switch
+        {
+            VendorPricingModels.PerHour => $"{unit} / hr",
+            VendorPricingModels.PerGuest => $"{unit} / guest",
+            VendorPricingModels.Quantity => $"{unit} / unit",
+            _ => $"{unit} flat"
+        };
+    }
+
+    private sealed class AdminOfferingFormModel
+    {
+        public Guid VenueVendorId { get; set; }
+
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(2000, MinimumLength = 2)]
+        public string Description { get; set; } = string.Empty;
+
+        [Required]
+        public string Category { get; set; } = VendorCategories.Catering;
+
+        [Required]
+        public string PricingModel { get; set; } = VendorPricingModels.Flat;
+
+        [Range(0, 1000000)]
+        public decimal UnitPriceDollars { get; set; }
+
+        [Range(1, 10000)]
+        public int? MinimumGuestCount { get; set; }
+
+        [Range(0, 1000000)]
+        public decimal? MinimumChargeDollars { get; set; }
+
+        [Range(0, 365)]
+        public int LeadTimeDays { get; set; } = 7;
+
+        [StringLength(300)]
+        public string? CapacityNote { get; set; }
+
+        public bool VisibleOnStorefront { get; set; }
+
+        public UpsertVendorOfferingRequest ToRequest() =>
+            new(
+                Name: Name,
+                Description: Description,
+                Category: Category,
+                PricingModel: PricingModel,
+                UnitPriceCents: (int)Math.Round(UnitPriceDollars * 100m, MidpointRounding.AwayFromZero),
+                MinimumGuestCount: MinimumGuestCount,
+                MinimumChargeCents: MinimumChargeDollars.HasValue
+                    ? (int)Math.Round(MinimumChargeDollars.Value * 100m, MidpointRounding.AwayFromZero)
+                    : null,
+                MaxQuantity: null,
+                LeadTimeDays: LeadTimeDays,
+                FinalCountDeadlineDaysBeforeEvent: null,
+                CapacityNote: CapacityNote);
+    }
+}

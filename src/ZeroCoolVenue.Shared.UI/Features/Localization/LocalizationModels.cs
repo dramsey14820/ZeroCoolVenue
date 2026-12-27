@@ -18,6 +18,7 @@ public static class LocalizableEntityTypes
     public const string VenueSpace = "VenueSpace";
     public const string EventPackage = "EventPackage";
     public const string VenueVendor = "VenueVendor";
+    public const string VendorOffering = "VendorOffering";
 
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -26,7 +27,8 @@ public static class LocalizableEntityTypes
         SiteNavigation,
         VenueSpace,
         EventPackage,
-        VenueVendor
+        VenueVendor,
+        VendorOffering
     };
 }
 
@@ -215,6 +217,10 @@ public sealed record VenueVendorTranslationPayload(
     string? DisplayName = null,
     string? Description = null);
 
+public sealed record VendorOfferingTranslationPayload(
+    string? Name = null,
+    string? Description = null);
+
 public sealed record LocalizationResult(bool Succeeded, int StatusCode, string? ErrorMessage)
 {
     public static LocalizationResult Ok(int statusCode = 200) => new(true, statusCode, null);
@@ -302,6 +308,12 @@ public interface ILocalizationService
 
     Task<VenueVendorSummaryDto> ResolveVenueVendorAsync(
         VenueVendorSummaryDto englishVendor,
+        string cultureCode,
+        bool includeDraft = false,
+        CancellationToken cancellationToken = default);
+
+    Task<VendorOfferingDto> ResolveVendorOfferingAsync(
+        VendorOfferingDto englishOffering,
         string cultureCode,
         bool includeDraft = false,
         CancellationToken cancellationToken = default);

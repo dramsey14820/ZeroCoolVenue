@@ -649,6 +649,24 @@ public sealed class LocalizationService : ILocalizationService
         return LocalizationContentMerger.MergeVenueVendor(englishVendor, overlays);
     }
 
+    public async Task<VendorOfferingDto> ResolveVendorOfferingAsync(
+        VendorOfferingDto englishOffering,
+        string cultureCode,
+        bool includeDraft = false,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(englishOffering);
+
+        var overlays = await LoadOrderedOverlaysAsync<VendorOfferingTranslationPayload>(
+            LocalizableEntityTypes.VendorOffering,
+            englishOffering.Id,
+            cultureCode,
+            includeDraft,
+            cancellationToken);
+
+        return LocalizationContentMerger.MergeVendorOffering(englishOffering, overlays);
+    }
+
     private async Task<IReadOnlyList<TPayload>> LoadOrderedOverlaysAsync<TPayload>(
         string entityType,
         Guid entityId,

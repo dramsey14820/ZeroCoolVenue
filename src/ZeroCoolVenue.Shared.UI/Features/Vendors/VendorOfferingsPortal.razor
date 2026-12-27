@@ -1,0 +1,307 @@
+@page "/vendor/offerings"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVendor)]
+@inject IVendorOfferingService VendorOfferingService
+
+<PageTitle>Vendor Portal | Offerings</PageTitle>
+
+<section class="offering-portal-page" aria-labelledby="vendor-offerings-heading">
+    <header class="offering-hero" data-testid="vendor-offerings-hero">
+        <div class="offering-hero__intro">
+            <p class="offering-eyebrow">Vendor Portal</p>
+            <h1 id="vendor-offerings-heading">Your Service Offerings</h1>
+            <p class="offering-subtitle">
+                Define add-on offerings, pricing models, minimums, lead times, and daily capacity notes. The venue controls which offerings appear publicly on its site.
+            </p>
+        </div>
+        <div class="offering-stat-pill">
+            <span>Active Offerings</span>
+            <strong>@_offerings.Count(o => o.IsActive)</strong>
+        </div>
+    </header>
+
+    <nav class="offering-nav" aria-label="Vendor portal sections">
+        <a href="/vendor" class="offering-nav__link">Profile</a>
+        <a href="/vendor/offerings" class="offering-nav__link offering-nav__link--active">Offerings</a>
+        <span class="offering-nav__soon">Booking Requests</span>
+        <span class="offering-nav__soon">Documents &amp; Licenses</span>
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="offering-banner offering-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="offering-banner offering-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="offering-panel" aria-labelledby="create-offering-heading">
+        <h2 id="create-offering-heading">Add New Offering</h2>
+        @if (CreateInput is not null)
+        {
+            <EditForm Model="CreateInput" FormName="vendor-create-offering" OnValidSubmit="HandleCreateAsync" method="post" class="offering-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="offering-grid">
+                    <div class="offering-field">
+                        <label for="vo-name">Offering Name</label>
+                        <InputText id="vo-name" @bind-Value="CreateInput.Name" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-category">Category</label>
+                        <InputSelect id="vo-category" @bind-Value="CreateInput.Category">
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-pricing">Pricing Model</label>
+                        <InputSelect id="vo-pricing" @bind-Value="CreateInput.PricingModel">
+                            <option value="@VendorPricingModels.Flat">Flat Price</option>
+                            <option value="@VendorPricingModels.PerHour">Per Hour</option>
+                            <option value="@VendorPricingModels.PerGuest">Per Guest (with Minimum)</option>
+                            <option value="@VendorPricingModels.Quantity">Quantity (e.g. Officers/Bartenders)</option>
+                        </InputSelect>
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-price">Unit Price (USD)</label>
+                        <InputNumber id="vo-price" @bind-Value="CreateInput.UnitPriceDollars" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-min-guests">Minimum Guest Count (Optional)</label>
+                        <InputNumber id="vo-min-guests" @bind-Value="CreateInput.MinimumGuestCount" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-min-charge">Minimum Charge USD (Optional)</label>
+                        <InputNumber id="vo-min-charge" @bind-Value="CreateInput.MinimumChargeDollars" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-max-qty">Max Quantity (Optional)</label>
+                        <InputNumber id="vo-max-qty" @bind-Value="CreateInput.MaxQuantity" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-lead">Lead Time (Days Before Event)</label>
+                        <InputNumber id="vo-lead" @bind-Value="CreateInput.LeadTimeDays" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-final-count">Final Guest Count Deadline (Days Before)</label>
+                        <InputNumber id="vo-final-count" @bind-Value="CreateInput.FinalCountDeadlineDaysBeforeEvent" />
+                    </div>
+                    <div class="offering-field">
+                        <label for="vo-capacity">Capacity Note (Events/Day)</label>
+                        <InputText id="vo-capacity" @bind-Value="CreateInput.CapacityNote" />
+                    </div>
+                </div>
+
+                <div class="offering-field">
+                    <label for="vo-desc">Description</label>
+                    <InputTextArea id="vo-desc" @bind-Value="CreateInput.Description" rows="3" />
+                </div>
+
+                <div class="offering-actions">
+                    <button type="submit" class="btn-luxury">Create Offering</button>
+                </div>
+            </EditForm>
+        }
+    </section>
+
+    <section class="offering-panel" aria-labelledby="vendor-offerings-list-heading">
+        <h2 id="vendor-offerings-list-heading">Offerings (@_offerings.Count)</h2>
+
+        @if (_offerings.Count == 0)
+        {
+            <p class="offering-empty">You have not added any offerings yet.</p>
+        }
+        else
+        {
+            <div class="offering-list" data-testid="vendor-offerings-list">
+                @foreach (var offering in _offerings)
+                {
+                    <article class="offering-card" data-testid="vendor-offering-card-@offering.Id">
+                        <header class="offering-card__header">
+                            <div>
+                                <h3>@offering.Name</h3>
+                                <p class="offering-card__meta">
+                                    <span>@offering.Category</span>
+                                    <span>@FormatPricing(offering)</span>
+                                    <span>Lead time: @offering.LeadTimeDays d</span>
+                                    @if (!string.IsNullOrWhiteSpace(offering.CapacityNote))
+                                    {
+                                        <span>@offering.CapacityNote</span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="offering-visibility-pill @(offering.IsVisibleOnStorefront ? "offering-visibility-pill--visible" : string.Empty)">
+                                @(offering.IsVisibleOnStorefront ? "Visible on Storefront" : "Hidden (Venue Controls)")
+                            </span>
+                        </header>
+
+                        <p class="offering-card__desc">@offering.Description</p>
+
+                        <div class="offering-card__meta">
+                            @if (offering.MinimumGuestCount.HasValue)
+                            {
+                                <span>Min guests: @offering.MinimumGuestCount</span>
+                            }
+                            @if (offering.MinimumChargeCents.HasValue)
+                            {
+                                <span>Min charge: @FormatCents(offering.MinimumChargeCents.Value)</span>
+                            }
+                            @if (offering.FinalCountDeadlineDaysBeforeEvent.HasValue)
+                            {
+                                <span>Final count deadline: T-@offering.FinalCountDeadlineDaysBeforeEvent d</span>
+                            }
+                            <span>Status: @(offering.IsActive ? "Active" : "Archived")</span>
+                        </div>
+
+                        @if (offering.IsActive)
+                        {
+                            <div class="offering-actions">
+                                <EditForm Model="ActionStub" FormName="@($"vendor-archive-{offering.Id:N}")" OnSubmit="() => HandleArchiveAsync(offering.Id)" method="post">
+                                    <button type="submit" class="offering-danger-btn">Archive</button>
+                                </EditForm>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "vendor-create-offering")]
+    private OfferingFormModel? CreateInput { get; set; }
+
+    private readonly object ActionStub = new();
+    private IReadOnlyList<VendorOfferingDto> _offerings = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CreateInput ??= new OfferingFormModel();
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var result = await VendorOfferingService.GetMyOfferingsAsync(includeInactive: true, CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _offerings = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load offerings.";
+        }
+    }
+
+    private async Task HandleCreateAsync()
+    {
+        CreateInput ??= new OfferingFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorOfferingService.CreateMyOfferingAsync(CreateInput.ToRequest(), CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create offering.";
+            return;
+        }
+
+        _statusMessage = $"Created offering \"{result.Value.Name}\". The venue will review and enable storefront visibility.";
+        CreateInput = new OfferingFormModel();
+        await ReloadAsync();
+    }
+
+    private async Task HandleArchiveAsync(Guid offeringId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VendorOfferingService.ArchiveMyOfferingAsync(offeringId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to archive offering.";
+            return;
+        }
+
+        _statusMessage = "Offering archived.";
+        await ReloadAsync();
+    }
+
+    private static string FormatPricing(VendorOfferingDto offering)
+    {
+        var unit = FormatCents(offering.UnitPriceCents);
+        return offering.PricingModel switch
+        {
+            VendorPricingModels.PerHour => $"{unit} / hr",
+            VendorPricingModels.PerGuest => $"{unit} / guest",
+            VendorPricingModels.Quantity => $"{unit} / unit",
+            _ => $"{unit} flat"
+        };
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+
+    private sealed class OfferingFormModel
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(2000, MinimumLength = 2)]
+        public string Description { get; set; } = string.Empty;
+
+        [Required]
+        public string Category { get; set; } = VendorCategories.Catering;
+
+        [Required]
+        public string PricingModel { get; set; } = VendorPricingModels.Flat;
+
+        [Range(0, 1000000)]
+        public decimal UnitPriceDollars { get; set; }
+
+        [Range(1, 10000)]
+        public int? MinimumGuestCount { get; set; }
+
+        [Range(0, 1000000)]
+        public decimal? MinimumChargeDollars { get; set; }
+
+        [Range(1, 500)]
+        public int? MaxQuantity { get; set; }
+
+        [Range(0, 365)]
+        public int LeadTimeDays { get; set; } = 7;
+
+        [Range(0, 365)]
+        public int? FinalCountDeadlineDaysBeforeEvent { get; set; }
+
+        [StringLength(300)]
+        public string? CapacityNote { get; set; }
+
+        public UpsertVendorOfferingRequest ToRequest() =>
+            new(
+                Name: Name,
+                Description: Description,
+                Category: Category,
+                PricingModel: PricingModel,
+                UnitPriceCents: (int)Math.Round(UnitPriceDollars * 100m, MidpointRounding.AwayFromZero),
+                MinimumGuestCount: MinimumGuestCount,
+                MinimumChargeCents: MinimumChargeDollars.HasValue
+                    ? (int)Math.Round(MinimumChargeDollars.Value * 100m, MidpointRounding.AwayFromZero)
+                    : null,
+                MaxQuantity: MaxQuantity,
+                LeadTimeDays: LeadTimeDays,
+                FinalCountDeadlineDaysBeforeEvent: FinalCountDeadlineDaysBeforeEvent,
+                CapacityNote: CapacityNote);
+    }
+}

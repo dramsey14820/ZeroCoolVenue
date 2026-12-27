@@ -377,3 +377,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T21:13:00,slice-76,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-integration-and-bunit-alignment
 2026-12-26T21:15:00,slice-76,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-26T21:30:00,slice-76,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,pass2-audit:PASS-atomic-invite-claim-preserve-override-admin-inline-edit
+2026-12-26T22:02:18,slice-77,Tests,qwen2.5-coder:7b,4574,1398,71.7,trimmed:lessons;slice:UI
+2026-12-26T22:07:12,slice-77,Review,qwen3:8b,13065,84,55.1,slice:UI
+2026-12-26T22:08:36,slice-77,Review2,gemma4:e4b,14885,2,76.8,slice:UI
+2026-12-26T22:09:39,slice-77,Review,qwen3:8b,14498,66,55.5,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T22:10:58,slice-77,Review2,gemma4:e4b,0,0,71.8,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-26T22:11:54,slice-77,Review2,qwen3.5:4b,15643,741,55.6,trimmed:lessons+ui-rules;fallback-of:gemma4:e4b;slice:UI
+
+2026-12-26T22:00:30,slice-77,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T22:03:00,slice-77,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-integration-pricing-and-bunit-alignment
+2026-12-26T22:04:00,slice-77,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green

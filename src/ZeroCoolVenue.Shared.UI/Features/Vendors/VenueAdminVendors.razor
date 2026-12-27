@@ -16,6 +16,7 @@
         <div class="vendor-stat-pill" aria-label="Approved vendors count">
             <span>Approved</span>
             <strong>@_vendors.Count(v => v.ApprovalStatus == VenueVendorApprovalStatuses.Approved) / @_vendors.Count</strong>
+            <a href="/admin/vendors/offerings" class="btn-luxury btn-luxury--outline">Manage Offerings</a>
         </div>
     </header>
 
