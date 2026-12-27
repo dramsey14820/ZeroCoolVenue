@@ -91,6 +91,8 @@ public class Program
             builder.Configuration.GetSection(PaymentOptions.SectionName));
         builder.Services.Configure<VendorMarketplacePolicyOptions>(
             builder.Configuration.GetSection(VendorMarketplacePolicyOptions.SectionName));
+        builder.Services.Configure<MultiVenueOptions>(
+            builder.Configuration.GetSection(MultiVenueOptions.SectionName));
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
@@ -189,6 +191,7 @@ public class Program
         });
 
         builder.Services.AddScoped<IAuthorizationHandler, SameTenantAuthorizationHandler>();
+        builder.Services.AddScoped<IAuthorizationHandler, VenueRoleAuthorizationHandler>();
         builder.Services.AddScoped<IAuthorizationHandler, VendorAccessAuthorizationHandler>();
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AppPolicies.RequireAdministrator, policy =>
@@ -197,8 +200,16 @@ public class Program
                     .AddRequirements(new SameTenantRequirement()))
             .AddPolicy(AppPolicies.RequireVenueAdmin, policy =>
                 policy.RequireAuthenticatedUser()
-                    .RequireRole(AppRoles.VenueAdmin, AppRoles.Administrator)
-                    .AddRequirements(new SameTenantRequirement()))
+                    .AddRequirements(new VenueRoleRequirement(VenueMembershipRoles.Manager)))
+            .AddPolicy(AppPolicies.RequireVenueReadOnly, policy =>
+                policy.RequireAuthenticatedUser()
+                    .AddRequirements(new VenueRoleRequirement(VenueMembershipRoles.ReadOnly)))
+            .AddPolicy(AppPolicies.RequireVenueManager, policy =>
+                policy.RequireAuthenticatedUser()
+                    .AddRequirements(new VenueRoleRequirement(VenueMembershipRoles.Manager)))
+            .AddPolicy(AppPolicies.RequireVenueOwner, policy =>
+                policy.RequireAuthenticatedUser()
+                    .AddRequirements(new VenueRoleRequirement(VenueMembershipRoles.Owner)))
             .AddPolicy(AppPolicies.RequireVenueCustomer, policy =>
                 policy.RequireAuthenticatedUser()
                     .RequireRole(AppRoles.VenueCustomer)
@@ -212,6 +223,7 @@ public class Program
                     .AddRequirements(new SameTenantRequirement()));
 
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
+        builder.Services.AddScoped<IVenueMembershipService, VenueMembershipService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();

@@ -66,29 +66,72 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
             .Select(r => (Guid?)r.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var activeAdminsByTenant = new Dictionary<Guid, int>();
-        var totalVenueAdmins = 0;
+        var activeAdminsByTenant = new Dictionary<Guid, HashSet<Guid>>();
+        var allAdminUserIds = new HashSet<Guid>();
+
+        var membershipRows = await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Where(m => m.User != null)
+            .Select(m => new
+            {
+                m.UserId,
+                m.TenantId,
+                MembershipActive = m.IsActive,
+                UserActive = m.User!.IsActive
+            })
+            .ToListAsync(cancellationToken);
+
+        var usersWithMemberships = membershipRows.Select(m => m.UserId).ToHashSet();
+        foreach (var row in membershipRows)
+        {
+            allAdminUserIds.Add(row.UserId);
+            if (row.MembershipActive && row.UserActive)
+            {
+                if (!activeAdminsByTenant.TryGetValue(row.TenantId, out var set))
+                {
+                    set = [];
+                    activeAdminsByTenant[row.TenantId] = set;
+                }
+
+                set.Add(row.UserId);
+            }
+        }
 
         if (venueAdminRoleId.HasValue)
         {
-            var adminCounts = await (
+            var legacyAdmins = await (
                 from user in _dbContext.Users.AsNoTracking()
                 join userRole in _dbContext.UserRoles.AsNoTracking() on user.Id equals userRole.UserId
                 where userRole.RoleId == venueAdminRoleId.Value && user.TenantId.HasValue
-                group user by new { TenantId = user.TenantId!.Value, user.IsActive } into grouped
                 select new
                 {
-                    grouped.Key.TenantId,
-                    grouped.Key.IsActive,
-                    Count = grouped.Count()
+                    user.Id,
+                    TenantId = user.TenantId!.Value,
+                    user.IsActive
                 }).ToListAsync(cancellationToken);
 
-            totalVenueAdmins = adminCounts.Sum(x => x.Count);
-            foreach (var item in adminCounts.Where(x => x.IsActive))
+            foreach (var item in legacyAdmins)
             {
-                activeAdminsByTenant[item.TenantId] = item.Count;
+                if (usersWithMemberships.Contains(item.Id))
+                {
+                    continue;
+                }
+
+                allAdminUserIds.Add(item.Id);
+                if (item.IsActive)
+                {
+                    if (!activeAdminsByTenant.TryGetValue(item.TenantId, out var set))
+                    {
+                        set = [];
+                        activeAdminsByTenant[item.TenantId] = set;
+                    }
+
+                    set.Add(item.Id);
+                }
             }
         }
+
+        var totalVenueAdmins = allAdminUserIds.Count;
 
         var totalVenueCustomers = 0;
         if (venueCustomerRoleId.HasValue)
@@ -107,7 +150,7 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
                 .ThenBy(d => d.HostName, StringComparer.Ordinal)
                 .FirstOrDefault()?.HostName;
 
-            var usedSeats = activeAdminsByTenant.GetValueOrDefault(t.Id);
+            var usedSeats = activeAdminsByTenant.TryGetValue(t.Id, out var seatSet) ? seatSet.Count : 0;
 
             return new TenantSummaryResponse(
                 Id: t.Id,
@@ -366,6 +409,19 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
             return PlatformResult.Fail<TenantDetailResponse>(StatusCodes.Status400BadRequest, errors);
         }
 
+        _dbContext.UserVenueMemberships.Add(new UserVenueMembership
+        {
+            Id = Guid.NewGuid(),
+            UserId = adminUser.Id,
+            TenantId = tenantId,
+            Role = VenueMembershipRoles.Owner,
+            IsPrimaryOwner = true,
+            IsActive = true,
+            CreatedAtUtc = nowUtc,
+            UpdatedAtUtc = nowUtc
+        });
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
         if (transaction is not null)
         {
             await transaction.CommitAsync(cancellationToken);
@@ -580,6 +636,12 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
 
     private async Task<int> CountActiveVenueAdminsAsync(Guid tenantId, CancellationToken cancellationToken)
     {
+        var activeMemberIds = (await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId && m.IsActive && m.User != null && m.User.IsActive)
+            .Select(m => m.UserId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+
         var venueAdminRoleId = await _dbContext.Roles
             .AsNoTracking()
             .Where(r => r.Name == AppRoles.VenueAdmin)
@@ -588,16 +650,32 @@ public sealed partial class PlatformAdminService : IPlatformAdminService
 
         if (!venueAdminRoleId.HasValue)
         {
-            return 0;
+            return activeMemberIds.Count;
         }
 
-        return await (
+        var usersWithAnyMembership = (await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Select(m => m.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
+
+        var legacyIds = await (
             from user in _dbContext.Users.AsNoTracking()
             join userRole in _dbContext.UserRoles.AsNoTracking() on user.Id equals userRole.UserId
             where userRole.RoleId == venueAdminRoleId.Value
                 && user.TenantId == tenantId
                 && user.IsActive
-            select user.Id).CountAsync(cancellationToken);
+            select user.Id).ToListAsync(cancellationToken);
+
+        foreach (var id in legacyIds)
+        {
+            if (!usersWithAnyMembership.Contains(id))
+            {
+                activeMemberIds.Add(id);
+            }
+        }
+
+        return activeMemberIds.Count;
     }
 
     private void EvictTenantCache(Tenant tenant)

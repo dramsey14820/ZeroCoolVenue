@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Identity;
@@ -114,6 +116,85 @@ public static class IdentitySeeder
             throw new InvalidOperationException($"Failed to assign role '{role}' to '{normalizedEmail}': {errors}");
         }
 
+        return user;
+    }
+
+    public static async Task<ApplicationUser> EnsureVenueMemberAsync(
+        AppDbContext dbContext,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
+        TimeProvider timeProvider,
+        string email,
+        string password,
+        string fullName,
+        Guid tenantId,
+        string venueRole,
+        bool isPrimaryOwner = false,
+        bool isActive = true,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        if (!VenueMembershipRoles.IsValid(venueRole))
+        {
+            throw new ArgumentException($"Invalid venue membership role '{venueRole}'.", nameof(venueRole));
+        }
+
+        var user = await EnsureUserAsync(
+            userManager,
+            roleManager,
+            timeProvider,
+            email,
+            password,
+            fullName,
+            AppRoles.VenueAdmin,
+            tenantId,
+            isActive: true,
+            cancellationToken: cancellationToken);
+
+        var nowUtc = timeProvider.GetUtcNow();
+        var existing = await dbContext.UserVenueMemberships
+            .FirstOrDefaultAsync(m => m.UserId == user.Id && m.TenantId == tenantId, cancellationToken);
+
+        if (isPrimaryOwner && isActive)
+        {
+            var otherPrimaries = await dbContext.UserVenueMemberships
+                .Where(m => m.TenantId == tenantId && m.IsPrimaryOwner && m.UserId != user.Id)
+                .ToListAsync(cancellationToken);
+            if (otherPrimaries.Count > 0)
+            {
+                foreach (var other in otherPrimaries)
+                {
+                    other.IsPrimaryOwner = false;
+                    other.UpdatedAtUtc = nowUtc;
+                }
+
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        if (existing is null)
+        {
+            dbContext.UserVenueMemberships.Add(new UserVenueMembership
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                TenantId = tenantId,
+                Role = venueRole.Trim(),
+                IsPrimaryOwner = isPrimaryOwner && isActive && string.Equals(venueRole.Trim(), VenueMembershipRoles.Owner, StringComparison.Ordinal),
+                IsActive = isActive,
+                CreatedAtUtc = nowUtc,
+                UpdatedAtUtc = nowUtc
+            });
+        }
+        else
+        {
+            existing.Role = venueRole.Trim();
+            existing.IsPrimaryOwner = isPrimaryOwner && isActive && string.Equals(venueRole.Trim(), VenueMembershipRoles.Owner, StringComparison.Ordinal);
+            existing.IsActive = isActive;
+            existing.UpdatedAtUtc = nowUtc;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
         return user;
     }
 }

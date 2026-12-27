@@ -441,3 +441,15 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T23:56:00,slice-82,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-settlement-finalcount-and-bunit-alignment
 2026-12-26T23:57:00,slice-82,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T00:09:00,slice-82,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-merchant-of-record-customer-idor-deadline-refund-cap-csv-formula-injection
+2026-12-27T01:01:46,slice-83,Tests,qwen2.5-coder:7b,4490,1822,80,trimmed:lessons
+2026-12-27T01:10:00,slice-83,Review,qwen3:8b,10635,347,60.8,
+2026-12-27T01:11:23,slice-83,Review2,gemma4:e4b,12165,2,76.4,
+2026-12-27T01:13:36,slice-83,Review,qwen3:8b,10248,324,81.9,
+2026-12-27T01:14:57,slice-83,Review2,gemma4:e4b,11871,2,74.8,
+2026-12-27T01:16:32,slice-83,Review,qwen3:8b,8440,480,66.6,
+2026-12-27T01:17:53,slice-83,Review2,gemma4:e4b,9590,2,74.4,
+
+2026-12-27T01:00:00,slice-83,Stage2,gemini-neon-high,0,0,0,slice:Logic;inspect-first-decisions-approved
+2026-12-27T01:03:00,slice-83,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-membership-sqlite-integration-alignment
+2026-12-27T01:05:00,slice-83,Implement,gemini-neon-high,0,0,0,slice:Logic;multi-file-auth-efcore-membership-refactor
+2026-12-27T01:18:00,slice-83,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-membership-authoritative-no-stale-claim-fallback-primary-owner-unique-idempotent-backfill

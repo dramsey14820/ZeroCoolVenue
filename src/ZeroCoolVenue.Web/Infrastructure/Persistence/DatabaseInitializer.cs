@@ -350,6 +350,26 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_settlement_ledger_tenant_res_vendor ON settlement_ledger_entries (tenant_id, reservation_id, venue_vendor_id);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlMultiVenueMembershipSchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS user_venue_memberships (
+            id uuid NOT NULL PRIMARY KEY,
+            user_id uuid NOT NULL REFERENCES users("Id") ON DELETE CASCADE,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            role character varying(32) NOT NULL DEFAULT 'Owner',
+            is_primary_owner boolean NOT NULL DEFAULT FALSE,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_user_venue_memberships_user_tenant ON user_venue_memberships (user_id, tenant_id);",
+        "CREATE INDEX IF NOT EXISTS ix_user_venue_memberships_tenant_active ON user_venue_memberships (tenant_id, is_active, role);",
+        "CREATE INDEX IF NOT EXISTS ix_user_venue_memberships_user_active ON user_venue_memberships (user_id, is_active);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_user_venue_memberships_tenant_primary_owner ON user_venue_memberships (tenant_id) WHERE is_primary_owner = TRUE AND is_active = TRUE;"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -414,6 +434,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlVendorMarketplaceSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlMultiVenueMembershipSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
@@ -503,6 +528,8 @@ public static partial class DatabaseInitializer
                     cancellationToken: cancellationToken);
             }
         }
+
+        await VenueMembershipBackfiller.BackfillFromLegacyUsersAsync(dbContext, timeProvider, cancellationToken);
     }
 
     private static bool IsInMemorySqlite(AppDbContext dbContext)

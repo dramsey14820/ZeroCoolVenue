@@ -12,6 +12,9 @@ public static class AppPolicies
 {
     public const string RequireAdministrator = "RequireAdministrator";
     public const string RequireVenueAdmin = "RequireVenueAdmin";
+    public const string RequireVenueReadOnly = "RequireVenueReadOnly";
+    public const string RequireVenueManager = "RequireVenueManager";
+    public const string RequireVenueOwner = "RequireVenueOwner";
     public const string RequireVenueCustomer = "RequireVenueCustomer";
     public const string RequireVendor = "RequireVendor";
     public const string RequireTenantAccess = "RequireTenantAccess";

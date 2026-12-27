@@ -204,3 +204,26 @@ The following capabilities are **explicitly deferred past v1** and tracked in th
 - **Slice 65** (`UI`, `Risk: Low`) — VenueAdmin Page & Block Builder (`/admin/pages`, `/admin/pages/{Id}` with Draft/Preview/Publish) + reusable Image/Video Media Picker modal.
 - **Slice 66** (`UI`, `Risk: Low`) — Dedicated Site-Wide Style Studio (`/admin/design`) + SuperAdmin cross-tenant CMS management access.
 
+---
+
+## 11. Approved Phase 4 Roadmap — Multiple Venue Locations Under One Owner (Slices 83–88)
+
+### Inspect-First Architectural Decisions (Approved)
+1. **Ownership & Per-Venue Roles (Option 1A)**: Additive `user_venue_memberships` join table (`UserId`, `TenantId`, `Role`: `Owner | Manager | ReadOnly`, `IsPrimaryOwner`, `IsActive`) with idempotent backfill from existing `VenueAdmin` users (`users.tenant_id` -> `Owner`). All venue admin/staff authorization evaluates against `user_venue_memberships` for the active `ITenantContext.TenantId`; `ApplicationUser.TenantId` remains for `VenueCustomer` and backwards compatibility.
+2. **Admin Venue Context & Single-Login Switching (Option 2A)**: URL-scoped admin context on the current origin (`/admin/v/{slug}/...` + `X-Venue-Slug` / `?venue=` for `/api/admin/*`) while keeping `/admin/*` unchanged for single-venue owners. Supports single login across separate custom domains (`www.venue-a.com` and `www.venue-b.com`), bookmarked admin links, explicit `403` / Access Denied (never silent redirect) for unauthorized venues, and 100% Host-driven public sites.
+3. **Marketplace Shared Vendor Relationships (Option 3A)**: Curated vendor marketplace (Slices 75–82) is already built. Keep `VenueVendor` and `VendorOffering` per-venue; add a sibling-venue pre-fill shortcut when approving at Location B reusing the vendor's existing `VendorAccount` (no re-registration), expose vendor documents across their linked venues, and keep approval and document verification explicitly per-venue.
+
+### Policy Defaults (Configurable Seams — Not Hardcoded Product Decisions)
+1. **Billing Model (`SaasBillingOptions`)**: Default **per-venue SaaS subscription** — each venue has its own `VenueSubscription` record behind a pricing configuration seam keyed by plan code / venue count (enabling future multi-location bundles/discounts without schema or checkout rework). One venue's lapsed subscription suspends only that venue, never sibling venues.
+2. **Owner Public Landing Page**: Default **OFF** (`MultiVenueOptions.EnableOwnerPublicLanding = false`). No public cross-links or owner directory between locations.
+3. **Who Can Add a Venue**: Default **platform-admin-assisted** (`MultiVenueOptions.AllowSelfServeVenueCreation = false`). Platform Admin creates/links an additional venue to an existing owner from `/superadmin`; data model and switcher do not assume admin-assisted creation so self-serve can be enabled later without rework.
+
+### Vertical-Slice Roadmap (Slices 83–88)
+- **Slice 83** (`Logic`, `Risk: High`) — Membership Data Model (`user_venue_memberships`), Idempotent Backfill Migration & Per-Venue Role Resolution (`IVenueMembershipService`, `VenueRoleAuthorizationHandler`, `SameTenantGuard`, `AuthService`). No UI change; single-venue behavior identical.
+- **Slice 84** (`UI`, `Risk: High`) — Admin Venue Context Routing (`/admin/v/{slug}/...`), Multi-Venue Switcher Chrome, Persistent Current-Venue Indicator & Explicit Denial on Unauthorized Venues.
+- **Slice 85** (`Logic`, `Risk: High`) — Full Authorization Audit Across Admin Pages/Endpoints/Jobs, Per-Venue Staff Roles (`Owner` / `Manager` / `ReadOnly`) Enforcement & Cross-Venue Security Tests (Owner, Staff, Vendor).
+- **Slice 86** (`UI`, `Risk: High`) — Platform-Admin Add/Link Venue Flow (Fresh Defaults, Public Routing Identity, Last-Venue Protection) & Per-Venue SaaS Subscription Billing Seam (`SaasBillingOptions`, `VenueSubscription`, `ISaasBillingService`).
+- **Slice 87** (`UI`, `Risk: High`) — Shared Vendor Relationships Across an Owner's Locations (Sibling Approval Pre-Fill Shortcut, `VendorAccount` Reuse, Cross-Venue Vendor Document Visibility with Per-Venue Verification).
+- **Slice 88** (`UI`, `Risk: Low`) — Read-Only Owner Rollup Reporting Across Locations (Shared Bookings/Revenue Definition, Selectable Date Range, Staff Venue Scoping, Explicit Click-Through Context Switch).
+
+

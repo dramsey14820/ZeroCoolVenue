@@ -195,23 +195,62 @@ public sealed partial class VenueAdminService : IVenueAdminService
             return VenueAdminResult.Fail<VenueTeamResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
         }
 
-        var venueAdminRoleId = await GetVenueAdminRoleIdAsync(cancellationToken);
-        var members = new List<VenueTeamMemberResponse>();
+        var membershipRows = await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Include(m => m.User)
+            .Where(m => m.TenantId == tenantId && m.User != null)
+            .ToListAsync(cancellationToken);
 
+        var membersByUserId = new Dictionary<Guid, VenueTeamMemberResponse>();
+        foreach (var m in membershipRows)
+        {
+            if (m.User is null)
+            {
+                continue;
+            }
+
+            membersByUserId[m.UserId] = new VenueTeamMemberResponse(
+                m.UserId,
+                m.User.FullName,
+                m.User.Email ?? string.Empty,
+                m.IsActive && m.User.IsActive,
+                m.User.CreatedAtUtc);
+        }
+
+        var venueAdminRoleId = await GetVenueAdminRoleIdAsync(cancellationToken);
         if (venueAdminRoleId.HasValue)
         {
-            members = await (
+            var usersWithAnyMembership = await _dbContext.UserVenueMemberships
+                .AsNoTracking()
+                .Select(m => m.UserId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            var membershipUserSet = usersWithAnyMembership.ToHashSet();
+
+            var legacyMembers = await (
                 from user in _dbContext.Users.AsNoTracking()
                 join userRole in _dbContext.UserRoles.AsNoTracking() on user.Id equals userRole.UserId
                 where userRole.RoleId == venueAdminRoleId.Value && user.TenantId == tenantId
-                orderby user.FullName, user.Email
                 select new VenueTeamMemberResponse(
                     user.Id,
                     user.FullName,
                     user.Email ?? string.Empty,
                     user.IsActive,
                     user.CreatedAtUtc)).ToListAsync(cancellationToken);
+
+            foreach (var legacy in legacyMembers)
+            {
+                if (!membershipUserSet.Contains(legacy.UserId))
+                {
+                    membersByUserId.TryAdd(legacy.UserId, legacy);
+                }
+            }
         }
+
+        var members = membersByUserId.Values
+            .OrderBy(m => m.FullName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(m => m.Email, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var usedSeats = members.Count(m => m.IsActive);
 
@@ -306,6 +345,19 @@ public sealed partial class VenueAdminService : IVenueAdminService
             return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status400BadRequest, errors);
         }
 
+        _dbContext.UserVenueMemberships.Add(new UserVenueMembership
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            TenantId = tenantId,
+            Role = VenueMembershipRoles.Manager,
+            IsPrimaryOwner = false,
+            IsActive = true,
+            CreatedAtUtc = user.CreatedAtUtc,
+            UpdatedAtUtc = user.CreatedAtUtc
+        });
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
         return VenueAdminResult.Ok(
             new VenueTeamMemberResponse(user.Id, user.FullName, user.Email ?? string.Empty, user.IsActive, user.CreatedAtUtc),
             StatusCodes.Status201Created);
@@ -331,6 +383,111 @@ public sealed partial class VenueAdminService : IVenueAdminService
         if (tenant is null)
         {
             return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
+        }
+
+        var membership = await _dbContext.UserVenueMemberships
+            .Include(m => m.User)
+            .FirstOrDefaultAsync(m => m.UserId == userId && m.TenantId == tenantId, cancellationToken);
+
+        if (membership is not null && membership.User is not null)
+        {
+            var memberUser = membership.User;
+            var currentlyActive = membership.IsActive && memberUser.IsActive;
+
+            if (!request.IsActive)
+            {
+                if (_currentUserService.UserId.HasValue && _currentUserService.UserId.Value == memberUser.Id)
+                {
+                    return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                        StatusCodes.Status400BadRequest,
+                        "You cannot deactivate your own VenueAdmin account.");
+                }
+
+                if (currentlyActive)
+                {
+                    var activeCount = await CountActiveVenueAdminsAsync(tenantId, cancellationToken);
+                    if (activeCount <= 1)
+                    {
+                        return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "Cannot deactivate the last active VenueAdmin for this venue.");
+                    }
+
+                    if (string.Equals(membership.Role, VenueMembershipRoles.Owner, StringComparison.Ordinal))
+                    {
+                        var otherActiveOwners = await _dbContext.UserVenueMemberships
+                            .AsNoTracking()
+                            .CountAsync(
+                                m => m.TenantId == tenantId
+                                     && m.UserId != userId
+                                     && m.IsActive
+                                     && m.Role == VenueMembershipRoles.Owner,
+                                cancellationToken);
+                        if (otherActiveOwners == 0)
+                        {
+                            return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                                StatusCodes.Status400BadRequest,
+                                "Cannot deactivate the last active Owner for this venue.");
+                        }
+                    }
+                }
+            }
+            else if (!currentlyActive)
+            {
+                var activeCount = await CountActiveVenueAdminsAsync(tenantId, cancellationToken);
+                if (activeCount >= tenant.MaxAdminSeats)
+                {
+                    return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                        StatusCodes.Status409Conflict,
+                        $"Admin seat quota ({activeCount}/{tenant.MaxAdminSeats}) has been reached.");
+                }
+            }
+
+            membership.IsActive = request.IsActive;
+            if (!request.IsActive)
+            {
+                membership.IsPrimaryOwner = false;
+            }
+            membership.UpdatedAtUtc = _timeProvider.GetUtcNow();
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            var hasOtherVenues = await _dbContext.UserVenueMemberships
+                .AsNoTracking()
+                .AnyAsync(m => m.UserId == userId && m.TenantId != tenantId, cancellationToken);
+
+            if (!hasOtherVenues)
+            {
+                var trackedUser = await _userManager.FindByIdAsync(userId.ToString());
+                if (trackedUser is not null && trackedUser.IsActive != request.IsActive)
+                {
+                    trackedUser.IsActive = request.IsActive;
+                    await _userManager.UpdateAsync(trackedUser);
+                }
+            }
+            else if (request.IsActive && !memberUser.IsActive)
+            {
+                var trackedUser = await _userManager.FindByIdAsync(userId.ToString());
+                if (trackedUser is not null)
+                {
+                    trackedUser.IsActive = true;
+                    await _userManager.UpdateAsync(trackedUser);
+                }
+            }
+
+            return VenueAdminResult.Ok(new VenueTeamMemberResponse(
+                memberUser.Id,
+                memberUser.FullName,
+                memberUser.Email ?? string.Empty,
+                request.IsActive,
+                memberUser.CreatedAtUtc));
+        }
+
+        var userHasAnyMembership = await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .AnyAsync(m => m.UserId == userId, cancellationToken);
+        if (userHasAnyMembership)
+        {
+            return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status404NotFound, "VenueAdmin team member not found.");
         }
 
         var user = await _userManager.Users
@@ -397,19 +554,43 @@ public sealed partial class VenueAdminService : IVenueAdminService
 
     private async Task<int> CountActiveVenueAdminsAsync(Guid tenantId, CancellationToken cancellationToken)
     {
+        var activeMemberUserIds = await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Where(m => m.TenantId == tenantId && m.IsActive && m.User != null && m.User.IsActive)
+            .Select(m => m.UserId)
+            .ToListAsync(cancellationToken);
+
+        var distinctActive = activeMemberUserIds.ToHashSet();
+
         var roleId = await GetVenueAdminRoleIdAsync(cancellationToken);
         if (!roleId.HasValue)
         {
-            return 0;
+            return distinctActive.Count;
         }
 
-        return await (
+        var usersWithAnyMembership = (await _dbContext.UserVenueMemberships
+            .AsNoTracking()
+            .Select(m => m.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
+
+        var legacyActiveIds = await (
             from user in _dbContext.Users.AsNoTracking()
             join userRole in _dbContext.UserRoles.AsNoTracking() on user.Id equals userRole.UserId
             where userRole.RoleId == roleId.Value
                 && user.TenantId == tenantId
                 && user.IsActive
-            select user.Id).CountAsync(cancellationToken);
+            select user.Id).ToListAsync(cancellationToken);
+
+        foreach (var id in legacyActiveIds)
+        {
+            if (!usersWithAnyMembership.Contains(id))
+            {
+                distinctActive.Add(id);
+            }
+        }
+
+        return distinctActive.Count;
     }
 
     private static VenueSettingsResponse MapToSettingsResponse(Tenant tenant)

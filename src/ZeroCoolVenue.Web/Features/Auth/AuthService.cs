@@ -17,13 +17,15 @@ public sealed class AuthService : IAuthService
     private readonly ITenantContext _tenantContext;
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly TimeProvider _timeProvider;
+    private readonly IVenueMembershipService? _venueMembershipService;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         ITenantContext tenantContext,
         IDbContextFactory<AppDbContext> dbContextFactory,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IVenueMembershipService? venueMembershipService = null)
     {
         ArgumentNullException.ThrowIfNull(userManager);
         ArgumentNullException.ThrowIfNull(signInManager);
@@ -35,6 +37,7 @@ public sealed class AuthService : IAuthService
         _tenantContext = tenantContext;
         _dbContextFactory = dbContextFactory;
         _timeProvider = timeProvider;
+        _venueMembershipService = venueMembershipService;
     }
 
     public async Task<AuthResult> RegisterCustomerAsync(
@@ -136,6 +139,7 @@ public sealed class AuthService : IAuthService
         var roles = (await _userManager.GetRolesAsync(user)).ToArray();
         var isAdministrator = roles.Contains(AppRoles.Administrator, StringComparer.Ordinal);
         var isVendor = roles.Contains(AppRoles.Vendor, StringComparer.Ordinal);
+        var isVenueStaffOrAdmin = roles.Contains(AppRoles.VenueAdmin, StringComparer.Ordinal);
 
         if (isAdministrator)
         {
@@ -167,6 +171,26 @@ public sealed class AuthService : IAuthService
                 return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
             }
         }
+        else if (isVenueStaffOrAdmin)
+        {
+            if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+            {
+                return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+            }
+
+            var hasMembership = _venueMembershipService is not null
+                ? await _venueMembershipService.HasAccessAsync(
+                    user.Id,
+                    _tenantContext.TenantId.Value,
+                    VenueMembershipRoles.ReadOnly,
+                    cancellationToken)
+                : user.TenantId.HasValue && user.TenantId.Value == _tenantContext.TenantId.Value;
+
+            if (!hasMembership)
+            {
+                return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+            }
+        }
         else if (!_tenantContext.IsResolved
             || !_tenantContext.TenantId.HasValue
             || !user.TenantId.HasValue
@@ -177,11 +201,15 @@ public sealed class AuthService : IAuthService
 
         await _signInManager.SignInAsync(user, request.RememberMe);
 
+        var responseTenantId = isAdministrator || isVendor
+            ? null
+            : _tenantContext.TenantId ?? user.TenantId;
+
         var response = new AuthUserResponse(
             user.Id,
             user.Email ?? normalizedEmail,
             user.FullName,
-            user.TenantId,
+            responseTenantId,
             roles);
 
         return new AuthResult(true, StatusCodes.Status200OK, null, response);

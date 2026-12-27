@@ -23,6 +23,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
+    public DbSet<UserVenueMembership> UserVenueMemberships => Set<UserVenueMembership>();
     public DbSet<GalleryMedia> GalleryMedia => Set<GalleryMedia>();
     public DbSet<VenueSpace> VenueSpaces => Set<VenueSpace>();
     public DbSet<EventPackage> EventPackages => Set<EventPackage>();
@@ -130,6 +131,39 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<UserVenueMembership>(entity =>
+        {
+            entity.ToTable("user_venue_memberships");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id").IsRequired();
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Role).HasColumnName("role").HasMaxLength(32).HasDefaultValue("Owner").IsRequired();
+            entity.Property(e => e.IsPrimaryOwner).HasColumnName("is_primary_owner").HasDefaultValue(false);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.UserId, e.TenantId }, "ux_user_venue_memberships_user_tenant").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.IsActive, e.Role }, "ix_user_venue_memberships_tenant_active");
+            entity.HasIndex(e => new { e.UserId, e.IsActive }, "ix_user_venue_memberships_user_active");
+            entity.HasIndex(e => e.TenantId, "ux_user_venue_memberships_tenant_primary_owner")
+                .IsUnique()
+                .HasFilter(isNpgsql
+                    ? "is_primary_owner = TRUE AND is_active = TRUE"
+                    : "is_primary_owner = 1 AND is_active = 1");
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<IdentityRole<Guid>>(entity => entity.ToTable("roles"));
