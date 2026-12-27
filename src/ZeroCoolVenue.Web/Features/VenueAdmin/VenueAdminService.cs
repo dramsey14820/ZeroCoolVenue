@@ -214,7 +214,9 @@ public sealed partial class VenueAdminService : IVenueAdminService
                 m.User.FullName,
                 m.User.Email ?? string.Empty,
                 m.IsActive && m.User.IsActive,
-                m.User.CreatedAtUtc);
+                m.User.CreatedAtUtc,
+                m.Role,
+                m.IsPrimaryOwner);
         }
 
         var venueAdminRoleId = await GetVenueAdminRoleIdAsync(cancellationToken);
@@ -291,6 +293,17 @@ public sealed partial class VenueAdminService : IVenueAdminService
             return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status400BadRequest, "Password is required.");
         }
 
+        var assignedRole = string.IsNullOrWhiteSpace(request.Role)
+            ? VenueMembershipRoles.Manager
+            : request.Role.Trim();
+
+        if (!VenueMembershipRoles.IsValid(assignedRole))
+        {
+            return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                StatusCodes.Status400BadRequest,
+                $"Role must be one of: {string.Join(", ", VenueMembershipRoles.All)}.");
+        }
+
         var tenantId = _tenantContext.TenantId.Value;
         var tenant = await _dbContext.Tenants
             .AsNoTracking()
@@ -350,7 +363,7 @@ public sealed partial class VenueAdminService : IVenueAdminService
             Id = Guid.NewGuid(),
             UserId = user.Id,
             TenantId = tenantId,
-            Role = VenueMembershipRoles.Manager,
+            Role = assignedRole,
             IsPrimaryOwner = false,
             IsActive = true,
             CreatedAtUtc = user.CreatedAtUtc,
@@ -359,7 +372,7 @@ public sealed partial class VenueAdminService : IVenueAdminService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return VenueAdminResult.Ok(
-            new VenueTeamMemberResponse(user.Id, user.FullName, user.Email ?? string.Empty, user.IsActive, user.CreatedAtUtc),
+            new VenueTeamMemberResponse(user.Id, user.FullName, user.Email ?? string.Empty, user.IsActive, user.CreatedAtUtc, assignedRole, false),
             StatusCodes.Status201Created);
     }
 
@@ -479,7 +492,9 @@ public sealed partial class VenueAdminService : IVenueAdminService
                 memberUser.FullName,
                 memberUser.Email ?? string.Empty,
                 request.IsActive,
-                memberUser.CreatedAtUtc));
+                memberUser.CreatedAtUtc,
+                membership.Role,
+                membership.IsPrimaryOwner));
         }
 
         var userHasAnyMembership = await _dbContext.UserVenueMemberships
@@ -543,6 +558,76 @@ public sealed partial class VenueAdminService : IVenueAdminService
             user.Email ?? string.Empty,
             user.IsActive,
             user.CreatedAtUtc));
+    }
+
+    public async Task<VenueAdminResult<VenueTeamMemberResponse>> UpdateTeamMemberRoleAsync(
+        Guid userId,
+        UpdateVenueMemberRoleRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+        }
+
+        var targetRole = request.Role?.Trim() ?? string.Empty;
+        if (!VenueMembershipRoles.IsValid(targetRole))
+        {
+            return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                StatusCodes.Status400BadRequest,
+                $"Role must be one of: {string.Join(", ", VenueMembershipRoles.All)}.");
+        }
+
+        var tenantId = _tenantContext.TenantId.Value;
+        var membership = await _dbContext.UserVenueMemberships
+            .Include(m => m.User)
+            .FirstOrDefaultAsync(m => m.UserId == userId && m.TenantId == tenantId, cancellationToken);
+
+        if (membership is null || membership.User is null)
+        {
+            return VenueAdminResult.Fail<VenueTeamMemberResponse>(StatusCodes.Status404NotFound, "Venue team member not found.");
+        }
+
+        if (membership.IsActive
+            && string.Equals(membership.Role, VenueMembershipRoles.Owner, StringComparison.Ordinal)
+            && !string.Equals(targetRole, VenueMembershipRoles.Owner, StringComparison.Ordinal))
+        {
+            var otherActiveOwners = await _dbContext.UserVenueMemberships
+                .AsNoTracking()
+                .CountAsync(
+                    m => m.TenantId == tenantId
+                         && m.UserId != userId
+                         && m.IsActive
+                         && m.Role == VenueMembershipRoles.Owner,
+                    cancellationToken);
+
+            if (otherActiveOwners == 0)
+            {
+                return VenueAdminResult.Fail<VenueTeamMemberResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "Cannot demote the last active Owner for this venue.");
+            }
+        }
+
+        membership.Role = targetRole;
+        if (!string.Equals(targetRole, VenueMembershipRoles.Owner, StringComparison.Ordinal))
+        {
+            membership.IsPrimaryOwner = false;
+        }
+
+        membership.UpdatedAtUtc = _timeProvider.GetUtcNow();
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return VenueAdminResult.Ok(new VenueTeamMemberResponse(
+            membership.User.Id,
+            membership.User.FullName,
+            membership.User.Email ?? string.Empty,
+            membership.IsActive && membership.User.IsActive,
+            membership.User.CreatedAtUtc,
+            membership.Role,
+            membership.IsPrimaryOwner));
     }
 
     private Task<Guid?> GetVenueAdminRoleIdAsync(CancellationToken cancellationToken) =>

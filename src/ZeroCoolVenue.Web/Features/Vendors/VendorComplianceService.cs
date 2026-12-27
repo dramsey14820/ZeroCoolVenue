@@ -33,6 +33,7 @@ public sealed partial class VendorComplianceService : IVendorComplianceService
     private readonly VendorMarketplacePolicyOptions _policyDefaults;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<VendorComplianceService> _logger;
+    private readonly IVenueMembershipService? _membershipService;
 
     public VendorComplianceService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -44,7 +45,8 @@ public sealed partial class VendorComplianceService : IVendorComplianceService
         IWebHostEnvironment environment,
         IOptions<VendorMarketplacePolicyOptions> policyOptions,
         TimeProvider timeProvider,
-        ILogger<VendorComplianceService> logger)
+        ILogger<VendorComplianceService> logger,
+        IVenueMembershipService? membershipService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -67,6 +69,7 @@ public sealed partial class VendorComplianceService : IVendorComplianceService
         _policyDefaults = policyOptions.Value;
         _timeProvider = timeProvider;
         _logger = logger;
+        _membershipService = membershipService;
     }
 
     public async Task<VendorResult<VendorComplianceOverviewDto>> GetMyComplianceOverviewAsync(
@@ -227,14 +230,30 @@ public sealed partial class VendorComplianceService : IVendorComplianceService
                 "Compliance document not found.");
         }
 
-        var isPlatformAdmin = _currentUserService.IsInRole(AppRoles.Administrator);
-        var isSameTenantVenueAdmin = _currentUserService.IsInRole(AppRoles.VenueAdmin)
-            && _currentUserService.TenantId.HasValue
-            && _currentUserService.TenantId == _tenantContext.TenantId;
+        var isPlatformAdmin = _currentUserService.IsAdministrator;
+        var isAuthorizedVenueMember = false;
+        if (!isPlatformAdmin && _tenantContext.TenantId.HasValue && _currentUserService.UserId.HasValue)
+        {
+            if (_membershipService is not null)
+            {
+                isAuthorizedVenueMember = await _membershipService.HasAccessAsync(
+                    _currentUserService.UserId.Value,
+                    _tenantContext.TenantId.Value,
+                    VenueMembershipRoles.ReadOnly,
+                    cancellationToken);
+            }
+            else
+            {
+                isAuthorizedVenueMember = _currentUserService.IsInRole(AppRoles.VenueAdmin)
+                    && _currentUserService.TenantId.HasValue
+                    && _currentUserService.TenantId == _tenantContext.TenantId;
+            }
+        }
 
-        if (!isPlatformAdmin && !isSameTenantVenueAdmin)
+        if (!isPlatformAdmin && !isAuthorizedVenueMember)
         {
             var isOwningVendor = _currentUserService.IsInRole(AppRoles.Vendor)
+                && !_currentUserService.TenantId.HasValue
                 && _currentUserService.UserId.HasValue
                 && doc.VenueVendor?.VendorAccount?.UserId == _currentUserService.UserId.Value;
 

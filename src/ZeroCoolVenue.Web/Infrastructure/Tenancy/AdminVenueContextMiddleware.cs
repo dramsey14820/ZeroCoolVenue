@@ -130,5 +130,6 @@ public sealed class AdminVenueContextMiddleware
 
     private static bool IsAdminApiPath(PathString path) =>
         path.StartsWithSegments("/api/admin", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWithSegments("/api/auth/venues", StringComparison.OrdinalIgnoreCase);
+        || path.StartsWithSegments("/api/auth/venues", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/vendor-documents", StringComparison.OrdinalIgnoreCase);
 }

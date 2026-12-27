@@ -9,10 +9,13 @@ public static class CalendarEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var adminGroup = endpoints.MapGroup("/api/admin/calendar")
+        var readGroup = endpoints.MapGroup("/api/admin/calendar")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
+        var writeGroup = endpoints.MapGroup("/api/admin/calendar")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/config", async (
+        readGroup.MapGet("/config", async (
             ICalendarSyncService calendarSyncService,
             CancellationToken cancellationToken) =>
         {
@@ -20,7 +23,7 @@ public static class CalendarEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapPut("/config", async (
+        writeGroup.MapPut("/config", async (
             UpdateCalendarConfigRequest request,
             ICalendarSyncService calendarSyncService,
             CancellationToken cancellationToken) =>
@@ -29,7 +32,7 @@ public static class CalendarEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapPost("/test", async (
+        writeGroup.MapPost("/test", async (
             ICalendarSyncService calendarSyncService,
             CancellationToken cancellationToken) =>
         {

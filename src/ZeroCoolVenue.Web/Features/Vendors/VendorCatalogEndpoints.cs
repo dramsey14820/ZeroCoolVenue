@@ -33,7 +33,7 @@ public static class VendorCatalogEndpoints
         {
             var result = await service.GetAdminReservationLegsAsync(reservationId, cancellationToken);
             return ToHttpResult(result);
-        }).RequireAuthorization(AppPolicies.RequireVenueAdmin);
+        }).RequireAuthorization(AppPolicies.RequireVenueReadOnly);
 
         endpoints.MapGet("/api/vendor/bookings", async (
             IVendorCatalogService service,

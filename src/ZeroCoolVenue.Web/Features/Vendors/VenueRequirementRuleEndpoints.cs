@@ -9,10 +9,13 @@ public static class VenueRequirementRuleEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
+        var readRulesGroup = endpoints.MapGroup("/api/admin/vendor-rules")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/vendor-rules")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/", async (
+        readRulesGroup.MapGet("/", async (
             bool? includeInactive,
             IVenueRequirementRuleService service,
             CancellationToken cancellationToken) =>
@@ -72,10 +75,13 @@ public static class VenueRequirementRuleEndpoints
             return ToHttpResult(result);
         }).AllowAnonymous();
 
+        var readReservationAdminGroup = endpoints.MapGroup("/api/admin/reservations")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var reservationAdminGroup = endpoints.MapGroup("/api/admin/reservations")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        reservationAdminGroup.MapGet("/{reservationId:guid}/compliance", async (
+        readReservationAdminGroup.MapGet("/{reservationId:guid}/compliance", async (
             Guid reservationId,
             IVenueRequirementRuleService service,
             CancellationToken cancellationToken) =>

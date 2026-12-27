@@ -56,10 +56,13 @@ public static class StorefrontEndpoints
         })
         .AllowAnonymous();
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/catalog")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/catalog")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/spaces", async (
+        readAdminGroup.MapGet("/spaces", async (
             IStorefrontCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {
@@ -105,7 +108,7 @@ public static class StorefrontEndpoints
             return Results.NoContent();
         });
 
-        adminGroup.MapGet("/packages", async (
+        readAdminGroup.MapGet("/packages", async (
             IStorefrontCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {

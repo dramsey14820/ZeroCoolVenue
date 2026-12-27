@@ -1,3 +1,5 @@
+using ZeroCoolVenue.Shared.UI.Features.Auth;
+
 namespace ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 
 public sealed record VenueBrandingDto(
@@ -53,7 +55,9 @@ public sealed record VenueTeamMemberResponse(
     string FullName,
     string Email,
     bool IsActive,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string Role = VenueMembershipRoles.Owner,
+    bool IsPrimaryOwner = false);
 
 public sealed record VenueTeamResponse(
     Guid TenantId,
@@ -64,9 +68,12 @@ public sealed record VenueTeamResponse(
 public sealed record AddVenueAdminRequest(
     string FullName,
     string Email,
-    string Password);
+    string Password,
+    string Role = VenueMembershipRoles.Manager);
 
 public sealed record SetVenueAdminStatusRequest(bool IsActive);
+
+public sealed record UpdateVenueMemberRoleRequest(string Role);
 
 public sealed record VenueAdminResult(bool Succeeded, int StatusCode, string? ErrorMessage)
 {
@@ -85,4 +92,5 @@ public interface IVenueAdminService
     Task<VenueAdminResult<VenueTeamResponse>> GetTeamAsync(CancellationToken cancellationToken = default);
     Task<VenueAdminResult<VenueTeamMemberResponse>> AddTeamMemberAsync(AddVenueAdminRequest request, CancellationToken cancellationToken = default);
     Task<VenueAdminResult<VenueTeamMemberResponse>> SetTeamMemberStatusAsync(Guid userId, SetVenueAdminStatusRequest request, CancellationToken cancellationToken = default);
+    Task<VenueAdminResult<VenueTeamMemberResponse>> UpdateTeamMemberRoleAsync(Guid userId, UpdateVenueMemberRoleRequest request, CancellationToken cancellationToken = default);
 }

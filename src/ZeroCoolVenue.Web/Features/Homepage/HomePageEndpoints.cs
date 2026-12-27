@@ -18,10 +18,13 @@ public static class HomePageEndpoints
         })
         .AllowAnonymous();
 
+        var readHomeGroup = endpoints.MapGroup("/api/admin/homepage")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/homepage")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet(string.Empty, async (
+        readHomeGroup.MapGet(string.Empty, async (
             IHomePageService homePageService,
             CancellationToken cancellationToken) =>
         {
@@ -38,10 +41,13 @@ public static class HomePageEndpoints
             return ToHttpResult(result);
         });
 
+        var readDesignGroup = endpoints.MapGroup("/api/admin/design")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var designGroup = endpoints.MapGroup("/api/admin/design")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        designGroup.MapGet(string.Empty, async (
+        readDesignGroup.MapGet(string.Empty, async (
             IHomePageService homePageService,
             CancellationToken cancellationToken) =>
         {

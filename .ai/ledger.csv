@@ -461,3 +461,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T01:22:00,slice-84,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-switcher-bunit-and-integration-alignment
 2026-12-27T01:23:00,slice-84,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T01:30:00,slice-84,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-admin-only-venue-override-no-silent-redirect-zero-metadata-leak-circuit-parity
+2026-12-27T01:33:24,slice-85,Tests,qwen2.5-coder:7b,3950,1387,70.5,
+2026-12-27T01:39:24,slice-85,Review,qwen3:8b,11314,268,65.1,
+2026-12-27T01:40:45,slice-85,Review2,gemma4:e4b,12771,2,74.7,
+
+2026-12-27T01:31:00,slice-85,Stage2,gemini-neon-high,0,0,0,slice:Logic;full-authorization-audit-and-policy-split
+2026-12-27T01:34:00,slice-85,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-cross-venue-owner-staff-vendor-audit-alignment
+2026-12-27T01:35:00,slice-85,Implement,gemini-neon-high,0,0,0,slice:Logic;16-endpoint-groups-readonly-manager-owner-split-and-doc-download-fix
+2026-12-27T01:41:00,slice-85,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-per-venue-role-policies-stale-claim-doc-fix-vendor-isolation-preexisting-holes-reported

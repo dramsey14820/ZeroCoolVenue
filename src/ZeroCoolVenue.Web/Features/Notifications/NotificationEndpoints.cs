@@ -9,10 +9,13 @@ public static class NotificationEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
+        var readAdmin = endpoints.MapGroup("/api/admin/notifications")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var admin = endpoints.MapGroup("/api/admin/notifications")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        admin.MapGet("/config", async (
+        readAdmin.MapGet("/config", async (
             INotificationService service,
             CancellationToken cancellationToken) =>
         {
@@ -38,7 +41,7 @@ public static class NotificationEndpoints
             return ToHttpResult(result);
         });
 
-        admin.MapGet("/logs", async (
+        readAdmin.MapGet("/logs", async (
             int? take,
             INotificationService service,
             CancellationToken cancellationToken) =>

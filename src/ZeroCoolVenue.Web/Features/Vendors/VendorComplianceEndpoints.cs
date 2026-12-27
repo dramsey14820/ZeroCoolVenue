@@ -76,10 +76,13 @@ public static class VendorComplianceEndpoints
                 fileDownloadName: result.Value.OriginalFileName);
         }).RequireAuthorization();
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/vendors/compliance", async (
+        readAdminGroup.MapGet("/vendors/compliance", async (
             Guid? venueVendorId,
             IVendorComplianceService service,
             CancellationToken cancellationToken) =>
@@ -88,7 +91,7 @@ public static class VendorComplianceEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/vendors/compliance/upcoming", async (
+        readAdminGroup.MapGet("/vendors/compliance/upcoming", async (
             bool? incompleteOnly,
             IVendorComplianceService service,
             CancellationToken cancellationToken) =>

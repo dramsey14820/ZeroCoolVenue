@@ -9,10 +9,13 @@ public static class VendorOfferingEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/vendor-offerings")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/vendor-offerings")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/", async (
+        readAdminGroup.MapGet("/", async (
             Guid? venueVendorId,
             bool? includeInactive,
             IVendorOfferingService service,

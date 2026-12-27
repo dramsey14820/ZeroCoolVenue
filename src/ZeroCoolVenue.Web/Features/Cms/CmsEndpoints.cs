@@ -58,10 +58,13 @@ public static class CmsEndpoints
         })
         .AllowAnonymous();
 
+        var readGroup = endpoints.MapGroup("/api/admin/cms")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/cms")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/pages", async (
+        readGroup.MapGet("/pages", async (
             ICmsService cmsService,
             CancellationToken cancellationToken) =>
         {
@@ -69,7 +72,7 @@ public static class CmsEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/pages/{id:guid}", async (
+        readGroup.MapGet("/pages/{id:guid}", async (
             Guid id,
             ICmsService cmsService,
             CancellationToken cancellationToken) =>
@@ -134,7 +137,7 @@ public static class CmsEndpoints
             return Results.NoContent();
         });
 
-        adminGroup.MapGet("/navigation", async (
+        readGroup.MapGet("/navigation", async (
             ICmsService cmsService,
             CancellationToken cancellationToken) =>
         {

@@ -53,10 +53,13 @@ public static class PaymentEndpoints
             return ToHttpResult(result);
         });
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/payments")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/payments")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/config", async (
+        readAdminGroup.MapGet("/config", async (
             IPaymentService paymentService,
             CancellationToken cancellationToken) =>
         {
@@ -73,7 +76,7 @@ public static class PaymentEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/history", async (
+        readAdminGroup.MapGet("/history", async (
             int? take,
             IPaymentService paymentService,
             CancellationToken cancellationToken) =>

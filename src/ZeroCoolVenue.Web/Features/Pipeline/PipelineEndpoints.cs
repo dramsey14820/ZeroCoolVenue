@@ -64,10 +64,13 @@ public static class PipelineEndpoints
         })
         .AllowAnonymous();
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/pipeline")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/pipeline")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/leads", async (
+        readAdminGroup.MapGet("/leads", async (
             string? status,
             IPipelineService pipelineService,
             CancellationToken cancellationToken) =>
@@ -86,7 +89,7 @@ public static class PipelineEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/reservations", async (
+        readAdminGroup.MapGet("/reservations", async (
             string? status,
             IPipelineService pipelineService,
             CancellationToken cancellationToken) =>

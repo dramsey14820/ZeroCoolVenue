@@ -9,11 +9,19 @@ public static class VenueAdminEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints
+        var readGroup = endpoints
+            .MapGroup("/api/admin")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
+        var writeGroup = endpoints
             .MapGroup("/api/admin")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        group.MapGet("/settings", async (
+        var ownerGroup = endpoints
+            .MapGroup("/api/admin")
+            .RequireAuthorization(AppPolicies.RequireVenueOwner);
+
+        readGroup.MapGet("/settings", async (
             IVenueAdminService venueAdminService,
             CancellationToken cancellationToken) =>
         {
@@ -29,7 +37,7 @@ public static class VenueAdminEndpoints
             return Results.Ok(result.Value);
         });
 
-        group.MapPut("/settings", async (
+        writeGroup.MapPut("/settings", async (
             UpdateVenueSettingsRequest request,
             IVenueAdminService venueAdminService,
             CancellationToken cancellationToken) =>
@@ -46,7 +54,7 @@ public static class VenueAdminEndpoints
             return Results.Ok(result.Value);
         });
 
-        group.MapGet("/team", async (
+        readGroup.MapGet("/team", async (
             IVenueAdminService venueAdminService,
             CancellationToken cancellationToken) =>
         {
@@ -62,7 +70,7 @@ public static class VenueAdminEndpoints
             return Results.Ok(result.Value);
         });
 
-        group.MapPost("/team", async (
+        ownerGroup.MapPost("/team", async (
             AddVenueAdminRequest request,
             IVenueAdminService venueAdminService,
             CancellationToken cancellationToken) =>
@@ -79,7 +87,7 @@ public static class VenueAdminEndpoints
             return Results.Created($"/api/admin/team/{result.Value.UserId}", result.Value);
         });
 
-        group.MapPatch("/team/{userId:guid}/status", async (
+        ownerGroup.MapPatch("/team/{userId:guid}/status", async (
             Guid userId,
             SetVenueAdminStatusRequest request,
             IVenueAdminService venueAdminService,
@@ -90,6 +98,24 @@ public static class VenueAdminEndpoints
             {
                 return Results.Problem(
                     title: "Team member status update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        ownerGroup.MapPut("/team/{userId:guid}/role", async (
+            Guid userId,
+            UpdateVenueMemberRoleRequest request,
+            IVenueAdminService venueAdminService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await venueAdminService.UpdateTeamMemberRoleAsync(userId, request, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Team member role update failed",
                     detail: result.ErrorMessage,
                     statusCode: result.StatusCode);
             }

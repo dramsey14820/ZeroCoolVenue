@@ -24,10 +24,13 @@ public static class GalleryEndpoints
         })
         .AllowAnonymous();
 
+        var readGroup = endpoints.MapGroup("/api/admin/gallery")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/gallery")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet(string.Empty, async (
+        readGroup.MapGet(string.Empty, async (
             string? usageScope,
             string? mediaType,
             string? category,
@@ -200,7 +203,7 @@ public static class GalleryEndpoints
             return Results.NoContent();
         });
 
-        adminGroup.MapGet("/storage-config", async (
+        readGroup.MapGet("/storage-config", async (
             IGalleryMediaService galleryService,
             CancellationToken cancellationToken) =>
         {

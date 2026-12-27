@@ -20,6 +20,9 @@ public static class VendorSettlementEndpoints
             return ToHttpResult(result);
         }).RequireAuthorization(AppPolicies.RequireVenueCustomer);
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
@@ -33,7 +36,7 @@ public static class VendorSettlementEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/vendors/settlement", async (
+        readAdminGroup.MapGet("/vendors/settlement", async (
             Guid? reservationId,
             Guid? venueVendorId,
             IVendorSettlementService service,
@@ -52,7 +55,7 @@ public static class VendorSettlementEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/vendors/settlement/export.csv", async (
+        readAdminGroup.MapGet("/vendors/settlement/export.csv", async (
             Guid? reservationId,
             Guid? venueVendorId,
             HttpContext httpContext,
@@ -73,7 +76,7 @@ public static class VendorSettlementEndpoints
                 fileDownloadName: "vendor-settlement-ledger.csv");
         });
 
-        adminGroup.MapGet("/vendors/roster/event-day", async (
+        readAdminGroup.MapGet("/vendors/roster/event-day", async (
             Guid? reservationId,
             IVendorSettlementService service,
             CancellationToken cancellationToken) =>

@@ -9,10 +9,13 @@ public static class VendorManagementEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/vendors")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/vendors")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/", async (
+        readAdminGroup.MapGet("/", async (
             string? status,
             IVendorManagementService service,
             CancellationToken cancellationToken) =>
@@ -21,7 +24,7 @@ public static class VendorManagementEndpoints
             return ToHttpResult(result);
         });
 
-        adminGroup.MapGet("/{venueVendorId:guid}", async (
+        readAdminGroup.MapGet("/{venueVendorId:guid}", async (
             Guid venueVendorId,
             IVendorManagementService service,
             CancellationToken cancellationToken) =>

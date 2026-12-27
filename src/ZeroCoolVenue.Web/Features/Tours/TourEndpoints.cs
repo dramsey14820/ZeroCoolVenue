@@ -48,10 +48,13 @@ public static class TourEndpoints
             return Results.Created($"/api/admin/tours/{result.Value!.BookingId}", result.Value);
         });
 
+        var readAdminGroup = endpoints.MapGroup("/api/admin/tours")
+            .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
+
         var adminGroup = endpoints.MapGroup("/api/admin/tours")
             .RequireAuthorization(AppPolicies.RequireVenueAdmin);
 
-        adminGroup.MapGet("/", async (
+        readAdminGroup.MapGet("/", async (
             string? status,
             ITourBookingService tourBookingService,
             CancellationToken cancellationToken) =>
