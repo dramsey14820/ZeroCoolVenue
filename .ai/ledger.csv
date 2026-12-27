@@ -397,3 +397,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T22:21:00,slice-78,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-integration-stripe-and-bunit-alignment
 2026-12-26T22:22:00,slice-78,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-26T22:31:00,slice-78,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-ssr-form-binding-for-addons-and-quantities
+2026-12-26T22:39:11,slice-79,Tests,qwen2.5-coder:7b,4907,1562,74.9,trimmed:lessons;slice:UI
+2026-12-26T22:45:25,slice-79,Review,qwen3:8b,9820,2,50.9,slice:UI
+2026-12-26T22:46:46,slice-79,Review2,gemma4:e4b,10879,2,74.1,slice:UI
+2026-12-26T22:47:48,slice-79,Review,qwen3:8b,11877,90,54.7,slice:UI
+2026-12-26T22:49:10,slice-79,Review2,gemma4:e4b,13386,2,74.6,slice:UI
+
+2026-12-26T22:37:00,slice-79,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T22:40:00,slice-79,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-webhook-refund-and-bunit-alignment
+2026-12-26T22:41:00,slice-79,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-26T22:50:00,slice-79,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-atomic-decision-idempotent-refund-privacy-and-tenant-sweep

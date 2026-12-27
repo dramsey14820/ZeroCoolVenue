@@ -25,6 +25,10 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.TestNotification => RenderTestNotification(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.VendorInvite => RenderVendorInvite(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.VendorProfileAwaitingApproval => RenderVendorProfileAwaitingApproval(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorBookingRequest => RenderVendorBookingRequest(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorLegAccepted => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Confirmed", "Vendor Confirmed Booking Add-On"),
+            NotificationTemplates.VendorLegDeclined => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Declined", "Vendor Declined Booking Add-On (Refund Issued)"),
+            NotificationTemplates.VendorLegExpired => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Expired", "Vendor Hold Expired (Refund Issued)"),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -198,6 +202,67 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             "<p>Nothing appears publicly on your site until you approve this vendor.</p>");
 
         var sms = TruncateSms($"{venuePlain}: Vendor {businessPlain} is awaiting your approval.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorBookingRequest(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "Vendor Partner");
+        var offeringPlain = GetToken(tokens, "OfferingName", "Event Service");
+        var eventDatePlain = GetToken(tokens, "EventDate", "upcoming event");
+        var amountPlain = GetToken(tokens, "AmountDisplay", "$0.00");
+        var expiresPlain = GetToken(tokens, "HoldExpiresAtUtc", "within 48 hours");
+        var respondUrlPlain = GetToken(tokens, "RespondUrl", string.Empty);
+
+        var subject = SanitizeHeader($"Action Required: New Booking Request ({eventDatePlain}) — {venuePlain}");
+        var plain = $"Hello {vendorPlain},\n\nYou have a new booking request at {venuePlain} for {offeringPlain} on {eventDatePlain} ({amountPlain})." +
+            $"\nPlease accept or decline before {expiresPlain}." +
+            (string.IsNullOrWhiteSpace(respondUrlPlain) ? string.Empty : $"\nRespond here: {respondUrlPlain}");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "New Vendor Booking Request",
+            $"<p>Hello {WebUtility.HtmlEncode(vendorPlain)},</p>" +
+            $"<p>You have a new request-to-book add-on at <strong>{venueHtml}</strong>:</p>" +
+            $"<p><strong>{WebUtility.HtmlEncode(offeringPlain)}</strong> on <strong>{WebUtility.HtmlEncode(eventDatePlain)}</strong> ({WebUtility.HtmlEncode(amountPlain)}).</p>" +
+            $"<p>Please accept or decline before <strong>{WebUtility.HtmlEncode(expiresPlain)}</strong>. Unanswered holds expire automatically.</p>" +
+            (string.IsNullOrWhiteSpace(respondUrlPlain)
+                ? string.Empty
+                : $"<p>Respond now: <a href=\"{WebUtility.HtmlEncode(respondUrlPlain)}\">{WebUtility.HtmlEncode(respondUrlPlain)}</a></p>"));
+
+        var sms = TruncateSms($"{venuePlain}: New booking request for {offeringPlain} on {eventDatePlain}. Respond before {expiresPlain}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorLegDecision(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens,
+        string statusLabel,
+        string heading)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "Vendor");
+        var offeringPlain = GetToken(tokens, "OfferingName", "Add-on service");
+        var eventDatePlain = GetToken(tokens, "EventDate", "your event");
+        var refundPlain = GetToken(tokens, "RefundDisplay", string.Empty);
+        var reasonPlain = GetToken(tokens, "DecisionReason", string.Empty);
+
+        var subject = SanitizeHeader($"Vendor Add-On {statusLabel}: {offeringPlain} — {venuePlain}");
+        var plain = $"Update from {venuePlain}:\n\n{vendorPlain} ({offeringPlain}) for {eventDatePlain} is now {statusLabel}." +
+            (string.IsNullOrWhiteSpace(refundPlain) ? string.Empty : $"\nRefund issued: {refundPlain}.") +
+            (string.IsNullOrWhiteSpace(reasonPlain) ? string.Empty : $"\nNote: {reasonPlain}");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            WebUtility.HtmlEncode(heading),
+            $"<p><strong>{WebUtility.HtmlEncode(vendorPlain)}</strong> — {WebUtility.HtmlEncode(offeringPlain)} for <strong>{WebUtility.HtmlEncode(eventDatePlain)}</strong> is now <strong>{WebUtility.HtmlEncode(statusLabel)}</strong>.</p>" +
+            (string.IsNullOrWhiteSpace(refundPlain) ? string.Empty : $"<p>Refund issued to original payment method: <strong>{WebUtility.HtmlEncode(refundPlain)}</strong>.</p>") +
+            (string.IsNullOrWhiteSpace(reasonPlain) ? string.Empty : $"<p>Note: {WebUtility.HtmlEncode(reasonPlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain}: {vendorPlain} ({offeringPlain}) for {eventDatePlain} is now {statusLabel}.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

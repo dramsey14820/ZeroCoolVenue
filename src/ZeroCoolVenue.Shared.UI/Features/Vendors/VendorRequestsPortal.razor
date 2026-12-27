@@ -1,0 +1,160 @@
+@page "/vendor/requests"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVendor)]
+@inject IVendorCatalogService VendorCatalogService
+@inject IVendorBookingRequestService BookingRequestService
+
+<PageTitle>Vendor Portal | Booking Requests</PageTitle>
+
+<section class="vreq-page" aria-labelledby="vendor-requests-heading">
+    <header class="vreq-hero" data-testid="vendor-requests-hero">
+        <div class="vreq-hero__intro">
+            <p class="vreq-eyebrow">Vendor Portal</p>
+            <h1 id="vendor-requests-heading">Booking Requests</h1>
+            <p class="vreq-subtitle">
+                Review incoming add-on requests and accept or decline within the 48-hour hold window. Customer contact details appear only after you confirm a booking.
+            </p>
+        </div>
+        <div class="vreq-stat-pill">
+            <span>Pending Response</span>
+            <strong>@_bookings.Count(b => b.LegStatus == VendorLegStatuses.PendingVendorConfirmation)</strong>
+        </div>
+    </header>
+
+    <nav class="vreq-nav" aria-label="Vendor portal sections">
+        <a href="/vendor" class="vreq-nav__link">Profile</a>
+        <a href="/vendor/offerings" class="vreq-nav__link">Offerings</a>
+        <a href="/vendor/requests" class="vreq-nav__link vreq-nav__link--active">Booking Requests</a>
+        <span class="vreq-nav__soon">Documents &amp; Licenses</span>
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vreq-banner vreq-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vreq-banner vreq-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="vreq-panel" aria-labelledby="vreq-list-heading">
+        <h2 id="vreq-list-heading">Your Event Add-On Requests (@_bookings.Count)</h2>
+
+        @if (_bookings.Count == 0)
+        {
+            <p class="vreq-empty">No booking requests have been submitted for your offerings yet.</p>
+        }
+        else
+        {
+            <div class="vreq-list" data-testid="vendor-requests-list">
+                @foreach (var leg in _bookings)
+                {
+                    <article class="vreq-card" data-testid="vendor-request-card-@leg.LegId">
+                        <header class="vreq-card__header">
+                            <div>
+                                <h3>@leg.OfferingNameSnapshot</h3>
+                                <p class="vreq-card__meta">
+                                    <span>Event Date: <strong>@leg.EventDate.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</strong></span>
+                                    <span>@leg.CategorySnapshot</span>
+                                    <span>Total: <strong>@FormatCents(leg.SubtotalCents)</strong></span>
+                                    @if (leg.GuestCount.HasValue)
+                                    {
+                                        <span>Guests: @leg.GuestCount</span>
+                                    }
+                                    @if (leg.EventDurationHours.HasValue)
+                                    {
+                                        <span>Duration: @leg.EventDurationHours.Value.ToString("0.##", CultureInfo.InvariantCulture) hrs</span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="vreq-status-pill vreq-status-pill--@leg.LegStatus.ToLowerInvariant()">@leg.LegStatus</span>
+                        </header>
+
+                        @if (leg.LegStatus == VendorLegStatuses.PendingVendorConfirmation)
+                        {
+                            <p class="vreq-hold-note">
+                                Hold expires: <strong>@leg.HoldExpiresAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</strong>.
+                                Unanswered holds automatically expire and refund the customer.
+                            </p>
+
+                            <div class="vreq-actions">
+                                <EditForm Model="ActionStub" FormName="@($"vendor-accept-{leg.LegId:N}")" OnSubmit="() => HandleDecisionAsync(leg.LegId, accept: true)" method="post">
+                                    <button type="submit" class="btn-luxury">Accept Request</button>
+                                </EditForm>
+                                <EditForm Model="ActionStub" FormName="@($"vendor-decline-{leg.LegId:N}")" OnSubmit="() => HandleDecisionAsync(leg.LegId, accept: false)" method="post">
+                                    <button type="submit" class="vreq-danger-btn">Decline Request</button>
+                                </EditForm>
+                            </div>
+                        }
+                        else if (leg.LegStatus == VendorLegStatuses.Confirmed && !string.IsNullOrWhiteSpace(leg.CustomerName))
+                        {
+                            <div class="vreq-fulfillment-box" data-testid="vendor-confirmed-contact-@leg.LegId">
+                                <strong>Confirmed Fulfillment Contact:</strong>
+                                <span>@leg.CustomerName</span>
+                                @if (!string.IsNullOrWhiteSpace(leg.CustomerEmail))
+                                {
+                                    <span>@leg.CustomerEmail</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(leg.CustomerPhone))
+                                {
+                                    <span>@leg.CustomerPhone</span>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private readonly object ActionStub = new();
+    private IReadOnlyList<VendorBookingLegDto> _bookings = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var result = await VendorCatalogService.GetMyVendorBookingLegsAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _bookings = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load booking requests.";
+        }
+    }
+
+    private async Task HandleDecisionAsync(Guid legId, bool accept)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await BookingRequestService.RespondToLegAsVendorAsync(
+            legId,
+            new VendorLegDecisionRequest(accept, accept ? null : "Declined by vendor"),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to submit decision.";
+            return;
+        }
+
+        _statusMessage = result.Value.AlreadyProcessed
+            ? $"This booking request was already marked {result.Value.LegStatus}."
+            : $"Booking request updated to {result.Value.LegStatus}.";
+        await ReloadAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

@@ -104,6 +104,54 @@ public sealed class StripePaymentProvider : IPaymentProvider
         return new ProviderCheckoutResult(ProviderName, sessionId, url);
     }
 
+    public async Task<ProviderRefundResult> CreateRefundAsync(
+        ProviderRefundRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.ExternalPaymentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.IdempotencyKey);
+
+        if (request.AmountCents <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), "Refund amount must be positive.");
+        }
+
+        var formFields = new List<KeyValuePair<string, string>>
+        {
+            new("payment_intent", request.ExternalPaymentId.Trim()),
+            new("amount", request.AmountCents.ToString(CultureInfo.InvariantCulture)),
+            new("reason", string.IsNullOrWhiteSpace(request.Reason) ? "requested_by_customer" : request.Reason.Trim())
+        };
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "refunds");
+        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _secretKey);
+        httpRequest.Headers.Add("Idempotency-Key", request.IdempotencyKey.Trim());
+        if (!string.IsNullOrWhiteSpace(_connectedAccountId))
+        {
+            httpRequest.Headers.Add("Stripe-Account", _connectedAccountId);
+        }
+
+        httpRequest.Content = new FormUrlEncodedContent(formFields);
+
+        using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var root = doc.RootElement;
+
+        var refundId = root.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
+        var status = root.TryGetProperty("status", out var statusProp) ? statusProp.GetString() : "succeeded";
+
+        if (string.IsNullOrWhiteSpace(refundId))
+        {
+            throw new InvalidOperationException("Stripe Refund response did not include 'id'.");
+        }
+
+        return new ProviderRefundResult(ProviderName, refundId, request.AmountCents, status ?? "succeeded");
+    }
+
     public bool TryVerifyAndParseWebhook(
         string payload,
         string signatureHeader,

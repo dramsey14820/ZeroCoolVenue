@@ -1,0 +1,127 @@
+@page "/vendor/respond"
+@using System.Globalization
+@inject IVendorBookingRequestService BookingRequestService
+
+<PageTitle>Respond to Booking Request | @(_preview?.VenueName ?? "Vendor Response")</PageTitle>
+
+<section class="vrespond-page" aria-labelledby="vrespond-heading">
+    <article class="vrespond-card" data-testid="vendor-respond-card">
+        <header class="vrespond-header">
+            <p class="vrespond-eyebrow">Vendor Booking Request</p>
+            <h1 id="vrespond-heading">@(_preview?.OfferingName ?? "Booking Response")</h1>
+            @if (_preview is not null)
+            {
+                <p class="vrespond-lead">
+                    <strong>@_preview.VenueName</strong> &middot; @_preview.VendorName (@_preview.Category)
+                </p>
+            }
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="vrespond-banner vrespond-banner--success" role="status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="vrespond-banner vrespond-banner--error" role="alert">@_errorMessage</p>
+        }
+
+        @if (_preview is not null)
+        {
+            <dl class="vrespond-details">
+                <div>
+                    <dt>Event Date</dt>
+                    <dd>@_preview.EventDate.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)</dd>
+                </div>
+                <div>
+                    <dt>Add-On Total</dt>
+                    <dd>@FormatCents(_preview.SubtotalCents)</dd>
+                </div>
+                <div>
+                    <dt>Current Status</dt>
+                    <dd>@_preview.LegStatus</dd>
+                </div>
+                <div>
+                    <dt>Hold Deadline</dt>
+                    <dd>@_preview.HoldExpiresAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd>
+                </div>
+            </dl>
+
+            @if (_preview.LegStatus == VendorLegStatuses.PendingVendorConfirmation)
+            {
+                <div class="vrespond-actions">
+                    <EditForm Model="ActionStub" FormName="token-accept-leg" OnSubmit="() => HandleDecisionAsync(accept: true)" method="post">
+                        <button type="submit" class="btn-luxury">Accept Booking</button>
+                    </EditForm>
+                    <EditForm Model="ActionStub" FormName="token-decline-leg" OnSubmit="() => HandleDecisionAsync(accept: false)" method="post">
+                        <button type="submit" class="vrespond-danger-btn">Decline Booking</button>
+                    </EditForm>
+                </div>
+            }
+        }
+    </article>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "token")]
+    private string? Token { get; set; }
+
+    private readonly object ActionStub = new();
+    private VendorLegTokenPreviewResponse? _preview;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Token))
+        {
+            _errorMessage = "Response token is missing.";
+            return;
+        }
+
+        await LoadPreviewAsync();
+    }
+
+    private async Task LoadPreviewAsync()
+    {
+        var result = await BookingRequestService.PreviewLegResponseTokenAsync(Token ?? string.Empty, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "This booking response link is invalid.";
+            return;
+        }
+
+        _preview = result.Value;
+    }
+
+    private async Task HandleDecisionAsync(bool accept)
+    {
+        if (string.IsNullOrWhiteSpace(Token))
+        {
+            _errorMessage = "Response token is missing.";
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await BookingRequestService.RespondToLegByTokenAsync(
+            new VendorLegTokenDecisionRequest(Token, accept, accept ? null : "Declined via email link"),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to submit response.";
+            return;
+        }
+
+        _statusMessage = result.Value.AlreadyProcessed
+            ? $"Response already recorded ({result.Value.LegStatus})."
+            : $"Thank you! Booking request is now {result.Value.LegStatus}.";
+        await LoadPreviewAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

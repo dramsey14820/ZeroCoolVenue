@@ -54,6 +54,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly INotificationService _notificationService;
     private readonly PaymentOptions _options;
     private readonly VendorMarketplacePolicyOptions _vendorPolicyDefaults;
+    private readonly IVendorBookingRequestService? _vendorBookingRequestService;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -68,7 +69,8 @@ public sealed partial class PaymentService : IPaymentService
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
         ILogger<PaymentService> logger,
-        IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null)
+        IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null,
+        IVendorBookingRequestService? vendorBookingRequestService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -87,6 +89,7 @@ public sealed partial class PaymentService : IPaymentService
         _notificationService = notificationService;
         _options = options.Value;
         _vendorPolicyDefaults = vendorPolicyOptions?.Value ?? new VendorMarketplacePolicyOptions();
+        _vendorBookingRequestService = vendorBookingRequestService;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -765,6 +768,20 @@ public sealed partial class PaymentService : IPaymentService
             payment.AmountCents,
             payment.ExternalPaymentId ?? payment.ExternalCheckoutId,
             cancellationToken);
+
+        if (_vendorBookingRequestService is not null && payment.ReservationId.HasValue)
+        {
+            try
+            {
+                await _vendorBookingRequestService.NotifyPendingLegsForReservationAsync(
+                    payment.ReservationId.Value,
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogReceiptNotificationFailed(_logger, "VendorBookingRequest", tenant.Id, ex);
+            }
+        }
 
         return PaymentResult.Ok(new WebhookProcessingResponse(
             Processed: true,

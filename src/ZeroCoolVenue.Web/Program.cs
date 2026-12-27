@@ -239,6 +239,8 @@ public class Program
         builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
         builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
+        builder.Services.AddScoped<IVendorBookingRequestService, VendorBookingRequestService>();
+        builder.Services.AddHostedService<VendorHoldExpiryBackgroundService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -275,6 +277,7 @@ public class Program
         app.MapVendorManagementEndpoints();
         app.MapVendorOfferingEndpoints();
         app.MapVendorCatalogEndpoints();
+        app.MapVendorBookingRequestEndpoints();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()

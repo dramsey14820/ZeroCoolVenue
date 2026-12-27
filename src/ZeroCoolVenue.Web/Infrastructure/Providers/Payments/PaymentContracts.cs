@@ -49,12 +49,28 @@ public sealed record VerifiedWebhookEvent(
     string? ExternalPaymentId,
     bool PaymentSucceeded);
 
+public sealed record ProviderRefundRequest(
+    string ExternalPaymentId,
+    int AmountCents,
+    string IdempotencyKey,
+    string? Reason = null);
+
+public sealed record ProviderRefundResult(
+    string ProviderName,
+    string ExternalRefundId,
+    int AmountCents,
+    string Status);
+
 public interface IPaymentProvider
 {
     string ProviderName { get; }
 
     Task<ProviderCheckoutResult> CreateCheckoutSessionAsync(
         ProviderCheckoutRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ProviderRefundResult> CreateRefundAsync(
+        ProviderRefundRequest request,
         CancellationToken cancellationToken = default);
 
     bool TryVerifyAndParseWebhook(

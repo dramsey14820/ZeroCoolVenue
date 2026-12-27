@@ -1,0 +1,110 @@
+.vrespond-page {
+  display: grid;
+  place-items: center;
+  width: min(var(--container-max), calc(100% - (var(--space-md) * 2)));
+  margin: 0 auto;
+  padding: var(--space-xl) 0 calc(var(--space-xl) * 1.5);
+}
+
+.vrespond-card {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(38rem, 100%);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.vrespond-header {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.vrespond-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.vrespond-header h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.vrespond-lead {
+  margin: 0;
+  color: var(--brand-text-soft);
+}
+
+.vrespond-banner {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+}
+
+.vrespond-banner--success {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--section-about-bg));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, transparent);
+}
+
+.vrespond-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 30%, transparent);
+}
+
+.vrespond-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--brand-secondary);
+}
+
+.vrespond-details dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-text-soft);
+}
+
+.vrespond-details dd {
+  margin: var(--space-xs) 0 0;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.vrespond-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.vrespond-danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--brand-error);
+  background: transparent;
+  color: var(--brand-error);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}

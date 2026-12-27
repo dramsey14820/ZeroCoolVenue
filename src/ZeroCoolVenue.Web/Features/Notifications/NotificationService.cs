@@ -39,7 +39,11 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.PaymentReceipt,
         NotificationTemplates.TestNotification,
         NotificationTemplates.VendorInvite,
-        NotificationTemplates.VendorProfileAwaitingApproval
+        NotificationTemplates.VendorProfileAwaitingApproval,
+        NotificationTemplates.VendorBookingRequest,
+        NotificationTemplates.VendorLegAccepted,
+        NotificationTemplates.VendorLegDeclined,
+        NotificationTemplates.VendorLegExpired
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;

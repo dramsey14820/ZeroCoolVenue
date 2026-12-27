@@ -28,6 +28,10 @@ public static class NotificationTemplates
     public const string TestNotification = "TestNotification";
     public const string VendorInvite = "VendorInvite";
     public const string VendorProfileAwaitingApproval = "VendorProfileAwaitingApproval";
+    public const string VendorBookingRequest = "VendorBookingRequest";
+    public const string VendorLegAccepted = "VendorLegAccepted";
+    public const string VendorLegDeclined = "VendorLegDeclined";
+    public const string VendorLegExpired = "VendorLegExpired";
 }
 
 public sealed record NotificationConfigResponse(
