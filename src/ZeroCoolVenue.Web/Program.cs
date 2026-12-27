@@ -219,6 +219,7 @@ public class Program
         builder.Services.AddScoped<IHomePageService, HomePageService>();
         builder.Services.AddScoped<ICmsService, CmsService>();
         builder.Services.AddScoped<ILocalizationService, LocalizationService>();
+        builder.Services.AddScoped<IUiStringLocalizer, UiStringLocalizer>();
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();

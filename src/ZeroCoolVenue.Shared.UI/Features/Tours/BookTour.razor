@@ -5,6 +5,7 @@
 @inject ITourBookingService TourBookingService
 @inject IStorefrontCatalogService StorefrontCatalogService
 @inject TimeProvider TimeProvider
+@inject IServiceProvider ServiceProvider
 
 <LocalizedPageGuard LangPrefix="@LangPrefix">
 
@@ -19,9 +20,9 @@
 }
 
 <section class="page-hero shell tour-hero" aria-labelledby="book-tour-heading">
-    <p class="eyebrow">Book a Tour</p>@(" ")
-    <h1 id="book-tour-heading">Choose a venue walkthrough that fits your schedule.</h1>@(" ")
-    <p class="lead">Available tour times are checked live against our venue calendar so you can choose a date and time for your private walkthrough.</p>
+    <p class="eyebrow">@Ui(UiStringKeys.TourEyebrow)</p>@(" ")
+    <h1 id="book-tour-heading">@Ui(UiStringKeys.TourHeroHeading)</h1>@(" ")
+    <p class="lead">@Ui(UiStringKeys.TourHeroLead)</p>
 </section>
 
 <section class="tour-page shell" aria-labelledby="date-slots-heading">
@@ -33,7 +34,7 @@
     @if (_confirmation is not null)
     {
         <section class="confirmation-card" aria-labelledby="confirmation-heading" role="status">
-            <h2 id="confirmation-heading">Private Tour Confirmed</h2>
+            <h2 id="confirmation-heading">@Ui(UiStringKeys.TourConfirmedHeading)</h2>
             <p class="confirmation-slot"><strong>@FormatTourHoursSummary(_confirmation.LocalTourLabel)</strong></p>
             <p>Thank you, <strong>@_confirmation.FullName</strong>. Your private tour is reserved.</p>
             <ul class="confirmation-meta">
@@ -101,7 +102,7 @@
 
             <div class="date-picker-block">
                 <div class="form-field">
-                    <label for="tour-date">Tour Date</label>
+                    <label for="tour-date">@Ui(UiStringKeys.TourDateLabel)</label>
                     <input
                         id="tour-date"
                         name="date"
@@ -152,10 +153,10 @@
                                     <span class="slot-time">@slot.LocalStartLabel &ndash; @slot.LocalEndLabel</span>
                                     <span class="slot-state">
                                         @(slot.IsAvailable
-                                            ? isSelected ? "Selected" : "Available"
+                                            ? isSelected ? Ui(UiStringKeys.TourSlotSelected) : Ui(UiStringKeys.TourSlotAvailable)
                                             : slot.UnavailableReason == TourSlotUnavailableReasons.AlreadyBooked
-                                                ? "Booked"
-                                                : "Notice Required")
+                                                ? Ui(UiStringKeys.TourSlotBooked)
+                                                : Ui(UiStringKeys.TourSlotNoticeRequired))
                                     </span>
                                 </button>
                             </li>
@@ -168,7 +169,7 @@
         <article class="panel tour-form-card" aria-labelledby="guest-details-heading">
             <div class="panel-header">
                 <p class="eyebrow">Reserve Your Visit</p>@(" ")
-                <h2 id="guest-details-heading">2. Reserve Your Appointment</h2>
+                <h2 id="guest-details-heading">@Ui(UiStringKeys.TourReserveHeading)</h2>
             </div>
 
             @{
@@ -200,43 +201,43 @@
 
                     <div class="form-grid">
                         <div class="form-field">
-                            <label for="guest-name">Full Name</label>
+                            <label for="guest-name">@Ui(UiStringKeys.FormFullName)</label>
                             <InputText id="guest-name" @bind-Value="_bookingInput.FullName" autocomplete="name" />
                         </div>
 
                         <div class="form-field">
-                            <label for="guest-email">Email Address</label>
+                            <label for="guest-email">@Ui(UiStringKeys.FormEmail)</label>
                             <InputText id="guest-email" @bind-Value="_bookingInput.Email" type="email" autocomplete="email" />
                         </div>
 
                         <div class="form-field">
-                            <label for="guest-phone">Phone (optional)</label>
+                            <label for="guest-phone">@Ui(UiStringKeys.FormPhoneOptional)</label>
                             <InputText id="guest-phone" @bind-Value="_bookingInput.Phone" placeholder="+14055550199" autocomplete="tel" />
                         </div>
 
                         <div class="form-field">
-                            <label for="event-type">Event Type</label>
+                            <label for="event-type">@Ui(UiStringKeys.FormEventType)</label>
                             <InputText id="event-type" @bind-Value="_bookingInput.EventType" placeholder="Wedding, Gala, Corporate" />
                         </div>
 
                         <div class="form-field">
-                            <label for="preferred-date">Preferred Event Date (optional)</label>
+                            <label for="preferred-date">@Ui(UiStringKeys.FormPreferredEventDateOptional)</label>
                             <InputDate id="preferred-date" @bind-Value="_bookingInput.PreferredEventDate" />
                         </div>
 
                         <div class="form-field">
-                            <label for="guest-count">Estimated Guest Count</label>
+                            <label for="guest-count">@Ui(UiStringKeys.FormGuestCount)</label>
                             <InputText id="guest-count" @bind-Value="_bookingInput.GuestCountRange" placeholder="150–200" />
                         </div>
 
                         <div class="form-field form-field--full">
-                            <label for="tour-notes">Notes (optional)</label>
+                            <label for="tour-notes">@Ui(UiStringKeys.FormNotesOptional)</label>
                             <InputTextArea id="tour-notes" @bind-Value="_bookingInput.Notes" rows="4" placeholder="Share what kind of event you are planning and anything we should know before the tour." />
                         </div>
                     </div>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn-luxury">Confirm Private Tour</button>
+                        <button type="submit" class="btn-luxury">@Ui(UiStringKeys.TourSubmitBtn)</button>
                     </div>
                 </EditForm>
             }
@@ -248,4 +249,6 @@
 @code {
     [Parameter]
     public string? LangPrefix { get; set; }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
 }

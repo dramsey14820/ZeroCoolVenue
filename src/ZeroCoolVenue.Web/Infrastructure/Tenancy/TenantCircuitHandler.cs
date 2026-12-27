@@ -16,6 +16,7 @@ public sealed class TenantCircuitHandler : CircuitHandler
     private readonly ICircuitUserAccessor _circuitUserAccessor;
     private readonly ILanguageContext? _languageContext;
     private readonly ILocalizationService? _localizationService;
+    private readonly IUiStringLocalizer? _uiStringLocalizer;
     private bool _languageInitialized;
 
     public TenantCircuitHandler(
@@ -26,7 +27,8 @@ public sealed class TenantCircuitHandler : CircuitHandler
         AuthenticationStateProvider authenticationStateProvider,
         ICircuitUserAccessor circuitUserAccessor,
         ILanguageContext? languageContext = null,
-        ILocalizationService? localizationService = null)
+        ILocalizationService? localizationService = null,
+        IUiStringLocalizer? uiStringLocalizer = null)
     {
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(hostResolver);
@@ -43,6 +45,7 @@ public sealed class TenantCircuitHandler : CircuitHandler
         _circuitUserAccessor = circuitUserAccessor;
         _languageContext = languageContext;
         _localizationService = localizationService;
+        _uiStringLocalizer = uiStringLocalizer;
     }
 
     public override async Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
@@ -124,6 +127,11 @@ public sealed class TenantCircuitHandler : CircuitHandler
         var parsed = LocalizationPathHelper.ParsePath(relativePath, enabledLanguages);
         _languageContext.SetLanguage(parsed.Language, enabledLanguages, isInvalidLanguagePrefix: false);
         LanguageResolutionMiddleware.ApplyThreadCulture(parsed.Language.CultureCode);
+        if (_uiStringLocalizer is not null)
+        {
+            await _uiStringLocalizer.PreloadAsync(cancellationToken);
+        }
+
         _languageInitialized = true;
     }
 

@@ -4,6 +4,7 @@
 @page "/{LangPrefix}/pay-retainer"
 @inject IPaymentService PaymentService
 @inject IStorefrontCatalogService StorefrontCatalogService
+@inject IServiceProvider ServiceProvider
 
 <LocalizedPageGuard LangPrefix="@LangPrefix">
 
@@ -23,9 +24,9 @@
     <div class="payment-shell">
         <article class="payment-intro" data-testid="payment-page-hero">
             <div class="payment-intro__inner">
-                <p class="payment-eyebrow">Venue Payment</p>
-                <h1 id="payment-heading" class="payment-heading">Simple, secure payment for your event booking.</h1>
-                <p class="payment-lead">Choose a deposit or make a balance payment with a clear live summary before checkout.</p>
+                <p class="payment-eyebrow">@Ui(UiStringKeys.PaymentEyebrow)</p>
+                <h1 id="payment-heading" class="payment-heading">@Ui(UiStringKeys.PaymentHeading)</h1>
+                <p class="payment-lead">@Ui(UiStringKeys.PaymentLead)</p>
             </div>
         </article>
 
@@ -40,7 +41,7 @@
                 <h3>Checkout Session Ready</h3>
                 <p><strong>Amount:</strong> @FormatCents(_checkout.AmountCents) (@_checkout.PaymentType)</p>
                 <p><strong>Provider:</strong> @_checkout.Provider &middot; <strong>Reference:</strong> @_checkout.ExternalCheckoutId</p>
-                <a class="btn-luxury checkout-link" href="@_checkout.CheckoutUrl">Continue to Secure Checkout</a>
+                <a class="btn-luxury checkout-link" href="@_checkout.CheckoutUrl">@Ui(UiStringKeys.PaymentContinueCheckout)</a>
             </section>
         }
 
@@ -52,9 +53,9 @@
                         <DataAnnotationsValidator />
                         <ValidationSummary />
 
-                        <section class="payment-section" aria-label="Payment Choice">
+                        <section class="payment-section" aria-label="@Ui(UiStringKeys.PaymentChoiceEyebrow)">
                             <div class="payment-section__head">
-                                <p class="payment-eyebrow">Payment Choice</p>
+                                <p class="payment-eyebrow">@Ui(UiStringKeys.PaymentChoiceEyebrow)</p>
                                 <p class="payment-section__desc">Choose what you're paying today.</p>
                             </div>
 
@@ -66,7 +67,7 @@
                                            checked="@IsPaymentOption(PaymentTypes.Deposit)"
                                            @onchange="() => SelectPaymentOption(PaymentTypes.Deposit)" />
                                     <span class="payment-choice__copy">
-                                        <span class="payment-choice__title">Deposit</span>
+                                        <span class="payment-choice__title">@Ui(UiStringKeys.PaymentChoiceDeposit)</span>
                                         <span class="payment-choice__body">Reserve your date and handle the balance later.</span>
                                     </span>
                                 </label>
@@ -78,42 +79,42 @@
                                            checked="@IsPaymentOption(PaymentTypes.Balance)"
                                            @onchange="() => SelectPaymentOption(PaymentTypes.Balance)" />
                                     <span class="payment-choice__copy">
-                                        <span class="payment-choice__title">Remaining Balance</span>
+                                        <span class="payment-choice__title">@Ui(UiStringKeys.PaymentChoiceBalance)</span>
                                         <span class="payment-choice__body">Find an existing booking and pay toward the balance.</span>
                                     </span>
                                 </label>
                             </div>
                         </section>
 
-                        <section class="payment-section payment-section--details" aria-label="Booking Details">
+                        <section class="payment-section payment-section--details" aria-label="@Ui(UiStringKeys.PaymentDetailsEyebrow)">
                             <div class="payment-section__head">
-                                <p class="payment-eyebrow">Booking Details</p>
+                                <p class="payment-eyebrow">@Ui(UiStringKeys.PaymentDetailsEyebrow)</p>
                                 <p class="payment-section__desc">A few details are all we need to prepare your payment.</p>
                             </div>
 
                             <div class="payment-fields-grid">
                                 <label class="payment-field">
-                                    <span>Full Name *</span>
+                                    <span>@Ui(UiStringKeys.FormFullName) *</span>
                                     <InputText id="pay-name" @bind-Value="Input.FullName" placeholder="Jordan Smith" autocomplete="name" />
                                 </label>
 
                                 <label class="payment-field">
-                                    <span>Phone *</span>
+                                    <span>@Ui(UiStringKeys.FormPhone) *</span>
                                     <InputText id="pay-phone" @bind-Value="Input.Phone" placeholder="(555) 123-4567" autocomplete="tel" />
                                 </label>
 
                                 <label class="payment-field">
-                                    <span>Email *</span>
+                                    <span>@Ui(UiStringKeys.FormEmail) *</span>
                                     <InputText id="pay-email" @bind-Value="Input.Email" type="email" placeholder="jordan@example.com" autocomplete="email" />
                                 </label>
 
                                 <label class="payment-field">
-                                    <span>Event Date *</span>
+                                    <span>@Ui(UiStringKeys.FormEventDate) *</span>
                                     <InputDate id="pay-date" name="eventDate" @bind-Value="Input.EventDate" />
                                 </label>
 
                                 <label class="payment-field">
-                                    <span>Event Type</span>
+                                    <span>@Ui(UiStringKeys.FormEventType)</span>
                                     <InputSelect id="pay-event-type" name="eventType" @bind-Value="Input.EventType">
                                         <option value="">Choose an event type</option>
                                         <option value="Birthday">Birthday</option>
@@ -132,7 +133,7 @@
                                 <p class="payment-amount-intro">Enter the amount you want to pay today.</p>
 
                                 <label class="payment-field payment-field--amount">
-                                    <span>Pay Today *</span>
+                                    <span>@Ui(UiStringKeys.PaymentPayToday) *</span>
                                     <span class="payment-currency">
                                         <span class="payment-currency__symbol" aria-hidden="true">$</span>
                                         <InputNumber id="pay-amount" @bind-Value="Input.AmountDollars" placeholder="0" step="0.01" min="0" />
@@ -143,24 +144,24 @@
 
                             <div class="payment-subsection payment-subsection--signature">
                                 <label class="payment-field payment-field--signature">
-                                    <span>Signature *</span>
+                                    <span>@Ui(UiStringKeys.PaymentSignature) *</span>
                                     <InputText id="pay-signature" @bind-Value="Input.Signature" placeholder="Type your full name" autocomplete="name" />
                                     <span class="payment-field__hint">
                                         By signing, I acknowledge that this deposit is non-refundable and will be applied toward my final event balance.
                                     </span>
                                 </label>
 
-                                <p class="payment-required-note">* Required</p>
+                                <p class="payment-required-note">@Ui(UiStringKeys.FormRequiredNote)</p>
                             </div>
                         </section>
                     </EditForm>
                 </article>
 
-                <aside class="payment-summary-aside" aria-label="Payment Summary">
+                <aside class="payment-summary-aside" aria-label="@Ui(UiStringKeys.PaymentSummaryEyebrow)">
                     <article class="payment-summary-card">
                         <div class="payment-summary-head">
-                            <p class="payment-summary-eyebrow">Payment Summary</p>
-                            <h3 class="payment-summary-title">Today's payment</h3>
+                            <p class="payment-summary-eyebrow">@Ui(UiStringKeys.PaymentSummaryEyebrow)</p>
+                            <h3 class="payment-summary-title">@Ui(UiStringKeys.PaymentSummaryTitle)</h3>
                         </div>
 
                         <div class="payment-summary-body">
@@ -184,7 +185,7 @@
                             <button type="submit"
                                     form="payment-checkout-form"
                                     class="btn-luxury payment-submit-btn"
-                                    title="Proceed to Payment">Pay Now</button>
+                                    title="@Ui(UiStringKeys.PaymentProceedTitle)">@Ui(UiStringKeys.PaymentPayNowBtn)</button>
 
                             <p class="payment-summary-caption">You'll continue to our secure payment page.</p>
                         </div>
@@ -212,4 +213,6 @@
 @code {
     [Parameter]
     public string? LangPrefix { get; set; }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
 }

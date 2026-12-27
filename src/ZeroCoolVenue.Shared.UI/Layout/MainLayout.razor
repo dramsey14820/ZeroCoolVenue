@@ -42,13 +42,13 @@ else
                     ShowPrimaryCta="@ShowPrimaryCta" />
 
         <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
-        <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
+        <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="@Ui(UiStringKeys.NavMobileAria)" aria-hidden="true" inert>
             <div class="mobile-drawer__header">
                 <span class="mobile-drawer__brand">@VenueName</span>
-                <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
+                <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="@Ui(UiStringKeys.NavCloseMenu)">&times;</button>
             </div>
 
-            <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
+            <nav class="mobile-drawer__nav" aria-label="@Ui(UiStringKeys.NavMobilePrimaryAria)">
                 @foreach (var link in VisibleHeaderLinks)
                 {
                     <a href="@LocalizeHref(link.Href)"
@@ -163,6 +163,8 @@ else
 
     private IReadOnlyList<SupportedLanguageDto> EnabledLanguages =>
         LanguageContext?.EnabledLanguages ?? [ZeroCoolVenue.Shared.UI.Features.Localization.LanguageContext.DefaultEnglishLanguage];
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
 
     private string LocalizeHref(string href) =>
         LocalizationPathHelper.BuildLocalizedPath(href, CurrentUrlPrefix);

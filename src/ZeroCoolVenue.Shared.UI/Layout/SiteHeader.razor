@@ -1,3 +1,5 @@
+@inject IServiceProvider ServiceProvider
+
 <header class="@EffectiveHeaderCssClass">
     <div class="site-header__inner">
         <a class="site-brand" href="@LocalizeHref("/")">
@@ -14,7 +16,7 @@
             </span>
         </a>
 
-        <nav class="site-nav" aria-label="Primary navigation">@foreach (var link in VisibleHeaderLinks){<a href="@LocalizeHref(link.Href)" class="@GetNavLinkClass(link.Href)" aria-current="@GetAriaCurrent(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>}<span class="site-nav__indicator" aria-hidden="true"></span></nav>
+        <nav class="site-nav" aria-label="@Ui(UiStringKeys.NavPrimaryAria)">@foreach (var link in VisibleHeaderLinks){<a href="@LocalizeHref(link.Href)" class="@GetNavLinkClass(link.Href)" aria-current="@GetAriaCurrent(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>}<span class="site-nav__indicator" aria-hidden="true"></span></nav>
 
         <div class="site-actions">
             @if (VisiblePrimaryCta is not null)
@@ -30,13 +32,13 @@
             @if (VisibleUtilityLinks.Count > 0 || AccountUser is not null)
             {
                 <details class="site-utility">
-                    <summary class="site-utility__trigger" aria-label="Account and utility menu" title="Account">
+                    <summary class="site-utility__trigger" aria-label="@Ui(UiStringKeys.NavAccountMenuAria)" title="@Ui(UiStringKeys.NavAccount)">
                         <svg class="site-utility__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <line x1="4" y1="7" x2="20" y2="7" />
                             <line x1="4" y1="12" x2="20" y2="12" />
                             <line x1="4" y1="17" x2="20" y2="17" />
                         </svg>
-                        <span class="sr-only">Account</span>
+                        <span class="sr-only">@Ui(UiStringKeys.NavAccount)</span>
                     </summary>
                     <div class="site-utility__menu" role="menu">
                         @if (AccountUser is not null)
@@ -55,8 +57,8 @@
                     class="site-menu-toggle"
                     aria-expanded="false"
                     aria-controls="site-mobile-drawer"
-                    aria-label="Toggle navigation">
-                <span class="sr-only">Toggle navigation</span>
+                    aria-label="@Ui(UiStringKeys.NavToggleMenu)">
+                <span class="sr-only">@Ui(UiStringKeys.NavToggleMenu)</span>
                 <span class="site-menu-toggle__bar" aria-hidden="true"></span>
                 <span class="site-menu-toggle__bar" aria-hidden="true"></span>
                 <span class="site-menu-toggle__bar" aria-hidden="true"></span>
@@ -122,6 +124,8 @@
         AccountMenuHelper.FilterUtilityLinks(
             SiteNavigationDefaults.GetVisibleSafeLinks(EffectiveNavigation.UtilityLinks),
             AccountUser);
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
 
     private string LocalizeHref(string href) =>
         LocalizationPathHelper.BuildLocalizedPath(href, UrlPrefix);

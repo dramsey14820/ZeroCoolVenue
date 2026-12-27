@@ -322,3 +322,15 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T17:02:12,slice-71,Review2,gemma4:e4b,13785,2,74.7,slice:UI
 2026-12-26T17:03:39,slice-71,Review,qwen3:8b,12789,1024,80.4,slice:UI
 2026-12-26T17:05:00,slice-71,Review2,gemma4:e4b,14103,2,74.7,slice:UI
+2026-12-26T17:41:01,slice-72,Tests,qwen2.5-coder:7b,4253,3072,105.6,trimmed:lessons
+
+2026-12-26T17:43:00,slice-72,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-sqlite-memorycache-and-bunit-alignment
+
+2026-12-26T17:48:00,slice-72,Implement,gemini-neon-high,0,0,0,multilingual-4lang-strings-and-public-chrome-wiring2026-12-26T18:04:05,slice-72,Review,qwen3:8b,10167,64,53.4,
+2026-12-26T18:05:28,slice-72,Review2,gemma4:e4b,11675,2,76.8,
+2026-12-26T18:06:39,slice-72,Review,qwen3:8b,14782,66,63.8,
+2026-12-26T18:07:59,slice-72,Review2,gemma4:e4b,13055,2,74.6,
+2026-12-26T18:09:33,slice-72,Review,qwen3:8b,7633,243,59.6,
+2026-12-26T18:10:54,slice-72,Review2,gemma4:e4b,8581,2,73.9,
+2026-12-26T18:11:59,slice-72,Review,qwen3:8b,12092,2,58.9,
+2026-12-26T18:13:20,slice-72,Review2,gemma4:e4b,13678,2,74.9,

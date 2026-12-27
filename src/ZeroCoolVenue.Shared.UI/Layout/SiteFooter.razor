@@ -1,3 +1,5 @@
+@inject IServiceProvider ServiceProvider
+
 <footer class="@EffectiveFooterCssClass" id="contact">
     <div class="site-footer__grid">
         <div class="site-footer__brand">
@@ -31,7 +33,7 @@
         }
 
         <div class="site-footer__column">
-            <h3 class="site-footer__heading">Contact Us</h3>
+            <h3 class="site-footer__heading">@Ui(UiStringKeys.FooterContactUs)</h3>
             @if (!string.IsNullOrWhiteSpace(MapsUrl))
             {
                 <p class="site-footer__contact-group">
@@ -39,7 +41,7 @@
                        href="@MapsUrl"
                        target="_blank"
                        rel="noopener noreferrer"
-                       title="@($"Open {VenueName} address in maps")">
+                       title="@ServiceProvider.LocalizeUiFormat(UiStringKeys.FooterOpenInMapsFormat, VenueName)">
                         @if (!string.IsNullOrWhiteSpace(AddressLine) && !string.IsNullOrWhiteSpace(CityStateZip))
                         {
                             @AddressLine<br />@CityStateZip
@@ -72,7 +74,7 @@
     </div>
 
     <div class="site-footer__bottom">
-        <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. All rights reserved.</p>
+        <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. @Ui(UiStringKeys.FooterAllRightsReserved)</p>
         @if (!string.IsNullOrWhiteSpace(FooterAttribution))
         {
             <p class="site-footer__attribution">@FooterAttribution</p>
@@ -116,6 +118,8 @@
 
     [Parameter]
     public string? UrlPrefix { get; set; }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
 
     private string LocalizeHref(string href) =>
         LocalizationPathHelper.BuildLocalizedPath(href, UrlPrefix);

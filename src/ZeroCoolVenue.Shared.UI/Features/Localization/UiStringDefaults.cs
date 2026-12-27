@@ -1,0 +1,454 @@
+namespace ZeroCoolVenue.Shared.UI.Features.Localization;
+
+public static class UiStringDefaults
+{
+    private static readonly Dictionary<string, string> EnglishStrings = new(StringComparer.Ordinal)
+    {
+        // Navigation & Chrome
+        [UiStringKeys.NavPrimaryAria] = "Primary navigation",
+        [UiStringKeys.NavAccountMenuAria] = "Account and utility menu",
+        [UiStringKeys.NavAccount] = "Account",
+        [UiStringKeys.NavToggleMenu] = "Toggle navigation",
+        [UiStringKeys.NavMobileAria] = "Mobile navigation",
+        [UiStringKeys.NavCloseMenu] = "Close navigation menu",
+        [UiStringKeys.NavMobilePrimaryAria] = "Mobile primary navigation",
+        [UiStringKeys.LangLabel] = "Language",
+        [UiStringKeys.LangSelectAria] = "Select language",
+        [UiStringKeys.LangAvailableAria] = "Available languages",
+        [UiStringKeys.AccountSignOut] = "Sign Out",
+
+        // Footer
+        [UiStringKeys.FooterContactUs] = "Contact Us",
+        [UiStringKeys.FooterAllRightsReserved] = "All rights reserved.",
+        [UiStringKeys.FooterOpenInMapsFormat] = "Open {0} address in maps",
+
+        // 404 Page Not Found
+        [UiStringKeys.NotFoundEyebrow] = "404 · Page Not Found",
+        [UiStringKeys.NotFoundHeading] = "We Couldn\u2019t Find That Page",
+        [UiStringKeys.NotFoundMessage] = "The page you are looking for may have moved or is no longer available. Return to the venue storefront or sign in to your account.",
+        [UiStringKeys.NotFoundReturnHome] = "Return to Home",
+        [UiStringKeys.CommonSignIn] = "Sign In",
+
+        // Shared Public Form Labels
+        [UiStringKeys.FormFullName] = "Full Name",
+        [UiStringKeys.FormEmail] = "Email Address",
+        [UiStringKeys.FormPhone] = "Phone",
+        [UiStringKeys.FormPhoneOptional] = "Phone (optional)",
+        [UiStringKeys.FormEventType] = "Event Type",
+        [UiStringKeys.FormEventDate] = "Event Date",
+        [UiStringKeys.FormPreferredEventDate] = "Preferred Event Date",
+        [UiStringKeys.FormPreferredEventDateOptional] = "Preferred Event Date (optional)",
+        [UiStringKeys.FormGuestCount] = "Estimated Guest Count",
+        [UiStringKeys.FormNotesOptional] = "Notes (optional)",
+        [UiStringKeys.FormTellUsAboutEvent] = "Tell us about your event",
+        [UiStringKeys.FormRequiredNote] = "* Required",
+
+        // Book a Tour
+        [UiStringKeys.TourEyebrow] = "Book a Tour",
+        [UiStringKeys.TourHeroHeading] = "Choose a venue walkthrough that fits your schedule.",
+        [UiStringKeys.TourHeroLead] = "Available tour times are checked live against our venue calendar so you can choose a date and time for your private walkthrough.",
+        [UiStringKeys.TourConfirmedHeading] = "Private Tour Confirmed",
+        [UiStringKeys.TourDateLabel] = "Tour Date",
+        [UiStringKeys.TourSlotAvailable] = "Available",
+        [UiStringKeys.TourSlotSelected] = "Selected",
+        [UiStringKeys.TourSlotBooked] = "Booked",
+        [UiStringKeys.TourSlotNoticeRequired] = "Notice Required",
+        [UiStringKeys.TourReserveHeading] = "2. Reserve Your Appointment",
+        [UiStringKeys.TourSubmitBtn] = "Confirm Private Tour",
+
+        // Availability
+        [UiStringKeys.AvailabilityEyebrow] = "Event Date Checker",
+        [UiStringKeys.AvailabilityHeading] = "Check Event Date Availability",
+        [UiStringKeys.AvailabilityLead] = "Select your target celebration date to see real-time availability, explore nearby open dates, or send an inquiry to our venue team.",
+        [UiStringKeys.AvailabilityStepCheck] = "1. Check Your Date",
+        [UiStringKeys.AvailabilityTargetDate] = "Target Event Date",
+        [UiStringKeys.AvailabilityCheckBtn] = "Check Availability",
+        [UiStringKeys.AvailabilityBookTourBtn] = "Book a Private Tour",
+        [UiStringKeys.AvailabilityCreateAccountBtn] = "Create Customer Account",
+        [UiStringKeys.AvailabilityNearbyDates] = "Nearby Available Dates:",
+        [UiStringKeys.AvailabilityStepInquiry] = "2. Submit an Event Inquiry",
+        [UiStringKeys.AvailabilitySendRequestBtn] = "Send Venue Request",
+        [UiStringKeys.AvailabilityInquiryReceived] = "Inquiry Received!",
+
+        // Payment
+        [UiStringKeys.PaymentEyebrow] = "Venue Payment",
+        [UiStringKeys.PaymentHeading] = "Simple, secure payment for your event booking.",
+        [UiStringKeys.PaymentLead] = "Choose a deposit or make a balance payment with a clear live summary before checkout.",
+        [UiStringKeys.PaymentChoiceEyebrow] = "Payment Choice",
+        [UiStringKeys.PaymentChoiceDeposit] = "Deposit",
+        [UiStringKeys.PaymentChoiceBalance] = "Remaining Balance",
+        [UiStringKeys.PaymentDetailsEyebrow] = "Booking Details",
+        [UiStringKeys.PaymentPayToday] = "Pay Today",
+        [UiStringKeys.PaymentSignature] = "Signature",
+        [UiStringKeys.PaymentSummaryEyebrow] = "Payment Summary",
+        [UiStringKeys.PaymentSummaryTitle] = "Today's payment",
+        [UiStringKeys.PaymentPayNowBtn] = "Pay Now",
+        [UiStringKeys.PaymentProceedTitle] = "Proceed to Payment",
+        [UiStringKeys.PaymentContinueCheckout] = "Continue to Secure Checkout",
+
+        // Gallery & Pricing Chrome
+        [UiStringKeys.GalleryEyebrow] = "Gallery",
+        [UiStringKeys.GalleryPrevPhoto] = "Previous photo",
+        [UiStringKeys.GalleryNextPhoto] = "Next photo",
+        [UiStringKeys.GalleryEmpty] = "No published gallery items found for this category.",
+        [UiStringKeys.GalleryAll] = "All",
+        [UiStringKeys.GalleryCheckAvailability] = "Check Availability",
+        [UiStringKeys.GalleryBookTour] = "Book a Tour",
+        [UiStringKeys.PricingDateAvailability] = "Date Availability",
+        [UiStringKeys.PricingDateAvailableHeading] = "Good news, your date is available!",
+        [UiStringKeys.PricingDateReservedHeading] = "That date has been reserved.",
+        [UiStringKeys.PricingReserveDate] = "Reserve This Date",
+        [UiStringKeys.PricingInquireDate] = "Inquire About This Date",
+        [UiStringKeys.PricingFindAnotherDate] = "Find Another Date",
+        [UiStringKeys.PricingNearbyAvailable] = "Nearby available dates"
+    };
+
+    private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
+    {
+        // Navigation & Chrome
+        [UiStringKeys.NavPrimaryAria] = "Navegación principal",
+        [UiStringKeys.NavAccountMenuAria] = "Menú de cuenta y utilidades",
+        [UiStringKeys.NavAccount] = "Cuenta",
+        [UiStringKeys.NavToggleMenu] = "Abrir o cerrar navegación",
+        [UiStringKeys.NavMobileAria] = "Navegación móvil",
+        [UiStringKeys.NavCloseMenu] = "Cerrar menú de navegación",
+        [UiStringKeys.NavMobilePrimaryAria] = "Navegación móvil principal",
+        [UiStringKeys.LangLabel] = "Idioma",
+        [UiStringKeys.LangSelectAria] = "Seleccionar idioma",
+        [UiStringKeys.LangAvailableAria] = "Idiomas disponibles",
+        [UiStringKeys.AccountSignOut] = "Cerrar sesión",
+
+        // Footer
+        [UiStringKeys.FooterContactUs] = "Contáctanos",
+        [UiStringKeys.FooterAllRightsReserved] = "Todos los derechos reservados.",
+        [UiStringKeys.FooterOpenInMapsFormat] = "Abrir la dirección de {0} en mapas",
+
+        // 404 Page Not Found
+        [UiStringKeys.NotFoundEyebrow] = "404 · Página no encontrada",
+        [UiStringKeys.NotFoundHeading] = "No pudimos encontrar esa página",
+        [UiStringKeys.NotFoundMessage] = "Es posible que la página que buscas se haya movido o ya no esté disponible. Regresa a la página principal o inicia sesión en tu cuenta.",
+        [UiStringKeys.NotFoundReturnHome] = "Volver al inicio",
+        [UiStringKeys.CommonSignIn] = "Iniciar sesión",
+
+        // Shared Public Form Labels
+        [UiStringKeys.FormFullName] = "Nombre completo",
+        [UiStringKeys.FormEmail] = "Correo electrónico",
+        [UiStringKeys.FormPhone] = "Teléfono",
+        [UiStringKeys.FormPhoneOptional] = "Teléfono (opcional)",
+        [UiStringKeys.FormEventType] = "Tipo de evento",
+        [UiStringKeys.FormEventDate] = "Fecha del evento",
+        [UiStringKeys.FormPreferredEventDate] = "Fecha preferida del evento",
+        [UiStringKeys.FormPreferredEventDateOptional] = "Fecha preferida del evento (opcional)",
+        [UiStringKeys.FormGuestCount] = "Cantidad estimada de invitados",
+        [UiStringKeys.FormNotesOptional] = "Notas (opcional)",
+        [UiStringKeys.FormTellUsAboutEvent] = "Cuéntanos sobre tu evento",
+        [UiStringKeys.FormRequiredNote] = "* Obligatorio",
+
+        // Book a Tour
+        [UiStringKeys.TourEyebrow] = "Reservar una visita",
+        [UiStringKeys.TourHeroHeading] = "Elige un recorrido por el salón que se ajuste a tu horario.",
+        [UiStringKeys.TourHeroLead] = "Los horarios disponibles se consultan en vivo en nuestro calendario para que elijas fecha y hora para tu visita privada.",
+        [UiStringKeys.TourConfirmedHeading] = "Visita privada confirmada",
+        [UiStringKeys.TourDateLabel] = "Fecha de la visita",
+        [UiStringKeys.TourSlotAvailable] = "Disponible",
+        [UiStringKeys.TourSlotSelected] = "Seleccionado",
+        [UiStringKeys.TourSlotBooked] = "Reservado",
+        [UiStringKeys.TourSlotNoticeRequired] = "Requiere aviso previo",
+        [UiStringKeys.TourReserveHeading] = "2. Reserva tu cita",
+        [UiStringKeys.TourSubmitBtn] = "Confirmar visita privada",
+
+        // Availability
+        [UiStringKeys.AvailabilityEyebrow] = "Verificador de fechas",
+        [UiStringKeys.AvailabilityHeading] = "Verificar disponibilidad de fecha",
+        [UiStringKeys.AvailabilityLead] = "Selecciona la fecha deseada para ver la disponibilidad en tiempo real, explorar fechas cercanas abiertas o enviar una consulta a nuestro equipo.",
+        [UiStringKeys.AvailabilityStepCheck] = "1. Verifica tu fecha",
+        [UiStringKeys.AvailabilityTargetDate] = "Fecha deseada del evento",
+        [UiStringKeys.AvailabilityCheckBtn] = "Verificar disponibilidad",
+        [UiStringKeys.AvailabilityBookTourBtn] = "Reservar una visita privada",
+        [UiStringKeys.AvailabilityCreateAccountBtn] = "Crear cuenta de cliente",
+        [UiStringKeys.AvailabilityNearbyDates] = "Fechas cercanas disponibles:",
+        [UiStringKeys.AvailabilityStepInquiry] = "2. Enviar una consulta",
+        [UiStringKeys.AvailabilitySendRequestBtn] = "Enviar solicitud",
+        [UiStringKeys.AvailabilityInquiryReceived] = "¡Consulta recibida!",
+
+        // Payment
+        [UiStringKeys.PaymentEyebrow] = "Pago del salón",
+        [UiStringKeys.PaymentHeading] = "Pago sencillo y seguro para tu reserva de evento.",
+        [UiStringKeys.PaymentLead] = "Elige un depósito o realiza un pago de saldo con un resumen claro antes de pagar.",
+        [UiStringKeys.PaymentChoiceEyebrow] = "Opción de pago",
+        [UiStringKeys.PaymentChoiceDeposit] = "Depósito",
+        [UiStringKeys.PaymentChoiceBalance] = "Saldo restante",
+        [UiStringKeys.PaymentDetailsEyebrow] = "Detalles de la reserva",
+        [UiStringKeys.PaymentPayToday] = "Pagar hoy",
+        [UiStringKeys.PaymentSignature] = "Firma",
+        [UiStringKeys.PaymentSummaryEyebrow] = "Resumen del pago",
+        [UiStringKeys.PaymentSummaryTitle] = "Pago de hoy",
+        [UiStringKeys.PaymentPayNowBtn] = "Pagar ahora",
+        [UiStringKeys.PaymentProceedTitle] = "Continuar al pago",
+        [UiStringKeys.PaymentContinueCheckout] = "Continuar al pago seguro",
+
+        // Gallery & Pricing Chrome
+        [UiStringKeys.GalleryEyebrow] = "Galería",
+        [UiStringKeys.GalleryPrevPhoto] = "Foto anterior",
+        [UiStringKeys.GalleryNextPhoto] = "Foto siguiente",
+        [UiStringKeys.GalleryEmpty] = "No se encontraron elementos publicados en la galería para esta categoría.",
+        [UiStringKeys.GalleryAll] = "Todos",
+        [UiStringKeys.GalleryCheckAvailability] = "Verificar disponibilidad",
+        [UiStringKeys.GalleryBookTour] = "Reservar una visita",
+        [UiStringKeys.PricingDateAvailability] = "Disponibilidad de fecha",
+        [UiStringKeys.PricingDateAvailableHeading] = "¡Buenas noticias, tu fecha está disponible!",
+        [UiStringKeys.PricingDateReservedHeading] = "Esa fecha ya ha sido reservada.",
+        [UiStringKeys.PricingReserveDate] = "Reservar esta fecha",
+        [UiStringKeys.PricingInquireDate] = "Consultar sobre esta fecha",
+        [UiStringKeys.PricingFindAnotherDate] = "Buscar otra fecha",
+        [UiStringKeys.PricingNearbyAvailable] = "Fechas cercanas disponibles"
+    };
+
+    private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
+    {
+        // Navigation & Chrome
+        [UiStringKeys.NavPrimaryAria] = "প্রধান নেভিগেশন",
+        [UiStringKeys.NavAccountMenuAria] = "অ্যাকাউন্ট ও ইউটিলিটি মেনু",
+        [UiStringKeys.NavAccount] = "অ্যাকাউন্ট",
+        [UiStringKeys.NavToggleMenu] = "মেনু খুলুন বা বন্ধ করুন",
+        [UiStringKeys.NavMobileAria] = "মোবাইল নেভিগেশন",
+        [UiStringKeys.NavCloseMenu] = "নেভিগেশন মেনু বন্ধ করুন",
+        [UiStringKeys.NavMobilePrimaryAria] = "মোবাইল প্রধান নেভিগেশন",
+        [UiStringKeys.LangLabel] = "ভাষা",
+        [UiStringKeys.LangSelectAria] = "ভাষা নির্বাচন করুন",
+        [UiStringKeys.LangAvailableAria] = "উপলব্ধ ভাষাসমূহ",
+        [UiStringKeys.AccountSignOut] = "সাইন আউট",
+
+        // Footer
+        [UiStringKeys.FooterContactUs] = "যোগাযোগ করুন",
+        [UiStringKeys.FooterAllRightsReserved] = "সর্বস্বত্ব সংরক্ষিত।",
+        [UiStringKeys.FooterOpenInMapsFormat] = "মানচিত্রে {0}-এর ঠিকানা খুলুন",
+
+        // 404 Page Not Found
+        [UiStringKeys.NotFoundEyebrow] = "৪০৪ · পৃষ্ঠাটি পাওয়া যায়নি",
+        [UiStringKeys.NotFoundHeading] = "আমরা সেই পৃষ্ঠাটি খুঁজে পাইনি",
+        [UiStringKeys.NotFoundMessage] = "আপনি যে পৃষ্ঠাটি খুঁজছেন তা সরানো হয়েছে বা আর উপলব্ধ নেই। মূল পৃষ্ঠায় ফিরে যান বা আপনার অ্যাকাউন্টে সাইন ইন করুন।",
+        [UiStringKeys.NotFoundReturnHome] = "হোমে ফিরে যান",
+        [UiStringKeys.CommonSignIn] = "সাইন ইন",
+
+        // Shared Public Form Labels
+        [UiStringKeys.FormFullName] = "পূর্ণ নাম",
+        [UiStringKeys.FormEmail] = "ইমেইল ঠিকানা",
+        [UiStringKeys.FormPhone] = "ফোন",
+        [UiStringKeys.FormPhoneOptional] = "ফোন (ঐচ্ছিক)",
+        [UiStringKeys.FormEventType] = "অনুষ্ঠানের ধরন",
+        [UiStringKeys.FormEventDate] = "অনুষ্ঠানের তারিখ",
+        [UiStringKeys.FormPreferredEventDate] = "পছন্দের অনুষ্ঠানের তারিখ",
+        [UiStringKeys.FormPreferredEventDateOptional] = "পছন্দের অনুষ্ঠানের তারিখ (ঐচ্ছিক)",
+        [UiStringKeys.FormGuestCount] = "আনুমানিক অতিথির সংখ্যা",
+        [UiStringKeys.FormNotesOptional] = "নোট (ঐচ্ছিক)",
+        [UiStringKeys.FormTellUsAboutEvent] = "আপনার অনুষ্ঠান সম্পর্কে জানান",
+        [UiStringKeys.FormRequiredNote] = "* আবশ্যক",
+
+        // Book a Tour
+        [UiStringKeys.TourEyebrow] = "ট্যুর বুক করুন",
+        [UiStringKeys.TourHeroHeading] = "আপনার সময়সূচি অনুযায়ী ভেন্যু পরিদর্শনের সময় বেছে নিন।",
+        [UiStringKeys.TourHeroLead] = "আমাদের ভেন্যু ক্যালেন্ডারের সাথে সরাসরি মিলিয়ে উপলব্ধ সময় দেখানো হয়, যাতে আপনি ব্যক্তিগত পরিদর্শনের তারিখ ও সময় বেছে নিতে পারেন।",
+        [UiStringKeys.TourConfirmedHeading] = "ব্যক্তিগত ট্যুর নিশ্চিত হয়েছে",
+        [UiStringKeys.TourDateLabel] = "ট্যুরের তারিখ",
+        [UiStringKeys.TourSlotAvailable] = "উপলব্ধ",
+        [UiStringKeys.TourSlotSelected] = "নির্বাচিত",
+        [UiStringKeys.TourSlotBooked] = "বুক করা হয়েছে",
+        [UiStringKeys.TourSlotNoticeRequired] = "অগ্রিম নোটিশ প্রয়োজন",
+        [UiStringKeys.TourReserveHeading] = "২. আপনার অ্যাপয়েন্টমেন্ট সংরক্ষণ করুন",
+        [UiStringKeys.TourSubmitBtn] = "ব্যক্তিগত ট্যুর নিশ্চিত করুন",
+
+        // Availability
+        [UiStringKeys.AvailabilityEyebrow] = "তারিখ যাচাইকারী",
+        [UiStringKeys.AvailabilityHeading] = "অনুষ্ঠানের তারিখের প্রাপ্যতা যাচাই করুন",
+        [UiStringKeys.AvailabilityLead] = "আপনার পছন্দের অনুষ্ঠানের তারিখ নির্বাচন করে তাৎক্ষণিক প্রাপ্যতা দেখুন, কাছাকাছি ফাঁকা তারিখ খুঁজুন বা আমাদের দলের কাছে অনুরোধ পাঠান।",
+        [UiStringKeys.AvailabilityStepCheck] = "১. আপনার তারিখ যাচাই করুন",
+        [UiStringKeys.AvailabilityTargetDate] = "নির্ধারিত অনুষ্ঠানের তারিখ",
+        [UiStringKeys.AvailabilityCheckBtn] = "প্রাপ্যতা যাচাই করুন",
+        [UiStringKeys.AvailabilityBookTourBtn] = "ব্যক্তিগত ট্যুর বুক করুন",
+        [UiStringKeys.AvailabilityCreateAccountBtn] = "গ্রাহক অ্যাকাউন্ট তৈরি করুন",
+        [UiStringKeys.AvailabilityNearbyDates] = "কাছাকাছি উপলব্ধ তারিখ:",
+        [UiStringKeys.AvailabilityStepInquiry] = "২. অনুষ্ঠানের অনুরোধ পাঠান",
+        [UiStringKeys.AvailabilitySendRequestBtn] = "অনুরোধ পাঠান",
+        [UiStringKeys.AvailabilityInquiryReceived] = "অনুরোধ গৃহীত হয়েছে!",
+
+        // Payment
+        [UiStringKeys.PaymentEyebrow] = "ভেন্যু পেমেন্ট",
+        [UiStringKeys.PaymentHeading] = "আপনার বুকিংয়ের জন্য সহজ ও নিরাপদ পেমেন্ট।",
+        [UiStringKeys.PaymentLead] = "চেকআউটের আগে স্পষ্ট সারসংক্ষেপসহ জমা বা বাকি অর্থ পরিশোধ বেছে নিন।",
+        [UiStringKeys.PaymentChoiceEyebrow] = "পেমেন্টের ধরন",
+        [UiStringKeys.PaymentChoiceDeposit] = "জমা",
+        [UiStringKeys.PaymentChoiceBalance] = "বাকি টাকা",
+        [UiStringKeys.PaymentDetailsEyebrow] = "বুকিংয়ের বিবরণ",
+        [UiStringKeys.PaymentPayToday] = "আজকের পরিশোধ",
+        [UiStringKeys.PaymentSignature] = "স্বাক্ষর",
+        [UiStringKeys.PaymentSummaryEyebrow] = "পেমেন্টের সারসংক্ষেপ",
+        [UiStringKeys.PaymentSummaryTitle] = "আজকের পেমেন্ট",
+        [UiStringKeys.PaymentPayNowBtn] = "এখনই পরিশোধ করুন",
+        [UiStringKeys.PaymentProceedTitle] = "পেমেন্টে এগিয়ে যান",
+        [UiStringKeys.PaymentContinueCheckout] = "নিরাপদ চেকআউটে যান",
+
+        // Gallery & Pricing Chrome
+        [UiStringKeys.GalleryEyebrow] = "গ্যালারি",
+        [UiStringKeys.GalleryPrevPhoto] = "আগের ছবি",
+        [UiStringKeys.GalleryNextPhoto] = "পরের ছবি",
+        [UiStringKeys.GalleryEmpty] = "এই বিভাগে কোনো প্রকাশিত গ্যালারি আইটেম পাওয়া যায়নি।",
+        [UiStringKeys.GalleryAll] = "সব",
+        [UiStringKeys.GalleryCheckAvailability] = "প্রাপ্যতা যাচাই করুন",
+        [UiStringKeys.GalleryBookTour] = "ট্যুর বুক করুন",
+        [UiStringKeys.PricingDateAvailability] = "তারিখের প্রাপ্যতা",
+        [UiStringKeys.PricingDateAvailableHeading] = "সুখবর, আপনার তারিখটি উপলব্ধ আছে!",
+        [UiStringKeys.PricingDateReservedHeading] = "এই তারিখটি ইতিমধ্যেই সংরক্ষিত আছে।",
+        [UiStringKeys.PricingReserveDate] = "এই তারিখ সংরক্ষণ করুন",
+        [UiStringKeys.PricingInquireDate] = "এই তারিখ সম্পর্কে জিজ্ঞাসা করুন",
+        [UiStringKeys.PricingFindAnotherDate] = "অন্য তারিখ খুঁজুন",
+        [UiStringKeys.PricingNearbyAvailable] = "কাছাকাছি উপলব্ধ তারিখ"
+    };
+
+    private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
+    {
+        // Navigation & Chrome
+        [UiStringKeys.NavPrimaryAria] = "मुख्य नेभिगेसन",
+        [UiStringKeys.NavAccountMenuAria] = "खाता र उपयोगिता मेनु",
+        [UiStringKeys.NavAccount] = "खाता",
+        [UiStringKeys.NavToggleMenu] = "मेनु खोल्नुहोस् वा बन्द गर्नुहोस्",
+        [UiStringKeys.NavMobileAria] = "मोबाइल नेभिगेसन",
+        [UiStringKeys.NavCloseMenu] = "नेभिगेसन मेनु बन्द गर्नुहोस्",
+        [UiStringKeys.NavMobilePrimaryAria] = "मोबाइल मुख्य नेभिगेसन",
+        [UiStringKeys.LangLabel] = "भाषा",
+        [UiStringKeys.LangSelectAria] = "भाषा छान्नुहोस्",
+        [UiStringKeys.LangAvailableAria] = "उपलब्ध भाषाहरू",
+        [UiStringKeys.AccountSignOut] = "साइन आउट",
+
+        // Footer
+        [UiStringKeys.FooterContactUs] = "सम्पर्क गर्नुहोस्",
+        [UiStringKeys.FooterAllRightsReserved] = "सबै अधिकार सुरक्षित।",
+        [UiStringKeys.FooterOpenInMapsFormat] = "नक्सामा {0} को ठेगाना खोल्नुहोस्",
+
+        // 404 Page Not Found
+        [UiStringKeys.NotFoundEyebrow] = "४०४ · पृष्ठ फेला परेन",
+        [UiStringKeys.NotFoundHeading] = "हामीले त्यो पृष्ठ फेला पार्न सकेनौं",
+        [UiStringKeys.NotFoundMessage] = "तपाईंले खोज्नुभएको पृष्ठ सरेको हुन सक्छ वा अब उपलब्ध छैन। गृह पृष्ठमा फर्कनुहोस् वा आफ्नो खातामा साइन इन गर्नुहोस्।",
+        [UiStringKeys.NotFoundReturnHome] = "गृह पृष्ठमा फर्कनुहोस्",
+        [UiStringKeys.CommonSignIn] = "साइन इन",
+
+        // Shared Public Form Labels
+        [UiStringKeys.FormFullName] = "पूरा नाम",
+        [UiStringKeys.FormEmail] = "इमेल ठेगाना",
+        [UiStringKeys.FormPhone] = "फोन",
+        [UiStringKeys.FormPhoneOptional] = "फोन (ऐच्छिक)",
+        [UiStringKeys.FormEventType] = "कार्यक्रमको प्रकार",
+        [UiStringKeys.FormEventDate] = "कार्यक्रमको मिति",
+        [UiStringKeys.FormPreferredEventDate] = "चाहेको कार्यक्रम मिति",
+        [UiStringKeys.FormPreferredEventDateOptional] = "चाहेको कार्यक्रम मिति (ऐच्छिक)",
+        [UiStringKeys.FormGuestCount] = "अनुमानित पाहुना संख्या",
+        [UiStringKeys.FormNotesOptional] = "टिप्पणी (ऐच्छिक)",
+        [UiStringKeys.FormTellUsAboutEvent] = "आफ्नो कार्यक्रमबारे बताउनुहोस्",
+        [UiStringKeys.FormRequiredNote] = "* आवश्यक",
+
+        // Book a Tour
+        [UiStringKeys.TourEyebrow] = "भ्रमण बुक गर्नुहोस्",
+        [UiStringKeys.TourHeroHeading] = "आफ्नो समयतालिका मिल्ने स्थान अवलोकन छान्नुहोस्।",
+        [UiStringKeys.TourHeroLead] = "हाम्रो क्यालेन्डरसँग प्रत्यक्ष मिलान गरी उपलब्ध समय देखाइन्छ, ताकि तपाईं निजी भ्रमणको मिति र समय छान्न सक्नुहोस्।",
+        [UiStringKeys.TourConfirmedHeading] = "निजी भ्रमण पुष्टि भयो",
+        [UiStringKeys.TourDateLabel] = "भ्रमण मिति",
+        [UiStringKeys.TourSlotAvailable] = "उपलब्ध",
+        [UiStringKeys.TourSlotSelected] = "छानिएको",
+        [UiStringKeys.TourSlotBooked] = "बुक भइसकेको",
+        [UiStringKeys.TourSlotNoticeRequired] = "अग्रिम सूचना आवश्यक",
+        [UiStringKeys.TourReserveHeading] = "२. आफ्नो भेटघाट सुरक्षित गर्नुहोस्",
+        [UiStringKeys.TourSubmitBtn] = "निजी भ्रमण पुष्टि गर्नुहोस्",
+
+        // Availability
+        [UiStringKeys.AvailabilityEyebrow] = "मिति जाँचकर्ता",
+        [UiStringKeys.AvailabilityHeading] = "कार्यक्रम मितिको उपलब्धता जाँच गर्नुहोस्",
+        [UiStringKeys.AvailabilityLead] = "आफ्नो चाहेको मिति छानेर वास्तविक-समय उपलब्धता हेर्नुहोस्, नजिकका खाली मितिहरू हेर्नुहोस् वा हाम्रो टोलीलाई अनुरोध पठाउनुहोस्।",
+        [UiStringKeys.AvailabilityStepCheck] = "१. आफ्नो मिति जाँच गर्नुहोस्",
+        [UiStringKeys.AvailabilityTargetDate] = "लक्षित कार्यक्रम मिति",
+        [UiStringKeys.AvailabilityCheckBtn] = "उपलब्धता जाँच गर्नुहोस्",
+        [UiStringKeys.AvailabilityBookTourBtn] = "निजी भ्रमण बुक गर्नुहोस्",
+        [UiStringKeys.AvailabilityCreateAccountBtn] = "ग्राहक खाता बनाउनुहोस्",
+        [UiStringKeys.AvailabilityNearbyDates] = "नजिकका उपलब्ध मितिहरू:",
+        [UiStringKeys.AvailabilityStepInquiry] = "२. कार्यक्रम अनुरोध पठाउनुहोस्",
+        [UiStringKeys.AvailabilitySendRequestBtn] = "अनुरोध पठाउनुहोस्",
+        [UiStringKeys.AvailabilityInquiryReceived] = "अनुरोध प्राप्त भयो!",
+
+        // Payment
+        [UiStringKeys.PaymentEyebrow] = "स्थान भुक्तानी",
+        [UiStringKeys.PaymentHeading] = "तपाईंको कार्यक्रम बुकिङको लागि सरल र सुरक्षित भुक्तानी।",
+        [UiStringKeys.PaymentLead] = "चेकआउट अघि स्पष्ट सारांशसहित धरौटी वा बाँकी रकम भुक्तानी छान्नुहोस्।",
+        [UiStringKeys.PaymentChoiceEyebrow] = "भुक्तानी विकल्प",
+        [UiStringKeys.PaymentChoiceDeposit] = "धरौटी",
+        [UiStringKeys.PaymentChoiceBalance] = "बाँकी रकम",
+        [UiStringKeys.PaymentDetailsEyebrow] = "बुकिङ विवरण",
+        [UiStringKeys.PaymentPayToday] = "आजको भुक्तानी",
+        [UiStringKeys.PaymentSignature] = "हस्ताक्षर",
+        [UiStringKeys.PaymentSummaryEyebrow] = "भुक्तानी सारांश",
+        [UiStringKeys.PaymentSummaryTitle] = "आजको भुक्तानी",
+        [UiStringKeys.PaymentPayNowBtn] = "अहिले भुक्तानी गर्नुहोस्",
+        [UiStringKeys.PaymentProceedTitle] = "भुक्तानीमा अगाडि बढ्नुहोस्",
+        [UiStringKeys.PaymentContinueCheckout] = "सुरक्षित चेकआउटमा जानुहोस्",
+
+        // Gallery & Pricing Chrome
+        [UiStringKeys.GalleryEyebrow] = "ग्यालेरी",
+        [UiStringKeys.GalleryPrevPhoto] = "अघिल्लो फोटो",
+        [UiStringKeys.GalleryNextPhoto] = "अर्को फोटो",
+        [UiStringKeys.GalleryEmpty] = "यस श्रेणीका लागि कुनै प्रकाशित ग्यालेरी सामग्री फेला परेन।",
+        [UiStringKeys.GalleryAll] = "सबै",
+        [UiStringKeys.GalleryCheckAvailability] = "उपलब्धता जाँच गर्नुहोस्",
+        [UiStringKeys.GalleryBookTour] = "भ्रमण बुक गर्नुहोस्",
+        [UiStringKeys.PricingDateAvailability] = "मिति उपलब्धता",
+        [UiStringKeys.PricingDateAvailableHeading] = "खुसीको खबर, तपाईंको मिति उपलब्ध छ!",
+        [UiStringKeys.PricingDateReservedHeading] = "त्यो मिति पहिले नै सुरक्षित गरिएको छ।",
+        [UiStringKeys.PricingReserveDate] = "यो मिति सुरक्षित गर्नुहोस्",
+        [UiStringKeys.PricingInquireDate] = "यस मितिबारे सोधपुछ गर्नुहोस्",
+        [UiStringKeys.PricingFindAnotherDate] = "अर्को मिति खोज्नुहोस्",
+        [UiStringKeys.PricingNearbyAvailable] = "नजिकका उपलब्ध मितिहरू"
+    };
+
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en-US"] = EnglishStrings,
+            ["en"] = EnglishStrings,
+            ["es-US"] = SpanishUsStrings,
+            ["es"] = SpanishUsStrings,
+            ["bn"] = BengaliStrings,
+            ["ne"] = NepaliStrings
+        };
+
+    public static IReadOnlyList<string> AllKeys { get; } = EnglishStrings.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+    public static string GetCategory(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return "general";
+        }
+
+        var dotIndex = key.IndexOf('.');
+        return dotIndex > 0 ? key[..dotIndex] : "general";
+    }
+
+    public static bool TryGetBuiltIn(string? cultureCode, string key, out string value)
+    {
+        value = string.Empty;
+        if (string.IsNullOrWhiteSpace(cultureCode) || string.IsNullOrWhiteSpace(key))
+        {
+            return false;
+        }
+
+        if (BuiltInByCulture.TryGetValue(cultureCode.Trim(), out var table)
+            && table.TryGetValue(key, out var found)
+            && !string.IsNullOrWhiteSpace(found))
+        {
+            value = found;
+            return true;
+        }
+
+        return false;
+    }
+
+    public static string GetEnglishDefault(string key) =>
+        EnglishStrings.TryGetValue(key, out var value) ? value : key;
+}

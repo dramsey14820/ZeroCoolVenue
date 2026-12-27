@@ -17,7 +17,8 @@ public sealed class LanguageResolutionMiddleware
         HttpContext context,
         ITenantContext tenantContext,
         ILocalizationService localizationService,
-        ILanguageContext languageContext)
+        ILanguageContext languageContext,
+        IUiStringLocalizer? uiStringLocalizer = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -59,6 +60,11 @@ public sealed class LanguageResolutionMiddleware
             var apiLanguage = ResolveRequestedApiLanguage(requestedLang, enabledLanguages) ?? defaultLanguage;
             languageContext.SetLanguage(apiLanguage, enabledLanguages, isInvalidLanguagePrefix: false);
             ApplyThreadCulture(apiLanguage.CultureCode);
+            if (uiStringLocalizer is not null)
+            {
+                await uiStringLocalizer.PreloadAsync(context.RequestAborted);
+            }
+
             await _next(context);
             return;
         }
@@ -69,6 +75,11 @@ public sealed class LanguageResolutionMiddleware
 
         languageContext.SetLanguage(parsed.Language, enabledLanguages, isInvalidLanguagePrefix: isInvalidPrefix);
         ApplyThreadCulture(parsed.Language.CultureCode);
+
+        if (uiStringLocalizer is not null)
+        {
+            await uiStringLocalizer.PreloadAsync(context.RequestAborted);
+        }
 
         if (isInvalidPrefix)
         {
