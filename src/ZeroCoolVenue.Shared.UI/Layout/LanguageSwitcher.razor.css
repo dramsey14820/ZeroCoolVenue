@@ -10,10 +10,11 @@
   justify-content: center;
   gap: var(--space-xs);
   min-height: 2.75rem;
+  max-width: 11.5rem;
   padding: 0 var(--space-md);
   border-radius: var(--btn-radius);
   border: 1px solid currentColor;
-  font-family: var(--font-body);
+  font-family: var(--font-body), var(--font-script-body);
   font-size: 0.8125rem;
   font-weight: 500;
   color: inherit;
@@ -21,6 +22,11 @@
   user-select: none;
   white-space: nowrap;
   transition: background-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+.site-lang-switcher__current {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .site-lang-switcher__trigger::-webkit-details-marker {
@@ -42,7 +48,8 @@
   position: absolute;
   top: calc(100% + var(--space-sm));
   right: 0;
-  min-width: 11.5rem;
+  min-width: 12.5rem;
+  max-width: 18rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -64,7 +71,7 @@
   min-height: 2.75rem;
   padding: 0 var(--space-md);
   border-radius: var(--btn-radius);
-  font-family: var(--font-body);
+  font-family: var(--font-body), var(--font-script-body);
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
@@ -115,7 +122,7 @@
   border-radius: var(--btn-radius);
   border: 1px solid color-mix(in srgb, var(--brand-accent) 35%, transparent);
   text-decoration: none;
-  font-family: var(--font-body);
+  font-family: var(--font-body), var(--font-script-body);
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--brand-primary);

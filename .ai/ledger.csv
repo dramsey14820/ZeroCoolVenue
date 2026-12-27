@@ -345,3 +345,9 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T19:31:32,slice-73,Review2,gemma4:e4b,15035,2,74.9,slice:UI
 
 2026-12-26T19:33:00,slice-73,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-race-409-guard-ui-string-length-cap-multihop-chain-display
+
+2026-12-26T19:54:00,slice-74,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:neon-high-instead-of-opus2026-12-26T19:54:21,slice-74,Tests,qwen2.5-coder:7b,4903,964,62.6,slice:UI
+
+2026-12-26T19:57:00,slice-74,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-sqlite-css-and-bunit-alignment
+2026-12-26T19:57:01,slice-74,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:neon-high-instead-of-sonnet2026-12-26T20:12:56,slice-74,Review,qwen3:8b,9414,316,58.6,slice:UI
+2026-12-26T20:14:20,slice-74,Review2,gemma4:e4b,10317,2,76.9,slice:UI

@@ -10,6 +10,8 @@
   --brand-error: #600a0a;
   --font-heading: "Cormorant Garamond", Georgia, serif;
   --font-body: "Inter", "Segoe UI", sans-serif;
+  --font-script-heading: "Noto Serif Bengali", "Noto Serif Devanagari", "Nirmala UI", "Kohinoor Bangla", "Kohinoor Devanagari", serif;
+  --font-script-body: "Noto Sans Bengali", "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Bangla", "Kohinoor Devanagari", sans-serif;
   --btn-radius: 999px;
   --card-radius: 28px;
   --hero-overlay-opacity: 0.45;
@@ -43,7 +45,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-body), var(--font-script-body);
   color: var(--brand-text);
   background-color: var(--brand-secondary);
   -webkit-font-smoothing: antialiased;
@@ -56,7 +58,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-heading);
+  font-family: var(--font-heading), var(--font-script-heading);
   margin-top: 0;
   letter-spacing: -0.01em;
 }
@@ -76,15 +78,20 @@ a {
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
+  max-width: 100%;
   padding: 0.7rem 1.5rem;
   border-radius: var(--btn-radius);
   border: 1px solid transparent;
-  font-family: var(--font-body);
+  font-family: var(--font-body), var(--font-script-body);
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-align: center;
   text-decoration: none;
+  white-space: normal;
+  overflow-wrap: break-word;
   cursor: pointer;
   background-color: var(--brand-primary);
   color: #ffffff;
@@ -191,4 +198,57 @@ a {
 .venue-shell .site-footer.site-footer--centered .site-footer__bottom {
   justify-content: center;
   text-align: center;
+}
+
+/* Indic Script Typography (Bengali & Devanagari): preserve conjunct ligatures & top bars */
+html[lang^="bn"] body,
+html[lang^="bn"] .venue-shell,
+html[lang^="ne"] body,
+html[lang^="ne"] .venue-shell {
+  line-height: 1.65;
+}
+
+html[lang^="bn"] :is(h1, h2, h3, h4, h5, h6, .site-nav a, .btn-luxury, .eyebrow, .site-cta, .site-brand__byline),
+html[lang^="ne"] :is(h1, h2, h3, h4, h5, h6, .site-nav a, .btn-luxury, .eyebrow, .site-cta, .site-brand__byline) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Multilingual Long-String Layout Polish (scoped strictly outside en-US to preserve Oasis reference parity) */
+html:not([lang="en-US"]) .venue-shell {
+  overflow-x: clip;
+}
+
+html:not([lang="en-US"]) .venue-shell .site-header__inner {
+  column-gap: clamp(0.75rem, 1.4vw, 1.35rem);
+  padding-inline: clamp(0.75rem, 1.8vw, 1.5rem);
+}
+
+html:not([lang="en-US"]) .venue-shell .site-nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.65rem, 1.25vw, 1.25rem);
+}
+
+html:not([lang="en-US"]) .venue-shell .site-nav a {
+  letter-spacing: 0.08em;
+  font-size: 0.84rem;
+}
+
+html:not([lang="en-US"]) .venue-shell .site-cta {
+  padding: 0.7rem 1.15rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  max-width: 13.5rem;
+}
+
+html:not([lang="en-US"]) .venue-shell :is(.availability-response__actions, .cta-row, .gallery-cta__actions, .not-found__actions) {
+  flex-wrap: wrap;
+}
+
+html:not([lang="en-US"]) .venue-shell .site-utility__menu {
+  min-width: 12.5rem;
 }
