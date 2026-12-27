@@ -520,3 +520,10 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T03:52:30,slice-92,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:gemini-for-ui-slice-spec
 2026-12-27T03:54:30,slice-92,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-owner-directory-bunit-and-integration-alignment
 2026-12-27T03:55:00,slice-92,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T17:25:49,slice-93,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-27T17:26:31,slice-93,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-27T17:27:13,slice-93,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-27T17:29:49,slice-93,Tests,qwen2.5-coder:7b,3519,3072,105,trimmed:lessons+ui-rules;slice:UI
+2026-12-27T17:41:54,slice-93,Review2,gemma4:e4b,12595,2,77,slice:UI
+2026-12-27T17:23:00,slice-93,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-medium,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T17:31:00,slice-93,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-medium,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green

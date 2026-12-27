@@ -35,26 +35,26 @@
     @if (_overview is not null)
     {
         <section class="metrics-grid" aria-label="Platform metrics">
-            <article class="metric-card">
+            <a class="metric-card metric-card--link" href="/superadmin/directory/tenants" data-testid="metric-card-tenants">
                 <span class="metric-label">Total Tenants</span>
                 <strong class="metric-value">@_overview.TotalTenants</strong>
-            </article>
-            <article class="metric-card">
+            </a>
+            <a class="metric-card metric-card--link" href="/superadmin/directory/active-tenants" data-testid="metric-card-active-tenants">
                 <span class="metric-label">Active Tenants</span>
                 <strong class="metric-value">@_overview.ActiveTenants</strong>
-            </article>
-            <article class="metric-card">
+            </a>
+            <a class="metric-card metric-card--link" href="/superadmin/directory/suspended-tenants" data-testid="metric-card-suspended-tenants">
                 <span class="metric-label">Suspended Tenants</span>
                 <strong class="metric-value">@_overview.SuspendedTenants</strong>
-            </article>
-            <article class="metric-card">
+            </a>
+            <a class="metric-card metric-card--link" href="/superadmin/directory/venue-admins" data-testid="metric-card-venue-admins">
                 <span class="metric-label">Venue Admins</span>
                 <strong class="metric-value">@_overview.TotalVenueAdmins</strong>
-            </article>
-            <article class="metric-card">
+            </a>
+            <a class="metric-card metric-card--link" href="/superadmin/directory/venue-customers" data-testid="metric-card-venue-customers">
                 <span class="metric-label">Venue Customers</span>
                 <strong class="metric-value">@_overview.TotalVenueCustomers</strong>
-            </article>
+            </a>
         </section>
 
         <section class="panel" aria-labelledby="tenants-heading">

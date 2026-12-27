@@ -40,6 +40,7 @@ public sealed class SuperAdminLanguagesUiTests : TestContext
         var uiLocalizer = Substitute.For<IUiStringLocalizer>();
         Services.AddSingleton(languageService);
         Services.AddSingleton(uiLocalizer);
+        JSInterop.SetupVoid("zeroCoolScrollToElement", "salang-strings-section");
 
         // Act
         var cut = RenderComponent<SuperAdminLanguages>();
@@ -104,6 +105,7 @@ public sealed class SuperAdminLanguagesUiTests : TestContext
 
         Services.AddSingleton(languageService);
         Services.AddSingleton(uiLocalizer);
+        JSInterop.SetupVoid("zeroCoolScrollToElement", "salang-strings-section");
 
         // Act — open UI strings panel, save override, then deactivate language
         var cut = RenderComponent<SuperAdminLanguages>();

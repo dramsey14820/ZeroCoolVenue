@@ -28,6 +28,59 @@ public static class PlatformAdminEndpoints
             return Results.Ok(overview);
         });
 
+        group.MapGet("/directory/tenants", async (
+            string? status,
+            IPlatformDirectoryService directoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await directoryService.GetTenantsAsync(status, cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Value)
+                : Results.Problem(title: "Tenant directory lookup failed", detail: result.ErrorMessage, statusCode: result.StatusCode);
+        });
+
+        group.MapGet("/directory/venue-admins", async (
+            IPlatformDirectoryService directoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await directoryService.GetVenueAdminsAsync(cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Value)
+                : Results.Problem(title: "Venue admins directory lookup failed", detail: result.ErrorMessage, statusCode: result.StatusCode);
+        });
+
+        group.MapGet("/directory/venue-admins/{userId:guid}", async (
+            Guid userId,
+            IPlatformDirectoryService directoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await directoryService.GetVenueAdminByIdAsync(userId, cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Value)
+                : Results.Problem(title: "Venue admin lookup failed", detail: result.ErrorMessage, statusCode: result.StatusCode);
+        });
+
+        group.MapGet("/directory/venue-customers", async (
+            IPlatformDirectoryService directoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await directoryService.GetVenueCustomersAsync(cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Value)
+                : Results.Problem(title: "Venue customers directory lookup failed", detail: result.ErrorMessage, statusCode: result.StatusCode);
+        });
+
+        group.MapGet("/directory/venue-customers/{userId:guid}", async (
+            Guid userId,
+            IPlatformDirectoryService directoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await directoryService.GetVenueCustomerByIdAsync(userId, cancellationToken);
+            return result.Succeeded
+                ? Results.Ok(result.Value)
+                : Results.Problem(title: "Venue customer lookup failed", detail: result.ErrorMessage, statusCode: result.StatusCode);
+        });
+
         group.MapGet("/tenants/{tenantId:guid}", async (
             Guid tenantId,
             IPlatformAdminService platformAdminService,

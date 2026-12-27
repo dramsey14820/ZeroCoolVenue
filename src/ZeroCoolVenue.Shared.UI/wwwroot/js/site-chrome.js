@@ -234,4 +234,19 @@
       }
     }, { once: true });
   }
+  window.zeroCoolScrollToElement = (elementId) => {
+    if (!elementId) {
+      return;
+    }
+
+    const target = document.getElementById(elementId);
+    if (!target || typeof target.scrollIntoView !== 'function') {
+      return;
+    }
+
+    target.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start'
+    });
+  };
 })();

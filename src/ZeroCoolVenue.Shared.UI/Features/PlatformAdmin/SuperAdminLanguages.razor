@@ -1,3 +1,4 @@
+@using Microsoft.JSInterop
 @page "/superadmin/languages"
 @attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
@@ -201,7 +202,7 @@
 
     @if (_selectedStringsLanguage is not null && _uiStringLocalizer is not null)
     {
-        <section class="salang-panel" aria-labelledby="salang-strings-heading" data-testid="salang-strings-panel">
+        <section id="salang-strings-section" class="salang-panel" aria-labelledby="salang-strings-heading" data-testid="salang-strings-panel">
             <div class="salang-panel__header">
                 <div>
                     <h2 id="salang-strings-heading">UI Chrome Strings: @_selectedStringsLanguage.EnglishName (@_selectedStringsLanguage.CultureCode)</h2>
@@ -293,6 +294,7 @@
 
     private bool _isSubmitting;
     private bool _isMutating;
+    private bool _pendingScrollToStrings;
     private string? _statusMessage;
     private string? _errorMessage;
 
@@ -452,7 +454,31 @@
         _errorMessage = null;
         _selectedStringsLanguage = language;
         _stringFilter = string.Empty;
+        _pendingScrollToStrings = true;
         await ReloadSelectedUiStringsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingScrollToStrings && _selectedStringsLanguage is not null)
+        {
+            _pendingScrollToStrings = false;
+            if (ServiceProvider.GetService(typeof(IJSRuntime)) is IJSRuntime jsRuntime)
+            {
+                try
+                {
+                    await jsRuntime.InvokeVoidAsync("zeroCoolScrollToElement", "salang-strings-section");
+                }
+                catch (JSDisconnectedException)
+                {
+                    // Ignore when circuit disconnects mid-scroll.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Ignore during prerender when JS interop is not yet available.
+                }
+            }
+        }
     }
 
     private void CloseStringsPanel()

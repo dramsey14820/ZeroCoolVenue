@@ -1,0 +1,495 @@
+@page "/superadmin/directory/{Category}"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@inject IPlatformDirectoryService DirectoryService
+@inject IPlatformAdminService PlatformAdminService
+
+<PageTitle>@CategoryTitle | Platform Administration</PageTitle>
+
+<section class="sadir-page" aria-labelledby="sadir-heading">
+    <header class="sadir-header" data-testid="superadmin-directory-hero">
+        <div class="sadir-header__intro">
+            <p class="sadir-eyebrow">Platform Directory</p>
+            <h1 id="sadir-heading">@CategoryTitle</h1>
+            <p class="sadir-subtitle">
+                Browse platform records and select any row to inspect full details.
+            </p>
+        </div>
+        <div class="sadir-header__actions">
+            <a class="btn-luxury btn-luxury--outline" href="/superadmin" data-testid="sadir-back-link">Back to Platform Admin</a>
+        </div>
+    </header>
+
+    <nav class="sadir-tabs" aria-label="Platform directory views">
+        <a class="sadir-tab @(IsCategory(PlatformDirectoryCategories.Tenants) ? "sadir-tab--active" : string.Empty)"
+           href="/superadmin/directory/tenants">Total Tenants</a>
+        <a class="sadir-tab @(IsCategory(PlatformDirectoryCategories.ActiveTenants) ? "sadir-tab--active" : string.Empty)"
+           href="/superadmin/directory/active-tenants">Active Tenants</a>
+        <a class="sadir-tab @(IsCategory(PlatformDirectoryCategories.SuspendedTenants) ? "sadir-tab--active" : string.Empty)"
+           href="/superadmin/directory/suspended-tenants">Suspended Tenants</a>
+        <a class="sadir-tab @(IsCategory(PlatformDirectoryCategories.VenueAdmins) ? "sadir-tab--active" : string.Empty)"
+           href="/superadmin/directory/venue-admins">Venue Admins</a>
+        <a class="sadir-tab @(IsCategory(PlatformDirectoryCategories.VenueCustomers) ? "sadir-tab--active" : string.Empty)"
+           href="/superadmin/directory/venue-customers">Venue Customers</a>
+    </nav>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="sadir-banner sadir-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="sadir-panel" aria-label="@CategoryTitle table">
+        <div class="sadir-toolbar">
+            <div class="sadir-search">
+                <label for="sadir-filter">Filter Records</label>
+                <input id="sadir-filter"
+                       type="text"
+                       placeholder="Search by name, email, slug, or venue..."
+                       data-testid="sadir-search-input"
+                       @bind="_searchQuery"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+
+        @if (_isLoading)
+        {
+            <p class="sadir-empty">Loading records...</p>
+        }
+        else if (IsTenantCategory)
+        {
+            var rows = FilteredTenants.ToList();
+            @if (rows.Count == 0)
+            {
+                <p class="sadir-empty">No matching tenants found.</p>
+            }
+            else
+            {
+                <div class="sadir-table-wrap">
+                    <table class="sadir-table" data-testid="directory-table">
+                        <thead>
+                            <tr>
+                                <th>Venue Name</th>
+                                <th>Slug</th>
+                                <th>Primary Host</th>
+                                <th>Admin Seats</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var tenant in rows)
+                            {
+                                var isSelected = _selectedTenantDetail?.Id == tenant.Id;
+                                <tr class="@(isSelected ? "sadir-row--selected" : string.Empty)"
+                                    data-testid="dir-row-@tenant.Id"
+                                    @onclick="() => SelectTenantAsync(tenant.Id)">
+                                    <td><strong>@tenant.Name</strong></td>
+                                    <td><code>@tenant.Slug</code></td>
+                                    <td>@(tenant.PrimaryHostName ?? "None")</td>
+                                    <td>@tenant.UsedAdminSeats / @tenant.MaxAdminSeats</td>
+                                    <td>
+                                        <span class="sadir-badge @(tenant.IsActive ? "sadir-badge--active" : "sadir-badge--inactive")">
+                                            @(tenant.IsActive ? "Active" : "Suspended")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button type="button"
+                                                class="sadir-action-btn"
+                                                data-testid="dir-view-@tenant.Id"
+                                                @onclick:stopPropagation="true"
+                                                @onclick="() => SelectTenantAsync(tenant.Id)">
+                                            View Details
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else if (IsCategory(PlatformDirectoryCategories.VenueAdmins))
+        {
+            var rows = FilteredAdmins.ToList();
+            @if (rows.Count == 0)
+            {
+                <p class="sadir-empty">No matching venue admins found.</p>
+            }
+            else
+            {
+                <div class="sadir-table-wrap">
+                    <table class="sadir-table" data-testid="directory-table">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Venues</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var admin in rows)
+                            {
+                                var isSelected = _selectedAdminDetail?.UserId == admin.UserId;
+                                <tr class="@(isSelected ? "sadir-row--selected" : string.Empty)"
+                                    data-testid="dir-row-@admin.UserId"
+                                    @onclick="() => SelectAdminAsync(admin.UserId)">
+                                    <td><strong>@admin.FullName</strong></td>
+                                    <td>@admin.Email</td>
+                                    <td>@admin.PrimaryVenueSummary (@admin.VenueCount)</td>
+                                    <td>
+                                        <span class="sadir-badge @(admin.IsActive ? "sadir-badge--active" : "sadir-badge--inactive")">
+                                            @(admin.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td>@admin.CreatedAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                                    <td>
+                                        <button type="button"
+                                                class="sadir-action-btn"
+                                                data-testid="dir-view-@admin.UserId"
+                                                @onclick:stopPropagation="true"
+                                                @onclick="() => SelectAdminAsync(admin.UserId)">
+                                            View Details
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else if (IsCategory(PlatformDirectoryCategories.VenueCustomers))
+        {
+            var rows = FilteredCustomers.ToList();
+            @if (rows.Count == 0)
+            {
+                <p class="sadir-empty">No matching venue customers found.</p>
+            }
+            else
+            {
+                <div class="sadir-table-wrap">
+                    <table class="sadir-table" data-testid="directory-table">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Venue</th>
+                                <th>Tours / Reservations</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var customer in rows)
+                            {
+                                var isSelected = _selectedCustomerDetail?.UserId == customer.UserId;
+                                <tr class="@(isSelected ? "sadir-row--selected" : string.Empty)"
+                                    data-testid="dir-row-@customer.UserId"
+                                    @onclick="() => SelectCustomerAsync(customer.UserId)">
+                                    <td><strong>@customer.FullName</strong></td>
+                                    <td>@customer.Email</td>
+                                    <td>@customer.TenantName</td>
+                                    <td>@customer.TourCount / @customer.ReservationCount</td>
+                                    <td>
+                                        <span class="sadir-badge @(customer.IsActive ? "sadir-badge--active" : "sadir-badge--inactive")">
+                                            @(customer.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button type="button"
+                                                class="sadir-action-btn"
+                                                data-testid="dir-view-@customer.UserId"
+                                                @onclick:stopPropagation="true"
+                                                @onclick="() => SelectCustomerAsync(customer.UserId)">
+                                            View Details
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </section>
+
+    @if (_selectedTenantDetail is not null)
+    {
+        <section class="sadir-panel sadir-detail" aria-labelledby="sadir-detail-heading" data-testid="directory-detail-panel">
+            <div class="sadir-detail__header">
+                <div>
+                    <p class="sadir-eyebrow">Tenant Record Details</p>
+                    <h2 id="sadir-detail-heading">@_selectedTenantDetail.Name</h2>
+                </div>
+                <div class="sadir-detail__actions">
+                    <a class="btn-luxury" href="/superadmin/tenants/@_selectedTenantDetail.Id">Open Full Management</a>
+                    <button type="button" class="btn-luxury btn-luxury--outline" @onclick="ClearSelection">Close</button>
+                </div>
+            </div>
+
+            <dl class="sadir-detail-grid">
+                <div><dt>Slug</dt><dd><code>@_selectedTenantDetail.Slug</code></dd></div>
+                <div><dt>Status</dt><dd>@(_selectedTenantDetail.IsActive ? "Active" : "Suspended")</dd></div>
+                <div><dt>Timezone</dt><dd>@_selectedTenantDetail.TimeZoneId</dd></div>
+                <div><dt>Admin Seats</dt><dd>@_selectedTenantDetail.UsedAdminSeats / @_selectedTenantDetail.MaxAdminSeats</dd></div>
+                <div><dt>Contact Email</dt><dd>@(string.IsNullOrWhiteSpace(_selectedTenantDetail.ContactEmail) ? "—" : _selectedTenantDetail.ContactEmail)</dd></div>
+                <div><dt>Contact Phone</dt><dd>@(string.IsNullOrWhiteSpace(_selectedTenantDetail.ContactPhone) ? "—" : _selectedTenantDetail.ContactPhone)</dd></div>
+                <div><dt>Address</dt><dd>@(string.IsNullOrWhiteSpace(_selectedTenantDetail.AddressLine) ? "—" : $"{_selectedTenantDetail.AddressLine}, {_selectedTenantDetail.CityStateZip}")</dd></div>
+                <div><dt>Created</dt><dd>@_selectedTenantDetail.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd></div>
+            </dl>
+        </section>
+    }
+    else if (_selectedAdminDetail is not null)
+    {
+        <section class="sadir-panel sadir-detail" aria-labelledby="sadir-detail-heading" data-testid="directory-detail-panel">
+            <div class="sadir-detail__header">
+                <div>
+                    <p class="sadir-eyebrow">Venue Admin Record Details</p>
+                    <h2 id="sadir-detail-heading">@_selectedAdminDetail.FullName</h2>
+                </div>
+                <button type="button" class="btn-luxury btn-luxury--outline" @onclick="ClearSelection">Close</button>
+            </div>
+
+            <dl class="sadir-detail-grid">
+                <div><dt>Email</dt><dd>@_selectedAdminDetail.Email</dd></div>
+                <div><dt>Phone</dt><dd>@(string.IsNullOrWhiteSpace(_selectedAdminDetail.PhoneNumber) ? "—" : _selectedAdminDetail.PhoneNumber)</dd></div>
+                <div><dt>Status</dt><dd>@(_selectedAdminDetail.IsActive ? "Active" : "Inactive")</dd></div>
+                <div><dt>Created</dt><dd>@_selectedAdminDetail.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd></div>
+            </dl>
+
+            <h3>Venue Memberships (@_selectedAdminDetail.Memberships.Count)</h3>
+            @if (_selectedAdminDetail.Memberships.Count == 0)
+            {
+                <p class="sadir-empty">No venue memberships assigned.</p>
+            }
+            else
+            {
+                <ul class="sadir-memberships">
+                    @foreach (var m in _selectedAdminDetail.Memberships)
+                    {
+                        <li>
+                            <a href="/superadmin/tenants/@m.TenantId"><strong>@m.TenantName</strong></a>
+                            (<code>@m.TenantSlug</code>) &mdash; @m.Role
+                            @(m.IsPrimaryOwner ? " · Primary Owner" : string.Empty)
+                            @(m.IsActive ? string.Empty : " · Inactive")
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+    else if (_selectedCustomerDetail is not null)
+    {
+        <section class="sadir-panel sadir-detail" aria-labelledby="sadir-detail-heading" data-testid="directory-detail-panel">
+            <div class="sadir-detail__header">
+                <div>
+                    <p class="sadir-eyebrow">Venue Customer Record Details</p>
+                    <h2 id="sadir-detail-heading">@_selectedCustomerDetail.FullName</h2>
+                </div>
+                <button type="button" class="btn-luxury btn-luxury--outline" @onclick="ClearSelection">Close</button>
+            </div>
+
+            <dl class="sadir-detail-grid">
+                <div><dt>Email</dt><dd>@_selectedCustomerDetail.Email</dd></div>
+                <div><dt>Phone</dt><dd>@(string.IsNullOrWhiteSpace(_selectedCustomerDetail.PhoneNumber) ? "—" : _selectedCustomerDetail.PhoneNumber)</dd></div>
+                <div><dt>Venue</dt><dd><a href="/superadmin/tenants/@_selectedCustomerDetail.TenantId">@_selectedCustomerDetail.TenantName</a></dd></div>
+                <div><dt>Status</dt><dd>@(_selectedCustomerDetail.IsActive ? "Active" : "Inactive")</dd></div>
+                <div><dt>Leads</dt><dd>@_selectedCustomerDetail.LeadCount</dd></div>
+                <div><dt>Tour Bookings</dt><dd>@_selectedCustomerDetail.TourCount</dd></div>
+                <div><dt>Reservations</dt><dd>@_selectedCustomerDetail.ReservationCount</dd></div>
+                <div><dt>Succeeded Payments</dt><dd>@_selectedCustomerDetail.PaymentCount (@FormatCents(_selectedCustomerDetail.TotalPaidCents))</dd></div>
+                <div><dt>Created</dt><dd>@_selectedCustomerDetail.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd></div>
+            </dl>
+        </section>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string Category { get; set; } = PlatformDirectoryCategories.Tenants;
+
+    private string _loadedCategory = string.Empty;
+    private bool _isLoading;
+    private string _searchQuery = string.Empty;
+    private string? _errorMessage;
+
+    private IReadOnlyList<TenantSummaryResponse> _tenants = [];
+    private IReadOnlyList<PlatformVenueAdminSummaryDto> _admins = [];
+    private IReadOnlyList<PlatformVenueCustomerSummaryDto> _customers = [];
+
+    private TenantDetailResponse? _selectedTenantDetail;
+    private PlatformVenueAdminDetailDto? _selectedAdminDetail;
+    private PlatformVenueCustomerDetailDto? _selectedCustomerDetail;
+
+    private string NormalizedCategory => (Category ?? PlatformDirectoryCategories.Tenants).Trim().ToLowerInvariant();
+
+    private bool IsTenantCategory =>
+        IsCategory(PlatformDirectoryCategories.Tenants)
+        || IsCategory(PlatformDirectoryCategories.ActiveTenants)
+        || IsCategory(PlatformDirectoryCategories.SuspendedTenants);
+
+    private string CategoryTitle => NormalizedCategory switch
+    {
+        PlatformDirectoryCategories.ActiveTenants => "Active Tenants",
+        PlatformDirectoryCategories.SuspendedTenants => "Suspended Tenants",
+        PlatformDirectoryCategories.VenueAdmins => "Venue Admins",
+        PlatformDirectoryCategories.VenueCustomers => "Venue Customers",
+        _ => "Total Tenants"
+    };
+
+    private IEnumerable<TenantSummaryResponse> FilteredTenants =>
+        string.IsNullOrWhiteSpace(_searchQuery)
+            ? _tenants
+            : _tenants.Where(t =>
+                t.Name.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || t.Slug.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (t.PrimaryHostName?.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private IEnumerable<PlatformVenueAdminSummaryDto> FilteredAdmins =>
+        string.IsNullOrWhiteSpace(_searchQuery)
+            ? _admins
+            : _admins.Where(a =>
+                a.FullName.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || a.Email.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || a.PrimaryVenueSummary.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<PlatformVenueCustomerSummaryDto> FilteredCustomers =>
+        string.IsNullOrWhiteSpace(_searchQuery)
+            ? _customers
+            : _customers.Where(c =>
+                c.FullName.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || c.Email.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+                || c.TenantName.Contains(_searchQuery.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_loadedCategory, NormalizedCategory, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loadedCategory = NormalizedCategory;
+        _searchQuery = string.Empty;
+        ClearSelection();
+        await LoadCategoryAsync();
+    }
+
+    private bool IsCategory(string expected) =>
+        string.Equals(NormalizedCategory, expected, StringComparison.Ordinal);
+
+    private async Task LoadCategoryAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            if (IsTenantCategory)
+            {
+                var filter = NormalizedCategory switch
+                {
+                    PlatformDirectoryCategories.ActiveTenants => "active",
+                    PlatformDirectoryCategories.SuspendedTenants => "suspended",
+                    _ => "all"
+                };
+
+                var result = await DirectoryService.GetTenantsAsync(filter, CancellationToken.None);
+                if (result is { Succeeded: true, Value: not null })
+                {
+                    _tenants = result.Value;
+                }
+                else
+                {
+                    _errorMessage = result?.ErrorMessage ?? "Unable to load tenants.";
+                }
+            }
+            else if (IsCategory(PlatformDirectoryCategories.VenueAdmins))
+            {
+                var result = await DirectoryService.GetVenueAdminsAsync(CancellationToken.None);
+                if (result is { Succeeded: true, Value: not null })
+                {
+                    _admins = result.Value;
+                }
+                else
+                {
+                    _errorMessage = result?.ErrorMessage ?? "Unable to load venue admins.";
+                }
+            }
+            else if (IsCategory(PlatformDirectoryCategories.VenueCustomers))
+            {
+                var result = await DirectoryService.GetVenueCustomersAsync(CancellationToken.None);
+                if (result is { Succeeded: true, Value: not null })
+                {
+                    _customers = result.Value;
+                }
+                else
+                {
+                    _errorMessage = result?.ErrorMessage ?? "Unable to load venue customers.";
+                }
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task SelectTenantAsync(Guid tenantId)
+    {
+        _errorMessage = null;
+        ClearSelection();
+        var result = await PlatformAdminService.GetTenantByIdAsync(tenantId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _selectedTenantDetail = result.Value;
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load tenant details.";
+        }
+    }
+
+    private async Task SelectAdminAsync(Guid userId)
+    {
+        _errorMessage = null;
+        ClearSelection();
+        var result = await DirectoryService.GetVenueAdminByIdAsync(userId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _selectedAdminDetail = result.Value;
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load venue admin details.";
+        }
+    }
+
+    private async Task SelectCustomerAsync(Guid userId)
+    {
+        _errorMessage = null;
+        ClearSelection();
+        var result = await DirectoryService.GetVenueCustomerByIdAsync(userId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _selectedCustomerDetail = result.Value;
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load venue customer details.";
+        }
+    }
+
+    private void ClearSelection()
+    {
+        _selectedTenantDetail = null;
+        _selectedAdminDetail = null;
+        _selectedCustomerDetail = null;
+    }
+
+    private static string FormatCents(long cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

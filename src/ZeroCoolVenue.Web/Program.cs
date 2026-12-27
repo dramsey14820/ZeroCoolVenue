@@ -228,6 +228,7 @@ public class Program
         builder.Services.AddScoped<IVenueMembershipService, VenueMembershipService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<IPlatformDirectoryService, PlatformDirectoryService>();
         builder.Services.AddScoped<ISaasBillingService, SaasBillingService>();
         builder.Services.AddScoped<IPlatformMultiVenueService, PlatformMultiVenueService>();
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();

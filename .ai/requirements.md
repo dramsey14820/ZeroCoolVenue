@@ -226,4 +226,32 @@ The following capabilities are **explicitly deferred past v1** and tracked in th
 - **Slice 87** (`UI`, `Risk: High`) — Shared Vendor Relationships Across an Owner's Locations (Sibling Approval Pre-Fill Shortcut, `VendorAccount` Reuse, Cross-Venue Vendor Document Visibility with Per-Venue Verification).
 - **Slice 88** (`UI`, `Risk: Low`) — Read-Only Owner Rollup Reporting Across Locations (Shared Bookings/Revenue Definition, Selectable Date Range, Staff Venue Scoping, Explicit Click-Through Context Switch).
 
+---
+
+## 12. Phase 5 Requirements & Vertical-Slice Roadmap — Admin UX, Site Draft/Versioning, Public Package Modeler, Open Vendor Marketplace, Venue Self-Registration & Web MFA (Slices 93–105)
+
+### Approved Phase 5 Design Decisions (Stage 1)
+1. **Vendor Registration & Venue-Managed Coexistence**: Vendor self-registration into the Platform Vendor Marketplace is **free** (no paid vendor subscription plan at this time). Venues can also continue creating/maintaining **venue-managed vendors** who do not need to register or log in.
+2. **Domain Hosting & Routing**: Public **Venue Self-Registration** (`/register-venue`), Public **Vendor Self-Registration** (`/register-vendor`), and the cross-venue **Vendor Business Dashboard** (`/vendor/*`) live on the **ZeroCoolVenue Platform Root** (`zerocoolvenue.com`), with clear sign-in/onboarding links from venue storefronts.
+3. **Venue Self-Registration Activation**: Newly self-registered venues activate **immediately** on `{slug}.zerocoolvenue.com` with an active/trial `VenueSubscription` (via `ISaasBillingService`), starting in **Draft** mode until the owner explicitly publishes their site.
+4. **Web MFA & SMS Opt-Out Policy**: MFA (**Authenticator App TOTP**, **Email OTP**, and **SMS OTP**) is **optional (opt-in)** for all web roles (`Administrator`, `VenueAdmin`, `VenueCustomer`, `Vendor`). All users can set up any combination of methods and can **opt out of SMS** — opting out disables both **SMS MFA** and **transactional SMS notifications** (`INotificationService`).
+5. **Non-Destructive Site Draft, Preview & 10-Version History**: Venue admins edit styles, fonts, homepage, settings, and media selections in **Draft**, preview the full draft site live while authenticated, publish when ready, and keep the **last 10 published snapshots**. Rolling back restores styles, fonts, settings, homepage, navigation, and media selections/visibility non-destructively (uploaded storage blobs are never deleted on rollback).
+6. **Model Routing**: Continue the hybrid pipeline — local Ollama for Stage 3 Tests, Logic Implementation, Stage 5 Fixes, and Stage 6 Pass-1 Reviews, with Gemini in chat for Stage 1/2 specs, UI Stage 4 Green, and Stage 6 Pass-2 Audits (logged to `.ai/ledger.csv`).
+
+### Phase 5 Vertical-Slice Roadmap (`slice-93` – `slice-105`)
+- **Slice 93** (`UI`, `Risk: Low`) — Platform Admin Languages Scroll-to-UI-Strings & Clickable SuperAdmin Metric Cards (Drill-Down Tables & Record Detail Views for Total/Active/Suspended Tenants, Venue Admins, and Venue Customers).
+- **Slice 94** (`UI`, `Risk: Low`) — Venue Admin UX Polish: Color Pickers & Swatches, IANA Timezone & Font Dropdowns (`/admin`, `/admin/homepage`, `/admin/design`), and Thumbnail + Hover-Zoom Media Library Picker (`HomePageImageField`).
+- **Slice 95** (`UI`, `Risk: Low`) — CMS Preset Pages Picker (`/admin/pages`) & Oasis Grand Hall Seeded Example Vendors (Caterers, Elotes Bar, Bartenders & Event Security, Boba Tea Bar, DJ & Floral).
+- **Slice 96** (`Logic`, `Risk: High`) — Site-Wide Draft, Authenticated Live Preview, Publish & Rolling 10-Version Snapshot History Backend (`ISitePublishingService`, `site_version_snapshots`, non-destructive media state restoration).
+- **Slice 97** (`UI`, `Risk: Low`) — Venue Admin Draft/Preview/Publish Toolbar, Authenticated Preview Banner & 10-Version History Restore UI (`/admin/versions`).
+- **Slice 98** (`UI`, `Risk: High`) — Public Tour Guided Self-Registration (`/book-a-tour`), Payment Login Gate Hardening (`/payment`), and Anonymous Event Package Modeler with Register-to-Save (`/weddings-events`, `/package-builder`, `/portal`).
+- **Slice 99** (`UI`, `Risk: High`) — Public Venue Self-Registration on Platform Root (`/register-venue`: instant `{slug}.zerocoolvenue.com` provisioning, primary `Owner` membership, trial `VenueSubscription`, initial Draft state).
+- **Slice 100** (`Logic`, `Risk: High`) — Open Platform Vendor Marketplace Model, Free Vendor Self-Registration, Vendor Portfolio Media Uploads & Marketplace-Persistent Vendor Auth (vendors remain listed and able to log in even if unapproved/removed by a venue).
+- **Slice 101** (`Logic`, `Risk: High`) — Two-Way Venue <-> Vendor Connection Workflow (`VendorToVenue` applications & `VenueToVendor` marketplace invites) with Secure Single-Use Email Approval/Acceptance Links.
+- **Slice 102** (`Logic`, `Risk: High`) — Vendor Availability Calendar Engine (Weekly Schedule, Blackout/Override Dates, Cross-Venue Booked-Leg Sync) & Package Modeler / Checkout Date Availability Integration.
+- **Slice 103** (`UI`, `Risk: Low`) — Public Vendor Self-Registration (`/register-vendor`), Comprehensive Vendor Business Dashboard (`/vendor/*`: Overview, Profile & Media, Availability Calendar, Venues & Connections), Venue Admin Marketplace Browser (`/admin/vendors/marketplace`), and Email Approval/Acceptance Pages.
+- **Slice 104** (`Logic`, `Risk: High`) — Web Multi-Factor Authentication Core: Authenticator App (TOTP + QR + Recovery Codes), Email OTP, SMS OTP, Global SMS Opt-Out Enforcement (`AuthService` & `INotificationService`), and Two-Step Login Challenge API.
+- **Slice 105** (`UI`, `Risk: High`) — Account Security MFA Management UI (`/account/security`), Two-Step Web Login MFA Challenge UI (`Login.razor`), and End-to-End Cross-Role Security Verification.
+
+
 
