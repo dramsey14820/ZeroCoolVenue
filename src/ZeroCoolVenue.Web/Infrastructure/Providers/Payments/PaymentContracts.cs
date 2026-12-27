@@ -21,6 +21,12 @@ public sealed class PaymentOptions
     public string DefaultCurrency { get; set; } = "usd";
 }
 
+public sealed record ProviderCheckoutLineItem(
+    string Name,
+    int UnitAmountCents,
+    int Quantity = 1,
+    string? Description = null);
+
 public sealed record ProviderCheckoutRequest(
     string PaymentType,
     int AmountCents,
@@ -29,7 +35,8 @@ public sealed record ProviderCheckoutRequest(
     string CustomerEmail,
     string SuccessUrl,
     string CancelUrl,
-    IReadOnlyDictionary<string, string> Metadata);
+    IReadOnlyDictionary<string, string> Metadata,
+    IReadOnlyList<ProviderCheckoutLineItem>? LineItems = null);
 
 public sealed record ProviderCheckoutResult(
     string ProviderName,

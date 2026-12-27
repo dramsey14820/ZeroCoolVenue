@@ -41,6 +41,15 @@
                 <h3>Checkout Session Ready</h3>
                 <p><strong>Amount:</strong> @FormatCents(_checkout.AmountCents) (@_checkout.PaymentType)</p>
                 <p><strong>Provider:</strong> @_checkout.Provider &middot; <strong>Reference:</strong> @_checkout.ExternalCheckoutId</p>
+                @if (_checkout.LineItems is { Count: > 0 })
+                {
+                    <ul data-testid="checkout-ready-line-items">
+                        @foreach (var line in _checkout.LineItems)
+                        {
+                            <li>@line.Label — @FormatCents(line.AmountCents) @(string.IsNullOrWhiteSpace(line.LegStatus) ? string.Empty : $"({line.LegStatus})")</li>
+                        }
+                    </ul>
+                }
                 <a class="btn-luxury checkout-link" href="@_checkout.CheckoutUrl">@Ui(UiStringKeys.PaymentContinueCheckout)</a>
             </section>
         }
@@ -154,6 +163,21 @@
                                 <p class="payment-required-note">@Ui(UiStringKeys.FormRequiredNote)</p>
                             </div>
                         </section>
+
+                        @if (_vendorCatalog is { Offerings.Count: > 0 })
+                        {
+                            <PaymentVendorAddOnsSection
+                                Catalog="_vendorCatalog"
+                                Packages="_packages"
+                                SelectedPackageId="Input.PackageId"
+                                SelectedPackageIdChanged="id => Input.PackageId = id"
+                                GuestCount="Input.GuestCount"
+                                GuestCountChanged="g => Input.GuestCount = g"
+                                EventDurationHours="Input.EventDurationHours"
+                                EventDurationHoursChanged="h => Input.EventDurationHours = h"
+                                SelectedQuantities="_selectedAddOnQuantities"
+                                OnSelectionChanged="StateHasChanged" />
+                        }
                     </EditForm>
                 </article>
 
@@ -177,6 +201,13 @@
                                 <div class="payment-summary-row">
                                     <span>Balance due</span>
                                     <strong>@_policy.BalanceDueDaysBeforeEvent days prior</strong>
+                                </div>
+                            }
+                            @if (_selectedAddOnQuantities.Count > 0 && _vendorCatalog is not null)
+                            {
+                                <div class="payment-summary-row" data-testid="checkout-summary-addons">
+                                    <span>Selected vendor add-ons (@_selectedAddOnQuantities.Count)</span>
+                                    <strong>@FormatCents(CalculateSelectedAddOnsSubtotalCents())</strong>
                                 </div>
                             }
                         </div>

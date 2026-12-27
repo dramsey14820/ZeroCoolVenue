@@ -11,6 +11,8 @@ using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
+using ZeroCoolVenue.Web.Features.Vendors;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Payments;
@@ -51,6 +53,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly IPaymentProviderFactory _providerFactory;
     private readonly INotificationService _notificationService;
     private readonly PaymentOptions _options;
+    private readonly VendorMarketplacePolicyOptions _vendorPolicyDefaults;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -64,7 +67,8 @@ public sealed partial class PaymentService : IPaymentService
         IOptions<PaymentOptions> options,
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
-        ILogger<PaymentService> logger)
+        ILogger<PaymentService> logger,
+        IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -82,6 +86,7 @@ public sealed partial class PaymentService : IPaymentService
         _providerFactory = providerFactory;
         _notificationService = notificationService;
         _options = options.Value;
+        _vendorPolicyDefaults = vendorPolicyOptions?.Value ?? new VendorMarketplacePolicyOptions();
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -232,17 +237,42 @@ public sealed partial class PaymentService : IPaymentService
         }
 
         var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+        var vendorPolicy = VendorCatalogService.ResolveVenuePolicy(tenant.VendorPolicyJson, _vendorPolicyDefaults);
         var nowUtc = _timeProvider.GetUtcNow();
         var linkedCustomerId = ResolveLinkedCustomerUserId(tenant.Id);
+        var requestedAddOns = request.VendorAddOns?.Where(a => a.VendorOfferingId != Guid.Empty).ToList() ?? [];
+
+        if (request.GuestCount is < 1 or > 10000)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status400BadRequest,
+                "GuestCount must be between 1 and 10,000.");
+        }
+
+        if (request.EventDurationHours is < 0.5m or > 24m)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status400BadRequest,
+                "EventDurationHours must be between 0.5 and 24 hours.");
+        }
 
         EventReservation? reservation;
         Lead? lead;
         int amountCents;
+        List<ProviderCheckoutLineItem>? providerLineItems = null;
+        List<CheckoutLineItemDto>? responseLineItems = null;
 
         await using (var prepContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
         {
             if (request.ReservationId.HasValue)
             {
+                if (requestedAddOns.Count > 0)
+                {
+                    return PaymentResult.Fail<CheckoutSessionResponse>(
+                        StatusCodes.Status400BadRequest,
+                        "Vendor add-ons can only be attached during package checkout.");
+                }
+
                 reservation = await prepContext.EventReservations
                     .AsNoTracking()
                     .Include(r => r.Lead)
@@ -303,7 +333,187 @@ public sealed partial class PaymentService : IPaymentService
                         "This event date is already held or contracted.");
                 }
 
-                amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+                var eventDate = request.EventDate.Value;
+                EventPackage? selectedPackage = null;
+                if (request.PackageId.HasValue)
+                {
+                    selectedPackage = await prepContext.EventPackages
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value && p.IsActive, cancellationToken);
+                    if (selectedPackage is null)
+                    {
+                        return PaymentResult.Fail<CheckoutSessionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "Selected event package is not available for this venue.");
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(request.PackageName))
+                {
+                    var trimmedPkgName = request.PackageName.Trim();
+                    selectedPackage = await prepContext.EventPackages
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(p => p.IsActive && p.Name == trimmedPkgName, cancellationToken);
+                }
+
+                var resolvedPackageName = selectedPackage?.Name
+                    ?? NormalizeOptional(request.PackageName, 150)
+                    ?? "Event Date Hold";
+
+                var pendingLegs = new List<ReservationVendorLeg>();
+
+                if (requestedAddOns.Count > 0)
+                {
+                    var requestedIds = requestedAddOns.Select(a => a.VendorOfferingId).Distinct().ToList();
+                    var dbOfferings = await prepContext.VendorOfferings
+                        .AsNoTracking()
+                        .Include(o => o.VenueVendor)
+                        .ThenInclude(v => v!.VendorAccount)
+                        .Where(o => requestedIds.Contains(o.Id))
+                        .ToListAsync(cancellationToken);
+
+                    var offeringMap = dbOfferings.ToDictionary(o => o.Id);
+                    var todayLocal = GetVenueLocalDate(nowUtc, tenant.TimeZoneId);
+                    var qtyTotalsByOffering = new Dictionary<Guid, int>();
+
+                    var basePackageCents = selectedPackage is { PriceCents: > 0 }
+                        ? selectedPackage.PriceCents.Value
+                        : Math.Max(100, paymentRules.DepositAmountCents);
+
+                    providerLineItems =
+                    [
+                        new ProviderCheckoutLineItem(
+                            Name: $"{tenant.Name} — {resolvedPackageName} ({eventDate:yyyy-MM-dd})",
+                            UnitAmountCents: basePackageCents,
+                            Quantity: 1,
+                            Description: "Venue rental package")
+                    ];
+
+                    responseLineItems =
+                    [
+                        new CheckoutLineItemDto(
+                            Label: resolvedPackageName,
+                            Category: "VenuePackage",
+                            AmountCents: basePackageCents,
+                            Quantity: 1)
+                    ];
+
+                    long totalCents = basePackageCents;
+                    var holdExpiresAtUtc = nowUtc.AddHours(Math.Max(1, vendorPolicy.VendorConfirmationHoldHours));
+
+                    foreach (var addOn in requestedAddOns)
+                    {
+                        if (addOn.Quantity < 1)
+                        {
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                "Add-on quantity must be at least 1.");
+                        }
+
+                        if (!offeringMap.TryGetValue(addOn.VendorOfferingId, out var offering)
+                            || !offering.IsActive
+                            || !offering.IsVisibleOnStorefront
+                            || offering.VenueVendor is null
+                            || !string.Equals(offering.VenueVendor.ApprovalStatus, VenueVendorApprovalStatuses.Approved, StringComparison.Ordinal)
+                            || !offering.VenueVendor.IsVisibleOnStorefront)
+                        {
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                "One or more selected vendor add-ons are not currently available for this venue.");
+                        }
+
+                        var cumulativeQty = qtyTotalsByOffering.GetValueOrDefault(offering.Id) + addOn.Quantity;
+                        qtyTotalsByOffering[offering.Id] = cumulativeQty;
+                        if (offering.MaxQuantity.HasValue && cumulativeQty > offering.MaxQuantity.Value)
+                        {
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                $"Quantity for '{offering.Name}' exceeds the maximum allowed ({offering.MaxQuantity.Value}).");
+                        }
+
+                        var earliestDate = todayLocal.AddDays(Math.Max(0, offering.LeadTimeDays));
+                        if (eventDate < earliestDate)
+                        {
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                $"'{offering.Name}' requires at least {offering.LeadTimeDays} days advance notice.");
+                        }
+
+                        if (string.Equals(offering.PricingModel, VendorPricingModels.PerGuest, StringComparison.Ordinal)
+                            && !request.GuestCount.HasValue)
+                        {
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status400BadRequest,
+                                $"GuestCount is required when booking per-guest offering '{offering.Name}'.");
+                        }
+
+                        var calc = VendorOfferingPricingCalculator.Calculate(new OfferingPriceCalculationInput(
+                            PricingModel: offering.PricingModel,
+                            UnitPriceCents: offering.UnitPriceCents,
+                            Quantity: addOn.Quantity,
+                            GuestCount: request.GuestCount,
+                            DurationHours: request.EventDurationHours ?? 4m,
+                            MinimumGuestCount: offering.MinimumGuestCount,
+                            MinimumChargeCents: offering.MinimumChargeCents));
+
+                        var vendorDisplayName = !string.IsNullOrWhiteSpace(offering.VenueVendor.DisplayNameOverride)
+                            ? offering.VenueVendor.DisplayNameOverride
+                            : offering.VenueVendor.VendorAccount?.BusinessName ?? "Preferred Vendor";
+
+                        DateOnly? finalCountDeadline = string.Equals(offering.PricingModel, VendorPricingModels.PerGuest, StringComparison.Ordinal)
+                            ? eventDate.AddDays(-Math.Max(0, offering.FinalCountDeadlineDaysBeforeEvent ?? vendorPolicy.DefaultFinalCountDeadlineDaysBeforeEvent))
+                            : null;
+
+                        var leg = new ReservationVendorLeg
+                        {
+                            Id = Guid.NewGuid(),
+                            TenantId = tenant.Id,
+                            VenueVendorId = offering.VenueVendorId,
+                            VendorOfferingId = offering.Id,
+                            OfferingNameSnapshot = offering.Name,
+                            VendorNameSnapshot = vendorDisplayName,
+                            CategorySnapshot = offering.Category,
+                            PricingModelSnapshot = offering.PricingModel,
+                            UnitPriceCentsSnapshot = offering.UnitPriceCents,
+                            Quantity = addOn.Quantity,
+                            GuestCountSnapshot = string.Equals(offering.PricingModel, VendorPricingModels.PerGuest, StringComparison.Ordinal)
+                                ? calc.EffectiveGuestCount
+                                : request.GuestCount,
+                            DurationHoursSnapshot = calc.EffectiveDurationHours,
+                            MinimumGuestCountSnapshot = offering.MinimumGuestCount,
+                            MinimumChargeCentsSnapshot = offering.MinimumChargeCents,
+                            SubtotalCents = calc.SubtotalCents,
+                            RefundedCents = 0,
+                            LegStatus = VendorLegStatuses.PendingVendorConfirmation,
+                            HoldExpiresAtUtc = holdExpiresAtUtc,
+                            FinalCountDeadlineDate = finalCountDeadline,
+                            CreatedAtUtc = nowUtc,
+                            UpdatedAtUtc = nowUtc
+                        };
+
+                        pendingLegs.Add(leg);
+                        totalCents += calc.SubtotalCents;
+
+                        providerLineItems.Add(new ProviderCheckoutLineItem(
+                            Name: $"{offering.Name} ({vendorDisplayName})",
+                            UnitAmountCents: calc.SubtotalCents,
+                            Quantity: 1,
+                            Description: BuildAddOnLineDescription(offering.Category, offering.PricingModel, addOn.Quantity, calc)));
+
+                        responseLineItems.Add(new CheckoutLineItemDto(
+                            Label: $"{offering.Name} — {vendorDisplayName}",
+                            Category: offering.Category,
+                            AmountCents: calc.SubtotalCents,
+                            Quantity: addOn.Quantity,
+                            VendorLegId: leg.Id,
+                            LegStatus: leg.LegStatus));
+                    }
+
+                    amountCents = (int)Math.Clamp(totalCents, 100L, int.MaxValue);
+                }
+                else
+                {
+                    amountCents = Math.Max(100, paymentRules.DepositAmountCents);
+                }
 
                 lead = new Lead
                 {
@@ -314,7 +524,8 @@ public sealed partial class PaymentService : IPaymentService
                     Email = request.Email.Trim(),
                     Phone = NormalizeOptional(request.Phone, 40),
                     EventType = NormalizeOptional(request.EventType, 80),
-                    PreferredEventDate = request.EventDate.Value,
+                    PreferredEventDate = eventDate,
+                    GuestCountRange = request.GuestCount?.ToString(CultureInfo.InvariantCulture),
                     Source = LeadSources.Inquiry,
                     Status = LeadStatuses.New,
                     CreatedAtUtc = nowUtc
@@ -326,9 +537,12 @@ public sealed partial class PaymentService : IPaymentService
                     TenantId = tenant.Id,
                     LeadId = lead.Id,
                     CustomerUserId = linkedCustomerId,
-                    EventDate = request.EventDate.Value,
+                    EventDate = eventDate,
+                    GuestCount = request.GuestCount,
+                    EventDurationHours = request.EventDurationHours,
                     SelectedSpaceIdsJson = "[]",
-                    PackageName = NormalizeOptional(request.PackageName, 150) ?? "Event Date Hold",
+                    PackageId = selectedPackage?.Id,
+                    PackageName = resolvedPackageName,
                     SelectedOptionsJson = "[]",
                     Status = ReservationStatuses.PendingDeposit,
                     TotalContractCents = amountCents,
@@ -337,8 +551,18 @@ public sealed partial class PaymentService : IPaymentService
                     Lead = lead
                 };
 
+                foreach (var leg in pendingLegs)
+                {
+                    leg.ReservationId = reservation.Id;
+                }
+
                 prepContext.Leads.Add(lead);
                 prepContext.EventReservations.Add(reservation);
+                if (pendingLegs.Count > 0)
+                {
+                    prepContext.ReservationVendorLegs.AddRange(pendingLegs);
+                }
+
                 await prepContext.SaveChangesAsync(cancellationToken);
             }
         }
@@ -372,7 +596,8 @@ public sealed partial class PaymentService : IPaymentService
                     ["tenant_id"] = tenant.Id.ToString("D"),
                     ["reservation_id"] = reservation.Id.ToString("D"),
                     ["payment_type"] = paymentType
-                }),
+                },
+                LineItems: providerLineItems),
             cancellationToken);
 
         var payment = new Payment
@@ -410,7 +635,8 @@ public sealed partial class PaymentService : IPaymentService
                 AmountCents: payment.AmountCents,
                 Currency: payment.Currency,
                 Status: payment.Status,
-                CreatedAtUtc: payment.CreatedAtUtc),
+                CreatedAtUtc: payment.CreatedAtUtc,
+                LineItems: responseLineItems),
             StatusCodes.Status201Created);
     }
 
@@ -785,6 +1011,39 @@ public sealed partial class PaymentService : IPaymentService
         var trimmed = value.Trim();
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
+
+    private static DateOnly GetVenueLocalDate(DateTimeOffset utcNow, string? timeZoneId)
+    {
+        if (!string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            try
+            {
+                var tz = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+                return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utcNow, tz).DateTime);
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+        }
+
+        return DateOnly.FromDateTime(utcNow.UtcDateTime);
+    }
+
+    private static string BuildAddOnLineDescription(
+        string category,
+        string pricingModel,
+        int quantity,
+        OfferingPriceCalculationResult calc) =>
+        pricingModel switch
+        {
+            VendorPricingModels.PerGuest => $"{category} · {calc.EffectiveGuestCount} guests (qty {quantity}) · Request-to-book",
+            VendorPricingModels.PerHour => $"{category} · {calc.EffectiveDurationHours:0.##} hrs (qty {quantity}) · Request-to-book",
+            VendorPricingModels.Quantity => $"{category} · Qty {quantity} · Request-to-book",
+            _ => $"{category} · Flat (qty {quantity}) · Request-to-book"
+        };
 
     private static string NormalizeRedirectUrl(string? candidate, string fallback)
     {

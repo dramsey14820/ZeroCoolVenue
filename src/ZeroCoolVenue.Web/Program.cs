@@ -238,6 +238,7 @@ public class Program
         builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
         builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
+        builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -273,6 +274,7 @@ public class Program
         app.MapCustomerPortalEndpoints();
         app.MapVendorManagementEndpoints();
         app.MapVendorOfferingEndpoints();
+        app.MapVendorCatalogEndpoints();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()

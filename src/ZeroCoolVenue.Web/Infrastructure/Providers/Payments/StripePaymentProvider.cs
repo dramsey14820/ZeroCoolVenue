@@ -46,12 +46,31 @@ public sealed class StripePaymentProvider : IPaymentProvider
             new("mode", "payment"),
             new("success_url", request.SuccessUrl),
             new("cancel_url", request.CancelUrl),
-            new("customer_email", request.CustomerEmail),
-            new("line_items[0][quantity]", "1"),
-            new("line_items[0][price_data][currency]", request.Currency.ToLowerInvariant()),
-            new("line_items[0][price_data][unit_amount]", request.AmountCents.ToString(CultureInfo.InvariantCulture)),
-            new("line_items[0][price_data][product_data][name]", request.Description)
+            new("customer_email", request.CustomerEmail)
         };
+
+        if (request.LineItems is { Count: > 0 })
+        {
+            for (var i = 0; i < request.LineItems.Count; i++)
+            {
+                var item = request.LineItems[i];
+                formFields.Add(new KeyValuePair<string, string>($"line_items[{i}][quantity]", Math.Max(1, item.Quantity).ToString(CultureInfo.InvariantCulture)));
+                formFields.Add(new KeyValuePair<string, string>($"line_items[{i}][price_data][currency]", request.Currency.ToLowerInvariant()));
+                formFields.Add(new KeyValuePair<string, string>($"line_items[{i}][price_data][unit_amount]", item.UnitAmountCents.ToString(CultureInfo.InvariantCulture)));
+                formFields.Add(new KeyValuePair<string, string>($"line_items[{i}][price_data][product_data][name]", item.Name));
+                if (!string.IsNullOrWhiteSpace(item.Description))
+                {
+                    formFields.Add(new KeyValuePair<string, string>($"line_items[{i}][price_data][product_data][description]", item.Description));
+                }
+            }
+        }
+        else
+        {
+            formFields.Add(new KeyValuePair<string, string>("line_items[0][quantity]", "1"));
+            formFields.Add(new KeyValuePair<string, string>("line_items[0][price_data][currency]", request.Currency.ToLowerInvariant()));
+            formFields.Add(new KeyValuePair<string, string>("line_items[0][price_data][unit_amount]", request.AmountCents.ToString(CultureInfo.InvariantCulture)));
+            formFields.Add(new KeyValuePair<string, string>("line_items[0][price_data][product_data][name]", request.Description));
+        }
 
         foreach (var (key, value) in request.Metadata)
         {

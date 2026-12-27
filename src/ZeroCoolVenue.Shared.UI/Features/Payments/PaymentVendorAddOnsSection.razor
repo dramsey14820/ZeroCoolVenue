@@ -1,0 +1,233 @@
+@using System.Globalization
+
+@if (Catalog is { Offerings.Count: > 0 })
+{
+    <section class="checkout-addons" data-testid="checkout-vendor-addons" aria-labelledby="checkout-addons-heading">
+        <div class="checkout-addons__head">
+            <p class="checkout-addons__eyebrow">Venue-Approved Add-Ons</p>
+            <h2 id="checkout-addons-heading">Optional Preferred Vendor Services</h2>
+            <p class="checkout-addons__lead">
+                Add venue-approved caterers, bartenders, security, decor, or rentals in one checkout payment.
+                Vendor services are <strong>request-to-book</strong> (confirmed by each vendor within @Catalog.VendorConfirmationHoldHours hours — not instant-confirmed when your card is charged).
+            </p>
+        </div>
+
+        <div class="checkout-addons__inputs">
+            @if (Packages is { Count: > 0 })
+            {
+                <label class="checkout-addons__field">
+                    <span>Event Package</span>
+                    <select id="checkout-package-id" name="Input.PackageId" value="@SelectedPackageId" @onchange="HandlePackageChanged">
+                        <option value="">Standard Date Hold / Deposit</option>
+                        @foreach (var pkg in Packages)
+                        {
+                            <option value="@pkg.Id">@pkg.Name (@pkg.PriceDisplay)</option>
+                        }
+                    </select>
+                </label>
+            }
+
+            <label class="checkout-addons__field">
+                <span>Estimated Guest Count</span>
+                <input id="checkout-guest-count"
+                       name="Input.GuestCount"
+                       type="number"
+                       min="1"
+                       max="10000"
+                       value="@GuestCount"
+                       @onchange="HandleGuestCountChanged" />
+            </label>
+
+            <label class="checkout-addons__field">
+                <span>Event Duration (Hours)</span>
+                <input id="checkout-duration-hours"
+                       name="Input.EventDurationHours"
+                       type="number"
+                       min="0.5"
+                       max="24"
+                       step="0.5"
+                       value="@EventDurationHours"
+                       @onchange="HandleDurationChanged" />
+            </label>
+        </div>
+
+        <div class="checkout-addons__grid" data-testid="checkout-addons-list">
+            @foreach (var offering in Catalog.Offerings)
+            {
+                var qty = SelectedQuantities.TryGetValue(offering.OfferingId, out var existingQty) ? existingQty : 0;
+                var isSelected = qty > 0;
+                var estimate = VendorOfferingPricingCalculator.Calculate(new OfferingPriceCalculationInput(
+                    PricingModel: offering.PricingModel,
+                    UnitPriceCents: offering.UnitPriceCents,
+                    Quantity: Math.Max(1, qty),
+                    GuestCount: GuestCount ?? 50,
+                    DurationHours: EventDurationHours ?? 4m,
+                    MinimumGuestCount: offering.MinimumGuestCount,
+                    MinimumChargeCents: offering.MinimumChargeCents));
+
+                <article class="checkout-addon-card @(isSelected ? "checkout-addon-card--selected" : string.Empty)" data-testid="checkout-addon-@offering.OfferingId">
+                    <div class="checkout-addon-card__top">
+                        <div>
+                            <h3>@offering.Name</h3>
+                            <p class="checkout-addon-card__vendor">@offering.VendorDisplayName &middot; @offering.Category</p>
+                        </div>
+                        <span class="checkout-addon-card__price">@FormatCents(estimate.SubtotalCents)</span>
+                    </div>
+
+                    <p class="checkout-addon-card__desc">@offering.Description</p>
+
+                    <p class="checkout-addon-card__meta">
+                        <span>@FormatUnitRate(offering)</span>
+                        @if (offering.MinimumGuestCount.HasValue)
+                        {
+                            <span>Min @offering.MinimumGuestCount guests</span>
+                        }
+                        @if (offering.MinimumChargeCents.HasValue)
+                        {
+                            <span>Min charge @FormatCents(offering.MinimumChargeCents.Value)</span>
+                        }
+                        @if (offering.LeadTimeDays > 0)
+                        {
+                            <span>Requires @offering.LeadTimeDays d notice</span>
+                        }
+                    </p>
+
+                    <div class="checkout-addon-card__controls">
+                        <label class="checkout-addon-card__toggle">
+                            <input type="checkbox"
+                                   name="Input.SelectedAddOnOfferingIds"
+                                   value="@offering.OfferingId"
+                                   checked="@isSelected"
+                                   @onchange="e => ToggleOffering(offering.OfferingId, e.Value is true)" />
+                            <span>@(isSelected ? "Added to Order" : "Add to Booking")</span>
+                        </label>
+
+                        @if (offering.PricingModel == VendorPricingModels.Quantity || (offering.MaxQuantity ?? 1) > 1)
+                        {
+                            <label class="checkout-addon-card__qty">
+                                <span>Qty</span>
+                                <input type="number"
+                                       name="@($"Input.AddOnQuantities[{offering.OfferingId}]")"
+                                       min="1"
+                                       max="@(offering.MaxQuantity ?? 50)"
+                                       value="@Math.Max(1, qty)"
+                                       @onchange="e => UpdateQuantity(offering.OfferingId, e.Value?.ToString())" />
+                            </label>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+
+        <aside class="checkout-addons__policy" data-testid="checkout-cancellation-policy">
+            <h3>Per-Leg Vendor Cancellation Policy</h3>
+            <p>
+                Customer cancellations per add-on leg:
+                <strong>100% refund</strong> more than @Catalog.CancellationPolicy.FullRefundMinDaysBeforeEvent days before your event;
+                <strong>@Catalog.CancellationPolicy.PartialRefundPercent% refund</strong> @Catalog.CancellationPolicy.PartialRefundMinDaysBeforeEvent–@Catalog.CancellationPolicy.FullRefundMinDaysBeforeEvent days prior;
+                <strong>@Catalog.CancellationPolicy.InsideWindowRefundPercent% refund</strong> inside @Catalog.CancellationPolicy.PartialRefundMinDaysBeforeEvent days.
+                @if (Catalog.CancellationPolicy.VendorInitiatedAlwaysFullRefund)
+                {
+                    @(" ")
+                    <span>If a vendor declines, cancels, or their @Catalog.VendorConfirmationHoldHours-hour hold expires, that leg is refunded in full.</span>
+                }
+            </p>
+        </aside>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public PublicVendorCatalogResponse? Catalog { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<EventPackageResponse>? Packages { get; set; }
+
+    [Parameter]
+    public Guid? SelectedPackageId { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> SelectedPackageIdChanged { get; set; }
+
+    [Parameter]
+    public int? GuestCount { get; set; }
+
+    [Parameter]
+    public EventCallback<int?> GuestCountChanged { get; set; }
+
+    [Parameter]
+    public decimal? EventDurationHours { get; set; }
+
+    [Parameter]
+    public EventCallback<decimal?> EventDurationHoursChanged { get; set; }
+
+    [Parameter]
+    public IDictionary<Guid, int> SelectedQuantities { get; set; } = new Dictionary<Guid, int>();
+
+    [Parameter]
+    public EventCallback OnSelectionChanged { get; set; }
+
+    private async Task HandlePackageChanged(ChangeEventArgs args)
+    {
+        var parsed = Guid.TryParse(args.Value?.ToString(), out var id) ? id : (Guid?)null;
+        await SelectedPackageIdChanged.InvokeAsync(parsed);
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task HandleGuestCountChanged(ChangeEventArgs args)
+    {
+        var parsed = int.TryParse(args.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var val) && val > 0
+            ? val
+            : (int?)null;
+        await GuestCountChanged.InvokeAsync(parsed);
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task HandleDurationChanged(ChangeEventArgs args)
+    {
+        var parsed = decimal.TryParse(args.Value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var val) && val >= 0.5m
+            ? val
+            : (decimal?)null;
+        await EventDurationHoursChanged.InvokeAsync(parsed);
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task ToggleOffering(Guid offeringId, bool selected)
+    {
+        if (selected)
+        {
+            var currentQty = SelectedQuantities.TryGetValue(offeringId, out var existingQty) ? existingQty : 1;
+            SelectedQuantities[offeringId] = Math.Max(1, currentQty);
+        }
+        else
+        {
+            SelectedQuantities.Remove(offeringId);
+        }
+
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task UpdateQuantity(Guid offeringId, string? raw)
+    {
+        if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) && qty >= 1)
+        {
+            SelectedQuantities[offeringId] = qty;
+            await OnSelectionChanged.InvokeAsync();
+        }
+    }
+
+    private static string FormatUnitRate(PublicVendorCatalogOfferingDto offering)
+    {
+        var unit = FormatCents(offering.UnitPriceCents);
+        return offering.PricingModel switch
+        {
+            VendorPricingModels.PerHour => $"{unit} / hr",
+            VendorPricingModels.PerGuest => $"{unit} / guest",
+            VendorPricingModels.Quantity => $"{unit} / unit",
+            _ => $"{unit} flat"
+        };
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

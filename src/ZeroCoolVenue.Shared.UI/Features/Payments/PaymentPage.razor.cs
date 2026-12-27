@@ -3,8 +3,10 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
 namespace ZeroCoolVenue.Shared.UI.Features.Payments;
 
@@ -20,6 +22,9 @@ public partial class PaymentPage
     private CheckoutInputModel? Input { get; set; }
 
     private StorefrontVenueProfileResponse? _profile;
+    private IReadOnlyList<EventPackageResponse> _packages = [];
+    private PublicVendorCatalogResponse? _vendorCatalog;
+    private readonly Dictionary<Guid, int> _selectedAddOnQuantities = [];
     private PublicPaymentPolicyResponse? _policy;
     private CheckoutSessionResponse? _checkout;
     private string? _errorMessage;
@@ -29,9 +34,20 @@ public partial class PaymentPage
         Input ??= new CheckoutInputModel();
 
         var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
-        if (snapshotResult.Succeeded)
+        if (snapshotResult.Succeeded && snapshotResult.Value is not null)
         {
-            _profile = snapshotResult.Value?.Profile;
+            _profile = snapshotResult.Value.Profile;
+            _packages = snapshotResult.Value.Packages;
+        }
+
+        var vendorCatalogService = ServiceProvider.GetService<IVendorCatalogService>();
+        if (vendorCatalogService is not null)
+        {
+            var catalogResult = await vendorCatalogService.GetPublicCatalogAsync(CancellationToken.None);
+            if (catalogResult.Succeeded && catalogResult.Value is { Offerings.Count: > 0 })
+            {
+                _vendorCatalog = catalogResult.Value;
+            }
         }
 
         var policyResult = await PaymentService.GetPublicPolicyAsync(CancellationToken.None);
@@ -97,6 +113,30 @@ public partial class PaymentPage
             ? PaymentTypes.Deposit
             : Input.PaymentType;
 
+        var mergedSelections = new Dictionary<Guid, int>(_selectedAddOnQuantities);
+        if (Input.SelectedAddOnOfferingIds is { Length: > 0 })
+        {
+            foreach (var offeringId in Input.SelectedAddOnOfferingIds)
+            {
+                if (offeringId == Guid.Empty)
+                {
+                    continue;
+                }
+
+                var qty = Input.AddOnQuantities is not null
+                    && Input.AddOnQuantities.TryGetValue(offeringId, out var postedQty)
+                    && postedQty > 0
+                    ? postedQty
+                    : 1;
+                mergedSelections[offeringId] = qty;
+            }
+        }
+
+        var selectedAddOns = mergedSelections
+            .Where(kv => kv.Value > 0)
+            .Select(kv => new CheckoutVendorAddOnInput(kv.Key, kv.Value))
+            .ToList();
+
         var result = await PaymentService.CreateCheckoutSessionAsync(
             new CreateCheckoutRequest(
                 PaymentType: paymentType,
@@ -107,7 +147,11 @@ public partial class PaymentPage
                 Phone: Input.Phone,
                 EventType: Input.EventType,
                 PackageName: Input.PackageName,
-                AcceptedNonRefundableTerms: acceptedTerms),
+                AcceptedNonRefundableTerms: acceptedTerms,
+                PackageId: Input.PackageId,
+                GuestCount: Input.GuestCount,
+                EventDurationHours: Input.EventDurationHours,
+                VendorAddOns: selectedAddOns.Count > 0 ? selectedAddOns : null),
             CancellationToken.None);
 
         if (!result.Succeeded || result.Value is null)
@@ -117,6 +161,35 @@ public partial class PaymentPage
         }
 
         _checkout = result.Value;
+    }
+
+    private int CalculateSelectedAddOnsSubtotalCents()
+    {
+        if (_vendorCatalog is null || _selectedAddOnQuantities.Count == 0)
+        {
+            return 0;
+        }
+
+        var total = 0;
+        foreach (var offering in _vendorCatalog.Offerings)
+        {
+            if (!_selectedAddOnQuantities.TryGetValue(offering.OfferingId, out var qty) || qty <= 0)
+            {
+                continue;
+            }
+
+            var calc = VendorOfferingPricingCalculator.Calculate(new OfferingPriceCalculationInput(
+                PricingModel: offering.PricingModel,
+                UnitPriceCents: offering.UnitPriceCents,
+                Quantity: qty,
+                GuestCount: Input?.GuestCount ?? 50,
+                DurationHours: Input?.EventDurationHours ?? 4m,
+                MinimumGuestCount: offering.MinimumGuestCount,
+                MinimumChargeCents: offering.MinimumChargeCents));
+            total += calc.SubtotalCents;
+        }
+
+        return total;
     }
 
     private static string FormatCents(int cents) =>
@@ -143,8 +216,20 @@ public partial class PaymentPage
         [StringLength(80)]
         public string? EventType { get; set; }
 
+        public Guid? PackageId { get; set; }
+
         [StringLength(150)]
         public string? PackageName { get; set; }
+
+        [Range(1, 10000)]
+        public int? GuestCount { get; set; } = 75;
+
+        [Range(0.5, 24)]
+        public decimal? EventDurationHours { get; set; } = 5m;
+
+        public Guid[]? SelectedAddOnOfferingIds { get; set; }
+
+        public Dictionary<Guid, int>? AddOnQuantities { get; set; }
 
         public decimal? AmountDollars { get; set; }
 

@@ -387,3 +387,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T22:00:30,slice-77,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:gemini-for-ui-slice-spec
 2026-12-26T22:03:00,slice-77,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-integration-pricing-and-bunit-alignment
 2026-12-26T22:04:00,slice-77,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-26T22:20:25,slice-78,Tests,qwen2.5-coder:7b,4670,1118,65.9,trimmed:lessons;slice:UI
+2026-12-26T22:25:56,slice-78,Review,qwen3:8b,10483,289,59.1,slice:UI
+2026-12-26T22:27:17,slice-78,Review2,gemma4:e4b,11868,2,74.1,slice:UI
+2026-12-26T22:28:27,slice-78,Review,qwen3:8b,12324,361,62,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T22:29:49,slice-78,Review2,gemma4:e4b,13957,2,74.7,trimmed:lessons+ui-rules;slice:UI
+
+2026-12-26T22:19:00,slice-78,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T22:21:00,slice-78,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-integration-stripe-and-bunit-alignment
+2026-12-26T22:22:00,slice-78,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-26T22:31:00,slice-78,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-ssr-form-binding-for-addons-and-quantities

@@ -46,6 +46,18 @@ public sealed record UpdatePaymentConfigRequest(
     string? SecretKey,
     string? WebhookSecret);
 
+public sealed record CheckoutVendorAddOnInput(
+    Guid VendorOfferingId,
+    int Quantity = 1);
+
+public sealed record CheckoutLineItemDto(
+    string Label,
+    string Category,
+    int AmountCents,
+    int Quantity,
+    Guid? VendorLegId = null,
+    string? LegStatus = null);
+
 public sealed record CreateCheckoutRequest(
     string PaymentType,
     Guid? ReservationId,
@@ -57,7 +69,11 @@ public sealed record CreateCheckoutRequest(
     string? PackageName,
     bool AcceptedNonRefundableTerms,
     string? SuccessUrl = null,
-    string? CancelUrl = null);
+    string? CancelUrl = null,
+    Guid? PackageId = null,
+    int? GuestCount = null,
+    decimal? EventDurationHours = null,
+    IReadOnlyList<CheckoutVendorAddOnInput>? VendorAddOns = null);
 
 public sealed record CheckoutSessionResponse(
     Guid PaymentId,
@@ -70,7 +86,8 @@ public sealed record CheckoutSessionResponse(
     int AmountCents,
     string Currency,
     string Status,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    IReadOnlyList<CheckoutLineItemDto>? LineItems = null);
 
 public sealed record WebhookProcessingResponse(
     bool Processed,
