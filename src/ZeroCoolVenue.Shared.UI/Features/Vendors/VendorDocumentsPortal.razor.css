@@ -1,0 +1,196 @@
+.vdoc-page {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+    display: grid;
+    gap: var(--space-lg);
+}
+
+.vdoc-hero {
+    background: var(--brand-primary);
+    color: var(--surface-warm);
+    padding: var(--space-lg);
+    border-radius: var(--card-radius);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--space-md);
+}
+
+.vdoc-eyebrow {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--brand-accent);
+    margin: 0 0 var(--space-xs);
+}
+
+.vdoc-hero h1 {
+    font-family: var(--font-heading);
+    margin: 0 0 var(--space-xs);
+}
+
+.vdoc-subtitle {
+    margin: 0;
+    max-width: 66ch;
+    opacity: 0.92;
+}
+
+.vdoc-stat-pill {
+    background: var(--brand-secondary);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--btn-radius);
+    display: grid;
+    gap: var(--space-xs);
+    text-align: right;
+}
+
+.vdoc-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.vdoc-nav__link {
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--btn-radius);
+    background: var(--section-about-bg);
+    color: var(--brand-text);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.vdoc-nav__link--active {
+    background: var(--brand-primary);
+    color: var(--surface-warm);
+}
+
+.vdoc-disclaimer {
+    background: var(--section-about-bg);
+    border-left: 0.25rem solid var(--brand-accent);
+    padding: var(--space-md);
+    border-radius: var(--card-radius);
+    color: var(--brand-text);
+}
+
+.vdoc-panel {
+    background: var(--surface-warm);
+    border: 0.0625rem solid var(--section-about-bg);
+    border-radius: var(--card-radius);
+    padding: var(--space-lg);
+    display: grid;
+    gap: var(--space-md);
+}
+
+.vdoc-panel h2 {
+    font-family: var(--font-heading);
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.vdoc-lead,
+.vdoc-empty {
+    margin: 0;
+    color: var(--brand-text-soft);
+}
+
+.vdoc-form {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.vdoc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-md);
+}
+
+.vdoc-field {
+    display: grid;
+    gap: var(--space-xs);
+    font-size: 0.9rem;
+    color: var(--brand-text);
+}
+
+.vdoc-field input,
+.vdoc-field select {
+    padding: var(--space-sm);
+    border: 0.0625rem solid var(--brand-text-soft);
+    border-radius: var(--btn-radius);
+    font-family: var(--font-body);
+}
+
+.vdoc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.vdoc-list {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.vdoc-card {
+    background: var(--section-about-bg);
+    border-radius: var(--card-radius);
+    padding: var(--space-md);
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.vdoc-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-sm);
+}
+
+.vdoc-card__head h3 {
+    margin: 0 0 var(--space-xs);
+    color: var(--brand-primary);
+}
+
+.vdoc-card__meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    font-size: 0.88rem;
+    color: var(--brand-text-soft);
+}
+
+.vdoc-card__warn {
+    margin: 0;
+    color: var(--brand-error);
+    font-weight: 600;
+}
+
+.vdoc-pill {
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--btn-radius);
+    background: var(--brand-primary);
+    color: var(--surface-warm);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.vdoc-banner {
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--btn-radius);
+    margin: 0;
+    font-weight: 600;
+}
+
+.vdoc-banner--success {
+    background: var(--section-about-bg);
+    color: var(--brand-primary);
+}
+
+.vdoc-banner--error {
+    background: var(--surface-warm);
+    border: 0.0625rem solid var(--brand-error);
+    color: var(--brand-error);
+}

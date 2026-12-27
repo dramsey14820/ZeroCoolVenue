@@ -1,0 +1,282 @@
+@page "/admin/vendors/compliance"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVendorComplianceService ComplianceService
+
+<PageTitle>Venue Admin | Vendor Compliance &amp; Documents</PageTitle>
+
+<section class="vcomp-page" aria-labelledby="vcomp-heading">
+    <header class="vcomp-hero" data-testid="admin-compliance-hero">
+        <div class="vcomp-hero__intro">
+            <p class="vcomp-eyebrow">Curated Vendor Marketplace</p>
+            <h1 id="vcomp-heading">Vendor Compliance &amp; Document Verification</h1>
+            <p class="vcomp-subtitle">
+                Track upcoming events with missing or expiring-before-event documents, complete human verification checklists for COIs and licenses, and verify named-individual bartender rosters.
+            </p>
+        </div>
+        <div class="vcomp-hero__actions">
+            <a href="/admin/vendors" class="btn-luxury btn-luxury--outline">Back to Vendors</a>
+            <EditForm Model="ActionStub" FormName="send-doc-reminders" OnSubmit="HandleSendRemindersAsync" method="post">
+                <button type="submit" class="btn-luxury btn-luxury--gold" data-testid="send-reminders-btn">
+                    Send Due T-45/30/14/7 Reminders
+                </button>
+            </EditForm>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    <aside class="vcomp-disclaimer" data-testid="compliance-legal-disclaimer" role="note">
+        <strong>Human Verification Notice (Not Legal Certification):</strong>
+        ZeroCoolVenue tracks uploaded insurance certificates and licenses and reminds your team before upcoming events — it does <strong>not</strong> perform OCR, auto-verify credentials, or certify legal or insurance compliance. Venue staff must inspect each file and complete the verification checklist.
+    </aside>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vcomp-banner vcomp-banner--success" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vcomp-banner vcomp-banner--error" role="alert">@_errorMessage</p>
+    }
+
+    <section class="vcomp-panel" aria-labelledby="vcomp-upcoming-heading" data-testid="upcoming-incomplete-section">
+        <h2 id="vcomp-upcoming-heading">Upcoming Events — Incomplete Requirements (@_upcomingEvents.Count(e => e.HasIncompleteRequirements) flagged)</h2>
+        @if (_upcomingEvents.Count == 0)
+        {
+            <p class="vcomp-empty">No upcoming events with vendor add-ons found.</p>
+        }
+        else
+        {
+            <div class="vcomp-list">
+                @foreach (var ev in _upcomingEvents)
+                {
+                    <article class="vcomp-card @(ev.HasIncompleteRequirements ? "vcomp-card--warn" : string.Empty)" data-testid="upcoming-event-@ev.ReservationId">
+                        <header class="vcomp-card__head">
+                            <div>
+                                <h3>@ev.EventDate.ToString("yyyy-MM-dd") — @ev.PackageName (@ev.CustomerName)</h3>
+                                <p class="vcomp-card__meta">
+                                    <span>T-@ev.DaysUntilEvent days</span>
+                                    <span>Compliance: @ev.ComplianceStatus</span>
+                                </p>
+                            </div>
+                            <span class="vcomp-pill @(ev.HasIncompleteRequirements ? "vcomp-pill--warn" : string.Empty)">
+                                @(ev.HasIncompleteRequirements ? "Incomplete" : "Ready")
+                            </span>
+                        </header>
+                        <ul class="vcomp-issues">
+                            @foreach (var leg in ev.Legs)
+                            {
+                                <li>
+                                    <strong>@leg.VendorName</strong> (@leg.Category — @leg.LegStatus):
+                                    @if (!leg.HasIncompleteItems)
+                                    {
+                                        <span>Documents valid for event date.</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@string.Join(" | ", leg.Issues)</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="vcomp-panel" aria-labelledby="vcomp-docs-heading" data-testid="admin-documents-queue">
+        <h2 id="vcomp-docs-heading">Vendor Documents &amp; Human Verification Checklist (@_documents.Count)</h2>
+        @if (_documents.Count == 0)
+        {
+            <p class="vcomp-empty">No vendor documents uploaded yet.</p>
+        }
+        else
+        {
+            <div class="vcomp-list">
+                @foreach (var doc in _documents)
+                {
+                    <article class="vcomp-card" data-testid="admin-doc-@doc.Id">
+                        <header class="vcomp-card__head">
+                            <div>
+                                <h3>@doc.VendorDisplayName — @(string.IsNullOrWhiteSpace(doc.CustomTypeLabel) ? doc.DocumentType : doc.CustomTypeLabel)</h3>
+                                <p class="vcomp-card__meta">
+                                    <span>@doc.CredentialScope</span>
+                                    @if (!string.IsNullOrWhiteSpace(doc.RosterPersonName))
+                                    {
+                                        <span>Individual: @doc.RosterPersonName</span>
+                                    }
+                                    <span>File: @doc.OriginalFileName</span>
+                                    @if (doc.ExpiresOn.HasValue)
+                                    {
+                                        <span>Expires: @doc.ExpiresOn.Value.ToString("yyyy-MM-dd")</span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="vcomp-pill">@doc.VerificationStatus</span>
+                        </header>
+
+                        <div class="vcomp-actions">
+                            <a href="/api/vendor-documents/@doc.Id/download" class="btn-luxury btn-luxury--outline">Inspect Private File</a>
+
+                            @if (doc.VerificationStatus != VendorDocumentStatuses.Verified)
+                            {
+                                <EditForm Model="ActionStub" FormName="@($"verify-doc-{doc.Id:N}")" OnSubmit="() => HandleVerifyDocumentAsync(doc.Id, approve: true)" method="post">
+                                    <button type="submit" class="btn-luxury">Confirm Checklist &amp; Verify</button>
+                                </EditForm>
+                                <EditForm Model="ActionStub" FormName="@($"reject-doc-{doc.Id:N}")" OnSubmit="() => HandleVerifyDocumentAsync(doc.Id, approve: false)" method="post">
+                                    <button type="submit" class="btn-luxury btn-luxury--outline">Reject Document</button>
+                                </EditForm>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="vcomp-panel" aria-labelledby="vcomp-roster-heading" data-testid="admin-roster-queue">
+        <h2 id="vcomp-roster-heading">Named-Individual Bartender Licenses (@_roster.Count)</h2>
+        @if (_roster.Count == 0)
+        {
+            <p class="vcomp-empty">No named-individual roster entries submitted yet.</p>
+        }
+        else
+        {
+            <div class="vcomp-list">
+                @foreach (var person in _roster)
+                {
+                    <article class="vcomp-card" data-testid="admin-roster-@person.Id">
+                        <header class="vcomp-card__head">
+                            <div>
+                                <h3>@person.FullName — @person.VendorDisplayName</h3>
+                                <p class="vcomp-card__meta">
+                                    <span>@person.RoleOrLicenseType</span>
+                                    @if (!string.IsNullOrWhiteSpace(person.LicenseNumber))
+                                    {
+                                        <span>License #@person.LicenseNumber</span>
+                                    }
+                                    @if (person.LicenseExpiresOn.HasValue)
+                                    {
+                                        <span>Expires: @person.LicenseExpiresOn.Value.ToString("yyyy-MM-dd")</span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="vcomp-pill">@person.VerificationStatus</span>
+                        </header>
+
+                        @if (person.VerificationStatus != VendorDocumentStatuses.Verified)
+                        {
+                            <div class="vcomp-actions">
+                                <EditForm Model="ActionStub" FormName="@($"verify-roster-{person.Id:N}")" OnSubmit="() => HandleVerifyRosterAsync(person.VenueVendorId, person.Id, approve: true)" method="post">
+                                    <button type="submit" class="btn-luxury">Verify Individual License</button>
+                                </EditForm>
+                                <EditForm Model="ActionStub" FormName="@($"reject-roster-{person.Id:N}")" OnSubmit="() => HandleVerifyRosterAsync(person.VenueVendorId, person.Id, approve: false)" method="post">
+                                    <button type="submit" class="btn-luxury btn-luxury--outline">Reject</button>
+                                </EditForm>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private readonly object ActionStub = new();
+    private IReadOnlyList<UpcomingEventComplianceItemDto> _upcomingEvents = [];
+    private IReadOnlyList<VendorDocumentDto> _documents = [];
+    private IReadOnlyList<VendorRosterPersonDto> _roster = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var overview = await ComplianceService.GetAdminComplianceOverviewAsync(null, CancellationToken.None);
+        if (overview.Succeeded && overview.Value is not null)
+        {
+            _documents = overview.Value.Documents;
+            _roster = overview.Value.Roster;
+        }
+        else
+        {
+            _errorMessage = overview.ErrorMessage ?? "Unable to load compliance overview.";
+        }
+
+        var upcoming = await ComplianceService.GetUpcomingIncompleteEventsAsync(incompleteOnly: false, CancellationToken.None);
+        if (upcoming.Succeeded && upcoming.Value is not null)
+        {
+            _upcomingEvents = upcoming.Value;
+        }
+    }
+
+    private async Task HandleSendRemindersAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ComplianceService.SendDueRemindersForCurrentTenantAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to dispatch reminders.";
+            return;
+        }
+
+        _statusMessage = $"Reminder sweep complete: sent {result.Value.RemindersSent} reminder(s) across {result.Value.UpcomingEventsInspected} upcoming event(s).";
+        await ReloadAsync();
+    }
+
+    private async Task HandleVerifyDocumentAsync(Guid documentId, bool approve)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ComplianceService.VerifyDocumentAsAdminAsync(
+            documentId,
+            new VerifyVendorDocumentRequest(
+                Approve: approve,
+                DocumentReadable: approve,
+                BusinessOrPersonMatches: approve,
+                CoverageOrLicenseTypeMatches: approve,
+                ExpiryDateConfirmed: approve,
+                RejectionReason: approve ? null : "Document failed venue checklist review; please re-upload."),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update document verification.";
+            return;
+        }
+
+        _statusMessage = approve ? "Document verified via human checklist." : "Document rejected.";
+        await ReloadAsync();
+    }
+
+    private async Task HandleVerifyRosterAsync(Guid venueVendorId, Guid personId, bool approve)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ComplianceService.VerifyRosterPersonAsAdminAsync(
+            venueVendorId,
+            personId,
+            new VerifyRosterPersonRequest(Approve: approve, Reason: approve ? null : "License could not be verified."),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to update roster verification.";
+            return;
+        }
+
+        _statusMessage = approve ? "Rostered individual license verified." : "Rostered individual license rejected.";
+        await ReloadAsync();
+    }
+}

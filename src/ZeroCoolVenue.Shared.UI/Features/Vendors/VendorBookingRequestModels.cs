@@ -2,12 +2,14 @@ namespace ZeroCoolVenue.Shared.UI.Features.Vendors;
 
 public sealed record VendorLegDecisionRequest(
     bool Accept,
-    string? Reason = null);
+    string? Reason = null,
+    Guid? AssignedRosterPersonId = null);
 
 public sealed record VendorLegTokenDecisionRequest(
     string Token,
     bool Accept,
-    string? Reason = null);
+    string? Reason = null,
+    Guid? AssignedRosterPersonId = null);
 
 public sealed record VendorLegTokenPreviewResponse(
     Guid LegId,

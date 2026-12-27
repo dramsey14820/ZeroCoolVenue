@@ -240,8 +240,10 @@ public class Program
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
         builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
         builder.Services.AddScoped<IVenueRequirementRuleService, VenueRequirementRuleService>();
+        builder.Services.AddScoped<IVendorComplianceService, VendorComplianceService>();
         builder.Services.AddScoped<IVendorBookingRequestService, VendorBookingRequestService>();
         builder.Services.AddHostedService<VendorHoldExpiryBackgroundService>();
+        builder.Services.AddHostedService<VendorDocumentReminderBackgroundService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -279,6 +281,7 @@ public class Program
         app.MapVendorOfferingEndpoints();
         app.MapVendorCatalogEndpoints();
         app.MapVenueRequirementRuleEndpoints();
+        app.MapVendorComplianceEndpoints();
         app.MapVendorBookingRequestEndpoints();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()

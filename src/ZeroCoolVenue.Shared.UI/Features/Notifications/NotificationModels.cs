@@ -32,6 +32,7 @@ public static class NotificationTemplates
     public const string VendorLegAccepted = "VendorLegAccepted";
     public const string VendorLegDeclined = "VendorLegDeclined";
     public const string VendorLegExpired = "VendorLegExpired";
+    public const string VendorDocumentReminder = "VendorDocumentReminder";
 }
 
 public sealed record NotificationConfigResponse(

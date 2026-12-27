@@ -158,4 +158,5 @@ public sealed class VendorMarketplacePolicyOptions
     public VendorCancellationPolicyTemplate DefaultCancellationPolicy { get; set; } = new();
     public int[] DocumentReminderDaysBeforeEvent { get; set; } = [45, 30, 14, 7];
     public int DefaultFinalCountDeadlineDaysBeforeEvent { get; set; } = 14;
+    public string? PrivateDocumentRootPath { get; set; }
 }

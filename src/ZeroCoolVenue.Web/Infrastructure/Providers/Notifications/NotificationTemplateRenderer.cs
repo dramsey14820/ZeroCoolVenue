@@ -29,6 +29,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.VendorLegAccepted => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Confirmed", "Vendor Confirmed Booking Add-On"),
             NotificationTemplates.VendorLegDeclined => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Declined", "Vendor Declined Booking Add-On (Refund Issued)"),
             NotificationTemplates.VendorLegExpired => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Expired", "Vendor Hold Expired (Refund Issued)"),
+            NotificationTemplates.VendorDocumentReminder => RenderVendorDocumentReminder(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -263,6 +264,33 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             (string.IsNullOrWhiteSpace(reasonPlain) ? string.Empty : $"<p>Note: {WebUtility.HtmlEncode(reasonPlain)}</p>"));
 
         var sms = TruncateSms($"{venuePlain}: {vendorPlain} ({offeringPlain}) for {eventDatePlain} is now {statusLabel}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorDocumentReminder(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "Vendor Partner");
+        var eventDatePlain = GetToken(tokens, "EventDate", "upcoming event");
+        var thresholdPlain = GetToken(tokens, "ThresholdLabel", "T-14");
+        var issuesPlain = GetToken(tokens, "IssuesSummary", "Missing or expiring compliance document.");
+
+        var subject = SanitizeHeader($"Document Reminder ({thresholdPlain}) for {eventDatePlain} — {vendorPlain} — {venuePlain}");
+        var plain = $"Compliance document reminder ({thresholdPlain}) from {venuePlain}:\n\n" +
+            $"Vendor: {vendorPlain}\nEvent Date: {eventDatePlain}\nAction Needed: {issuesPlain}\n\n" +
+            "Please upload valid insurance/license documents covering the event date so the venue can verify them. Software tracks documents only and does not certify legal or insurance compliance.";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Compliance Document Reminder ({WebUtility.HtmlEncode(thresholdPlain)})",
+            $"<p>This is a <strong>{WebUtility.HtmlEncode(thresholdPlain)}</strong> document reminder for <strong>{WebUtility.HtmlEncode(vendorPlain)}</strong> at <strong>{venueHtml}</strong>.</p>" +
+            $"<p><strong>Event Date:</strong> {WebUtility.HtmlEncode(eventDatePlain)}</p>" +
+            $"<p><strong>Items Needing Attention:</strong> {WebUtility.HtmlEncode(issuesPlain)}</p>" +
+            "<p>Documents must be valid through the event date and verified by the venue. Software tracks documents only and does not certify legal or insurance compliance.</p>");
+
+        var sms = TruncateSms($"{venuePlain} ({thresholdPlain}): {vendorPlain} has missing/expiring docs for {eventDatePlain}.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

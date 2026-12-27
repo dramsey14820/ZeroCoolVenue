@@ -249,6 +249,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
             leg,
             request.Accept,
             request.Reason,
+            request.AssignedRosterPersonId,
             vendorUserId,
             cancellationToken);
     }
@@ -344,6 +345,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
             leg,
             request.Accept,
             request.Reason,
+            request.AssignedRosterPersonId,
             respondedByUserId: _currentUserService.UserId,
             cancellationToken);
     }
@@ -754,6 +756,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         ReservationVendorLeg leg,
         bool accept,
         string? rawReason,
+        Guid? assignedRosterPersonId,
         Guid? respondedByUserId,
         CancellationToken cancellationToken)
     {
@@ -800,6 +803,64 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         }
 
         var reason = NormalizeOptional(rawReason, 500);
+        Guid? validatedRosterPersonId = assignedRosterPersonId;
+
+        // Policy Default #2 (CompanyAndNamedIndividual):
+        // Bartending leg confirmation requires an assigned rostered individual with a verified license valid on EventDate,
+        // or a logged venue waiver for a Bartending rule on this reservation.
+        if (accept && string.Equals(leg.CategorySnapshot, VendorCategories.Bartending, StringComparison.OrdinalIgnoreCase))
+        {
+            var policy = VendorCatalogService.ResolveVenuePolicy(tenant.VendorPolicyJson, _policyDefaults);
+            if (string.Equals(policy.CredentialPolicyMode, CredentialPolicyModes.CompanyAndNamedIndividual, StringComparison.Ordinal))
+            {
+                var hasBartendingWaiver = await dbContext.ReservationRequirementWaivers
+                    .AsNoTracking()
+                    .Include(w => w.Rule)
+                    .AnyAsync(
+                        w => w.ReservationId == reservation.Id
+                             && w.Rule != null
+                             && (w.Rule.RequiredCategory == VendorCategories.Bartending
+                                 || w.Rule.RequiredDocumentType == VendorDocumentTypes.BartenderLicense),
+                        cancellationToken);
+
+                if (validatedRosterPersonId.HasValue)
+                {
+                    var person = await dbContext.VendorRosterPeople
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(
+                            p => p.Id == validatedRosterPersonId.Value
+                                 && p.VenueVendorId == leg.VenueVendorId
+                                 && p.IsActive,
+                            cancellationToken);
+
+                    if (person is null)
+                    {
+                        return VendorResult.Fail<VendorLegDecisionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "Assigned rostered bartender was not found for this vendor.");
+                    }
+
+                    var eval = VendorDocumentComplianceEvaluator.EvaluateDocumentAgainstEventDate(
+                        person.VerificationStatus,
+                        person.LicenseExpiresOn,
+                        reservation.EventDate,
+                        $"Bartender license ({person.FullName})");
+
+                    if (!eval.IsValidForEvent && !hasBartendingWaiver)
+                    {
+                        return VendorResult.Fail<VendorLegDecisionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            $"Cannot confirm bartending leg: {eval.Message} Assign a verified rostered bartender valid on {reservation.EventDate:yyyy-MM-dd} or request a logged venue waiver.");
+                    }
+                }
+                else if (!hasBartendingWaiver)
+                {
+                    return VendorResult.Fail<VendorLegDecisionResponse>(
+                        StatusCodes.Status400BadRequest,
+                        $"Cannot confirm bartending leg without an assigned rostered individual holding a venue-verified bartender license valid on {reservation.EventDate:yyyy-MM-dd} (or a logged venue waiver).");
+                }
+            }
+        }
 
         var claimed = await dbContext.ReservationVendorLegs
             .Where(l => l.Id == leg.Id && l.LegStatus == VendorLegStatuses.PendingVendorConfirmation)
@@ -807,6 +868,7 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
                 setters => setters
                     .SetProperty(l => l.LegStatus, targetStatus)
                     .SetProperty(l => l.DecisionReason, reason)
+                    .SetProperty(l => l.AssignedRosterPersonId, accept ? validatedRosterPersonId : leg.AssignedRosterPersonId)
                     .SetProperty(l => l.RespondedAtUtc, now)
                     .SetProperty(l => l.RespondedByUserId, respondedByUserId)
                     .SetProperty(l => l.UpdatedAtUtc, now),
@@ -838,6 +900,10 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
 
         leg.LegStatus = targetStatus;
         leg.DecisionReason = reason;
+        if (accept)
+        {
+            leg.AssignedRosterPersonId = validatedRosterPersonId;
+        }
         leg.RespondedAtUtc = now;
         leg.RespondedByUserId = respondedByUserId;
         leg.UpdatedAtUtc = now;

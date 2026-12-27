@@ -419,3 +419,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T23:18:00,slice-80,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-rules-waiver-and-bunit-alignment
 2026-12-26T23:19:00,slice-80,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-26T23:32:00,slice-80,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-checkout-hardblock-no-orphan-tenant-waiver-oklahoma-disclaimer
+2026-12-26T23:35:38,slice-81,Tests,qwen2.5-coder:7b,4330,936,64.1,slice:UI
+2026-12-26T23:47:56,slice-81,Review,qwen3:8b,12870,2,60.5,slice:UI
+2026-12-26T23:49:19,slice-81,Review2,gemma4:e4b,14420,2,75.7,slice:UI
+2026-12-26T23:51:11,slice-81,Review,qwen3:8b,13650,1024,81.8,slice:UI
+2026-12-26T23:52:34,slice-81,Review2,gemma4:e4b,15499,2,75.3,slice:UI
+
+2026-12-26T23:34:00,slice-81,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T23:36:00,slice-81,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-compliance-integration-and-bunit-alignment
+2026-12-26T23:38:00,slice-81,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-26T23:54:00,slice-81,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-private-storage-magic-bytes-same-tenant-admin-download-hardening-policy-default-2
