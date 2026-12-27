@@ -1,0 +1,202 @@
+@page "/admin/rollup"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@inject IOwnerRollupService RollupService
+
+<PageTitle>Venue Admin | All Locations Rollup</PageTitle>
+
+<section class="rollup-page" aria-labelledby="owner-rollup-heading" data-testid="owner-rollup-page">
+    <header class="rollup-header">
+        <div class="rollup-header__intro">
+            <p class="rollup-eyebrow">Multi-Location Reporting</p>
+            <h1 id="owner-rollup-heading">All Locations Rollup</h1>
+            <p class="rollup-subtitle">
+                Read-only bookings and revenue summary across your authorized venues using each location's exact reporting figures.
+            </p>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    <p class="rollup-readonly-notice" role="note" data-testid="rollup-readonly-notice">
+        Read-only overview: bookings cannot be edited here. Select any venue link below to explicitly switch venue context and manage that location.
+    </p>
+
+    <form method="get"
+          action="/admin/rollup"
+          class="rollup-filter-form"
+          data-testid="rollup-date-filter">
+        @if (!string.IsNullOrWhiteSpace(VenueQuery))
+        {
+            <input type="hidden" name="venue" value="@VenueQuery" />
+        }
+        <div class="rollup-filter-field">
+            <label for="rollup-from">From Date</label>
+            <input id="rollup-from" name="from" type="date" value="@_fromInput" />
+        </div>
+        <div class="rollup-filter-field">
+            <label for="rollup-to">To Date</label>
+            <input id="rollup-to" name="to" type="date" value="@_toInput" />
+        </div>
+        <div class="rollup-filter-actions">
+            <button type="submit" class="btn-luxury" data-testid="rollup-apply-filter">Apply Date Range</button>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="rollup-banner rollup-banner--error" role="alert" data-testid="rollup-error">@_errorMessage</p>
+    }
+
+    @if (_report is not null)
+    {
+        <section class="rollup-summary-grid" aria-label="Combined totals across locations" data-testid="rollup-combined-totals">
+            <article class="rollup-stat-card">
+                <span class="rollup-stat-card__label">Locations Included</span>
+                <strong class="rollup-stat-card__value" data-testid="combined-locations-count">@_report.Venues.Count</strong>
+            </article>
+            <article class="rollup-stat-card">
+                <span class="rollup-stat-card__label">Combined Bookings</span>
+                <strong class="rollup-stat-card__value" data-testid="combined-booking-count">@_report.CombinedBookingCount</strong>
+            </article>
+            <article class="rollup-stat-card">
+                <span class="rollup-stat-card__label">Combined Contract Value</span>
+                <strong class="rollup-stat-card__value" data-testid="combined-contract-value">@FormatCents(_report.CombinedContractValueCents)</strong>
+            </article>
+            <article class="rollup-stat-card">
+                <span class="rollup-stat-card__label">Combined Collected Revenue</span>
+                <strong class="rollup-stat-card__value" data-testid="combined-collected-revenue">@FormatCents(_report.CombinedCollectedRevenueCents)</strong>
+            </article>
+        </section>
+
+        <section class="rollup-panel" aria-labelledby="per-venue-breakdown-heading">
+            <div class="rollup-panel__header">
+                <h2 id="per-venue-breakdown-heading">
+                    Per-Venue Breakdown (@_report.FromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) to @_report.ToDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                </h2>
+            </div>
+
+            @if (_report.Venues.Count == 0)
+            {
+                <p class="rollup-empty">No active venues are linked to your account.</p>
+            }
+            else
+            {
+                <div class="rollup-venue-list" data-testid="rollup-venue-list">
+                    @foreach (var venue in _report.Venues)
+                    {
+                        <article class="rollup-venue-card" data-testid="rollup-venue-row-@venue.Slug">
+                            <div class="rollup-venue-card__identity">
+                                <h3>@venue.Name</h3>
+                                <p class="rollup-venue-card__meta">
+                                    @if (!string.IsNullOrWhiteSpace(venue.CityStateZip))
+                                    {
+                                        <span>@venue.CityStateZip &middot; </span>
+                                    }
+                                    <span>Role: @venue.Role</span>
+                                </p>
+                            </div>
+
+                            <dl class="rollup-venue-card__metrics">
+                                <div>
+                                    <dt>Bookings</dt>
+                                    <dd data-testid="venue-bookings-@venue.Slug">@venue.BookingCount</dd>
+                                </div>
+                                <div>
+                                    <dt>Contract Value</dt>
+                                    <dd data-testid="venue-contract-@venue.Slug">@FormatCents(venue.ContractValueCents)</dd>
+                                </div>
+                                <div>
+                                    <dt>Collected Revenue</dt>
+                                    <dd data-testid="venue-revenue-@venue.Slug">@FormatCents(venue.CollectedRevenueCents)</dd>
+                                </div>
+                            </dl>
+
+                            <div class="rollup-venue-card__links">
+                                <a href="@AdminVenueUrlHelper.BuildAdminHref("/admin/pipeline", venue.Slug)"
+                                   class="btn-luxury"
+                                   data-testid="rollup-open-bookings-@venue.Slug">
+                                    Open Bookings
+                                </a>
+                                <a href="@AdminVenueUrlHelper.BuildAdminHref("/admin/payments", venue.Slug)"
+                                   class="btn-luxury btn-luxury--outline"
+                                   data-testid="rollup-open-payments-@venue.Slug">
+                                    Open Payments
+                                </a>
+                                <a href="@AdminVenueUrlHelper.BuildAdminHref("/admin", venue.Slug)"
+                                   class="btn-luxury btn-luxury--outline"
+                                   data-testid="rollup-open-admin-@venue.Slug">
+                                    Open Admin
+                                </a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "from")]
+    private string? FromQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    private string? ToQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "venue")]
+    private string? VenueQuery { get; set; }
+
+    private OwnerRollupReportDto? _report;
+    private string? _errorMessage;
+    private string _fromInput = string.Empty;
+    private string _toInput = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _errorMessage = null;
+
+        DateOnly? parsedFrom = null;
+        if (!string.IsNullOrWhiteSpace(FromQuery))
+        {
+            if (DateOnly.TryParseExact(FromQuery.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
+            {
+                parsedFrom = f;
+            }
+            else
+            {
+                _errorMessage = "Invalid 'from' date format. Use YYYY-MM-DD.";
+                return;
+            }
+        }
+
+        DateOnly? parsedTo = null;
+        if (!string.IsNullOrWhiteSpace(ToQuery))
+        {
+            if (DateOnly.TryParseExact(ToQuery.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
+            {
+                parsedTo = t;
+            }
+            else
+            {
+                _errorMessage = "Invalid 'to' date format. Use YYYY-MM-DD.";
+                return;
+            }
+        }
+
+        var result = await RollupService.GetOwnerRollupAsync(parsedFrom, parsedTo, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load rollup report.";
+            _report = null;
+            return;
+        }
+
+        _report = result.Value;
+        _fromInput = _report.FromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _toInput = _report.ToDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C", CultureInfo.GetCultureInfo("en-US"));
+}

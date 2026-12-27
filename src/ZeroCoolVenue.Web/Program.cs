@@ -234,6 +234,7 @@ public class Program
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
+        builder.Services.AddScoped<IOwnerRollupService, OwnerRollupService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
         builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();
         builder.Services.AddSingleton<INotificationProviderFactory, NotificationProviderFactory>();
@@ -288,6 +289,7 @@ public class Program
         app.MapPlatformAdminEndpoints();
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
+        app.MapOwnerRollupEndpoints();
         app.MapGalleryEndpoints();
         app.MapNotificationEndpoints();
         app.MapCalendarEndpoints();

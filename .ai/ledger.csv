@@ -486,3 +486,9 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T02:34:00,slice-87,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-shared-vendor-integration-and-bunit-alignment
 2026-12-27T02:35:00,slice-87,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T02:39:00,slice-87,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-vendor-account-reuse-cross-owner-isolation-and-doc-redaction-per-venue-verification
+2026-12-27T02:42:03,slice-88,Tests,qwen2.5-coder:7b,4813,3072,106.5,slice:UI
+2026-12-27T02:48:05,slice-88,Review2,gemma4:e4b,15838,2,75.1,slice:UI
+
+2026-12-27T02:40:00,slice-88,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T02:42:30,slice-88,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-rollup-calculator-bunit-and-integration-alignment
+2026-12-27T02:43:00,slice-88,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green

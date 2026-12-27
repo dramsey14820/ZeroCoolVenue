@@ -1,0 +1,197 @@
+.rollup-page {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.rollup-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.rollup-eyebrow {
+  margin: 0 0 var(--space-xs);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.rollup-header h1 {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.rollup-subtitle {
+  margin: 0;
+  color: var(--brand-text-soft);
+}
+
+.rollup-readonly-notice {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
+  color: var(--brand-text-soft);
+  font-size: 0.9rem;
+}
+
+.rollup-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.rollup-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.rollup-filter-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.rollup-filter-field input {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--btn-radius);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.rollup-banner {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  font-weight: 600;
+}
+
+.rollup-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 12%, var(--section-about-bg));
+  color: var(--brand-error);
+}
+
+.rollup-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-md);
+}
+
+.rollup-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--card-radius);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
+}
+
+.rollup-stat-card__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.rollup-stat-card__value {
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  color: var(--brand-primary);
+}
+
+.rollup-panel {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.rollup-panel__header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.rollup-empty {
+  margin: 0;
+  color: var(--brand-text-soft);
+}
+
+.rollup-venue-list {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.rollup-venue-card {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.6);
+  background: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.rollup-venue-card__identity h3 {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.rollup-venue-card__meta {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--brand-text-soft);
+}
+
+.rollup-venue-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.rollup-venue-card__metrics dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.rollup-venue-card__metrics dd {
+  margin: var(--space-xs) 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.rollup-venue-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

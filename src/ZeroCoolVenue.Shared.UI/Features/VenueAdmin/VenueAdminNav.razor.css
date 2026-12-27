@@ -60,6 +60,38 @@
   text-transform: uppercase;
 }
 
+.venue-context-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.venue-rollup-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--brand-accent);
+  background: var(--section-about-bg);
+  color: var(--brand-primary);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background var(--transition-smooth), color var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.venue-rollup-link:hover,
+.venue-rollup-link:focus-visible {
+  background: var(--brand-accent);
+  color: var(--section-about-bg);
+  border-color: var(--brand-accent);
+}
+
 .venue-switcher-form {
   display: flex;
   flex-direction: column;
