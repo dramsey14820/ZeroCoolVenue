@@ -10,7 +10,8 @@ public static class IdentitySeeder
     [
         AppRoles.Administrator,
         AppRoles.VenueAdmin,
-        AppRoles.VenueCustomer
+        AppRoles.VenueCustomer,
+        AppRoles.Vendor
     ];
 
     public static async Task SeedRolesAsync(
@@ -57,13 +58,14 @@ public static class IdentitySeeder
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var isAdministrator = string.Equals(role, AppRoles.Administrator, StringComparison.Ordinal);
-        if (isAdministrator && tenantId.HasValue)
+        var isPlatformScopedRole = string.Equals(role, AppRoles.Administrator, StringComparison.Ordinal)
+            || string.Equals(role, AppRoles.Vendor, StringComparison.Ordinal);
+        if (isPlatformScopedRole && tenantId.HasValue)
         {
-            throw new ArgumentException("Administrator accounts must have TenantId = null.", nameof(tenantId));
+            throw new ArgumentException($"Role '{role}' accounts must have TenantId = null.", nameof(tenantId));
         }
 
-        if (!isAdministrator && !tenantId.HasValue)
+        if (!isPlatformScopedRole && !tenantId.HasValue)
         {
             throw new ArgumentException($"Role '{role}' requires a non-null TenantId.", nameof(tenantId));
         }

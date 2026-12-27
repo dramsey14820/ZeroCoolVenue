@@ -5,6 +5,7 @@ public static class AppRoles
     public const string Administrator = "Administrator";
     public const string VenueAdmin = "VenueAdmin";
     public const string VenueCustomer = "VenueCustomer";
+    public const string Vendor = "Vendor";
 }
 
 public static class AppPolicies
@@ -12,6 +13,7 @@ public static class AppPolicies
     public const string RequireAdministrator = "RequireAdministrator";
     public const string RequireVenueAdmin = "RequireVenueAdmin";
     public const string RequireVenueCustomer = "RequireVenueCustomer";
+    public const string RequireVendor = "RequireVendor";
     public const string RequireTenantAccess = "RequireTenantAccess";
 }
 

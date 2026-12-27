@@ -35,6 +35,16 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<SupportedLanguage> SupportedLanguages => Set<SupportedLanguage>();
     public DbSet<ContentTranslation> ContentTranslations => Set<ContentTranslation>();
     public DbSet<UiStringTranslation> UiStringTranslations => Set<UiStringTranslation>();
+    public DbSet<VendorAccount> VendorAccounts => Set<VendorAccount>();
+    public DbSet<VenueVendor> VenueVendors => Set<VenueVendor>();
+    public DbSet<VendorInvite> VendorInvites => Set<VendorInvite>();
+    public DbSet<VendorOffering> VendorOfferings => Set<VendorOffering>();
+    public DbSet<ReservationVendorLeg> ReservationVendorLegs => Set<ReservationVendorLeg>();
+    public DbSet<VenueRequirementRule> VenueRequirementRules => Set<VenueRequirementRule>();
+    public DbSet<ReservationRequirementWaiver> ReservationRequirementWaivers => Set<ReservationRequirementWaiver>();
+    public DbSet<VendorDocument> VendorDocuments => Set<VendorDocument>();
+    public DbSet<VendorRosterPerson> VendorRosterPeople => Set<VendorRosterPerson>();
+    public DbSet<SettlementLedgerEntry> SettlementLedgerEntries => Set<SettlementLedgerEntry>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -69,6 +79,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var homePageProp = entity.Property(e => e.HomePageConfigJson).HasColumnName("home_page_config_json").IsRequired();
             var siteNavProp = entity.Property(e => e.SiteNavigationJson).HasColumnName("site_navigation_json").IsRequired();
             var localizationProp = entity.Property(e => e.LocalizationConfigJson).HasColumnName("localization_config_json").IsRequired();
+            var vendorPolicyProp = entity.Property(e => e.VendorPolicyJson).HasColumnName("vendor_policy_json").IsRequired();
 
             if (isNpgsql)
             {
@@ -79,6 +90,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 homePageProp.HasColumnType("jsonb");
                 siteNavProp.HasColumnType("jsonb");
                 localizationProp.HasColumnType("jsonb");
+                vendorPolicyProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -323,18 +335,25 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.LeadId).HasColumnName("lead_id").IsRequired();
             entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id");
             entity.Property(e => e.EventDate).HasColumnName("event_date").IsRequired();
+            entity.Property(e => e.GuestCount).HasColumnName("guest_count");
+            entity.Property(e => e.EventDurationHours).HasColumnName("event_duration_hours").HasPrecision(5, 2);
 
             var spacesProp = entity.Property(e => e.SelectedSpaceIdsJson).HasColumnName("selected_space_ids_json").IsRequired();
             var optionsProp = entity.Property(e => e.SelectedOptionsJson).HasColumnName("selected_options_json").IsRequired();
+            var acksProp = entity.Property(e => e.RuleAcknowledgmentsJson).HasColumnName("rule_acknowledgments_json").HasDefaultValue("[]").IsRequired();
             if (isNpgsql)
             {
                 spacesProp.HasColumnType("jsonb");
                 optionsProp.HasColumnType("jsonb");
+                acksProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.PackageId).HasColumnName("package_id");
             entity.Property(e => e.PackageName).HasColumnName("package_name").HasMaxLength(150).IsRequired();
             entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.ComplianceStatus).HasColumnName("compliance_status").HasMaxLength(30).HasDefaultValue("NotApplicable").IsRequired();
+            entity.Property(e => e.ComplianceSummary).HasColumnName("compliance_summary").HasMaxLength(500);
+            entity.Property(e => e.AcceptedRuleSetVersion).HasColumnName("accepted_rule_set_version");
             entity.Property(e => e.TotalContractCents).HasColumnName("total_contract_cents").HasDefaultValue(0);
             entity.Property(e => e.DepositPaidCents).HasColumnName("deposit_paid_cents").HasDefaultValue(0);
             entity.Property(e => e.BalanceDueDate).HasColumnName("balance_due_date");
@@ -512,6 +531,391 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
 
             entity.HasIndex(e => new { e.CultureCode, e.StringKey }, "ux_ui_string_translations_culture_key").IsUnique();
+        });
+
+        builder.Entity<VendorAccount>(entity =>
+        {
+            entity.ToTable("vendor_accounts");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.BusinessName).HasColumnName("business_name").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.ContactName).HasColumnName("contact_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Email).HasColumnName("email").HasMaxLength(254).IsRequired();
+            entity.Property(e => e.Phone).HasColumnName("phone").HasMaxLength(40);
+            entity.Property(e => e.WebsiteUrl).HasColumnName("website_url").HasMaxLength(500);
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000);
+            entity.Property(e => e.LogoUrl).HasColumnName("logo_url").HasMaxLength(1000);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.UserId, "ux_vendor_accounts_user_id")
+                .IsUnique()
+                .HasFilter("user_id IS NOT NULL");
+            entity.HasIndex(e => e.Email, "ix_vendor_accounts_email");
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<VenueVendor>(entity =>
+        {
+            entity.ToTable("venue_vendors");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VendorAccountId).HasColumnName("vendor_account_id").IsRequired();
+            entity.Property(e => e.PrimaryCategory).HasColumnName("primary_category").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.ApprovalStatus).HasColumnName("approval_status").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.DisplayNameOverride).HasColumnName("display_name_override").HasMaxLength(200);
+            entity.Property(e => e.DescriptionOverride).HasColumnName("description_override").HasMaxLength(2000);
+            var photoUrlsProp = entity.Property(e => e.PhotoUrlsJson).HasColumnName("photo_urls_json").IsRequired();
+            if (isNpgsql)
+            {
+                photoUrlsProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.LoadInNotes).HasColumnName("load_in_notes").HasMaxLength(1000);
+            entity.Property(e => e.ManagedByVenue).HasColumnName("managed_by_venue").HasDefaultValue(false);
+            entity.Property(e => e.IsVisibleOnStorefront).HasColumnName("is_visible_on_storefront").HasDefaultValue(false);
+            entity.Property(e => e.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(e => e.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(e => e.SuspendedOrRemovedAtUtc).HasColumnName("suspended_or_removed_at_utc");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.VendorAccountId }, "ux_venue_vendors_tenant_account").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.ApprovalStatus, e.IsVisibleOnStorefront }, "ix_venue_vendors_tenant_status_visible");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VendorAccount)
+                .WithMany(a => a.VenueVendors)
+                .HasForeignKey(e => e.VendorAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorInvite>(entity =>
+        {
+            entity.ToTable("vendor_invites");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.InviteeName).HasColumnName("invitee_name").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Category).HasColumnName("category").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.InviteeEmail).HasColumnName("invitee_email").HasMaxLength(254).IsRequired();
+            entity.Property(e => e.TokenHash).HasColumnName("token_hash").HasMaxLength(128).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
+            entity.Property(e => e.AcceptedAtUtc).HasColumnName("accepted_at_utc");
+            entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.TokenHash, "ux_vendor_invites_token_hash").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.VenueVendorId, e.Status }, "ix_vendor_invites_tenant_vendor_status");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany()
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorOffering>(entity =>
+        {
+            entity.ToTable("vendor_offerings");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000).IsRequired();
+            entity.Property(e => e.Category).HasColumnName("category").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.PricingModel).HasColumnName("pricing_model").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.UnitPriceCents).HasColumnName("unit_price_cents").IsRequired();
+            entity.Property(e => e.MinimumGuestCount).HasColumnName("minimum_guest_count");
+            entity.Property(e => e.MinimumChargeCents).HasColumnName("minimum_charge_cents");
+            entity.Property(e => e.MaxQuantity).HasColumnName("max_quantity");
+            entity.Property(e => e.LeadTimeDays).HasColumnName("lead_time_days").HasDefaultValue(0);
+            entity.Property(e => e.FinalCountDeadlineDaysBeforeEvent).HasColumnName("final_count_deadline_days_before_event");
+            entity.Property(e => e.CapacityNote).HasColumnName("capacity_note").HasMaxLength(300);
+            entity.Property(e => e.IsVisibleOnStorefront).HasColumnName("is_visible_on_storefront").HasDefaultValue(false);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.VenueVendorId, e.IsActive, e.IsVisibleOnStorefront }, "ix_vendor_offerings_tenant_vendor_visible");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany(v => v.Offerings)
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReservationVendorLeg>(entity =>
+        {
+            entity.ToTable("reservation_vendor_legs");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.VendorOfferingId).HasColumnName("vendor_offering_id");
+            entity.Property(e => e.OfferingNameSnapshot).HasColumnName("offering_name_snapshot").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.VendorNameSnapshot).HasColumnName("vendor_name_snapshot").HasMaxLength(200).IsRequired();
+            entity.Property(e => e.CategorySnapshot).HasColumnName("category_snapshot").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.PricingModelSnapshot).HasColumnName("pricing_model_snapshot").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.UnitPriceCentsSnapshot).HasColumnName("unit_price_cents_snapshot").IsRequired();
+            entity.Property(e => e.Quantity).HasColumnName("quantity").HasDefaultValue(1);
+            entity.Property(e => e.GuestCountSnapshot).HasColumnName("guest_count_snapshot");
+            entity.Property(e => e.DurationHoursSnapshot).HasColumnName("duration_hours_snapshot").HasPrecision(5, 2);
+            entity.Property(e => e.MinimumGuestCountSnapshot).HasColumnName("minimum_guest_count_snapshot");
+            entity.Property(e => e.MinimumChargeCentsSnapshot).HasColumnName("minimum_charge_cents_snapshot");
+            entity.Property(e => e.SubtotalCents).HasColumnName("subtotal_cents").IsRequired();
+            entity.Property(e => e.RefundedCents).HasColumnName("refunded_cents").HasDefaultValue(0);
+            entity.Property(e => e.LegStatus).HasColumnName("leg_status").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.DecisionReason).HasColumnName("decision_reason").HasMaxLength(500);
+            entity.Property(e => e.ResponseTokenHash).HasColumnName("response_token_hash").HasMaxLength(128);
+            entity.Property(e => e.HoldExpiresAtUtc).HasColumnName("hold_expires_at_utc").IsRequired();
+            entity.Property(e => e.RespondedAtUtc).HasColumnName("responded_at_utc");
+            entity.Property(e => e.RespondedByUserId).HasColumnName("responded_by_user_id");
+            entity.Property(e => e.AssignedRosterPersonId).HasColumnName("assigned_roster_person_id");
+            entity.Property(e => e.FinalCountDeadlineDate).HasColumnName("final_count_deadline_date");
+            entity.Property(e => e.ReplacedByLegId).HasColumnName("replaced_by_leg_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReservationId }, "ix_reservation_vendor_legs_tenant_reservation");
+            entity.HasIndex(e => new { e.TenantId, e.VenueVendorId, e.LegStatus }, "ix_reservation_vendor_legs_tenant_vendor_status");
+            entity.HasIndex(e => new { e.TenantId, e.LegStatus, e.HoldExpiresAtUtc }, "ix_reservation_vendor_legs_tenant_status_expiry");
+            entity.HasIndex(e => e.ResponseTokenHash, "ux_reservation_vendor_legs_response_token")
+                .IsUnique()
+                .HasFilter("response_token_hash IS NOT NULL");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany(r => r.VendorLegs)
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany()
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.VendorOffering)
+                .WithMany()
+                .HasForeignKey(e => e.VendorOfferingId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.AssignedRosterPerson)
+                .WithMany()
+                .HasForeignKey(e => e.AssignedRosterPersonId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<VenueRequirementRule>(entity =>
+        {
+            entity.ToTable("venue_requirement_rules");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(1000);
+            entity.Property(e => e.TriggerType).HasColumnName("trigger_type").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.TriggerCategory).HasColumnName("trigger_category").HasMaxLength(40);
+            entity.Property(e => e.TriggerGuestCountThreshold).HasColumnName("trigger_guest_count_threshold");
+            entity.Property(e => e.RequirementType).HasColumnName("requirement_type").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.RequiredCategory).HasColumnName("required_category").HasMaxLength(40);
+            entity.Property(e => e.RequiredDocumentType).HasColumnName("required_document_type").HasMaxLength(60);
+            entity.Property(e => e.AttestationText).HasColumnName("attestation_text").HasMaxLength(500);
+            entity.Property(e => e.Severity).HasColumnName("severity").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.DeadlineDaysBeforeEvent).HasColumnName("deadline_days_before_event");
+            entity.Property(e => e.QuantityPerGuests).HasColumnName("quantity_per_guests");
+            entity.Property(e => e.MinimumQuantity).HasColumnName("minimum_quantity").HasDefaultValue(1);
+            entity.Property(e => e.RuleVersion).HasColumnName("rule_version").HasDefaultValue(1);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.IsSeedTemplate).HasColumnName("is_seed_template").HasDefaultValue(false);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.IsActive }, "ix_venue_requirement_rules_tenant_active");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReservationRequirementWaiver>(entity =>
+        {
+            entity.ToTable("reservation_requirement_waivers");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id").IsRequired();
+            entity.Property(e => e.RuleId).HasColumnName("rule_id").IsRequired();
+            entity.Property(e => e.WaivedByUserId).HasColumnName("waived_by_user_id").IsRequired();
+            entity.Property(e => e.WaivedByName).HasColumnName("waived_by_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Reason).HasColumnName("reason").HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.WaivedAtUtc).HasColumnName("waived_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReservationId, e.RuleId }, "ix_reservation_requirement_waivers_tenant_res_rule");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany(r => r.RequirementWaivers)
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Rule)
+                .WithMany()
+                .HasForeignKey(e => e.RuleId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorRosterPerson>(entity =>
+        {
+            entity.ToTable("vendor_roster_people");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.FullName).HasColumnName("full_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.RoleOrLicenseType).HasColumnName("role_or_license_type").HasMaxLength(60).IsRequired();
+            entity.Property(e => e.LicenseNumber).HasColumnName("license_number").HasMaxLength(100);
+            entity.Property(e => e.LicenseExpiresOn).HasColumnName("license_expires_on");
+            entity.Property(e => e.VerificationStatus).HasColumnName("verification_status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.VerifiedByUserId).HasColumnName("verified_by_user_id");
+            entity.Property(e => e.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.VenueVendorId, e.IsActive }, "ix_vendor_roster_people_tenant_vendor_active");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany(v => v.RosterPeople)
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorDocument>(entity =>
+        {
+            entity.ToTable("vendor_documents");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.VendorRosterPersonId).HasColumnName("vendor_roster_person_id");
+            entity.Property(e => e.DocumentType).HasColumnName("document_type").HasMaxLength(60).IsRequired();
+            entity.Property(e => e.CustomTypeLabel).HasColumnName("custom_type_label").HasMaxLength(120);
+            entity.Property(e => e.CredentialScope).HasColumnName("credential_scope").HasMaxLength(30).IsRequired();
+            entity.Property(e => e.OriginalFileName).HasColumnName("original_file_name").HasMaxLength(255).IsRequired();
+            entity.Property(e => e.ContentType).HasColumnName("content_type").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.StorageKey).HasColumnName("storage_key").HasMaxLength(500).IsRequired();
+            entity.Property(e => e.ExpiresOn).HasColumnName("expires_on");
+            entity.Property(e => e.VerificationStatus).HasColumnName("verification_status").HasMaxLength(20).IsRequired();
+            var checklistProp = entity.Property(e => e.VerificationChecklistJson).HasColumnName("verification_checklist_json").IsRequired();
+            if (isNpgsql)
+            {
+                checklistProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(500);
+            entity.Property(e => e.UploadedByUserId).HasColumnName("uploaded_by_user_id");
+            entity.Property(e => e.UploadedAtUtc).HasColumnName("uploaded_at_utc").IsRequired();
+            entity.Property(e => e.VerifiedByUserId).HasColumnName("verified_by_user_id");
+            entity.Property(e => e.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            entity.Property(e => e.LastReminderSentAtUtc).HasColumnName("last_reminder_sent_at_utc");
+            entity.Property(e => e.LastReminderDaysThreshold).HasColumnName("last_reminder_days_threshold");
+
+            entity.HasIndex(e => new { e.TenantId, e.VenueVendorId, e.DocumentType, e.VerificationStatus }, "ix_vendor_documents_tenant_vendor_type_status");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany(v => v.Documents)
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VendorRosterPerson)
+                .WithMany(p => p.Documents)
+                .HasForeignKey(e => e.VendorRosterPersonId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<SettlementLedgerEntry>(entity =>
+        {
+            entity.ToTable("settlement_ledger_entries");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id").IsRequired();
+            entity.Property(e => e.VenueVendorId).HasColumnName("venue_vendor_id").IsRequired();
+            entity.Property(e => e.ReservationVendorLegId).HasColumnName("reservation_vendor_leg_id");
+            entity.Property(e => e.EntryType).HasColumnName("entry_type").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.AmountCents).HasColumnName("amount_cents").IsRequired();
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(500).IsRequired();
+            entity.Property(e => e.IsPaid).HasColumnName("is_paid").HasDefaultValue(false);
+            entity.Property(e => e.PaidAtUtc).HasColumnName("paid_at_utc");
+            entity.Property(e => e.MarkedPaidByUserId).HasColumnName("marked_paid_by_user_id");
+            entity.Property(e => e.PaymentReference).HasColumnName("payment_reference").HasMaxLength(200);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReservationId, e.VenueVendorId }, "ix_settlement_ledger_tenant_res_vendor");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany()
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VenueVendor)
+                .WithMany()
+                .HasForeignKey(e => e.VenueVendorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.ReservationVendorLeg)
+                .WithMany()
+                .HasForeignKey(e => e.ReservationVendorLegId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         ApplyTenantQueryFilters(builder);

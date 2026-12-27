@@ -351,3 +351,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T19:57:00,slice-74,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-sqlite-css-and-bunit-alignment
 2026-12-26T19:57:01,slice-74,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:neon-high-instead-of-sonnet2026-12-26T20:12:56,slice-74,Review,qwen3:8b,9414,316,58.6,slice:UI
 2026-12-26T20:14:20,slice-74,Review2,gemma4:e4b,10317,2,76.9,slice:UI
+2026-12-26T20:45:40,slice-75,Tests,qwen2.5-coder:7b,0,0,42,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T20:46:22,slice-75,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T20:47:04,slice-75,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-26T20:49:11,slice-75,Tests,qwen2.5-coder:7b,4908,1463,73.4,trimmed:lessons
+2026-12-26T20:58:54,slice-75,Review,qwen3:8b,14301,1024,82.6,
+2026-12-26T21:00:35,slice-75,Review2,gemma4:e4b,15904,2,77.1,
+2026-12-26T21:02:19,slice-75,Review,qwen3:8b,11997,69,53.6,
+2026-12-26T21:03:41,slice-75,Review2,gemma4:e4b,14531,2,74.6,
+2026-12-26T21:04:40,slice-75,Review,qwen3:8b,8527,68,51.7,
+2026-12-26T21:06:00,slice-75,Review2,gemma4:e4b,9630,2,73.5,
+
+2026-12-26T20:51:00,slice-75,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-sqlite-and-auth-alignment
+2026-12-26T20:54:00,slice-75,Implement,gemini-neon-high,0,0,0,stage4-in-chat:risk-high-schema-and-auth-seam
+2026-12-26T21:07:00,slice-75,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-tenant-isolation-vendor-auth-ddl-order

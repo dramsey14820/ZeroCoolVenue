@@ -123,6 +123,233 @@ public static partial class DatabaseInitializer
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_ui_string_translations_culture_key ON ui_string_translations (culture_code, string_key);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlVendorMarketplaceSchemaStatements =
+    [
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS vendor_policy_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS guest_count integer NULL;",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS event_duration_hours numeric(5,2) NULL;",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS compliance_status character varying(30) NOT NULL DEFAULT 'NotApplicable';",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS compliance_summary character varying(500) NULL;",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS accepted_rule_set_version integer NULL;",
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS rule_acknowledgments_json jsonb NOT NULL DEFAULT '[]'::jsonb;",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_accounts (
+            id uuid NOT NULL PRIMARY KEY,
+            user_id uuid NULL REFERENCES users("Id") ON DELETE SET NULL,
+            business_name character varying(200) NOT NULL,
+            contact_name character varying(150) NOT NULL,
+            email character varying(254) NOT NULL,
+            phone character varying(40) NULL,
+            website_url character varying(500) NULL,
+            description character varying(2000) NULL,
+            logo_url character varying(1000) NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_accounts_user_id ON vendor_accounts (user_id) WHERE user_id IS NOT NULL;",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_accounts_email ON vendor_accounts (email);",
+        """
+        CREATE TABLE IF NOT EXISTS venue_vendors (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            vendor_account_id uuid NOT NULL REFERENCES vendor_accounts(id) ON DELETE CASCADE,
+            primary_category character varying(40) NOT NULL,
+            approval_status character varying(30) NOT NULL,
+            display_name_override character varying(200) NULL,
+            description_override character varying(2000) NULL,
+            photo_urls_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            load_in_notes character varying(1000) NULL,
+            managed_by_venue boolean NOT NULL DEFAULT FALSE,
+            is_visible_on_storefront boolean NOT NULL DEFAULT FALSE,
+            approved_at_utc timestamp with time zone NULL,
+            approved_by_user_id uuid NULL,
+            suspended_or_removed_at_utc timestamp with time zone NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_vendors_tenant_account ON venue_vendors (tenant_id, vendor_account_id);",
+        "CREATE INDEX IF NOT EXISTS ix_venue_vendors_tenant_status_visible ON venue_vendors (tenant_id, approval_status, is_visible_on_storefront);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_invites (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE CASCADE,
+            invitee_name character varying(200) NOT NULL,
+            category character varying(40) NOT NULL,
+            invitee_email character varying(254) NOT NULL,
+            token_hash character varying(128) NOT NULL,
+            status character varying(20) NOT NULL,
+            expires_at_utc timestamp with time zone NOT NULL,
+            accepted_at_utc timestamp with time zone NULL,
+            created_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_invites_token_hash ON vendor_invites (token_hash);",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_invites_tenant_vendor_status ON vendor_invites (tenant_id, venue_vendor_id, status);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_offerings (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE CASCADE,
+            name character varying(200) NOT NULL,
+            description character varying(2000) NOT NULL,
+            category character varying(40) NOT NULL,
+            pricing_model character varying(20) NOT NULL,
+            unit_price_cents integer NOT NULL,
+            minimum_guest_count integer NULL,
+            minimum_charge_cents integer NULL,
+            max_quantity integer NULL,
+            lead_time_days integer NOT NULL DEFAULT 0,
+            final_count_deadline_days_before_event integer NULL,
+            capacity_note character varying(300) NULL,
+            is_visible_on_storefront boolean NOT NULL DEFAULT FALSE,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            sort_order integer NOT NULL DEFAULT 0,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_vendor_offerings_tenant_vendor_visible ON vendor_offerings (tenant_id, venue_vendor_id, is_active, is_visible_on_storefront);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_roster_people (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE CASCADE,
+            full_name character varying(150) NOT NULL,
+            role_or_license_type character varying(60) NOT NULL,
+            license_number character varying(100) NULL,
+            license_expires_on date NULL,
+            verification_status character varying(20) NOT NULL,
+            verified_by_user_id uuid NULL,
+            verified_at_utc timestamp with time zone NULL,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_vendor_roster_people_tenant_vendor_active ON vendor_roster_people (tenant_id, venue_vendor_id, is_active);",
+        """
+        CREATE TABLE IF NOT EXISTS reservation_vendor_legs (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            reservation_id uuid NOT NULL REFERENCES event_reservations(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE RESTRICT,
+            vendor_offering_id uuid NULL REFERENCES vendor_offerings(id) ON DELETE SET NULL,
+            offering_name_snapshot character varying(200) NOT NULL,
+            vendor_name_snapshot character varying(200) NOT NULL,
+            category_snapshot character varying(40) NOT NULL,
+            pricing_model_snapshot character varying(20) NOT NULL,
+            unit_price_cents_snapshot integer NOT NULL,
+            quantity integer NOT NULL DEFAULT 1,
+            guest_count_snapshot integer NULL,
+            duration_hours_snapshot numeric(5,2) NULL,
+            minimum_guest_count_snapshot integer NULL,
+            minimum_charge_cents_snapshot integer NULL,
+            subtotal_cents integer NOT NULL,
+            refunded_cents integer NOT NULL DEFAULT 0,
+            leg_status character varying(40) NOT NULL,
+            decision_reason character varying(500) NULL,
+            response_token_hash character varying(128) NULL,
+            hold_expires_at_utc timestamp with time zone NOT NULL,
+            responded_at_utc timestamp with time zone NULL,
+            responded_by_user_id uuid NULL,
+            assigned_roster_person_id uuid NULL REFERENCES vendor_roster_people(id) ON DELETE SET NULL,
+            final_count_deadline_date date NULL,
+            replaced_by_leg_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_reservation_vendor_legs_tenant_reservation ON reservation_vendor_legs (tenant_id, reservation_id);",
+        "CREATE INDEX IF NOT EXISTS ix_reservation_vendor_legs_tenant_vendor_status ON reservation_vendor_legs (tenant_id, venue_vendor_id, leg_status);",
+        "CREATE INDEX IF NOT EXISTS ix_reservation_vendor_legs_tenant_status_expiry ON reservation_vendor_legs (tenant_id, leg_status, hold_expires_at_utc);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_reservation_vendor_legs_response_token ON reservation_vendor_legs (response_token_hash) WHERE response_token_hash IS NOT NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS venue_requirement_rules (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            name character varying(150) NOT NULL,
+            description character varying(1000) NULL,
+            trigger_type character varying(40) NOT NULL,
+            trigger_category character varying(40) NULL,
+            trigger_guest_count_threshold integer NULL,
+            requirement_type character varying(40) NOT NULL,
+            required_category character varying(40) NULL,
+            required_document_type character varying(60) NULL,
+            attestation_text character varying(500) NULL,
+            severity character varying(20) NOT NULL,
+            deadline_days_before_event integer NULL,
+            quantity_per_guests integer NULL,
+            minimum_quantity integer NOT NULL DEFAULT 1,
+            rule_version integer NOT NULL DEFAULT 1,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            is_seed_template boolean NOT NULL DEFAULT FALSE,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_venue_requirement_rules_tenant_active ON venue_requirement_rules (tenant_id, is_active);",
+        """
+        CREATE TABLE IF NOT EXISTS reservation_requirement_waivers (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            reservation_id uuid NOT NULL REFERENCES event_reservations(id) ON DELETE CASCADE,
+            rule_id uuid NOT NULL REFERENCES venue_requirement_rules(id) ON DELETE CASCADE,
+            waived_by_user_id uuid NOT NULL,
+            waived_by_name character varying(150) NOT NULL,
+            reason character varying(1000) NOT NULL,
+            waived_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_reservation_requirement_waivers_tenant_res_rule ON reservation_requirement_waivers (tenant_id, reservation_id, rule_id);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_documents (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE CASCADE,
+            vendor_roster_person_id uuid NULL REFERENCES vendor_roster_people(id) ON DELETE SET NULL,
+            document_type character varying(60) NOT NULL,
+            custom_type_label character varying(120) NULL,
+            credential_scope character varying(30) NOT NULL,
+            original_file_name character varying(255) NOT NULL,
+            content_type character varying(100) NOT NULL,
+            storage_key character varying(500) NOT NULL,
+            expires_on date NULL,
+            verification_status character varying(20) NOT NULL,
+            verification_checklist_json jsonb NOT NULL DEFAULT '{{}}'::jsonb,
+            rejection_reason character varying(500) NULL,
+            uploaded_by_user_id uuid NULL,
+            uploaded_at_utc timestamp with time zone NOT NULL,
+            verified_by_user_id uuid NULL,
+            verified_at_utc timestamp with time zone NULL,
+            last_reminder_sent_at_utc timestamp with time zone NULL,
+            last_reminder_days_threshold integer NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_vendor_documents_tenant_vendor_type_status ON vendor_documents (tenant_id, venue_vendor_id, document_type, verification_status);",
+        """
+        CREATE TABLE IF NOT EXISTS settlement_ledger_entries (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            reservation_id uuid NOT NULL REFERENCES event_reservations(id) ON DELETE CASCADE,
+            venue_vendor_id uuid NOT NULL REFERENCES venue_vendors(id) ON DELETE RESTRICT,
+            reservation_vendor_leg_id uuid NULL REFERENCES reservation_vendor_legs(id) ON DELETE SET NULL,
+            entry_type character varying(40) NOT NULL,
+            amount_cents integer NOT NULL,
+            description character varying(500) NOT NULL,
+            is_paid boolean NOT NULL DEFAULT FALSE,
+            paid_at_utc timestamp with time zone NULL,
+            marked_paid_by_user_id uuid NULL,
+            payment_reference character varying(200) NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_settlement_ledger_tenant_res_vendor ON settlement_ledger_entries (tenant_id, reservation_id, venue_vendor_id);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -182,6 +409,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlLocalizationSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlVendorMarketplaceSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

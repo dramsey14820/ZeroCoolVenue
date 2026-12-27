@@ -29,13 +29,15 @@ public static class AccountMenuHelper
 
         var isAdministrator = roles.Contains(AppRoles.Administrator, StringComparer.Ordinal);
         var isVenueAdmin = roles.Contains(AppRoles.VenueAdmin, StringComparer.Ordinal);
+        var isVendor = roles.Contains(AppRoles.Vendor, StringComparer.Ordinal);
         var dashboardHref = AuthNavigationHelper.GetDefaultLandingPath(roles, allowSuperAdminRoute);
 
-        var (roleLabel, dashboardLabel) = (isAdministrator, isVenueAdmin) switch
+        var (roleLabel, dashboardLabel) = (isAdministrator, isVenueAdmin, isVendor) switch
         {
-            (true, _) when dashboardHref == "/superadmin" => ("Platform Administrator", "Platform Dashboard"),
-            (true, _) => ("Platform Administrator", "Venue Admin"),
-            (_, true) => ("Venue Admin", "Venue Admin"),
+            (true, _, _) when dashboardHref == "/superadmin" => ("Platform Administrator", "Platform Dashboard"),
+            (true, _, _) => ("Platform Administrator", "Venue Admin"),
+            (_, true, _) => ("Venue Admin", "Venue Admin"),
+            (_, _, true) => ("Vendor", "Vendor Portal"),
             _ => ("Customer", "My Portal")
         };
 
@@ -63,7 +65,9 @@ public static class AccountMenuHelper
             return false;
         }
 
-        return IsUnder(currentPath, "/admin") || IsUnder(currentPath, "/superadmin");
+        return IsUnder(currentPath, "/admin")
+            || IsUnder(currentPath, "/superadmin")
+            || IsUnder(currentPath, "/vendor");
     }
 
     public static bool IsSuperAdminPath(string? currentPath) =>

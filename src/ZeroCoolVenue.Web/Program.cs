@@ -18,6 +18,7 @@ using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
 using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 using ZeroCoolVenue.Shared.UI.Layout;
 using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
@@ -87,6 +88,8 @@ public class Program
             builder.Configuration.GetSection(CalendarOptions.SectionName));
         builder.Services.Configure<PaymentOptions>(
             builder.Configuration.GetSection(PaymentOptions.SectionName));
+        builder.Services.Configure<VendorMarketplacePolicyOptions>(
+            builder.Configuration.GetSection(VendorMarketplacePolicyOptions.SectionName));
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
@@ -185,6 +188,7 @@ public class Program
         });
 
         builder.Services.AddScoped<IAuthorizationHandler, SameTenantAuthorizationHandler>();
+        builder.Services.AddScoped<IAuthorizationHandler, VendorAccessAuthorizationHandler>();
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AppPolicies.RequireAdministrator, policy =>
                 policy.RequireAuthenticatedUser()
@@ -198,6 +202,10 @@ public class Program
                 policy.RequireAuthenticatedUser()
                     .RequireRole(AppRoles.VenueCustomer)
                     .AddRequirements(new SameTenantRequirement()))
+            .AddPolicy(AppPolicies.RequireVendor, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AppRoles.Vendor)
+                    .AddRequirements(new VendorAccessRequirement()))
             .AddPolicy(AppPolicies.RequireTenantAccess, policy =>
                 policy.RequireAuthenticatedUser()
                     .AddRequirements(new SameTenantRequirement()));

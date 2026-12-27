@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
+using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -12,21 +15,25 @@ public sealed class AuthService : IAuthService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ITenantContext _tenantContext;
+    private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly TimeProvider _timeProvider;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         ITenantContext tenantContext,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(userManager);
         ArgumentNullException.ThrowIfNull(signInManager);
         ArgumentNullException.ThrowIfNull(tenantContext);
+        ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(timeProvider);
         _userManager = userManager;
         _signInManager = signInManager;
         _tenantContext = tenantContext;
+        _dbContextFactory = dbContextFactory;
         _timeProvider = timeProvider;
     }
 
@@ -128,10 +135,34 @@ public sealed class AuthService : IAuthService
 
         var roles = (await _userManager.GetRolesAsync(user)).ToArray();
         var isAdministrator = roles.Contains(AppRoles.Administrator, StringComparer.Ordinal);
+        var isVendor = roles.Contains(AppRoles.Vendor, StringComparer.Ordinal);
 
         if (isAdministrator)
         {
             if (user.TenantId.HasValue)
+            {
+                return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+            }
+        }
+        else if (isVendor)
+        {
+            if (user.TenantId.HasValue
+                || !_tenantContext.IsResolved
+                || !_tenantContext.TenantId.HasValue)
+            {
+                return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+            }
+
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var hasVenueMembership = await dbContext.VenueVendors
+                .AsNoTracking()
+                .AnyAsync(
+                    v => v.VendorAccount != null
+                         && v.VendorAccount.UserId == user.Id
+                         && v.ApprovalStatus != VenueVendorApprovalStatuses.Removed,
+                    cancellationToken);
+
+            if (!hasVenueMembership)
             {
                 return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
             }

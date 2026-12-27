@@ -35,6 +35,11 @@ public static class AuthNavigationHelper
             return "/portal";
         }
 
+        if (HasRole(roles, AppRoles.Vendor))
+        {
+            return "/vendor";
+        }
+
         return "/";
     }
 
@@ -155,6 +160,11 @@ public static class AuthNavigationHelper
         if (IsPathSegment(pathOnly, "/portal"))
         {
             return HasRole(roles, AppRoles.VenueCustomer);
+        }
+
+        if (IsPathSegment(pathOnly, "/vendor"))
+        {
+            return HasRole(roles, AppRoles.Vendor);
         }
 
         return true;

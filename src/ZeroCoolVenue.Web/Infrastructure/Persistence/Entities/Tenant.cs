@@ -19,6 +19,7 @@ public sealed class Tenant
     public string HomePageConfigJson { get; set; } = "{}";
     public string SiteNavigationJson { get; set; } = "{}";
     public string LocalizationConfigJson { get; set; } = "{}";
+    public string VendorPolicyJson { get; set; } = "{}";
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public ICollection<TenantDomain> Domains { get; init; } = [];
