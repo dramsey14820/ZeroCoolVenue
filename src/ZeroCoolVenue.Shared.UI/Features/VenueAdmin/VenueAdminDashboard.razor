@@ -142,6 +142,11 @@
         </section>
     }
 
+    @if (HasVenueCloneService)
+    {
+        <VenueCloneFromSiblingPanel OnSettingsCloned="HandleSiblingSettingsClonedAsync" />
+    }
+
     @if (_team is not null)
     {
         <section class="panel" aria-labelledby="team-heading">
@@ -214,6 +219,14 @@
     private string? _errorMessage;
     private bool HasLocalizationService =>
         ServiceProvider.GetService(typeof(ILocalizationService)) is not null;
+
+    private bool HasVenueCloneService =>
+        ServiceProvider.GetService(typeof(IVenueCloneService)) is not null;
+
+    private async Task HandleSiblingSettingsClonedAsync()
+    {
+        await LoadDataAsync(populateSettingsForm: true);
+    }
 
     protected override void OnInitialized()
     {

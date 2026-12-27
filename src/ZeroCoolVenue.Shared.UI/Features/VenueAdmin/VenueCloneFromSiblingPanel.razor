@@ -1,0 +1,137 @@
+@inject IVenueCloneService VenueCloneService
+
+@if (_sources.Count > 0 || !string.IsNullOrWhiteSpace(_statusMessage) || !string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <section class="clone-panel" aria-labelledby="clone-sibling-heading" data-testid="clone-sibling-panel">
+        <div class="clone-panel__header">
+            <h2 id="clone-sibling-heading">Copy Settings from a Sibling Location</h2>
+            <p class="clone-panel__hint" data-testid="clone-isolation-notice">
+                Copying creates an independent one-time snapshot. Stripe keys, provider credentials, custom domains, bookings, and vendor approvals are never copied, and future edits remain strictly per venue.
+            </p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="clone-banner clone-banner--success" role="status" data-testid="clone-status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="clone-banner clone-banner--error" role="alert" data-testid="clone-error">@_errorMessage</p>
+        }
+
+        @if (_sources.Count > 0 && Input is not null)
+        {
+            <EditForm Model="Input" FormName="clone-from-sibling" OnValidSubmit="HandleCloneAsync" method="post" class="clone-form">
+                <div class="clone-field">
+                    <label for="clone-source-venue">Source Sibling Location</label>
+                    <InputSelect id="clone-source-venue" @bind-Value="Input.SourceTenantId" data-testid="clone-source-select">
+                        @foreach (var source in _sources)
+                        {
+                            <option value="@source.TenantId">
+                                @source.Name@(!string.IsNullOrWhiteSpace(source.CityStateZip) ? $" — {source.CityStateZip}" : string.Empty)
+                            </option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <fieldset class="clone-options">
+                    <legend>Sections to Copy into This Location</legend>
+                    <label class="clone-checkbox">
+                        <InputCheckbox @bind-Value="Input.CopyBrandingAndTheme" />
+                        <span>Branding &amp; Theme (colors, fonts, tagline)</span>
+                    </label>
+                    <label class="clone-checkbox">
+                        <InputCheckbox @bind-Value="Input.CopyBookingAndPaymentRules" />
+                        <span>Tour Schedule &amp; Payment Rules (excluding Stripe keys)</span>
+                    </label>
+                    <label class="clone-checkbox">
+                        <InputCheckbox @bind-Value="Input.CopyEnabledLanguages" />
+                        <span>Enabled Storefront Languages</span>
+                    </label>
+                    <label class="clone-checkbox">
+                        <InputCheckbox @bind-Value="Input.CopyHomepageAndNavigation" />
+                        <span>Homepage Layout &amp; Navigation</span>
+                    </label>
+                    <label class="clone-checkbox">
+                        <InputCheckbox @bind-Value="Input.CopySpacesAndPackages" />
+                        <span>Spaces &amp; Event Packages (creates independent copies)</span>
+                    </label>
+                </fieldset>
+
+                <div class="clone-actions">
+                    <button type="submit" class="btn-luxury btn-luxury--outline" data-testid="clone-submit-btn">
+                        Copy Selected Settings
+                    </button>
+                </div>
+            </EditForm>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public EventCallback OnSettingsCloned { get; set; }
+
+    [SupplyParameterFromForm(FormName = "clone-from-sibling")]
+    private CloneFormModel? Input { get; set; }
+
+    private IReadOnlyList<SiblingCloneSourceDto> _sources = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new CloneFormModel();
+        var result = await VenueCloneService.GetCloneSourcesAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _sources = result.Value;
+            if (Input.SourceTenantId == Guid.Empty && _sources.Count > 0)
+            {
+                Input.SourceTenantId = _sources[0].TenantId;
+            }
+        }
+    }
+
+    private async Task HandleCloneAsync()
+    {
+        Input ??= new CloneFormModel();
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await VenueCloneService.CloneFromSiblingAsync(
+            new CloneSettingsFromSiblingRequest(
+                SourceTenantId: Input.SourceTenantId,
+                CopyBrandingAndTheme: Input.CopyBrandingAndTheme,
+                CopyBookingAndPaymentRules: Input.CopyBookingAndPaymentRules,
+                CopyEnabledLanguages: Input.CopyEnabledLanguages,
+                CopyHomepageAndNavigation: Input.CopyHomepageAndNavigation,
+                CopySpacesAndPackages: Input.CopySpacesAndPackages),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to copy settings from sibling location.";
+            return;
+        }
+
+        var v = result.Value;
+        _statusMessage = $"Copied {string.Join(", ", v.SectionsCopied)} from {v.SourceVenueName} ({v.SpacesCopiedCount} space(s), {v.PackagesCopiedCount} package(s)).";
+
+        if (OnSettingsCloned.HasDelegate)
+        {
+            await OnSettingsCloned.InvokeAsync();
+        }
+    }
+
+    private sealed class CloneFormModel
+    {
+        public Guid SourceTenantId { get; set; }
+        public bool CopyBrandingAndTheme { get; set; } = true;
+        public bool CopyBookingAndPaymentRules { get; set; } = true;
+        public bool CopyEnabledLanguages { get; set; }
+        public bool CopyHomepageAndNavigation { get; set; }
+        public bool CopySpacesAndPackages { get; set; }
+    }
+}

@@ -507,3 +507,10 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T03:38:00,slice-90,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-self-serve-bunit-and-integration-alignment
 2026-12-27T03:38:30,slice-90,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T03:43:00,slice-90,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,pass2-audit:PASS-self-serve-config-gate-owner-role-saas-only-bundle-pricing
+2026-12-27T03:45:38,slice-91,Tests,qwen2.5-coder:7b,4551,3072,106.1,slice:UI
+2026-12-27T03:51:05,slice-91,Review2,gemma4:e4b,12393,2,74.6,slice:UI
+
+2026-12-27T03:44:00,slice-91,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T03:46:00,slice-91,Tests,gemini-neon-xhigh,0,0,0,manual-fix:local-7b-clone-bunit-and-integration-alignment
+2026-12-27T03:46:30,slice-91,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-xhigh,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T03:51:30,slice-91,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-xhigh,0,0,0,pass2-audit:PASS-selective-clone-secret-exclusion-cross-owner-isolation
