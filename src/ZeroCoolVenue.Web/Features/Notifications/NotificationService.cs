@@ -44,7 +44,8 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.VendorLegAccepted,
         NotificationTemplates.VendorLegDeclined,
         NotificationTemplates.VendorLegExpired,
-        NotificationTemplates.VendorDocumentReminder
+        NotificationTemplates.VendorDocumentReminder,
+        NotificationTemplates.FinalCountDeadlineReminder
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;

@@ -429,3 +429,15 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T23:36:00,slice-81,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-compliance-integration-and-bunit-alignment
 2026-12-26T23:38:00,slice-81,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-26T23:54:00,slice-81,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-private-storage-magic-bytes-same-tenant-admin-download-hardening-policy-default-2
+2026-12-26T23:56:10,slice-82,Tests,qwen2.5-coder:7b,3835,1131,65.5,slice:UI
+2026-12-27T00:02:33,slice-82,Review,qwen3:8b,7669,69,51.8,slice:UI
+2026-12-27T00:03:54,slice-82,Review2,gemma4:e4b,8529,2,74.5,slice:UI
+2026-12-27T00:04:55,slice-82,Review,qwen3:8b,11675,51,53.5,slice:UI
+2026-12-27T00:06:17,slice-82,Review2,gemma4:e4b,13306,2,74.9,slice:UI
+2026-12-27T00:07:16,slice-82,Review,qwen3:8b,7846,81,51.7,slice:UI
+2026-12-27T00:08:37,slice-82,Review2,gemma4:e4b,8828,2,73.9,slice:UI
+
+2026-12-26T23:54:00,slice-82,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-26T23:56:00,slice-82,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-settlement-finalcount-and-bunit-alignment
+2026-12-26T23:57:00,slice-82,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T00:09:00,slice-82,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-merchant-of-record-customer-idor-deadline-refund-cap-csv-formula-injection

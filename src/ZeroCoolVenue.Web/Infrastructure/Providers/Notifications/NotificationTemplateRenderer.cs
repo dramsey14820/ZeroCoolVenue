@@ -30,6 +30,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.VendorLegDeclined => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Declined", "Vendor Declined Booking Add-On (Refund Issued)"),
             NotificationTemplates.VendorLegExpired => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Expired", "Vendor Hold Expired (Refund Issued)"),
             NotificationTemplates.VendorDocumentReminder => RenderVendorDocumentReminder(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.FinalCountDeadlineReminder => RenderFinalCountDeadlineReminder(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -291,6 +292,30 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             "<p>Documents must be valid through the event date and verified by the venue. Software tracks documents only and does not certify legal or insurance compliance.</p>");
 
         var sms = TruncateSms($"{venuePlain} ({thresholdPlain}): {vendorPlain} has missing/expiring docs for {eventDatePlain}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderFinalCountDeadlineReminder(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var hostPlain = GetToken(tokens, "CustomerName", "Event Host");
+        var eventDatePlain = GetToken(tokens, "EventDate", "your event");
+        var deadlinePlain = GetToken(tokens, "DeadlineDate", "soon");
+        var currentCountPlain = GetToken(tokens, "CurrentGuestCount", "current guest count");
+
+        var subject = SanitizeHeader($"Final Guest Count Deadline Approaching ({deadlinePlain}) — {venuePlain}");
+        var plain = $"Hello {hostPlain},\n\nThe final guest count deadline for your {venuePlain} event on {eventDatePlain} is {deadlinePlain} (currently {currentCountPlain} guests). Please finalize your per-guest count before the deadline so catering and staffing totals are accurate.";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "Final Guest Count Deadline Approaching",
+            $"<p>Hello {WebUtility.HtmlEncode(hostPlain)},</p>" +
+            $"<p>Your final guest count deadline for <strong>{venueHtml}</strong> on <strong>{WebUtility.HtmlEncode(eventDatePlain)}</strong> is <strong>{WebUtility.HtmlEncode(deadlinePlain)}</strong>.</p>" +
+            $"<p>Current guest count on file: <strong>{WebUtility.HtmlEncode(currentCountPlain)}</strong>. Please update your final headcount before the deadline.</p>");
+
+        var sms = TruncateSms($"{venuePlain}: Final guest count for {eventDatePlain} is due {deadlinePlain}.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 
