@@ -12,6 +12,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthConstants.cs`: public static class AppRoles; public static class AppPolicies; public static class AppClaimTypes
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthModels.cs`: public sealed record RegisterCustomerRequest(; public sealed record LoginRequest(; public sealed record AuthUserResponse(; public sealed record AuthResult(; public interface IAuthService; public interface ICurrentUserService
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AuthNavigationHelper.cs`: public static class AuthNavigationHelper
+- `src/ZeroCoolVenue.Shared.UI/Features/Auth/VenueMembershipModels.cs`: public static class VenueMembershipRoles; public sealed class MultiVenueOptions; public sealed record UserVenueSummaryDto(; public sealed record VenueMembershipDto(; public sealed record UpsertVenueMembershipRequest(; public sealed record VenueMembershipResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record VenueMembershipResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IVenueMembershipService
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/CalendarModels.cs`: public static class CalendarProviders; public sealed record CalendarBusySlot(; public sealed record CalendarEventRequest(; public sealed record CalendarConfigResponse(; public sealed record UpdateCalendarConfigRequest(; public sealed record CalendarSyncEventResponse(; public sealed record CalendarTestConnectionResponse(; public sealed record CalendarResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CalendarResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICalendarSyncService
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsModels.cs`: public static class CmsPageStatuses; public static class CmsBlockTypes; public sealed record CmsBlockItemDto(; public sealed record CmsBlockDto(; public sealed record SiteNavLinkDto(; public sealed record SiteFooterColumnDto(; public sealed record SiteNavigationConfigDto(; public sealed record SiteNavigationResponse(; public sealed record UpdateSiteNavigationRequest(; public sealed record CmsPageSummaryResponse(; public sealed record CmsPageDetailResponse(; public sealed record PublicCmsPageResponse(; public sealed record CreateCmsPageRequest(; public sealed record SaveCmsPageDraftRequest(; public sealed record CmsResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record CmsResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPageEditorModels.cs`: public sealed record CmsBlockTypeOption(string Type, string Label, string Description);; public sealed record CmsVariantOption(string Value, string Label);; public sealed record CmsMediaPickRequest(; public static class CmsPageEditorLimits; public sealed class CmsBlockItemEditorModel; public sealed class CmsBlockEditorModel; public sealed class CmsPageEditorModel
@@ -34,6 +35,8 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/DomainVerificationModels.cs`: public static class DomainVerificationStatuses; public sealed record DomainDnsRecordInstruction(; public sealed record DomainVerificationStateResponse(; public sealed record DomainVerificationCheckResponse(; public interface IDomainVerificationService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformAdminModels.cs`: public sealed record TenantDomainResponse(Guid Id, string HostName, bool IsPrimary, bool SslVerified);; public sealed record TenantSummaryResponse(; public sealed record TenantDetailResponse(; public sealed record PlatformOverviewResponse(; public sealed record ProvisionTenantRequest(; public sealed record UpdateTenantRequest(; public sealed record SetTenantStatusRequest(bool IsActive);; public sealed record AddTenantDomainRequest(string HostName, bool IsPrimary = false, bool SslVerified = false);; public sealed record PlatformResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PlatformResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformLanguageModels.cs`: public sealed record PlatformLanguageSummaryDto(; public sealed record CreateSupportedLanguageRequest(; public sealed record SetLanguageStatusRequest(bool IsActive);; public interface IPlatformLanguageService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformMultiVenueModels.cs`: public sealed record PlatformOwnerSummaryDto(; public sealed record AddVenueForOwnerRequest(; public sealed record LinkVenueOwnerRequest(; public interface IPlatformMultiVenueService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SaasBillingModels.cs`: public static class SaasBillingModes; public static class VenueSubscriptionStatuses; public sealed class SaasPlanTierOptions; public sealed class SaasBillingOptions; public sealed record SaasPricingQuoteDto(; public sealed record VenueSubscriptionDto(; public sealed record UpdateVenueSubscriptionStatusRequest(; public interface ISaasBillingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortalModels.cs`: public sealed record CustomerLeadDto(; public sealed record CustomerTourDto(; public sealed record CustomerReservationDto(; public sealed record CustomerPaymentDto(; public sealed record PortalSpaceOptionDto(; public sealed record PortalPackageOptionDto(; public sealed record CustomerPortalOverviewResponse(; public sealed record UpdateCustomerRequestInput(; public sealed record UpdateReservationOptionsRequest(; public sealed record CustomerInitiatePaymentRequest(; public sealed record PortalResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PortalResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICustomerPortalService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontModels.cs`: public static class SpaceCategories; public sealed record VenueSpaceResponse(; public sealed record UpsertVenueSpaceRequest(; public sealed record EventPackageResponse(; public sealed record UpsertEventPackageRequest(; public sealed record StorefrontVenueProfileResponse(; public sealed record StorefrontSnapshotResponse(; public sealed record StorefrontResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record StorefrontResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IStorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/ITenantThemeService.cs`: public interface ITenantThemeService
@@ -41,6 +44,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/ThemeCssBuilder.cs`: public static class ThemeCssBuilder
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor.cs`: public partial class BookTour
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/TourModels.cs`: public static class TourBookingStatuses; public static class LeadSources; public static class LeadStatuses; public static class TourSlotUnavailableReasons; public sealed record TourSlotResponse(; public sealed record TourDaySlotsResponse(; public sealed record BookTourRequest(; public sealed record TourBookingResponse(; public sealed record AdminTourBookingResponse(; public sealed record TourResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record TourResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ITourBookingService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/SharedVendorModels.cs`: public sealed record SiblingVenueVendorCandidateDto(; public sealed record ApproveSiblingVendorRequest(; public sealed record ApproveSiblingVendorResponse(; public sealed record SharedVendorDocumentViewDto(; public interface ISharedVendorRelationshipService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorBookingRequestModels.cs`: public sealed record VendorLegDecisionRequest(; public sealed record VendorLegTokenDecisionRequest(; public sealed record VendorLegTokenPreviewResponse(; public sealed record VendorLegDecisionResponse(; public sealed record CustomerCancelLegRequest(string? Reason = null);; public sealed record CreateSubstituteLegRequest(; public sealed record VendorHoldExpirySweepResult(; public interface IVendorBookingRequestService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorCatalogModels.cs`: public sealed record PublicVendorCatalogOfferingDto(; public sealed record PublicVendorCatalogResponse(; public sealed record ReservationVendorLegDto(; public sealed record VendorBookingLegDto(; public interface IVendorCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorComplianceModels.cs`: public sealed record VendorDocumentDto(; public sealed record VendorDocumentVerificationChecklistDto(; public sealed record VerifyVendorDocumentRequest(; public sealed record UploadVendorDocumentRequest(; public sealed record VendorRosterPersonDto(; public sealed record UpsertVendorRosterPersonRequest(; public sealed record VerifyRosterPersonRequest(; public sealed record DownloadedComplianceDocument(; public sealed record DocumentEventDateEvaluation(; public sealed record UpcomingEventLegComplianceDto(; public sealed record UpcomingEventComplianceItemDto(; public sealed record DocumentReminderSweepResult(; public sealed record VendorComplianceOverviewDto(; public static class VendorDocumentEventStatuses; public static class VendorDocumentComplianceEvaluator; public interface IVendorComplianceService
@@ -49,12 +53,15 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorOfferingModels.cs`: public sealed record VendorOfferingDto(; public sealed record UpsertVendorOfferingRequest(; public sealed record SetOfferingVisibilityRequest(bool IsVisibleOnStorefront);; public sealed record OfferingPriceCalculationInput(; public sealed record OfferingPriceCalculationResult(; public static class VendorOfferingPricingCalculator; public interface IVendorOfferingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorRequirementRuleModels.cs`: public sealed record VenueRequirementRuleDto(; public sealed record UpsertVenueRequirementRuleRequest(; public sealed record EvaluateCheckoutRulesRequest(; public sealed record CheckoutRuleLegCandidate(; public sealed record VerifiedVendorDocumentSnapshot(; public sealed record EvaluatedRuleItemDto(; public sealed record RulesEvaluationResponse(; public sealed record ReservationRequirementWaiverDto(; public sealed record WaiveRequirementRequest(; public sealed record ReservationComplianceReportDto(; public sealed record StoredRuleAcknowledgments(; public static class VenueRequirementRuleEvaluator; public interface IVenueRequirementRuleService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorSettlementModels.cs`: public sealed record UpdateFinalGuestCountRequest(; public sealed record FinalCountLegAdjustmentDto(; public sealed record FinalCountAdjustmentResponse(; public sealed record SettlementLedgerEntryDto(; public sealed record VendorEventSettlementRowDto(; public sealed record SettlementSummaryResponse(; public sealed record MarkSettlementPaidRequest(; public sealed record EventDayVendorRosterItemDto(; public sealed record EventDayRosterDto(; public sealed record FinalCountReminderSweepResult(; public static class SettlementCsvFormatter; public interface IVendorSettlementService
-- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminModels.cs`: public sealed record VenueBrandingDto(; public sealed record VenueBookingRulesDto(; public sealed record VenuePaymentRulesDto(; public sealed record VenueSettingsResponse(; public sealed record UpdateVenueSettingsRequest(; public sealed record VenueTeamMemberResponse(; public sealed record VenueTeamResponse(; public sealed record AddVenueAdminRequest(; public sealed record SetVenueAdminStatusRequest(bool IsActive);; public sealed record VenueAdminResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record VenueAdminResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IVenueAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/AdminVenueContextModels.cs`: public sealed record AdminVenueContextState(; public interface IAdminVenueContextService; public static partial class AdminVenueUrlHelper
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/OwnerRollupModels.cs`: public sealed record VenueRollupRowDto(; public sealed record OwnerRollupReportDto(; public sealed record VenueBookingMetricInput(; public sealed record VenuePaymentMetricInput(; public interface IOwnerRollupService; public static class VenueReportingMetricsCalculator
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminModels.cs`: public sealed record VenueBrandingDto(; public sealed record VenueBookingRulesDto(; public sealed record VenuePaymentRulesDto(; public sealed record VenueSettingsResponse(; public sealed record UpdateVenueSettingsRequest(; public sealed record VenueTeamMemberResponse(; public sealed record VenueTeamResponse(; public sealed record AddVenueAdminRequest(; public sealed record SetVenueAdminStatusRequest(bool IsActive);; public sealed record UpdateVenueMemberRoleRequest(string Role);; public sealed record VenueAdminResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record VenueAdminResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IVenueAdminService
 - `src/ZeroCoolVenue.Shared.UI/Layout/AccountMenu.cs`: public sealed record AccountMenuUser(; public static class AccountMenuHelper
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthEndpoints.cs`: public static class AuthEndpoints
 - `src/ZeroCoolVenue.Web/Features/Auth/AuthService.cs`: public sealed class AuthService : IAuthService
 - `src/ZeroCoolVenue.Web/Features/Auth/CircuitUserAccessor.cs`: public interface ICircuitUserAccessor; public sealed class CircuitUserAccessor : ICircuitUserAccessor
 - `src/ZeroCoolVenue.Web/Features/Auth/HttpCurrentUserService.cs`: public sealed class HttpCurrentUserService : ICurrentUserService
+- `src/ZeroCoolVenue.Web/Features/Auth/VenueMembershipService.cs`: public sealed class VenueMembershipService : IVenueMembershipService
 - `src/ZeroCoolVenue.Web/Features/Calendar/CalendarEndpoints.cs`: public static class CalendarEndpoints
 - `src/ZeroCoolVenue.Web/Features/Calendar/CalendarSyncService.cs`: public sealed partial class CalendarSyncService : ICalendarSyncService
 - `src/ZeroCoolVenue.Web/Features/Cms/CmsDefaults.cs`: public sealed record SiteNavigationStorageEnvelope(; public static class CmsDefaults
@@ -81,6 +88,9 @@
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminEndpoints.cs`: public static class PlatformAdminEndpoints
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminService.cs`: public sealed partial class PlatformAdminService : IPlatformAdminService
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformLanguageService.cs`: public sealed partial class PlatformLanguageService : IPlatformLanguageService
+- `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformMultiVenueEndpoints.cs`: public static class PlatformMultiVenueEndpoints
+- `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformMultiVenueService.cs`: public sealed partial class PlatformMultiVenueService : IPlatformMultiVenueService
+- `src/ZeroCoolVenue.Web/Features/PlatformAdmin/SaasBillingService.cs`: public sealed class SaasBillingService : ISaasBillingService
 - `src/ZeroCoolVenue.Web/Features/Portal/CustomerPortalEndpoints.cs`: public static class CustomerPortalEndpoints
 - `src/ZeroCoolVenue.Web/Features/Portal/CustomerPortalService.cs`: public sealed class CustomerPortalService : ICustomerPortalService
 - `src/ZeroCoolVenue.Web/Features/Storefront/StorefrontCatalogService.cs`: public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
@@ -90,6 +100,8 @@
 - `src/ZeroCoolVenue.Web/Features/Tours/TourBookingService.cs`: public sealed partial class TourBookingService : ITourBookingService
 - `src/ZeroCoolVenue.Web/Features/Tours/TourEndpoints.cs`: public static class TourEndpoints
 - `src/ZeroCoolVenue.Web/Features/Tours/TourSlotEngine.cs`: public interface ITourSlotEngine; public sealed class TourSlotEngine : ITourSlotEngine
+- `src/ZeroCoolVenue.Web/Features/Vendors/SharedVendorEndpoints.cs`: public static class SharedVendorEndpoints
+- `src/ZeroCoolVenue.Web/Features/Vendors/SharedVendorRelationshipService.cs`: public sealed class SharedVendorRelationshipService : ISharedVendorRelationshipService
 - `src/ZeroCoolVenue.Web/Features/Vendors/VendorBookingRequestEndpoints.cs`: public static class VendorBookingRequestEndpoints
 - `src/ZeroCoolVenue.Web/Features/Vendors/VendorBookingRequestService.cs`: public sealed partial class VendorBookingRequestService : IVendorBookingRequestService
 - `src/ZeroCoolVenue.Web/Features/Vendors/VendorCatalogEndpoints.cs`: public static class VendorCatalogEndpoints
@@ -106,12 +118,16 @@
 - `src/ZeroCoolVenue.Web/Features/Vendors/VendorSettlementService.cs`: public sealed partial class VendorSettlementService : IVendorSettlementService
 - `src/ZeroCoolVenue.Web/Features/Vendors/VenueRequirementRuleEndpoints.cs`: public static class VenueRequirementRuleEndpoints
 - `src/ZeroCoolVenue.Web/Features/Vendors/VenueRequirementRuleService.cs`: public sealed class VenueRequirementRuleService : IVenueRequirementRuleService
+- `src/ZeroCoolVenue.Web/Features/VenueAdmin/AdminVenueContextService.cs`: public sealed class AdminVenueContextService : IAdminVenueContextService
+- `src/ZeroCoolVenue.Web/Features/VenueAdmin/OwnerRollupEndpoints.cs`: public static class OwnerRollupEndpoints
+- `src/ZeroCoolVenue.Web/Features/VenueAdmin/OwnerRollupService.cs`: public sealed class OwnerRollupService : IOwnerRollupService
 - `src/ZeroCoolVenue.Web/Features/VenueAdmin/VenueAdminEndpoints.cs`: public static class VenueAdminEndpoints
 - `src/ZeroCoolVenue.Web/Features/VenueAdmin/VenueAdminService.cs`: public sealed partial class VenueAdminService : IVenueAdminService
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/ApplicationUserClaimsPrincipalFactory.cs`: public sealed class ApplicationUserClaimsPrincipalFactory(
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/IdentitySeeder.cs`: public static class IdentitySeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/SameTenantGuard.cs`: public sealed class SameTenantRequirement : IAuthorizationRequirement;; public sealed class SameTenantAuthorizationHandler : AuthorizationHandler<SameTenantRequirement>
 - `src/ZeroCoolVenue.Web/Infrastructure/Identity/VendorAccessGuard.cs`: public sealed class VendorAccessRequirement : IAuthorizationRequirement;; public sealed class VendorAccessAuthorizationHandler : AuthorizationHandler<VendorAccessRequirement>
+- `src/ZeroCoolVenue.Web/Infrastructure/Identity/VenueRoleRequirement.cs`: public sealed class VenueRoleRequirement : IAuthorizationRequirement; public sealed class VenueRoleAuthorizationHandler : AuthorizationHandler<VenueRoleRequirement>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/AppDbContext.cs`: public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/AppDbContextFactory.cs`: public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/DatabaseInitializer.cs`: public sealed class DatabaseBootstrapOptions; public static partial class DatabaseInitializer
@@ -132,6 +148,7 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/TenantDomain.cs`: public sealed class TenantDomain
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/TourBooking.cs`: public sealed class TourBooking : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/UiStringTranslation.cs`: public sealed class UiStringTranslation
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/UserVenueMembership.cs`: public sealed class UserVenueMembership
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VendorAccount.cs`: public sealed class VendorAccount
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VendorDocument.cs`: public sealed class VendorDocument : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VendorInvite.cs`: public sealed class VendorInvite : ITenantEntity
@@ -139,11 +156,13 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VendorRosterPerson.cs`: public sealed class VendorRosterPerson : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueRequirementRule.cs`: public sealed class VenueRequirementRule : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueSpace.cs`: public sealed class VenueSpace : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueSubscription.cs`: public sealed class VenueSubscription
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueVendor.cs`: public sealed class VenueVendor : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/LocalizationSeeder.cs`: public static class LocalizationSeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisGrandHallSeeder.cs`: public static class OasisGrandHallSeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisSeedAssetBootstrapper.cs`: public static class OasisSeedAssetBootstrapper
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/ScopedAppDbContextFactory.cs`: public sealed class ScopedAppDbContextFactory : IDbContextFactory<AppDbContext>
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/VenueMembershipBackfiller.cs`: public static class VenueMembershipBackfiller
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/CalendarContracts.cs`: public sealed record TenantCalendarConfig(; public sealed class CalendarOptions; public interface ICalendarProvider; public interface ICalendarProviderFactory
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/CalendarProviderFactory.cs`: public sealed class CalendarProviderFactory : ICalendarProviderFactory
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Calendar/GoogleCalendarProvider.cs`: public sealed class GoogleCalendarProvider : ICalendarProvider
@@ -167,6 +186,7 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/MediaStorageContracts.cs`: public sealed record MediaStorageUploadRequest(; public sealed record MediaStorageUploadResult(; public sealed record TenantStorageConfig(; public sealed class MediaStorageOptions; public interface IMediaStorageProvider; public interface IMediaStorageProviderFactory; public static partial class MediaStorageKeyBuilder
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/MediaStorageProviderFactory.cs`: public sealed class MediaStorageProviderFactory : IMediaStorageProviderFactory
 - `src/ZeroCoolVenue.Web/Infrastructure/Providers/Storage/S3CompatibleMediaStorageProvider.cs`: public sealed class S3CompatibleMediaStorageProvider : IMediaStorageProvider
+- `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/AdminVenueContextMiddleware.cs`: public sealed class AdminVenueContextMiddleware
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/DnsRecordLookup.cs`: public sealed record DnsLookupResult(; public interface IDnsRecordLookup; public sealed partial class DohDnsRecordLookup : IDnsRecordLookup
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/ITenantContext.cs`: public interface ITenantContext
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/ITenantEntity.cs`: public interface ITenantEntity
@@ -183,6 +203,8 @@
 - `tests/ZeroCoolVenue.Tests/Features/Auth/AuthPagesUiTests.cs`: public sealed class AuthPagesUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Auth/RouterFallbackUiTests.cs`: public sealed class RouterFallbackUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice67AuthAndCircuitTenancyTests.cs`: public sealed class Slice67AuthNavigationUnitTests; public sealed class Slice67CircuitTenancyUnitTests; public sealed class Slice67AuthUiTests : TestContext; public sealed class Slice67AuthAndPaymentIntegrationTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Auth/Slice83VenueMembershipTests.cs`: public sealed class Slice83VenueMembershipUnitTests; public sealed class Slice83VenueMembershipIntegrationTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Auth/Slice85AuthorizationAuditTests.cs`: public sealed class Slice85AuthorizationAuditTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/CalendarEndpointsTests.cs`: public sealed class CalendarEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/VenueAdminCalendarTests.cs`: public sealed class VenueAdminCalendarTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Cms/CmsEndpointsTests.cs`: public sealed class CmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
@@ -214,6 +236,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/DomainVerificationTests.cs`: public sealed class DomainVerificationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformLanguageServiceAndEndpointTests.cs`: public sealed class PlatformLanguageServiceAndEndpointTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/Slice86AddVenueAndBillingTests.cs`: public sealed class Slice86SaasPricingSeamUnitTests; public sealed class Slice86SuperAdminUiTests : TestContext; public sealed class Slice86AddVenueAndBillingIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminCmsEndpointsTests.cs`: public sealed class SuperAdminCmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDomainVerificationPanelTests.cs`: public sealed class SuperAdminDomainVerificationPanelTests : TestContext
@@ -241,6 +264,9 @@
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice80RequirementsRulesEngineTests.cs`: public sealed class Slice80RuleEvaluatorUnitTests; public sealed class Slice80RequirementsRulesIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice80VendorRulesUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice81ComplianceDocumentTrackingTests.cs`: public sealed class Slice81ComplianceEvaluatorUnitTests; public sealed class Slice81ComplianceDocumentTrackingIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice81ComplianceUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice82FinalCountAndSettlementTests.cs`: public sealed class Slice82SettlementCsvUnitTests; public sealed class Slice82FinalCountAndSettlementIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice82SettlementUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice87SharedVendorRelationshipsTests.cs`: public sealed class Slice87SiblingVenueVendorsPanelUiTests : TestContext; public sealed class Slice87SharedVendorRelationshipsIntegrationTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/Slice84AdminVenueSwitcherTests.cs`: public sealed class Slice84AdminVenueUrlAndCircuitUnitTests; public sealed class Slice84AdminVenueSwitcherUiTests : TestContext; public sealed class Slice84AdminVenueSwitcherIntegrationTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/Slice88OwnerRollupTests.cs`: public sealed class Slice88VenueReportingCalculatorUnitTests; public sealed class Slice88OwnerRollupUiTests : TestContext; public sealed class Slice88OwnerRollupIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminDashboardTests.cs`: public sealed class VenueAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/VenueAdmin/VenueAdminEndpointsTests.cs`: public sealed class VenueAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Infrastructure/Identity/AuthorizationGuardTests.cs`: public sealed class AuthorizationGuardTests
@@ -277,7 +303,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/DynamicCmsPage.razor`: @page "/{Slug}" | @page "/{LangPrefix}/{Slug}" | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPageEditor.razor`: @page "/admin/pages/{Id:guid}" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
-- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPages.razor`: @page "/admin/pages" | @inject ICmsService CmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPages.razor`: @page "/admin/pages" | @inject ICmsService CmsService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/MediaPickerModal.razor`: @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorPanel.razor`
@@ -297,11 +323,13 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/Availability.razor`: @page "/availability" | @page "/{LangPrefix}/availability" | @inject IPipelineService PipelineService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
 - `src/ZeroCoolVenue.Shared.UI/Features/Platform/PlatformLanding.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminAddVenuePanel.razor`: @inject IPlatformMultiVenueService MultiVenueService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDomainVerificationPanel.razor`: @inject IDomainVerificationService DomainVerificationService | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminLanguages.razor`: @page "/superadmin/languages" | @inject IPlatformLanguageService PlatformLanguageService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantBillingAndOwnersPanel.razor`: @inject IPlatformMultiVenueService MultiVenueService | @inject ISaasBillingService SaasBillingService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantCmsPanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/cms" | @inject IHomePageService HomePageService
-- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantNavigationEditor.razor`: @inject ICmsService CmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantPagesEditor.razor`: @inject ICmsService CmsService
@@ -330,6 +358,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/VenueAdminDesignStudio.razor`: @page "/admin/design" | @inject IHomePageService HomePageService
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @page "/{LangPrefix}/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/SiblingVenueVendorsPanel.razor`: @inject ISharedVendorRelationshipService SharedVendorService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorDocumentsPortal.razor`: @page "/vendor/documents" | @inject IVendorComplianceService ComplianceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorInviteAccept.razor`: @page "/vendor/invite" | @inject IVendorManagementService VendorManagementService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorLegRespond.razor`: @page "/vendor/respond" | @inject IVendorBookingRequestService BookingRequestService
@@ -339,10 +368,11 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorCompliance.razor`: @page "/admin/vendors/compliance" | @inject IVendorComplianceService ComplianceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorOfferings.razor`: @page "/admin/vendors/offerings" | @inject IVendorManagementService VendorManagementService | @inject IVendorOfferingService VendorOfferingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorRules.razor`: @page "/admin/vendors/rules" | @inject IVenueRequirementRuleService RuleService
-- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendors.razor`: @page "/admin/vendors" | @inject IVendorManagementService VendorManagementService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendors.razor`: @page "/admin/vendors" | @inject IVendorManagementService VendorManagementService | @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorSettlement.razor`: @page "/admin/vendors/settlement" | @inject IVendorSettlementService SettlementService
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService | @inject IServiceProvider ServiceProvider
-- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`: @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminRollup.razor`: @page "/admin/rollup" | @inject IOwnerRollupService RollupService
 - `src/ZeroCoolVenue.Shared.UI/Layout/AccountPanel.razor`: @inject IServiceProvider Services
 - `src/ZeroCoolVenue.Shared.UI/Layout/LanguageSwitcher.razor`: @inject IServiceProvider ServiceProvider | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject ICmsService CmsService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider
