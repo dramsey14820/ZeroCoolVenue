@@ -92,6 +92,30 @@
   border-color: var(--brand-accent);
 }
 
+.venue-add-location-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--brand-primary);
+  background: var(--brand-primary);
+  color: var(--section-about-bg);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.venue-add-location-link:hover,
+.venue-add-location-link:focus-visible {
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+}
+
 .venue-switcher-form {
   display: flex;
   flex-direction: column;

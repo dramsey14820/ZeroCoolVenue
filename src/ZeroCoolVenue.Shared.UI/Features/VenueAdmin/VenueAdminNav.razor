@@ -17,41 +17,52 @@
             </div>
         </div>
 
-        @if (_contextState.HasMultipleVenues)
+        @if (_contextState.HasMultipleVenues || CanSelfServeAddLocation)
         {
             <div class="venue-context-bar__actions">
-                <form method="get"
-                      action="@SwitchFormAction"
-                      class="venue-switcher-form"
-                      data-testid="venue-switcher-form">
-                    <label class="venue-switcher-form__label" for="admin-venue-switcher">Switch Venue</label>
-                    <div class="venue-switcher-form__controls">
-                        <select id="admin-venue-switcher"
-                                name="venue"
-                                class="venue-switcher-select"
-                                data-testid="venue-switcher"
-                                aria-label="Select venue location">
-                            @foreach (var venue in _contextState.AccessibleVenues)
-                            {
-                                var isSelected = string.Equals(
-                                    venue.Slug,
-                                    _contextState.CurrentVenue.Slug,
-                                    StringComparison.OrdinalIgnoreCase);
-                                <option value="@venue.Slug" selected="@isSelected">
-                                    @AdminVenueUrlHelper.FormatVenueLabel(venue) (@venue.Role)
-                                </option>
-                            }
-                        </select>
-                        <button type="submit" class="venue-switcher-btn" data-testid="venue-switcher-submit">
-                            Switch
-                        </button>
-                    </div>
-                </form>
-                <a href="@AdminHref("/admin/rollup")"
-                   class="venue-rollup-link"
-                   data-testid="owner-rollup-link">
-                    All Locations Rollup
-                </a>
+                @if (_contextState.HasMultipleVenues)
+                {
+                    <form method="get"
+                          action="@SwitchFormAction"
+                          class="venue-switcher-form"
+                          data-testid="venue-switcher-form">
+                        <label class="venue-switcher-form__label" for="admin-venue-switcher">Switch Venue</label>
+                        <div class="venue-switcher-form__controls">
+                            <select id="admin-venue-switcher"
+                                    name="venue"
+                                    class="venue-switcher-select"
+                                    data-testid="venue-switcher"
+                                    aria-label="Select venue location">
+                                @foreach (var venue in _contextState.AccessibleVenues)
+                                {
+                                    var isSelected = string.Equals(
+                                        venue.Slug,
+                                        _contextState.CurrentVenue.Slug,
+                                        StringComparison.OrdinalIgnoreCase);
+                                    <option value="@venue.Slug" selected="@isSelected">
+                                        @AdminVenueUrlHelper.FormatVenueLabel(venue) (@venue.Role)
+                                    </option>
+                                }
+                            </select>
+                            <button type="submit" class="venue-switcher-btn" data-testid="venue-switcher-submit">
+                                Switch
+                            </button>
+                        </div>
+                    </form>
+                    <a href="@AdminHref("/admin/rollup")"
+                       class="venue-rollup-link"
+                       data-testid="owner-rollup-link">
+                        All Locations Rollup
+                    </a>
+                }
+                @if (CanSelfServeAddLocation)
+                {
+                    <a href="@AdminHref("/admin/locations/add")"
+                       class="venue-add-location-link"
+                       data-testid="add-location-link">
+                        + Add Location
+                    </a>
+                }
             </div>
         }
     </div>
@@ -83,6 +94,11 @@
 
     private string SwitchFormAction =>
         AdminVenueUrlHelper.BuildSwitchFormAction(NavigationManager.Uri);
+
+    private bool CanSelfServeAddLocation =>
+        _contextState?.CurrentVenue is not null
+        && ZeroCoolVenue.Shared.UI.Features.Auth.VenueMembershipRoles.IsOwner(_contextState.CurrentVenue.Role)
+        && ServiceProvider.GetService(typeof(ISelfServeLocationService)) is ISelfServeLocationService { IsSelfServeEnabled: true };
 
     protected override async Task OnInitializedAsync()
     {

@@ -1,0 +1,239 @@
+@page "/admin/locations/add"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueOwner)]
+@inject ISelfServeLocationService SelfServeLocationService
+
+<PageTitle>Venue Admin | Add a New Location</PageTitle>
+
+<section class="add-location-page" aria-labelledby="add-location-heading" data-testid="self-serve-add-location-page">
+    <header class="add-location-header">
+        <div>
+            <p class="add-location-eyebrow">Multi-Location Expansion</p>
+            <h1 id="add-location-heading">Add a New Venue Location</h1>
+            <p class="add-location-subtitle">
+                Provision a separate venue site under your existing owner login with its own public domain, content, packages, and Stripe configuration.
+            </p>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="add-location-banner add-location-banner--error" role="alert" data-testid="add-location-error">@_errorMessage</p>
+    }
+
+    @if (_created is not null)
+    {
+        <section class="add-location-success" role="status" data-testid="add-location-success">
+            <h2>Location Created: @_created.Venue.Name</h2>
+            <p>
+                SaaS subscription <strong>@_created.Subscription.PlanCode</strong> (@FormatCents(_created.Subscription.MonthlyPriceCents)/month) is active.
+                Public host: <strong>@_created.Venue.Domains.FirstOrDefault()?.HostName</strong>.
+            </p>
+            <div class="add-location-success__actions">
+                <a href="@AdminVenueUrlHelper.BuildAdminHref("/admin", _created.Venue.Slug)"
+                   class="btn-luxury"
+                   data-testid="open-new-location-link">
+                    Open New Location Admin
+                </a>
+                <a href="@AdminVenueUrlHelper.BuildAdminHref("/admin/rollup", _created.Venue.Slug)"
+                   class="btn-luxury btn-luxury--outline">
+                    View All Locations Rollup
+                </a>
+            </div>
+        </section>
+    }
+
+    @if (_quote is not null)
+    {
+        <section class="add-location-quote-card" aria-label="SaaS pricing quote" data-testid="add-location-quote-card">
+            <div class="add-location-quote-card__header">
+                <div>
+                    <span class="add-location-quote-card__plan" data-testid="quote-plan-name">@_quote.Quote.DisplayName</span>
+                    <p class="add-location-quote-card__meta">
+                        Location #@_quote.ProjectedVenueCount under your owner account &middot; Billing mode: @_quote.Quote.BillingMode
+                    </p>
+                </div>
+                @if (_quote.Quote.DiscountPercent > 0)
+                {
+                    <span class="add-location-discount-badge" data-testid="quote-discount-badge">
+                        @_quote.Quote.DiscountPercent% Multi-Location Bundle Discount
+                    </span>
+                }
+            </div>
+
+            <div class="add-location-quote-card__pricing">
+                <strong class="add-location-quote-card__price" data-testid="quote-effective-price">
+                    @FormatCents(_quote.Quote.EffectiveMonthlyPriceCentsPerVenue) / month
+                </strong>
+                @if (_quote.Quote.DiscountPercent > 0)
+                {
+                    <span class="add-location-quote-card__base">Standard rate: @FormatCents(_quote.Quote.BaseMonthlyPriceCentsPerVenue)/mo</span>
+                }
+            </div>
+
+            <p class="add-location-disclaimer" data-testid="saas-fee-disclaimer">
+                ZeroCoolVenue collects only its software subscription fee. Customer event payments remain strictly with each venue's own Stripe account, and each location's subscription is billed independently.
+            </p>
+        </section>
+
+        @if (!_quote.SelfServeEnabled)
+        {
+            <p class="add-location-banner add-location-banner--notice" role="note" data-testid="self-serve-disabled-notice">
+                @(_quote.DisabledReason ?? "Self-serve location creation is currently disabled.")
+            </p>
+        }
+        else if (Input is not null)
+        {
+            <section class="add-location-panel" aria-labelledby="new-location-form-heading">
+                <h2 id="new-location-form-heading">New Location Details &amp; SaaS Checkout</h2>
+                <EditForm Model="Input" FormName="self-serve-add-location" OnValidSubmit="HandleSubmitAsync" method="post" class="add-location-form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="add-location-form__grid">
+                        <div class="add-location-field">
+                            <label for="loc-name">Venue Name</label>
+                            <InputText id="loc-name" @bind-Value="Input.Name" placeholder="Riverfront Ballroom" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-slug">URL Slug</label>
+                            <InputText id="loc-slug" @bind-Value="Input.Slug" placeholder="riverfront-ballroom" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-city">City, State, ZIP</label>
+                            <InputText id="loc-city" @bind-Value="Input.CityStateZip" placeholder="Tulsa, OK 74103" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-tz">IANA Timezone</label>
+                            <InputText id="loc-tz" @bind-Value="Input.TimeZoneId" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-email">Location Contact Email (Optional)</label>
+                            <InputText id="loc-email" @bind-Value="Input.ContactEmail" type="email" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-phone">Location Contact Phone (Optional)</label>
+                            <InputText id="loc-phone" @bind-Value="Input.ContactPhone" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-address">Street Address (Optional)</label>
+                            <InputText id="loc-address" @bind-Value="Input.AddressLine" />
+                        </div>
+                        <div class="add-location-field">
+                            <label for="loc-host">Custom Domain (Optional — defaults to slug subdomain)</label>
+                            <InputText id="loc-host" @bind-Value="Input.PrimaryHostName" placeholder="riverfrontballroom.com" />
+                        </div>
+                    </div>
+
+                    <label class="add-location-checkbox">
+                        <InputCheckbox @bind-Value="Input.AcceptedSaasTerms" />
+                        <span>
+                            I agree to start an independent ZeroCoolVenue software subscription at @FormatCents(_quote.Quote.EffectiveMonthlyPriceCentsPerVenue)/month for this new venue location.
+                        </span>
+                    </label>
+
+                    <div class="add-location-actions">
+                        <button type="submit" class="btn-luxury" data-testid="self-serve-add-location-submit">
+                            Start Subscription &amp; Create Location
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "self-serve-add-location")]
+    private AddLocationFormModel? Input { get; set; }
+
+    private SelfServeLocationQuoteResponse? _quote;
+    private SelfServeAddLocationResponse? _created;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new AddLocationFormModel();
+        await LoadQuoteAsync();
+    }
+
+    private async Task LoadQuoteAsync()
+    {
+        var result = await SelfServeLocationService.GetAddLocationQuoteAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _quote = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load multi-location pricing quote.";
+        }
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        Input ??= new AddLocationFormModel();
+        _errorMessage = null;
+        _created = null;
+
+        var result = await SelfServeLocationService.CreateLocationWithSaasCheckoutAsync(
+            new SelfServeAddLocationRequest(
+                Name: Input.Name,
+                Slug: Input.Slug,
+                PrimaryHostName: Input.PrimaryHostName,
+                TimeZoneId: Input.TimeZoneId,
+                ContactPhone: Input.ContactPhone,
+                ContactEmail: Input.ContactEmail,
+                AddressLine: Input.AddressLine,
+                CityStateZip: Input.CityStateZip,
+                AcceptedSaasTerms: Input.AcceptedSaasTerms),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create location.";
+            return;
+        }
+
+        _created = result.Value;
+        Input = new AddLocationFormModel();
+        await LoadQuoteAsync();
+    }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C", CultureInfo.GetCultureInfo("en-US"));
+
+    private sealed class AddLocationFormModel
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100, MinimumLength = 2)]
+        public string Slug { get; set; } = string.Empty;
+
+        [StringLength(200)]
+        public string? CityStateZip { get; set; }
+
+        [StringLength(100)]
+        public string TimeZoneId { get; set; } = "America/Chicago";
+
+        [EmailAddress]
+        public string? ContactEmail { get; set; }
+
+        [StringLength(40)]
+        public string? ContactPhone { get; set; }
+
+        [StringLength(200)]
+        public string? AddressLine { get; set; }
+
+        [StringLength(255)]
+        public string? PrimaryHostName { get; set; }
+
+        public bool AcceptedSaasTerms { get; set; }
+    }
+}
