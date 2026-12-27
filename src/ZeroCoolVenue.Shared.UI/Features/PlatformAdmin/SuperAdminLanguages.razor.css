@@ -1,0 +1,286 @@
+.salang-page {
+    display: grid;
+    gap: var(--space-lg);
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--space-xl) var(--space-md);
+}
+
+.salang-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--card-radius);
+    background-color: var(--brand-primary);
+    color: var(--brand-secondary);
+}
+
+.salang-eyebrow {
+    margin: 0 0 var(--space-xs);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--brand-accent-light);
+}
+
+.salang-header h1 {
+    margin: 0;
+    color: var(--brand-secondary);
+}
+
+.salang-subtitle {
+    margin: var(--space-xs) 0 0;
+    max-width: 48rem;
+    opacity: 0.9;
+}
+
+.salang-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.salang-header__actions ::deep .btn-luxury--outline {
+    color: var(--brand-secondary);
+    border-color: var(--brand-secondary);
+}
+
+.salang-banner {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 0.75rem;
+    font-weight: 500;
+}
+
+.salang-banner--success {
+    background-color: color-mix(in srgb, var(--brand-primary) 12%, var(--brand-secondary));
+    color: var(--brand-primary);
+}
+
+.salang-banner--error {
+    background-color: color-mix(in srgb, var(--brand-error) 12%, var(--brand-secondary));
+    color: var(--brand-error);
+}
+
+.salang-panel {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--card-radius);
+    background-color: var(--brand-secondary);
+    border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
+}
+
+.salang-panel__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.salang-panel__header h2 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.salang-panel__hint,
+.salang-empty {
+    margin: var(--space-xs) 0 0;
+    color: var(--brand-text-soft);
+    font-size: 0.92rem;
+}
+
+.salang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: var(--space-md);
+}
+
+.salang-item {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    border-radius: 1.25rem;
+    background-color: var(--surface-warm);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 16%, transparent);
+}
+
+.salang-item__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-sm);
+}
+
+.salang-item__top h3 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.salang-item__native {
+    margin: var(--space-xs) 0 0;
+    color: var(--brand-text-soft);
+    font-size: 0.9rem;
+}
+
+.salang-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem var(--space-sm);
+    border-radius: var(--btn-radius);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.salang-pill--active {
+    background-color: color-mix(in srgb, var(--brand-primary) 16%, var(--brand-secondary));
+    color: var(--brand-primary);
+}
+
+.salang-pill--inactive {
+    background-color: color-mix(in srgb, var(--brand-error) 14%, var(--brand-secondary));
+    color: var(--brand-error);
+}
+
+.salang-pill--neutral {
+    background-color: color-mix(in srgb, var(--brand-accent) 22%, var(--brand-secondary));
+    color: var(--brand-accent-dark);
+}
+
+.salang-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-sm);
+    margin: 0;
+}
+
+.salang-meta dt {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--brand-text-soft);
+}
+
+.salang-meta dd {
+    margin: var(--space-xs) 0 0;
+    font-weight: 600;
+    color: var(--brand-text);
+}
+
+.salang-item__actions,
+.salang-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.salang-danger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--btn-radius);
+    border: 1px solid var(--brand-error);
+    background-color: transparent;
+    color: var(--brand-error);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: opacity var(--transition-smooth), background-color var(--transition-smooth);
+}
+
+.salang-danger-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.salang-form {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.salang-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-md);
+}
+
+.salang-field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+}
+
+.salang-field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--brand-text);
+}
+
+.salang-field input,
+.salang-field select,
+.salang-str-controls input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--brand-text) 20%, transparent);
+    background-color: var(--brand-secondary);
+    color: var(--brand-text);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+}
+
+.salang-strings-list {
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.salang-str-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border-radius: 1rem;
+    background-color: var(--surface-warm);
+}
+
+@media (min-width: 56rem) {
+    .salang-str-row {
+        grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.2fr);
+        align-items: center;
+    }
+}
+
+.salang-str-info {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.salang-str-source,
+.salang-str-effective {
+    font-size: 0.86rem;
+    color: var(--brand-text-soft);
+}
+
+.salang-str-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+}
+
+.salang-str-controls input {
+    flex: 1 1 14rem;
+}

@@ -4,6 +4,7 @@ using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 
 namespace ZeroCoolVenue.Web.Features.PlatformAdmin;
@@ -516,6 +517,126 @@ public static class PlatformAdminEndpoints
         })
         .WithMetadata(new RequestSizeLimitAttribute(MaxMultipartUploadBytes))
         .DisableAntiforgery();
+
+        group.MapGet("/languages", async (
+            IPlatformLanguageService languageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await languageService.GetLanguagesAsync(cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Language list failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPost("/languages", async (
+            CreateSupportedLanguageRequest request,
+            IPlatformLanguageService languageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await languageService.CreateLanguageAsync(request, cancellationToken);
+            if (!result.Succeeded || result.Value is null)
+            {
+                return Results.Problem(
+                    title: "Language creation failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Created($"/api/superadmin/languages/{result.Value.Id}", result.Value);
+        });
+
+        group.MapPatch("/languages/{languageId:guid}/status", async (
+            Guid languageId,
+            SetLanguageStatusRequest request,
+            IPlatformLanguageService languageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await languageService.SetLanguageStatusAsync(languageId, request, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Language status update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapDelete("/languages/{languageId:guid}", async (
+            Guid languageId,
+            IPlatformLanguageService languageService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await languageService.DeleteLanguageAsync(languageId, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Language deletion failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.NoContent();
+        });
+
+        group.MapGet("/languages/{cultureCode}/strings", async (
+            string cultureCode,
+            IUiStringLocalizer uiStringLocalizer,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await uiStringLocalizer.GetUiStringsForCultureAsync(cultureCode, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "UI string lookup failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
+
+        group.MapPut("/languages/{cultureCode}/strings", async (
+            string cultureCode,
+            UpsertUiStringRequest request,
+            IUiStringLocalizer uiStringLocalizer,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.StringKey) || request.StringKey.Trim().Length > 120)
+            {
+                return Results.Problem(
+                    title: "Invalid UI string key",
+                    detail: "StringKey is required and must be at most 120 characters.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            if (request.Value is not null && request.Value.Trim().Length > 1000)
+            {
+                return Results.Problem(
+                    title: "Invalid UI string value",
+                    detail: "Value must be at most 1000 characters.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var normalizedRequest = request with { CultureCode = cultureCode };
+            var result = await uiStringLocalizer.UpsertUiStringAsync(normalizedRequest, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "UI string update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Ok(result.Value);
+        });
 
         return endpoints;
     }

@@ -334,3 +334,14 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-26T18:10:54,slice-72,Review2,gemma4:e4b,8581,2,73.9,
 2026-12-26T18:11:59,slice-72,Review,qwen3:8b,12092,2,58.9,
 2026-12-26T18:13:20,slice-72,Review2,gemma4:e4b,13678,2,74.9,
+
+2026-12-26T19:14:00,slice-73,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:neon-high-instead-of-opus2026-12-26T19:13:42,slice-73,Tests,qwen2.5-coder:7b,3901,1523,73.5,trimmed:lessons+ui-rules;slice:UI
+2026-12-26T19:15:13,slice-73,Tests,qwen2.5-coder:7b,3900,1109,64.2,trimmed:lessons+ui-rules;slice:UI
+
+2026-12-26T19:20:00,slice-73,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-integration-and-bunit-alignment
+2026-12-26T19:20:01,slice-73,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:neon-high-instead-of-sonnet2026-12-26T19:27:28,slice-73,Review,qwen3:8b,10830,86,59.7,slice:UI
+2026-12-26T19:28:52,slice-73,Review2,gemma4:e4b,12256,2,76.6,slice:UI
+2026-12-26T19:30:10,slice-73,Review,qwen3:8b,13255,704,72.4,slice:UI
+2026-12-26T19:31:32,slice-73,Review2,gemma4:e4b,15035,2,74.9,slice:UI
+
+2026-12-26T19:33:00,slice-73,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-race-409-guard-ui-string-length-cap-multihop-chain-display
