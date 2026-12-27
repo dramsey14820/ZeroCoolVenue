@@ -164,6 +164,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationEditorModelsAndStalenessTests.cs`: public sealed class LocalizationEditorModelsAndStalenessTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationEditorUiTests.cs`: public sealed class LocalizationEditorUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationFallbackAndMergerTests.cs`: public sealed class LocalizationFallbackAndMergerTests
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationFontsAndLayoutTests.cs`: public sealed class LocalizationFontsAndLayoutIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class LocalizationFontsAndLayoutUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationServiceTests.cs`: public sealed class LocalizationServiceTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizedPublicRenderingIntegrationTests.cs`: public sealed class LocalizedPublicRenderingIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Localization/UiStringLocalizerTests.cs`: public sealed class UiStringLocalizerTests : IAsyncLifetime, IAsyncDisposable; public sealed class UiStringPublicChromeUiTests : TestContext
