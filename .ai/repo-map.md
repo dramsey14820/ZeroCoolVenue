@@ -76,7 +76,7 @@
 - `src/ZeroCoolVenue.Web/Features/Homepage/HomePageService.cs`: public sealed partial class HomePageService : IHomePageService
 - `src/ZeroCoolVenue.Web/Features/Localization/LocalizationContentMerger.cs`: public static class LocalizationContentMerger
 - `src/ZeroCoolVenue.Web/Features/Localization/LocalizationFallbackResolver.cs`: public static class LocalizationFallbackResolver
-- `src/ZeroCoolVenue.Web/Features/Localization/LocalizationService.cs`: public sealed class LocalizationService : ILocalizationService
+- `src/ZeroCoolVenue.Web/Features/Localization/LocalizationService.cs`: public sealed partial class LocalizationService : ILocalizationService
 - `src/ZeroCoolVenue.Web/Features/Localization/UiStringLocalizer.cs`: public sealed class UiStringLocalizer : IUiStringLocalizer
 - `src/ZeroCoolVenue.Web/Features/Notifications/NotificationEndpoints.cs`: public static class NotificationEndpoints
 - `src/ZeroCoolVenue.Web/Features/Notifications/NotificationService.cs`: public sealed partial class NotificationService : INotificationService
@@ -205,6 +205,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice67AuthAndCircuitTenancyTests.cs`: public sealed class Slice67AuthNavigationUnitTests; public sealed class Slice67CircuitTenancyUnitTests; public sealed class Slice67AuthUiTests : TestContext; public sealed class Slice67AuthAndPaymentIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice83VenueMembershipTests.cs`: public sealed class Slice83VenueMembershipUnitTests; public sealed class Slice83VenueMembershipIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice85AuthorizationAuditTests.cs`: public sealed class Slice85AuthorizationAuditTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Auth/Slice89ScopingHardeningTests.cs`: public sealed class Slice89LocalizationGuardUnitTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice89CheckoutOwnershipIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/CalendarEndpointsTests.cs`: public sealed class CalendarEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Calendar/VenueAdminCalendarTests.cs`: public sealed class VenueAdminCalendarTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Cms/CmsEndpointsTests.cs`: public sealed class CmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
