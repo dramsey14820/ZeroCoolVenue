@@ -1,10 +1,16 @@
 @page "/private-events"
+@page "/{LangPrefix}/private-events"
 
-<CmsPageView Slug="private-events"
-             IncludeEventVenueJsonLd="true"
-             FallbackDescriptionFactory="BuildDescription" />
+<LocalizedPageGuard LangPrefix="@LangPrefix">
+    <CmsPageView Slug="private-events"
+                 IncludeEventVenueJsonLd="true"
+                 FallbackDescriptionFactory="BuildDescription" />
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private static string BuildDescription(StorefrontVenueProfileResponse profile) =>
         $"Host birthdays, galas, quinceañeras, and private celebrations at {profile.VenueName}.";
 }

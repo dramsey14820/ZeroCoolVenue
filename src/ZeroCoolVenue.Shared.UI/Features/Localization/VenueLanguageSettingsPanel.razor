@@ -1,0 +1,195 @@
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IServiceProvider ServiceProvider
+
+@if (_localizationService is not null)
+{
+    <div class="loc-settings" data-testid="venue-language-settings">
+        <div class="loc-settings__header">
+            <p class="loc-settings__subtitle">
+                Choose which platform languages are offered on your public venue website and inside CMS content editors.
+            </p>
+            <span class="loc-settings__summary @(EnabledCount > 1 ? "loc-settings__summary--active" : string.Empty)"
+                  data-testid="lang-dropdown-summary">
+                @(EnabledCount > 1
+                    ? $"Storefront language dropdown active ({EnabledCount} languages)"
+                    : "English-only mode — language dropdown hidden")
+            </span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="loc-settings__banner loc-settings__banner--success" role="status" data-testid="lang-settings-status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="loc-settings__banner loc-settings__banner--error" role="alert" data-testid="lang-settings-error">@_errorMessage</p>
+        }
+
+        @if (_supportedLanguages.Count > 0)
+        {
+            <div class="loc-settings__grid">
+                @foreach (var lang in _supportedLanguages)
+                {
+                    var isChecked = lang.IsDefault || _selectedCultures.Contains(lang.CultureCode);
+                    var prefixText = lang.IsDefault || string.IsNullOrWhiteSpace(lang.UrlPrefix)
+                        ? "/ (default)"
+                        : $"/{lang.UrlPrefix}/";
+
+                    <label class="loc-lang-option @(isChecked ? "loc-lang-option--enabled" : string.Empty)"
+                           for="lang-toggle-@lang.CultureCode">
+                        <input id="lang-toggle-@lang.CultureCode"
+                               type="checkbox"
+                               checked="@isChecked"
+                               disabled="@(lang.IsDefault || _isSaving)"
+                               data-testid="lang-toggle-@lang.CultureCode"
+                               @onchange="e => HandleToggle(lang.CultureCode, e.Value is bool b && b)" />
+                        <span class="loc-lang-option__body">
+                            <span class="loc-lang-option__title">
+                                <strong>@lang.EnglishName</strong>
+                                @if (!string.Equals(lang.NativeName, lang.EnglishName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="loc-lang-option__native">@lang.NativeName</span>
+                                }
+                            </span>
+                            <span class="loc-lang-option__meta">
+                                <code>@lang.CultureCode</code> &middot; <code>@prefixText</code>
+                                @if (lang.IsDefault)
+                                {
+                                    <span> &middot; Default source language (always enabled)</span>
+                                }
+                            </span>
+                        </span>
+                    </label>
+                }
+            </div>
+
+            <div class="loc-settings__actions">
+                <button type="button"
+                        class="btn-luxury"
+                        data-testid="save-languages-btn"
+                        disabled="@_isSaving"
+                        @onclick="HandleSaveAsync">
+                    @(_isSaving ? "Saving Languages..." : "Save Languages")
+                </button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private ILocalizationService? _localizationService;
+    private IReadOnlyList<SupportedLanguageDto> _supportedLanguages = [];
+    private readonly HashSet<string> _selectedCultures = new(StringComparer.OrdinalIgnoreCase);
+    private int _savedEnabledCount = 1;
+    private bool _isSaving;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private int EnabledCount => Math.Max(1, _savedEnabledCount);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
+        if (_localizationService is null)
+        {
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_localizationService is null)
+        {
+            return;
+        }
+
+        var supportedResult = await _localizationService.GetSupportedLanguagesAsync(includeInactive: false, CancellationToken.None);
+        if (!supportedResult.Succeeded || supportedResult.Value is null)
+        {
+            _errorMessage = supportedResult.ErrorMessage ?? "Unable to load supported languages.";
+            return;
+        }
+
+        _supportedLanguages = supportedResult.Value;
+
+        var enabledResult = await _localizationService.GetTenantEnabledLanguagesAsync(tenantId: null, CancellationToken.None);
+        _selectedCultures.Clear();
+        _selectedCultures.Add(LocalizationDefaults.DefaultCultureCode);
+
+        if (enabledResult.Succeeded && enabledResult.Value is not null)
+        {
+            foreach (var lang in enabledResult.Value)
+            {
+                _selectedCultures.Add(lang.CultureCode);
+            }
+        }
+
+        _savedEnabledCount = _selectedCultures.Count;
+    }
+
+    private void HandleToggle(string cultureCode, bool isEnabled)
+    {
+        if (string.Equals(cultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (isEnabled)
+        {
+            _selectedCultures.Add(cultureCode);
+        }
+        else
+        {
+            _selectedCultures.Remove(cultureCode);
+        }
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        if (_localizationService is null || _isSaving)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            var orderedCodes = _supportedLanguages
+                .Where(l => l.IsDefault || _selectedCultures.Contains(l.CultureCode))
+                .Select(l => l.CultureCode)
+                .ToList();
+
+            var result = await _localizationService.UpdateTenantEnabledLanguagesAsync(
+                new UpdateTenantLanguagesRequest(orderedCodes),
+                tenantId: null,
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save enabled languages.";
+                return;
+            }
+
+            _selectedCultures.Clear();
+            foreach (var lang in result.Value)
+            {
+                _selectedCultures.Add(lang.CultureCode);
+            }
+
+            _savedEnabledCount = Math.Max(1, result.Value.Count);
+            _statusMessage = _savedEnabledCount > 1
+                ? $"Enabled languages updated ({_savedEnabledCount} languages active on storefront and CMS editors)."
+                : "Enabled languages updated. Storefront is now in English-only mode.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

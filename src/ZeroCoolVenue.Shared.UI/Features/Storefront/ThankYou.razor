@@ -1,10 +1,16 @@
 @page "/thank-you"
+@page "/{LangPrefix}/thank-you"
 
-<CmsPageView Slug="thank-you"
-             IncludeEventVenueJsonLd="true"
-             FallbackDescriptionFactory="BuildDescription" />
+<LocalizedPageGuard LangPrefix="@LangPrefix">
+    <CmsPageView Slug="thank-you"
+                 IncludeEventVenueJsonLd="true"
+                 FallbackDescriptionFactory="BuildDescription" />
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private static string BuildDescription(StorefrontVenueProfileResponse profile) =>
         string.IsNullOrWhiteSpace(profile.CityStateZip)
             ? $"Thank you for reaching out to {profile.VenueName}. Here is what happens next."

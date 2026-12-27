@@ -1,22 +1,28 @@
 @page "/about"
+@page "/{LangPrefix}/about"
 
-<CmsPageView Slug="about"
-             IncludeEventVenueJsonLd="true"
-             FallbackDescriptionFactory="BuildDescription">
-    <FooterAsideContent Context="profile">
-        @if (profile is not null)
-        {
-            <aside aria-label="Venue details">
-                <p>@profile.AddressLine, @profile.CityStateZip</p>
-                <p>@profile.ContactPhone</p>
-                <p>@profile.ContactEmail</p>
-                <p>@profile.TourHoursSummary</p>
-            </aside>
-        }
-    </FooterAsideContent>
-</CmsPageView>
+<LocalizedPageGuard LangPrefix="@LangPrefix">
+    <CmsPageView Slug="about"
+                 IncludeEventVenueJsonLd="true"
+                 FallbackDescriptionFactory="BuildDescription">
+        <FooterAsideContent Context="profile">
+            @if (profile is not null)
+            {
+                <aside aria-label="Venue details">
+                    <p>@profile.AddressLine, @profile.CityStateZip</p>
+                    <p>@profile.ContactPhone</p>
+                    <p>@profile.ContactEmail</p>
+                    <p>@profile.TourHoursSummary</p>
+                </aside>
+            }
+        </FooterAsideContent>
+    </CmsPageView>
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
     private static string BuildDescription(StorefrontVenueProfileResponse profile) =>
         $"Learn about {profile.VenueName}, our location at {profile.AddressLine}, {profile.CityStateZip}, tour hours, and event booking policies.";
 }

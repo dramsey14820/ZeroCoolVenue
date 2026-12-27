@@ -21,6 +21,11 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VideoEmbedUrlParser.cs`: public sealed record ParsedVideoEmbed(; public static partial class VideoEmbedUrlParser
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorModels.cs`: public sealed record FontPairingPreset(string Label, string HeadingFont, string BodyFont);; public sealed record StyleOptionPreset(string Value, string Label, string Description);; public static class HomePageEditorPresets; public sealed class HomePageStyleEditorModel; public sealed class HomeExperienceCardEditorModel; public sealed class HomeGallerySlotEditorModel; public sealed class HomePageEditorModel
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageModels.cs`: public sealed record HomeHeroConfigDto(; public sealed record HomeVenueFilmConfigDto(; public sealed record HomeAboutConfigDto(; public sealed record HomeExperienceCardDto(; public sealed record HomeExperiencesConfigDto(; public sealed record HomeGallerySlotDto(; public sealed record HomeGalleryPreviewConfigDto(; public sealed record HomeTourBannerConfigDto(; public sealed record HomeFooterConfigDto(; public sealed record HomePageContentDto(; public sealed record HomePageStyleDto(; public sealed record HomePageResponse(; public sealed record UpdateHomePageRequest(; public sealed record HomePageResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record HomePageResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IHomePageService
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/LanguageRoutingModels.cs`: public sealed record AlternateLanguageLink(string HrefLang, string Href);; public sealed record ParsedLocalizedPath(; public interface ILanguageContext; public sealed class LanguageContext : ILanguageContext; public static class LocalizationPathHelper
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/LocalizationModels.cs`: public static class LocalizationDefaults; public static class LocalizableEntityTypes; public static class TranslationCompletenessStatuses; public sealed record SupportedLanguageDto(; public sealed record TenantLocalizationConfigDto(; public sealed record UpdateTenantLanguagesRequest(; public sealed record ContentTranslationResponse(; public sealed record ContentTranslationStatusDto(; public sealed record SaveContentTranslationRequest(; public sealed record CmsBlockItemTranslationDto(; public sealed record CmsBlockTranslationDto(; public sealed record CmsPageTranslationPayload(; public sealed record HomeHeroTranslationDto(; public sealed record HomeVenueFilmTranslationDto(; public sealed record HomeAboutTranslationDto(; public sealed record HomeExperienceCardTranslationDto(; public sealed record HomeExperiencesTranslationDto(; public sealed record HomeGallerySlotTranslationDto(; public sealed record HomeGalleryPreviewTranslationDto(; public sealed record HomeTourBannerTranslationDto(; public sealed record HomeFooterTranslationDto(; public sealed record HomePageTranslationPayload(; public sealed record SiteNavLinkTranslationDto(; public sealed record SiteFooterColumnTranslationDto(; public sealed record SiteNavigationTranslationPayload(; public sealed record VenueSpaceTranslationPayload(; public sealed record EventPackageTranslationPayload(; public sealed record LocalizationResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record LocalizationResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ILocalizationService
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/TranslationEditorModels.cs`: public static class TranslationEditorHelper; public sealed class CmsBlockItemTranslationEditorModel; public sealed class CmsBlockTranslationEditorModel; public sealed class CmsPageTranslationEditorModel; public sealed class SiteFooterColumnTranslationEditorModel; public sealed class SiteNavigationTranslationEditorModel; public sealed class HomeExperienceCardTranslationEditorModel; public sealed class HomeGallerySlotTranslationEditorModel; public sealed class HomePageTranslationEditorModel; public sealed class VenueSpaceTranslationEditorModel; public sealed class EventPackageTranslationEditorModel
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/UiStringDefaults.cs`: public static class UiStringDefaults
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/UiStringModels.cs`: public static class UiStringKeys; public sealed record UiStringEntryDto(; public sealed record UpsertUiStringRequest(; public interface IUiStringLocalizer; public static class UiStringServiceProviderExtensions
 - `src/ZeroCoolVenue.Shared.UI/Features/Mobile/VenueWebViewPolicy.cs`: public enum WebViewNavigationDecision; public static class VenueWebViewPolicy
 - `src/ZeroCoolVenue.Shared.UI/Features/Notifications/NotificationModels.cs`: public static class EmailProviders; public static class SmsProviders; public static class NotificationChannels; public static class NotificationTemplates; public sealed record NotificationConfigResponse(; public sealed record UpdateNotificationConfigRequest(; public sealed record SendTemplatedEmailRequest(; public sealed record SendTemplatedSmsRequest(; public sealed record SendTestNotificationRequest(; public sealed record NotificationDispatchResponse(; public sealed record NotificationLogResponse(; public sealed record NotificationResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record NotificationResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface INotificationService
 - `src/ZeroCoolVenue.Shared.UI/Features/Payments/PaymentModels.cs`: public static class PaymentProviders; public static class PaymentTypes; public static class PaymentStatuses; public sealed record PublicPaymentPolicyResponse(; public sealed record PaymentConfigResponse(; public sealed record UpdatePaymentConfigRequest(; public sealed record CreateCheckoutRequest(; public sealed record CheckoutSessionResponse(; public sealed record WebhookProcessingResponse(; public sealed record PaymentHistoryItemResponse(; public sealed record PaymentResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PaymentResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPaymentService
@@ -28,6 +33,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/PipelineModels.cs`: public static class ReservationStatuses; public static class DateUnavailableReasons; public sealed record DateAvailabilityResponse(; public sealed record MonthAvailabilityResponse(; public sealed record SubmitInquiryRequest(; public sealed record InquiryResponse(; public sealed record AdminLeadResponse(; public sealed record UpdateLeadStatusRequest(string Status);; public sealed record CreateReservationRequest(; public sealed record UpdateReservationStatusRequest(string Status);; public sealed record AdminReservationResponse(; public sealed record PipelineResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PipelineResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPipelineService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/DomainVerificationModels.cs`: public static class DomainVerificationStatuses; public sealed record DomainDnsRecordInstruction(; public sealed record DomainVerificationStateResponse(; public sealed record DomainVerificationCheckResponse(; public interface IDomainVerificationService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformAdminModels.cs`: public sealed record TenantDomainResponse(Guid Id, string HostName, bool IsPrimary, bool SslVerified);; public sealed record TenantSummaryResponse(; public sealed record TenantDetailResponse(; public sealed record PlatformOverviewResponse(; public sealed record ProvisionTenantRequest(; public sealed record UpdateTenantRequest(; public sealed record SetTenantStatusRequest(bool IsActive);; public sealed record AddTenantDomainRequest(string HostName, bool IsPrimary = false, bool SslVerified = false);; public sealed record PlatformResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PlatformResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IPlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/PlatformLanguageModels.cs`: public sealed record PlatformLanguageSummaryDto(; public sealed record CreateSupportedLanguageRequest(; public sealed record SetLanguageStatusRequest(bool IsActive);; public interface IPlatformLanguageService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortalModels.cs`: public sealed record CustomerLeadDto(; public sealed record CustomerTourDto(; public sealed record CustomerReservationDto(; public sealed record CustomerPaymentDto(; public sealed record PortalSpaceOptionDto(; public sealed record PortalPackageOptionDto(; public sealed record CustomerPortalOverviewResponse(; public sealed record UpdateCustomerRequestInput(; public sealed record UpdateReservationOptionsRequest(; public sealed record CustomerInitiatePaymentRequest(; public sealed record PortalResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record PortalResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface ICustomerPortalService
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontModels.cs`: public static class SpaceCategories; public sealed record VenueSpaceResponse(; public sealed record UpsertVenueSpaceRequest(; public sealed record EventPackageResponse(; public sealed record UpsertEventPackageRequest(; public sealed record StorefrontVenueProfileResponse(; public sealed record StorefrontSnapshotResponse(; public sealed record StorefrontResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record StorefrontResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IStorefrontCatalogService
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/ITenantThemeService.cs`: public interface ITenantThemeService
@@ -53,6 +59,10 @@
 - `src/ZeroCoolVenue.Web/Features/Homepage/HomePageDefaults.cs`: public sealed record SeedHomepageMediaDescriptor(; public static class HomePageDefaults
 - `src/ZeroCoolVenue.Web/Features/Homepage/HomePageEndpoints.cs`: public static class HomePageEndpoints
 - `src/ZeroCoolVenue.Web/Features/Homepage/HomePageService.cs`: public sealed partial class HomePageService : IHomePageService
+- `src/ZeroCoolVenue.Web/Features/Localization/LocalizationContentMerger.cs`: public static class LocalizationContentMerger
+- `src/ZeroCoolVenue.Web/Features/Localization/LocalizationFallbackResolver.cs`: public static class LocalizationFallbackResolver
+- `src/ZeroCoolVenue.Web/Features/Localization/LocalizationService.cs`: public sealed class LocalizationService : ILocalizationService
+- `src/ZeroCoolVenue.Web/Features/Localization/UiStringLocalizer.cs`: public sealed class UiStringLocalizer : IUiStringLocalizer
 - `src/ZeroCoolVenue.Web/Features/Notifications/NotificationEndpoints.cs`: public static class NotificationEndpoints
 - `src/ZeroCoolVenue.Web/Features/Notifications/NotificationService.cs`: public sealed partial class NotificationService : INotificationService
 - `src/ZeroCoolVenue.Web/Features/Payments/PaymentEndpoints.cs`: public static class PaymentEndpoints
@@ -62,6 +72,7 @@
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/DomainVerificationService.cs`: public sealed class DomainVerificationService : IDomainVerificationService
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminEndpoints.cs`: public static class PlatformAdminEndpoints
 - `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformAdminService.cs`: public sealed partial class PlatformAdminService : IPlatformAdminService
+- `src/ZeroCoolVenue.Web/Features/PlatformAdmin/PlatformLanguageService.cs`: public sealed partial class PlatformLanguageService : IPlatformLanguageService
 - `src/ZeroCoolVenue.Web/Features/Portal/CustomerPortalEndpoints.cs`: public static class CustomerPortalEndpoints
 - `src/ZeroCoolVenue.Web/Features/Portal/CustomerPortalService.cs`: public sealed class CustomerPortalService : ICustomerPortalService
 - `src/ZeroCoolVenue.Web/Features/Storefront/StorefrontCatalogService.cs`: public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
@@ -81,16 +92,20 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/DatabaseInitializer.cs`: public sealed class DatabaseBootstrapOptions; public static partial class DatabaseInitializer
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/ApplicationUser.cs`: public sealed class ApplicationUser : IdentityUser<Guid>
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/CmsPage.cs`: public sealed class CmsPage : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/ContentTranslation.cs`: public sealed class ContentTranslation : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/EventPackage.cs`: public sealed class EventPackage : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/EventReservation.cs`: public sealed class EventReservation : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/GalleryMedia.cs`: public sealed class GalleryMedia : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/Lead.cs`: public sealed class Lead : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/NotificationLog.cs`: public sealed class NotificationLog : ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/Payment.cs`: public sealed class Payment : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/SupportedLanguage.cs`: public sealed class SupportedLanguage
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/Tenant.cs`: public sealed class Tenant
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/TenantDomain.cs`: public sealed class TenantDomain
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/TourBooking.cs`: public sealed class TourBooking : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/UiStringTranslation.cs`: public sealed class UiStringTranslation
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/Entities/VenueSpace.cs`: public sealed class VenueSpace : ITenantEntity
+- `src/ZeroCoolVenue.Web/Infrastructure/Persistence/LocalizationSeeder.cs`: public static class LocalizationSeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisGrandHallSeeder.cs`: public static class OasisGrandHallSeeder
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/OasisSeedAssetBootstrapper.cs`: public static class OasisSeedAssetBootstrapper
 - `src/ZeroCoolVenue.Web/Infrastructure/Persistence/ScopedAppDbContextFactory.cs`: public sealed class ScopedAppDbContextFactory : IDbContextFactory<AppDbContext>
@@ -121,6 +136,7 @@
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/ITenantContext.cs`: public interface ITenantContext
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/ITenantEntity.cs`: public interface ITenantEntity
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/ITenantResolver.cs`: public interface ITenantResolver
+- `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/LanguageResolutionMiddleware.cs`: public sealed class LanguageResolutionMiddleware
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/TenantCircuitHandler.cs`: public sealed class TenantCircuitHandler : CircuitHandler
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/TenantContext.cs`: public sealed class TenantContext : ITenantContext
 - `src/ZeroCoolVenue.Web/Infrastructure/Tenancy/TenantHostResolver.cs`: public sealed record TenantHostResolutionResult(; public interface ITenantHostResolver; public sealed class TenantHostResolver : ITenantHostResolver
@@ -144,6 +160,14 @@
 - `tests/ZeroCoolVenue.Tests/Features/Health/GetHealth/HealthEndpointTests.cs`: public sealed class HealthEndpointTests
 - `tests/ZeroCoolVenue.Tests/Features/Homepage/HomePageEndpointsTests.cs`: public sealed class HomePageEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Homepage/VenueAdminHomepageTests.cs`: public sealed class VenueAdminHomepageTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LanguageRoutingAndUiTests.cs`: public sealed class LanguageRoutingUnitTests; public sealed class LanguageRoutingUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationEditorModelsAndStalenessTests.cs`: public sealed class LocalizationEditorModelsAndStalenessTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationEditorUiTests.cs`: public sealed class LocalizationEditorUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationFallbackAndMergerTests.cs`: public sealed class LocalizationFallbackAndMergerTests
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationFontsAndLayoutTests.cs`: public sealed class LocalizationFontsAndLayoutIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class LocalizationFontsAndLayoutUiTests : TestContext
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizationServiceTests.cs`: public sealed class LocalizationServiceTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Localization/LocalizedPublicRenderingIntegrationTests.cs`: public sealed class LocalizedPublicRenderingIntegrationTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Localization/UiStringLocalizerTests.cs`: public sealed class UiStringLocalizerTests : IAsyncLifetime, IAsyncDisposable; public sealed class UiStringPublicChromeUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Mobile/AndroidWrapperTests.cs`: public sealed class AndroidWrapperTests
 - `tests/ZeroCoolVenue.Tests/Features/Notifications/NotificationEndpointsTests.cs`: public sealed class NotificationEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Notifications/VenueAdminNotificationsTests.cs`: public sealed class VenueAdminNotificationsTests : TestContext
@@ -154,10 +178,12 @@
 - `tests/ZeroCoolVenue.Tests/Features/Platform/PlatformLandingTests.cs`: public sealed class PlatformLandingTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/DomainVerificationTests.cs`: public sealed class DomainVerificationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformAdminEndpointsTests.cs`: public sealed class PlatformAdminEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/PlatformLanguageServiceAndEndpointTests.cs`: public sealed class PlatformLanguageServiceAndEndpointTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminCmsEndpointsTests.cs`: public sealed class SuperAdminCmsEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDashboardTests.cs`: public sealed class SuperAdminDashboardTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminDomainVerificationPanelTests.cs`: public sealed class SuperAdminDomainVerificationPanelTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminHomepageEndpointsTests.cs`: public sealed class SuperAdminHomepageEndpointsTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminLanguagesUiTests.cs`: public sealed class SuperAdminLanguagesUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantCmsPanelTests.cs`: public sealed class SuperAdminTenantCmsPanelTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantDetailTests.cs`: public sealed class SuperAdminTenantDetailTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/PlatformAdmin/SuperAdminTenantHomepagePanelTests.cs`: public sealed class SuperAdminTenantHomepagePanelTests : TestContext
@@ -205,32 +231,40 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsBlockEditorCard.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsBlockRenderer.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPageView.razor`: @inject ICmsService CmsService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject ITenantThemeService TenantThemeService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager
-- `src/ZeroCoolVenue.Shared.UI/Features/Cms/DynamicCmsPage.razor`: @page "/{Slug}"
-- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService
-- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPageEditor.razor`: @page "/admin/pages/{Id:guid}" | @inject ICmsService CmsService
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/DynamicCmsPage.razor`: @page "/{Slug}" | @page "/{LangPrefix}/{Slug}" | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPageEditor.razor`: @page "/admin/pages/{Id:guid}" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPages.razor`: @page "/admin/pages" | @inject ICmsService CmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/MediaPickerModal.razor`: @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/VenueAdminGallery.razor`: @page "/admin/gallery" | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageEditorPanel.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Homepage/HomePageImageField.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/Homepage/VenueAdminHomepage.razor`: @page "/admin/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
+- `src/ZeroCoolVenue.Shared.UI/Features/Homepage/VenueAdminHomepage.razor`: @page "/admin/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/CatalogTranslationsPanel.razor`: @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/CmsPageTranslationEditor.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/HomePageTranslationEditor.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/LocalizedPageGuard.razor`: @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/SiteNavigationTranslationEditor.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/TranslationLanguageTabs.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Localization/VenueLanguageSettingsPanel.razor`: @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Notifications/VenueAdminNotifications.razor`: @page "/admin/notifications" | @inject INotificationService NotificationService
-- `src/ZeroCoolVenue.Shared.UI/Features/Payments/PaymentPage.razor`: @page "/payment" | @page "/pay-retainer" | @inject IPaymentService PaymentService | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Payments/PaymentPage.razor`: @page "/payment" | @page "/pay-retainer" | @page "/{LangPrefix}/payment" | @page "/{LangPrefix}/pay-retainer" | @inject IPaymentService PaymentService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Payments/VenueAdminPayments.razor`: @page "/admin/payments" | @inject IPaymentService PaymentService
-- `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/Availability.razor`: @page "/availability" | @inject IPipelineService PipelineService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/Availability.razor`: @page "/availability" | @page "/{LangPrefix}/availability" | @inject IPipelineService PipelineService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Pipeline/VenueAdminPipeline.razor`: @page "/admin/pipeline" | @inject IPipelineService PipelineService
 - `src/ZeroCoolVenue.Shared.UI/Features/Platform/PlatformLanding.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDashboard.razor`: @page "/superadmin" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminDomainVerificationPanel.razor`: @inject IDomainVerificationService DomainVerificationService | @inject IPlatformAdminService PlatformAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminLanguages.razor`: @page "/superadmin/languages" | @inject IPlatformLanguageService PlatformLanguageService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantCmsPanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/cms" | @inject IHomePageService HomePageService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantDetail.razor`: @page "/superadmin/tenants/{TenantId:guid}" | @inject IPlatformAdminService PlatformAdminService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantHomepagePanel.razor`: @page "/superadmin/tenants/{TenantId:guid}/homepage" | @inject IHomePageService HomePageService | @inject IGalleryMediaService GalleryMediaService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantNavigationEditor.razor`: @inject ICmsService CmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/PlatformAdmin/SuperAdminTenantPagesEditor.razor`: @inject ICmsService CmsService
 - `src/ZeroCoolVenue.Shared.UI/Features/Portal/CustomerPortal.razor`: @page "/portal" | @inject ICustomerPortalService CustomerPortalService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about"
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Faq.razor`: @page "/faq"
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject IHomePageService HomePageService | @inject ITenantThemeService TenantThemeService | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/About.razor`: @page "/about" | @page "/{LangPrefix}/about"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Faq.razor`: @page "/faq" | @page "/{LangPrefix}/faq"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/Home.razor`: @page "/" | @inject IHomePageService HomePageService | @inject ITenantThemeService TenantThemeService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeAboutUs.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeExperiences.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Home/HomeGalleryPreview.razor`
@@ -241,28 +275,29 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/GettingReadySuites.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingHero.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Pricing/PricingPackagesAndTerms.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PrivateEvents.razor`: @page "/private-events"
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/ThankYou.razor`: @page "/thank-you"
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings"
-- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @page "/pricing" | @inject IStorefrontCatalogService StorefrontCatalogService
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PrivateEvents.razor`: @page "/private-events" | @page "/{LangPrefix}/private-events"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/PublicGallery.razor`: @page "/gallery" | @page "/{LangPrefix}/gallery" | @inject IGalleryMediaService GalleryMediaService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/StorefrontSeoHead.razor`: @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/ThankYou.razor`: @page "/thank-you" | @page "/{LangPrefix}/thank-you"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/VenueAdminCatalog.razor`: @page "/admin/catalog" | @inject IStorefrontCatalogService StorefrontCatalogService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/Weddings.razor`: @page "/weddings" | @page "/{LangPrefix}/weddings"
+- `src/ZeroCoolVenue.Shared.UI/Features/Storefront/WeddingsEvents.razor`: @page "/weddings-events" | @page "/pricing" | @page "/{LangPrefix}/weddings-events" | @page "/{LangPrefix}/pricing" | @inject IStorefrontCatalogService StorefrontCatalogService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/SiteStyleStudioPanel.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Theming/VenueAdminDesignStudio.razor`: @page "/admin/design" | @inject IHomePageService HomePageService
-- `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @page "/{LangPrefix}/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
-- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService
+- `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminDashboard.razor`: @page "/admin" | @inject IVenueAdminService VenueAdminService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/VenueAdmin/VenueAdminNav.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/AccountPanel.razor`: @inject IServiceProvider Services
-- `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject ICmsService CmsService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager
-- `src/ZeroCoolVenue.Shared.UI/Layout/PageNotFound.razor`
+- `src/ZeroCoolVenue.Shared.UI/Layout/LanguageSwitcher.razor`: @inject IServiceProvider ServiceProvider | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Layout/MainLayout.razor`: @inject ITenantThemeService TenantThemeService | @inject IHomePageService HomePageService | @inject ICmsService CmsService | @inject IAuthorizationService AuthorizationService | @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Layout/PageNotFound.razor`: @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Layout/PlatformFooter.razor`
 - `src/ZeroCoolVenue.Shared.UI/Layout/PlatformHeader.razor`
-- `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`
-- `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`
+- `src/ZeroCoolVenue.Shared.UI/Layout/SiteFooter.razor`: @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Layout/SiteHeader.razor`: @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Web/Components/_Imports.razor`
-- `src/ZeroCoolVenue.Web/Components/App.razor`
+- `src/ZeroCoolVenue.Web/Components/App.razor`: @inject ILanguageContext LanguageContext
 - `src/ZeroCoolVenue.Web/Components/Routes.razor`
 
 ## SQL Schema

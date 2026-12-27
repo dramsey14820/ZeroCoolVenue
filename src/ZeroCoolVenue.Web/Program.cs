@@ -8,6 +8,7 @@ using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
@@ -25,6 +26,7 @@ using ZeroCoolVenue.Web.Features.Cms;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Homepage;
+using ZeroCoolVenue.Web.Features.Localization;
 using ZeroCoolVenue.Web.Features.Notifications;
 using ZeroCoolVenue.Web.Features.Payments;
 using ZeroCoolVenue.Web.Features.Pipeline;
@@ -118,6 +120,7 @@ public class Program
 
         builder.Services.AddSingleton<IDnsRecordLookup, DohDnsRecordLookup>();
         builder.Services.AddScoped<ITenantContext, TenantContext>();
+        builder.Services.AddScoped<ILanguageContext, LanguageContext>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantHostResolver, TenantHostResolver>();
         builder.Services.AddScoped<ICircuitUserAccessor, CircuitUserAccessor>();
@@ -202,6 +205,7 @@ public class Program
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
+        builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
@@ -215,6 +219,8 @@ public class Program
         builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
         builder.Services.AddScoped<IHomePageService, HomePageService>();
         builder.Services.AddScoped<ICmsService, CmsService>();
+        builder.Services.AddScoped<ILocalizationService, LocalizationService>();
+        builder.Services.AddScoped<IUiStringLocalizer, UiStringLocalizer>();
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();
@@ -235,6 +241,7 @@ public class Program
         app.UseForwardedHeaders();
         app.UseStaticFiles();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<LanguageResolutionMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();

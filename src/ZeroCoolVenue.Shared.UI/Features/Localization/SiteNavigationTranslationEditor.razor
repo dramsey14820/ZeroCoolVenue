@@ -1,0 +1,146 @@
+<section class="loc-editor" aria-labelledby="nav-trans-heading" data-testid="nav-translation-editor">
+    <div class="loc-editor__header">
+        <div>
+            <h2 id="nav-trans-heading">@LanguageDisplayName Navigation Labels</h2>
+            <p class="loc-editor__subtitle">
+                Translate menu link labels and footer column headings. Link URLs and visibility stay synced with the canonical English menu structure.
+            </p>
+        </div>
+    </div>
+
+    <div class="loc-panel">
+        <h3>Header Navigation Links</h3>
+        <div class="loc-field-grid">
+            @for (var i = 0; i < Model.HeaderLabels.Count; i++)
+            {
+                var idx = i;
+                var sourceLabel = idx < Model.SourceHeaderLabels.Count ? Model.SourceHeaderLabels[idx] : string.Empty;
+                <div class="loc-field">
+                    <label for="nav-trans-header-@idx">Header Link @(idx + 1)</label>
+                    <span class="loc-source-ref">English: @sourceLabel</span>
+                    <input id="nav-trans-header-@idx"
+                           type="text"
+                           maxlength="@SiteNavigationDefaults.MaxLabelLength"
+                           placeholder="@sourceLabel"
+                           data-testid="nav-trans-header-label-@idx"
+                           @bind="Model.HeaderLabels[idx]" />
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="loc-panel">
+        <h3>Primary Call-to-Action Button</h3>
+        <div class="loc-field">
+            <label for="nav-trans-cta">Primary CTA Label</label>
+            <span class="loc-source-ref">English: @Model.SourcePrimaryCtaLabel</span>
+            <input id="nav-trans-cta"
+                   type="text"
+                   maxlength="@SiteNavigationDefaults.MaxLabelLength"
+                   placeholder="@Model.SourcePrimaryCtaLabel"
+                   data-testid="nav-trans-cta-label"
+                   @bind="Model.PrimaryCtaLabel" />
+        </div>
+    </div>
+
+    @if (Model.UtilityLabels.Count > 0)
+    {
+        <div class="loc-panel">
+            <h3>Utility &amp; Account Links</h3>
+            <div class="loc-field-grid">
+                @for (var i = 0; i < Model.UtilityLabels.Count; i++)
+                {
+                    var idx = i;
+                    var sourceLabel = idx < Model.SourceUtilityLabels.Count ? Model.SourceUtilityLabels[idx] : string.Empty;
+                    <div class="loc-field">
+                        <label for="nav-trans-utility-@idx">Utility Link @(idx + 1)</label>
+                        <span class="loc-source-ref">English: @sourceLabel</span>
+                        <input id="nav-trans-utility-@idx"
+                               type="text"
+                               maxlength="@SiteNavigationDefaults.MaxLabelLength"
+                               placeholder="@sourceLabel"
+                               data-testid="nav-trans-utility-label-@idx"
+                               @bind="Model.UtilityLabels[idx]" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.FooterColumns.Count > 0)
+    {
+        <div class="loc-panel">
+            <h3>Footer Columns</h3>
+            <div class="loc-footer-stack">
+                @for (var c = 0; c < Model.FooterColumns.Count; c++)
+                {
+                    var colIdx = c;
+                    var col = Model.FooterColumns[colIdx];
+                    <article class="loc-footer-card">
+                        <div class="loc-field">
+                            <label for="nav-trans-fcol-@colIdx">Column @(colIdx + 1) Heading</label>
+                            <span class="loc-source-ref">English: @col.SourceHeading</span>
+                            <input id="nav-trans-fcol-@colIdx"
+                                   type="text"
+                                   maxlength="@SiteNavigationDefaults.MaxLabelLength"
+                                   placeholder="@col.SourceHeading"
+                                   data-testid="nav-trans-footer-heading-@colIdx"
+                                   @bind="col.Heading" />
+                        </div>
+
+                        <div class="loc-field-grid">
+                            @for (var l = 0; l < col.LinkLabels.Count; l++)
+                            {
+                                var linkIdx = l;
+                                var srcLink = linkIdx < col.SourceLinkLabels.Count ? col.SourceLinkLabels[linkIdx] : string.Empty;
+                                <div class="loc-field">
+                                    <label for="nav-trans-fcol-@colIdx-link-@linkIdx">Link @(linkIdx + 1)</label>
+                                    <span class="loc-source-ref">English: @srcLink</span>
+                                    <input id="nav-trans-fcol-@colIdx-link-@linkIdx"
+                                           type="text"
+                                           maxlength="@SiteNavigationDefaults.MaxLabelLength"
+                                           placeholder="@srcLink"
+                                           @bind="col.LinkLabels[linkIdx]" />
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="loc-actions">
+        <button type="button"
+                class="btn-luxury btn-luxury--outline"
+                data-testid="nav-trans-save-draft-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveDraft.InvokeAsync()">
+            @(IsBusy ? "Saving..." : "Save Translation Draft")
+        </button>
+        <button type="button"
+                class="btn-luxury"
+                data-testid="nav-trans-publish-btn"
+                disabled="@IsBusy"
+                @onclick="() => OnSaveAndPublish.InvokeAsync()">
+            @(IsBusy ? "Publishing..." : "Save & Publish Translation")
+        </button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public SiteNavigationTranslationEditorModel Model { get; set; } = default!;
+
+    [Parameter]
+    public string LanguageDisplayName { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveDraft { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaveAndPublish { get; set; }
+}

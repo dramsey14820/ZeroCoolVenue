@@ -1,0 +1,116 @@
+@if (Statuses.Count > 1)
+{
+    <section class="loc-tabs-shell" aria-label="Content language tabs" data-testid="translation-language-tabs">
+        <div class="loc-tabs-bar" role="tablist" aria-label="Choose content language">
+            @foreach (var status in Statuses)
+            {
+                var isDefault = string.Equals(status.CultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+                var isSelected = string.Equals(status.CultureCode, ActiveCultureCode, StringComparison.OrdinalIgnoreCase);
+                var isUnsaved = UnsavedCultures is not null && UnsavedCultures.Contains(status.CultureCode);
+                var statusLabel = GetCompletenessLabel(status, isDefault);
+                var statusModifier = GetCompletenessModifier(status, isDefault);
+
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(isSelected ? "true" : "false")"
+                        class="loc-tab @(isSelected ? "loc-tab--active" : string.Empty)"
+                        data-testid="lang-tab-@status.CultureCode"
+                        @onclick="() => HandleSelectAsync(status.CultureCode)">
+                    <span class="loc-tab__names">
+                        <strong class="loc-tab__english">@status.EnglishName</strong>
+                        @if (!isDefault && !string.Equals(status.NativeName, status.EnglishName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <span class="loc-tab__native">@status.NativeName</span>
+                        }
+                    </span>
+
+                    <span class="loc-tab__badges">
+                        <span class="loc-pill @statusModifier" data-testid="tab-status-@status.CultureCode">@statusLabel</span>
+
+                        @if (status.IsStale && !isDefault)
+                        {
+                            <span class="loc-pill loc-pill--stale" data-testid="tab-stale-@status.CultureCode">Out of date</span>
+                        }
+
+                        @if (isUnsaved)
+                        {
+                            <span class="loc-pill loc-pill--unsaved" data-testid="tab-unsaved-@status.CultureCode">Unsaved</span>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+
+        @if (!IsDefaultActive)
+        {
+            <p class="loc-fallback-hint" data-testid="translation-fallback-hint">
+                Blank fields fall back to English (en-US) on the public site. Saving a translation never alters English content.
+            </p>
+
+            @if (ActiveStatus?.IsStale == true)
+            {
+                <p class="loc-stale-banner" role="status" data-testid="translation-stale-banner">
+                    Possibly out of date — English source content changed after this translation was saved. Review changes below and save to clear this notice.
+                </p>
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<ContentTranslationStatusDto> Statuses { get; set; } = [];
+
+    [Parameter]
+    public string ActiveCultureCode { get; set; } = LocalizationDefaults.DefaultCultureCode;
+
+    [Parameter]
+    public IReadOnlySet<string>? UnsavedCultures { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSelectCulture { get; set; }
+
+    private bool IsDefaultActive =>
+        string.Equals(ActiveCultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+    private ContentTranslationStatusDto? ActiveStatus =>
+        Statuses.FirstOrDefault(s => string.Equals(s.CultureCode, ActiveCultureCode, StringComparison.OrdinalIgnoreCase));
+
+    private async Task HandleSelectAsync(string cultureCode)
+    {
+        if (OnSelectCulture.HasDelegate)
+        {
+            await OnSelectCulture.InvokeAsync(cultureCode);
+        }
+    }
+
+    private static string GetCompletenessLabel(ContentTranslationStatusDto status, bool isDefault)
+    {
+        if (isDefault)
+        {
+            return "Source";
+        }
+
+        return status.Completeness switch
+        {
+            TranslationCompletenessStatuses.Complete => "Translated",
+            TranslationCompletenessStatuses.Partial => "Draft",
+            _ => "Fallback"
+        };
+    }
+
+    private static string GetCompletenessModifier(ContentTranslationStatusDto status, bool isDefault)
+    {
+        if (isDefault)
+        {
+            return "loc-pill--source";
+        }
+
+        return status.Completeness switch
+        {
+            TranslationCompletenessStatuses.Complete => "loc-pill--complete",
+            TranslationCompletenessStatuses.Partial => "loc-pill--partial",
+            _ => "loc-pill--fallback"
+        };
+    }
+}

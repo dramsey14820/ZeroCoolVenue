@@ -75,6 +75,54 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_gallery_media_tenant_scope_published ON gallery_media (tenant_id, usage_scope, is_published, sort_order);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlLocalizationSchemaStatements =
+    [
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS localization_config_json jsonb NOT NULL DEFAULT '{{}}'::jsonb;",
+        """
+        CREATE TABLE IF NOT EXISTS supported_languages (
+            id uuid NOT NULL PRIMARY KEY,
+            culture_code character varying(32) NOT NULL,
+            parent_culture_code character varying(32) NULL,
+            english_name character varying(100) NOT NULL,
+            native_name character varying(100) NOT NULL,
+            url_prefix character varying(20) NOT NULL DEFAULT '',
+            is_default boolean NOT NULL DEFAULT FALSE,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            sort_order integer NOT NULL DEFAULT 0,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_supported_languages_culture_code ON supported_languages (culture_code);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_supported_languages_url_prefix ON supported_languages (url_prefix);",
+        """
+        CREATE TABLE IF NOT EXISTS content_translations (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            entity_type character varying(40) NOT NULL,
+            entity_id uuid NOT NULL,
+            culture_code character varying(32) NOT NULL,
+            draft_payload_json jsonb NOT NULL DEFAULT '{{}}'::jsonb,
+            published_payload_json jsonb NULL,
+            is_stale boolean NOT NULL DEFAULT FALSE,
+            source_updated_at_utc timestamp with time zone NULL,
+            updated_at_utc timestamp with time zone NOT NULL,
+            published_at_utc timestamp with time zone NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_content_translations_tenant_entity_culture ON content_translations (tenant_id, entity_type, entity_id, culture_code);",
+        "CREATE INDEX IF NOT EXISTS ix_content_translations_culture ON content_translations (culture_code);",
+        """
+        CREATE TABLE IF NOT EXISTS ui_string_translations (
+            id uuid NOT NULL PRIMARY KEY,
+            culture_code character varying(32) NOT NULL,
+            string_key character varying(120) NOT NULL,
+            value character varying(2000) NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_ui_string_translations_culture_key ON ui_string_translations (culture_code, string_key);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -132,7 +180,14 @@ public static partial class DatabaseInitializer
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
+
+            foreach (var statement in NpgsqlLocalizationSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
         }
+
+        await LocalizationSeeder.SeedDefaultLanguagesAsync(dbContext, timeProvider, cancellationToken);
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         await IdentitySeeder.SeedRolesAsync(roleManager, cancellationToken);

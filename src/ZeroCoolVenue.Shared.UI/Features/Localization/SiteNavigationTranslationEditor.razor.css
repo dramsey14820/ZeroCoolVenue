@@ -1,0 +1,82 @@
+.loc-editor {
+    display: grid;
+    gap: var(--space-lg);
+}
+
+.loc-editor__header h2 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.loc-editor__subtitle {
+    margin: var(--space-xs) 0 0;
+    color: var(--brand-text-soft);
+    font-size: 0.92rem;
+}
+
+.loc-panel {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--card-radius);
+    background-color: var(--brand-secondary);
+    border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.loc-panel h3 {
+    margin: 0;
+    color: var(--brand-primary);
+}
+
+.loc-footer-stack {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.loc-footer-card {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    border-radius: 1rem;
+    background-color: var(--surface-warm);
+}
+
+.loc-field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-md);
+}
+
+.loc-field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+}
+
+.loc-field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--brand-text);
+}
+
+.loc-source-ref {
+    font-size: 0.82rem;
+    color: var(--brand-text-soft);
+}
+
+.loc-field input {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--brand-text) 18%, transparent);
+    background-color: var(--brand-secondary);
+    color: var(--brand-text);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+}
+
+.loc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}

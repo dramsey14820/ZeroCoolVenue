@@ -1,7 +1,12 @@
 @page "/weddings-events"
 @page "/pricing"
+@page "/{LangPrefix}/weddings-events"
+@page "/{LangPrefix}/pricing"
 @using ZeroCoolVenue.Shared.UI.Features.Storefront.Pricing
 @inject IStorefrontCatalogService StorefrontCatalogService
+@inject IServiceProvider ServiceProvider
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
 
 @if (_snapshot is not null)
 {
@@ -53,24 +58,24 @@
         <section class="availability-response pricing-shell" id="pricing-availability-response" hidden aria-live="polite">
             <div class="availability-response__available" id="pricing-availability-available" hidden>
                 <div class="availability-response__lead">
-                    <p class="eyebrow eyebrow--light">Date Availability</p>
-                    <h2>Good news, your date is available!</h2>
+                    <p class="eyebrow eyebrow--light">@Ui(UiStringKeys.PricingDateAvailability)</p>
+                    <h2>@Ui(UiStringKeys.PricingDateAvailableHeading)</h2>
                     <p class="availability-response__summary">
                         Let&apos;s make sure it&apos;s yours before someone else books it.
                     </p>
                     <p class="availability-response__note">Dates are booked on a first-come basis.</p>
                 </div>
                 <div class="availability-response__actions">
-                    <a class="btn-luxury btn-luxury--gold" id="available-book-tour" href="/book-a-tour">Book a Tour</a>
-                    <a class="btn-ghost-light" id="available-reserve-date" href="/payment">Reserve This Date</a>
-                    <a class="btn-ghost-light" id="available-inquire-date" href="/availability">Inquire About This Date</a>
+                    <a class="btn-luxury btn-luxury--gold" id="available-book-tour" href="@LocalizeHref("/book-a-tour")">@Ui(UiStringKeys.GalleryBookTour)</a>
+                    <a class="btn-ghost-light" id="available-reserve-date" href="@LocalizeHref("/payment")">@Ui(UiStringKeys.PricingReserveDate)</a>
+                    <a class="btn-ghost-light" id="available-inquire-date" href="@LocalizeHref("/availability")">@Ui(UiStringKeys.PricingInquireDate)</a>
                 </div>
             </div>
 
             <div class="availability-response__unavailable" id="pricing-availability-unavailable" hidden>
                 <div class="availability-response__lead">
-                    <p class="eyebrow">Date Availability</p>
-                    <h2>That date has been reserved.</h2>
+                    <p class="eyebrow">@Ui(UiStringKeys.PricingDateAvailability)</p>
+                    <h2>@Ui(UiStringKeys.PricingDateReservedHeading)</h2>
                     <p class="availability-response__summary">
                         But don&apos;t worry, we still have beautiful dates nearby that may be perfect for you.
                     </p>
@@ -81,16 +86,16 @@
 
                 <div class="nearby-dates-panel">
                     <div class="nearby-dates-panel__header">
-                        <h3>Nearby available dates</h3>
+                        <h3>@Ui(UiStringKeys.PricingNearbyAvailable)</h3>
                         <p>Select one of these suggestions to continue smoothly.</p>
                     </div>
                     <div class="nearby-dates-panel__list" id="nearby-date-options"></div>
                 </div>
 
                 <div class="availability-response__actions">
-                    <button class="btn-luxury" id="availability-find-another" type="button">Find Another Date</button>
-                    <a class="btn-ghost-dark" id="availability-tour-anyway" href="/book-a-tour">Book a Tour Anyway</a>
-                    <a class="btn-ghost-dark" id="availability-inquire-anyway" href="/availability">Inquire About Another Date</a>
+                    <button class="btn-luxury" id="availability-find-another" type="button">@Ui(UiStringKeys.PricingFindAnotherDate)</button>
+                    <a class="btn-ghost-dark" id="availability-tour-anyway" href="@LocalizeHref("/book-a-tour")">Book a Tour Anyway</a>
+                    <a class="btn-ghost-dark" id="availability-inquire-anyway" href="@LocalizeHref("/availability")">Inquire About Another Date</a>
                 </div>
             </div>
         </section>
@@ -109,8 +114,20 @@
                                  BalanceDueDaysBeforeEvent="@_snapshot.Profile.BalanceDueDaysBeforeEvent" />
     }
 </div>
+</LocalizedPageGuard>
 
 @code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
+
+    private string LocalizeHref(string href)
+    {
+        var languageContext = ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+        return LocalizationPathHelper.BuildLocalizedPath(href, languageContext?.CurrentUrlPrefix);
+    }
+
     private StorefrontSnapshotResponse? _snapshot;
     private string? _errorMessage;
 

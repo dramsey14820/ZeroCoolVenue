@@ -4,6 +4,7 @@
 @inject ICmsService CmsService
 @inject IAuthorizationService AuthorizationService
 @inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
 
 @if (CmsRenderHelpers.IsSafeHref(_theme?.FaviconUrl))
 {
@@ -35,21 +36,22 @@ else
                     HeaderCssClass="@HeaderCssClass"
                     HeaderVariant="@_theme?.HeaderVariant"
                     CurrentPath="@ActiveNavPath"
+                    UrlPrefix="@CurrentUrlPrefix"
                     Navigation="@EffectiveNavigation"
                     AccountUser="_accountUser"
                     ShowPrimaryCta="@ShowPrimaryCta" />
 
         <div class="mobile-drawer-backdrop" data-drawer-close hidden></div>
-        <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true" inert>
+        <aside id="site-mobile-drawer" class="mobile-drawer" aria-label="@Ui(UiStringKeys.NavMobileAria)" aria-hidden="true" inert>
             <div class="mobile-drawer__header">
                 <span class="mobile-drawer__brand">@VenueName</span>
-                <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="Close navigation menu">&times;</button>
+                <button type="button" class="mobile-drawer__close" data-drawer-close aria-label="@Ui(UiStringKeys.NavCloseMenu)">&times;</button>
             </div>
 
-            <nav class="mobile-drawer__nav" aria-label="Mobile primary navigation">
+            <nav class="mobile-drawer__nav" aria-label="@Ui(UiStringKeys.NavMobilePrimaryAria)">
                 @foreach (var link in VisibleHeaderLinks)
                 {
-                    <a href="@link.Href"
+                    <a href="@LocalizeHref(link.Href)"
                        class="@GetNavLinkClass(link.Href)"
                        aria-current="@GetAriaCurrent(link.Href)"
                        target="@GetTarget(link)"
@@ -66,15 +68,17 @@ else
                     }
                     @foreach (var link in VisibleUtilityLinks)
                     {
-                        <a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
+                        <a href="@LocalizeHref(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a>
                     }
                 </div>
             }
 
+            <LanguageSwitcher Variant="drawer" />
+
             @if (VisiblePrimaryCta is not null)
             {
                 <a class="mobile-drawer__cta btn-luxury btn-luxury--gold"
-                   href="@VisiblePrimaryCta.Href"
+                   href="@LocalizeHref(VisiblePrimaryCta.Href)"
                    target="@GetTarget(VisiblePrimaryCta)"
                    rel="@GetRel(VisiblePrimaryCta)">@VisiblePrimaryCta.Label</a>
             }
@@ -94,7 +98,8 @@ else
                     ContactPhone="@_homePage?.ContactPhone"
                     ContactEmail="@_homePage?.ContactEmail"
                     FooterColumns="@EffectiveNavigation.FooterColumns"
-                    FooterVariant="@_theme?.FooterVariant" />
+                    FooterVariant="@_theme?.FooterVariant"
+                    UrlPrefix="@CurrentUrlPrefix" />
 
         @if (_isPreviewMode)
         {
@@ -151,6 +156,19 @@ else
 
     private string? CityStateZip => _homePage?.CityStateZip?.Trim();
 
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private string CurrentUrlPrefix => LanguageContext?.CurrentUrlPrefix ?? string.Empty;
+
+    private IReadOnlyList<SupportedLanguageDto> EnabledLanguages =>
+        LanguageContext?.EnabledLanguages ?? [ZeroCoolVenue.Shared.UI.Features.Localization.LanguageContext.DefaultEnglishLanguage];
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
+
+    private string LocalizeHref(string href) =>
+        LocalizationPathHelper.BuildLocalizedPath(href, CurrentUrlPrefix);
+
     private string CurrentPath
     {
         get
@@ -163,7 +181,8 @@ else
             }
 
             var trimmed = relative.Trim('/');
-            return string.IsNullOrEmpty(trimmed) ? "/" : $"/{trimmed}";
+            var rawPath = string.IsNullOrEmpty(trimmed) ? "/" : $"/{trimmed}";
+            return LocalizationPathHelper.ParsePath(rawPath, EnabledLanguages).LogicalPath;
         }
     }
 

@@ -1,0 +1,603 @@
+@page "/superadmin/languages"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IPlatformLanguageService PlatformLanguageService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>Supported Languages | Platform Administration</PageTitle>
+
+<section class="salang-page" aria-labelledby="salang-heading">
+    <header class="salang-header" data-testid="superadmin-languages-hero">
+        <div class="salang-header__intro">
+            <p class="salang-eyebrow">Platform Administration</p>
+            <h1 id="salang-heading">Supported Languages &amp; UI Strings</h1>
+            <p class="salang-subtitle">
+                Add new BCP 47 languages with regional fallback chains, activate or deactivate languages safely, and customize fixed public UI chrome strings without redeploying.
+            </p>
+        </div>
+        <div class="salang-header__actions">
+            <a class="btn-luxury btn-luxury--outline" href="/superadmin" data-testid="salang-back-link">Back to Platform Admin</a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="salang-banner salang-banner--success" role="status" data-testid="salang-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="salang-banner salang-banner--error" role="alert" data-testid="salang-error">@_errorMessage</p>
+    }
+
+    <section class="salang-panel" aria-labelledby="salang-list-heading">
+        <div class="salang-panel__header">
+            <div>
+                <h2 id="salang-list-heading">Configured Platform Languages (@_languages.Count)</h2>
+                <p class="salang-panel__hint">
+                    Deactivating a language preserves all existing venue translations while removing it from public storefronts and dropdowns. Languages with existing translations cannot be hard-deleted.
+                </p>
+            </div>
+        </div>
+
+        @if (_languages.Count == 0)
+        {
+            <p class="salang-empty">No languages configured yet.</p>
+        }
+        else
+        {
+            <div class="salang-grid" data-testid="salang-list">
+                @foreach (var lang in _languages)
+                {
+                    var canDelete = !lang.IsDefault && lang.ContentTranslationCount == 0 && lang.UiStringOverrideCount == 0;
+                    var prefixDisplay = lang.IsDefault || string.IsNullOrWhiteSpace(lang.UrlPrefix)
+                        ? "/ (default)"
+                        : $"/{lang.UrlPrefix}/";
+                    var fallbackDisplay = BuildFallbackDisplay(lang);
+
+                    <article class="salang-item" data-testid="salang-row-@lang.CultureCode">
+                        <div class="salang-item__top">
+                            <div>
+                                <h3>@lang.EnglishName</h3>
+                                <p class="salang-item__native">@lang.NativeName &middot; <code>@lang.CultureCode</code> &middot; <code>@prefixDisplay</code></p>
+                            </div>
+                            <span class="salang-pill @(lang.IsActive ? "salang-pill--active" : "salang-pill--inactive")"
+                                  data-testid="salang-status-@lang.CultureCode">
+                                @(lang.IsDefault ? "Default (Active)" : lang.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </div>
+
+                        <dl class="salang-meta">
+                            <div>
+                                <dt>Fallback Chain</dt>
+                                <dd data-testid="salang-chain-@lang.CultureCode">@fallbackDisplay</dd>
+                            </div>
+                            <div>
+                                <dt>Venue Content Variants</dt>
+                                <dd data-testid="salang-content-count-@lang.CultureCode">@lang.ContentTranslationCount</dd>
+                            </div>
+                            <div>
+                                <dt>UI Chrome Overrides</dt>
+                                <dd data-testid="salang-ui-count-@lang.CultureCode">@lang.UiStringOverrideCount</dd>
+                            </div>
+                        </dl>
+
+                        <div class="salang-item__actions">
+                            @if (_uiStringLocalizer is not null)
+                            {
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="salang-strings-btn-@lang.CultureCode"
+                                        disabled="@_isBusy"
+                                        @onclick="() => SelectUiStringsLanguageAsync(lang)">
+                                    Manage UI Strings
+                                </button>
+                            }
+
+                            @if (!lang.IsDefault)
+                            {
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="salang-toggle-@lang.CultureCode"
+                                        disabled="@_isBusy"
+                                        @onclick="() => HandleToggleStatusAsync(lang)">
+                                    @(lang.IsActive ? "Deactivate" : "Activate")
+                                </button>
+
+                                <button type="button"
+                                        class="salang-danger-btn"
+                                        data-testid="salang-delete-@lang.CultureCode"
+                                        disabled="@(_isBusy || !canDelete)"
+                                        title="@(canDelete ? "Delete unused language" : "Cannot hard-delete a language with existing content or UI overrides; deactivate it instead.")"
+                                        @onclick="() => HandleDeleteAsync(lang)">
+                                    Delete
+                                </button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="salang-panel" aria-labelledby="salang-add-heading">
+        <div class="salang-panel__header">
+            <div>
+                <h2 id="salang-add-heading">Add Supported Language</h2>
+                <p class="salang-panel__hint">
+                    Choose a BCP 47 culture code and optional parent language so regional variants inherit parent translations before English (for example, <code>es-HN</code> &rarr; <code>es-US</code> &rarr; <code>en-US</code>).
+                </p>
+            </div>
+        </div>
+
+        <form class="salang-form" data-testid="salang-add-form" @onsubmit="HandleCreateLanguageAsync" @onsubmit:preventDefault="true">
+            <div class="salang-form-grid">
+                <div class="salang-field">
+                    <label for="salang-culture">BCP 47 Culture Code</label>
+                    <input id="salang-culture"
+                           type="text"
+                           required
+                           maxlength="20"
+                           placeholder="es-HN"
+                           data-testid="salang-input-culture"
+                           @bind="_newCultureCode" />
+                </div>
+
+                <div class="salang-field">
+                    <label for="salang-parent">Parent Fallback Language (optional)</label>
+                    <select id="salang-parent" data-testid="salang-input-parent" @bind="_newParentCultureCode">
+                        <option value="">None (falls back directly to English)</option>
+                        @foreach (var activeLang in _languages.Where(l => l.IsActive))
+                        {
+                            <option value="@activeLang.CultureCode">@activeLang.EnglishName (@activeLang.CultureCode)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="salang-field">
+                    <label for="salang-english">English Display Name</label>
+                    <input id="salang-english"
+                           type="text"
+                           required
+                           maxlength="120"
+                           placeholder="Spanish (Honduras)"
+                           data-testid="salang-input-english"
+                           @bind="_newEnglishName" />
+                </div>
+
+                <div class="salang-field">
+                    <label for="salang-native">Native Display Name</label>
+                    <input id="salang-native"
+                           type="text"
+                           required
+                           maxlength="120"
+                           placeholder="Español (Honduras)"
+                           data-testid="salang-input-native"
+                           @bind="_newNativeName" />
+                </div>
+
+                <div class="salang-field">
+                    <label for="salang-prefix">URL Path Prefix</label>
+                    <input id="salang-prefix"
+                           type="text"
+                           required
+                           maxlength="32"
+                           placeholder="es-hn"
+                           data-testid="salang-input-prefix"
+                           @bind="_newUrlPrefix" />
+                </div>
+            </div>
+
+            <div class="salang-actions">
+                <button type="submit"
+                        class="btn-luxury"
+                        data-testid="salang-add-btn"
+                        disabled="@_isBusy">
+                    @(_isSubmitting ? "Adding Language..." : "Add Language")
+                </button>
+            </div>
+        </form>
+    </section>
+
+    @if (_selectedStringsLanguage is not null && _uiStringLocalizer is not null)
+    {
+        <section class="salang-panel" aria-labelledby="salang-strings-heading" data-testid="salang-strings-panel">
+            <div class="salang-panel__header">
+                <div>
+                    <h2 id="salang-strings-heading">UI Chrome Strings: @_selectedStringsLanguage.EnglishName (@_selectedStringsLanguage.CultureCode)</h2>
+                    <p class="salang-panel__hint">
+                        Leave an override blank to inherit from the fallback chain (@BuildFallbackDisplay(_selectedStringsLanguage)). Saving updates live storefronts immediately.
+                    </p>
+                </div>
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        @onclick="CloseStringsPanel">
+                    Close Strings
+                </button>
+            </div>
+
+            <div class="salang-field">
+                <label for="salang-strings-filter">Filter UI String Keys or Text</label>
+                <input id="salang-strings-filter"
+                       type="text"
+                       placeholder="Search by key, category, or English text..."
+                       data-testid="salang-strings-filter"
+                       @bind="_stringFilter"
+                       @bind:event="oninput" />
+            </div>
+
+            <div class="salang-strings-list">
+                @foreach (var entry in FilteredUiStrings)
+                {
+                    var key = entry.Key;
+                    var draftValue = _stringEditBuffers.TryGetValue(key, out var buffered) ? buffered : (entry.OverrideValue ?? string.Empty);
+
+                    <article class="salang-str-row" @key="key" data-testid="salang-str-row-@key">
+                        <div class="salang-str-info">
+                            <code>@key</code>
+                            <span class="salang-str-source">English: @entry.EnglishDefault</span>
+                            <span class="salang-str-effective">
+                                Effective: <strong>@entry.EffectiveValue</strong>
+                                <span class="salang-pill salang-pill--neutral" data-testid="salang-str-resolved-@key">@entry.ResolvedFromCulture</span>
+                            </span>
+                        </div>
+
+                        <div class="salang-str-controls">
+                            <input type="text"
+                                   maxlength="1000"
+                                   aria-label="Override for @key"
+                                   placeholder="@entry.EffectiveValue"
+                                   value="@draftValue"
+                                   data-testid="salang-str-input-@key"
+                                   @oninput="e => _stringEditBuffers[key] = e.Value?.ToString() ?? string.Empty" />
+
+                            <button type="button"
+                                    class="btn-luxury"
+                                    data-testid="salang-str-save-@key"
+                                    disabled="@_isBusy"
+                                    @onclick="() => HandleSaveUiStringAsync(key)">
+                                Save
+                            </button>
+
+                            @if (!string.IsNullOrWhiteSpace(entry.OverrideValue))
+                            {
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="salang-str-clear-@key"
+                                        disabled="@_isBusy"
+                                        @onclick="() => HandleClearUiStringAsync(key)">
+                                    Clear
+                                </button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    private IUiStringLocalizer? _uiStringLocalizer;
+    private IReadOnlyList<PlatformLanguageSummaryDto> _languages = [];
+    private PlatformLanguageSummaryDto? _selectedStringsLanguage;
+    private IReadOnlyList<UiStringEntryDto> _uiStrings = [];
+    private readonly Dictionary<string, string> _stringEditBuffers = new(StringComparer.Ordinal);
+    private string _stringFilter = string.Empty;
+
+    private string _newCultureCode = string.Empty;
+    private string _newParentCultureCode = string.Empty;
+    private string _newEnglishName = string.Empty;
+    private string _newNativeName = string.Empty;
+    private string _newUrlPrefix = string.Empty;
+
+    private bool _isSubmitting;
+    private bool _isMutating;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private bool _isBusy => _isSubmitting || _isMutating;
+
+    private IEnumerable<UiStringEntryDto> FilteredUiStrings =>
+        string.IsNullOrWhiteSpace(_stringFilter)
+            ? _uiStrings
+            : _uiStrings.Where(s =>
+                s.Key.Contains(_stringFilter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || s.Category.Contains(_stringFilter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || s.EnglishDefault.Contains(_stringFilter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || s.EffectiveValue.Contains(_stringFilter.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _uiStringLocalizer = ServiceProvider.GetService(typeof(IUiStringLocalizer)) as IUiStringLocalizer;
+        await LoadLanguagesAsync();
+    }
+
+    private async Task LoadLanguagesAsync()
+    {
+        var result = await PlatformLanguageService.GetLanguagesAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _languages = result.Value;
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load supported languages.";
+        }
+    }
+
+    private async Task HandleCreateLanguageAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSubmitting = true;
+
+        try
+        {
+            var result = await PlatformLanguageService.CreateLanguageAsync(
+                new CreateSupportedLanguageRequest(
+                    CultureCode: _newCultureCode,
+                    ParentCultureCode: string.IsNullOrWhiteSpace(_newParentCultureCode) ? null : _newParentCultureCode,
+                    EnglishName: _newEnglishName,
+                    NativeName: _newNativeName,
+                    UrlPrefix: _newUrlPrefix),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _statusMessage = $"Added '{result.Value.EnglishName}' ({result.Value.CultureCode}) with URL prefix '/{result.Value.UrlPrefix}/'.";
+                _newCultureCode = string.Empty;
+                _newParentCultureCode = string.Empty;
+                _newEnglishName = string.Empty;
+                _newNativeName = string.Empty;
+                _newUrlPrefix = string.Empty;
+                await LoadLanguagesAsync();
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to add supported language.";
+            }
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task HandleToggleStatusAsync(PlatformLanguageSummaryDto language)
+    {
+        if (_isBusy || language.IsDefault)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var targetActive = !language.IsActive;
+            var result = await PlatformLanguageService.SetLanguageStatusAsync(
+                language.Id,
+                new SetLanguageStatusRequest(targetActive),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _statusMessage = targetActive
+                    ? $"Activated '{language.EnglishName}' ({language.CultureCode})."
+                    : $"Deactivated '{language.EnglishName}' ({language.CultureCode}). Existing translations have been preserved.";
+                await LoadLanguagesAsync();
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to update language status.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleDeleteAsync(PlatformLanguageSummaryDto language)
+    {
+        if (_isBusy || language.IsDefault)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await PlatformLanguageService.DeleteLanguageAsync(language.Id, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                if (_selectedStringsLanguage?.Id == language.Id)
+                {
+                    CloseStringsPanel();
+                }
+
+                _statusMessage = $"Deleted unused language '{language.EnglishName}' ({language.CultureCode}).";
+                await LoadLanguagesAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to delete language.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task SelectUiStringsLanguageAsync(PlatformLanguageSummaryDto language)
+    {
+        if (_uiStringLocalizer is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _selectedStringsLanguage = language;
+        _stringFilter = string.Empty;
+        await ReloadSelectedUiStringsAsync();
+    }
+
+    private void CloseStringsPanel()
+    {
+        _selectedStringsLanguage = null;
+        _uiStrings = [];
+        _stringEditBuffers.Clear();
+    }
+
+    private async Task ReloadSelectedUiStringsAsync()
+    {
+        if (_uiStringLocalizer is null || _selectedStringsLanguage is null)
+        {
+            return;
+        }
+
+        var result = await _uiStringLocalizer.GetUiStringsForCultureAsync(
+            _selectedStringsLanguage.CultureCode,
+            CancellationToken.None);
+
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _uiStrings = result.Value;
+            _stringEditBuffers.Clear();
+            foreach (var entry in _uiStrings)
+            {
+                _stringEditBuffers[entry.Key] = entry.OverrideValue ?? string.Empty;
+            }
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load UI strings.";
+        }
+    }
+
+    private async Task HandleSaveUiStringAsync(string key)
+    {
+        if (_uiStringLocalizer is null || _selectedStringsLanguage is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            _stringEditBuffers.TryGetValue(key, out var val);
+            var result = await _uiStringLocalizer.UpsertUiStringAsync(
+                new UpsertUiStringRequest(_selectedStringsLanguage.CultureCode, key, val),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _statusMessage = $"Saved UI string '{key}' for {_selectedStringsLanguage.CultureCode}.";
+                await ReloadSelectedUiStringsAsync();
+                await LoadLanguagesAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save UI string override.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task HandleClearUiStringAsync(string key)
+    {
+        if (_uiStringLocalizer is null || _selectedStringsLanguage is null || _isBusy)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isMutating = true;
+
+        try
+        {
+            var result = await _uiStringLocalizer.UpsertUiStringAsync(
+                new UpsertUiStringRequest(_selectedStringsLanguage.CultureCode, key, null),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _statusMessage = $"Cleared override for '{key}' on {_selectedStringsLanguage.CultureCode}.";
+                await ReloadSelectedUiStringsAsync();
+                await LoadLanguagesAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to clear UI string override.";
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private string BuildFallbackDisplay(PlatformLanguageSummaryDto language)
+    {
+        if (language.IsDefault)
+        {
+            return "en-US (canonical source)";
+        }
+
+        var byCode = _languages.ToDictionary(l => l.CultureCode, StringComparer.OrdinalIgnoreCase);
+        var parts = new List<string>();
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var current = language;
+
+        for (var depth = 0; depth < 5 && current is not null; depth++)
+        {
+            if (!visited.Add(current.CultureCode))
+            {
+                break;
+            }
+
+            parts.Add(current.CultureCode);
+            if (string.Equals(current.CultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Join(" \u2192 ", parts);
+            }
+
+            if (!string.IsNullOrWhiteSpace(current.ParentCultureCode)
+                && byCode.TryGetValue(current.ParentCultureCode, out var parent))
+            {
+                current = parent;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        if (!visited.Contains(LocalizationDefaults.DefaultCultureCode))
+        {
+            parts.Add(LocalizationDefaults.DefaultCultureCode);
+        }
+
+        return string.Join(" \u2192 ", parts);
+    }
+}

@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @inject ICmsService CmsService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Navigation &amp; Menu Editor</PageTitle>
 
@@ -55,6 +56,21 @@
 
     @if (_editor is not null)
     {
+        <TranslationLanguageTabs Statuses="_translationStatuses"
+                                 ActiveCultureCode="@_activeCultureCode"
+                                 UnsavedCultures="GetUnsavedCultures()"
+                                 OnSelectCulture="HandleSelectCultureAsync" />
+
+        @if (!IsEnglishActive && ActiveTranslationEditor is not null)
+        {
+            <SiteNavigationTranslationEditor Model="ActiveTranslationEditor"
+                                             LanguageDisplayName="@ActiveLanguageDisplayName"
+                                             IsBusy="_isSavingTranslation"
+                                             OnSaveDraft="() => HandleSaveTranslationAsync(publishImmediately: false)"
+                                             OnSaveAndPublish="() => HandleSaveTranslationAsync(publishImmediately: true)" />
+        }
+        else
+        {
         <section class="nav-live-preview" aria-label="Live header navigation preview" data-testid="nav-live-preview">
             <span class="nav-live-preview__label">Live Header Preview</span>
             <div class="nav-live-preview__bar">
@@ -389,6 +405,7 @@
                 </button>
             </div>
         </form>
+        }
     }
 </section>
 
@@ -400,8 +417,31 @@
     private string? _errorMessage;
     private bool _isSaving;
     private bool _isPublishing;
+    private bool _isSavingTranslation;
 
-    private bool _isBusy => _isSaving || _isPublishing;
+    private ILocalizationService? _localizationService;
+    private IReadOnlyList<ContentTranslationStatusDto> _translationStatuses = [];
+    private string _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
+    private readonly Dictionary<string, SiteNavigationTranslationEditorModel> _translationEditors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _savedTranslationJson = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool _isBusy => _isSaving || _isPublishing || _isSavingTranslation;
+
+    private bool IsEnglishActive =>
+        string.Equals(_activeCultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+    private SiteNavigationTranslationEditorModel? ActiveTranslationEditor =>
+        _translationEditors.TryGetValue(_activeCultureCode, out var editor) ? editor : null;
+
+    private string ActiveLanguageDisplayName
+    {
+        get
+        {
+            var status = _translationStatuses.FirstOrDefault(s =>
+                string.Equals(s.CultureCode, _activeCultureCode, StringComparison.OrdinalIgnoreCase));
+            return status is null ? _activeCultureCode : $"{status.EnglishName} ({status.NativeName})";
+        }
+    }
 
     private bool HasLocalUnsavedEdits =>
         _editor is not null && _response is not null && !_editor.MatchesConfig(_response.Draft);
@@ -413,6 +453,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
         var navResult = await CmsService.GetAdminNavigationAsync(CancellationToken.None);
         if (navResult is { Succeeded: true, Value: not null })
         {
@@ -439,6 +480,118 @@
 
             _routeSuggestions = routes.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
         }
+
+        await LoadTranslationStatusesAsync();
+    }
+
+    private async Task LoadTranslationStatusesAsync()
+    {
+        if (_localizationService is null)
+        {
+            return;
+        }
+
+        var statusResult = await _localizationService.GetContentTranslationStatusesAsync(
+            LocalizableEntityTypes.SiteNavigation,
+            Guid.Empty,
+            CancellationToken.None);
+
+        if (statusResult is { Succeeded: true, Value: not null })
+        {
+            _translationStatuses = statusResult.Value;
+        }
+    }
+
+    private async Task HandleSelectCultureAsync(string cultureCode)
+    {
+        _activeCultureCode = cultureCode;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (IsEnglishActive || _localizationService is null || _response is null)
+        {
+            return;
+        }
+
+        if (_translationEditors.ContainsKey(cultureCode))
+        {
+            return;
+        }
+
+        var existing = await _localizationService.GetContentTranslationAsync(
+            LocalizableEntityTypes.SiteNavigation,
+            Guid.Empty,
+            cultureCode,
+            CancellationToken.None);
+
+        var draftJson = existing is { Succeeded: true, Value: not null }
+            ? existing.Value.DraftPayloadJson
+            : null;
+
+        _savedTranslationJson[cultureCode] = draftJson;
+        _translationEditors[cultureCode] = SiteNavigationTranslationEditorModel.FromJson(draftJson, _response.Draft);
+    }
+
+    private async Task HandleSaveTranslationAsync(bool publishImmediately)
+    {
+        if (_localizationService is null || ActiveTranslationEditor is null || _isBusy || IsEnglishActive)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isSavingTranslation = true;
+
+        try
+        {
+            var payloadJson = ActiveTranslationEditor.ToJson();
+            var result = await _localizationService.SaveDraftTranslationAsync(
+                new SaveContentTranslationRequest(
+                    EntityType: LocalizableEntityTypes.SiteNavigation,
+                    EntityId: Guid.Empty,
+                    CultureCode: _activeCultureCode,
+                    DraftPayloadJson: payloadJson,
+                    PublishImmediately: publishImmediately),
+                CancellationToken.None);
+
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _savedTranslationJson[_activeCultureCode] = payloadJson;
+                await LoadTranslationStatusesAsync();
+                _statusMessage = publishImmediately
+                    ? $"Published {_activeCultureCode} navigation labels."
+                    : $"Saved {_activeCultureCode} navigation draft.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to save navigation translation.";
+            }
+        }
+        finally
+        {
+            _isSavingTranslation = false;
+        }
+    }
+
+    private HashSet<string> GetUnsavedCultures()
+    {
+        var unsaved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (HasLocalUnsavedEdits)
+        {
+            unsaved.Add(LocalizationDefaults.DefaultCultureCode);
+        }
+
+        foreach (var (culture, model) in _translationEditors)
+        {
+            _savedTranslationJson.TryGetValue(culture, out var savedJson);
+            if (!model.MatchesSavedJson(savedJson))
+            {
+                unsaved.Add(culture);
+            }
+        }
+
+        return unsaved;
     }
 
     private async Task HandleSaveDraftAsync()
@@ -459,6 +612,7 @@
             {
                 _response = result.Value;
                 _editor = SiteNavigationEditorModel.FromConfig(result.Value.Draft);
+                await LoadTranslationStatusesAsync();
                 _statusMessage = "Navigation draft saved. Preview your changes or publish to go live.";
             }
             else
@@ -503,6 +657,7 @@
             {
                 _response = publishResult.Value;
                 _editor = SiteNavigationEditorModel.FromConfig(publishResult.Value.Draft);
+                await LoadTranslationStatusesAsync();
                 _statusMessage = "Navigation published to your live storefront.";
             }
             else

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Web.Features.Auth;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -13,6 +14,10 @@ public sealed class TenantCircuitHandler : CircuitHandler
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly AuthenticationStateProvider _authenticationStateProvider;
     private readonly ICircuitUserAccessor _circuitUserAccessor;
+    private readonly ILanguageContext? _languageContext;
+    private readonly ILocalizationService? _localizationService;
+    private readonly IUiStringLocalizer? _uiStringLocalizer;
+    private bool _languageInitialized;
 
     public TenantCircuitHandler(
         ITenantContext tenantContext,
@@ -20,7 +25,10 @@ public sealed class TenantCircuitHandler : CircuitHandler
         NavigationManager navigationManager,
         IHttpContextAccessor httpContextAccessor,
         AuthenticationStateProvider authenticationStateProvider,
-        ICircuitUserAccessor circuitUserAccessor)
+        ICircuitUserAccessor circuitUserAccessor,
+        ILanguageContext? languageContext = null,
+        ILocalizationService? localizationService = null,
+        IUiStringLocalizer? uiStringLocalizer = null)
     {
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(hostResolver);
@@ -35,6 +43,9 @@ public sealed class TenantCircuitHandler : CircuitHandler
         _httpContextAccessor = httpContextAccessor;
         _authenticationStateProvider = authenticationStateProvider;
         _circuitUserAccessor = circuitUserAccessor;
+        _languageContext = languageContext;
+        _localizationService = localizationService;
+        _uiStringLocalizer = uiStringLocalizer;
     }
 
     public override async Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
@@ -79,6 +90,66 @@ public sealed class TenantCircuitHandler : CircuitHandler
             var authState = await _authenticationStateProvider.GetAuthenticationStateAsync();
             _circuitUserAccessor.User = authState.User;
         }
+
+        await EnsureCircuitLanguageAsync(cancellationToken);
+    }
+
+    private async Task EnsureCircuitLanguageAsync(CancellationToken cancellationToken)
+    {
+        if (_languageContext is null
+            || _localizationService is null
+            || !_tenantContext.IsResolved
+            || !_tenantContext.TenantId.HasValue)
+        {
+            return;
+        }
+
+        if (_languageInitialized)
+        {
+            LanguageResolutionMiddleware.ApplyThreadCulture(_languageContext.CurrentCultureCode);
+            return;
+        }
+
+        var relativePath = ResolveCircuitPath();
+        if (relativePath is null)
+        {
+            return;
+        }
+
+        var enabledResult = await _localizationService.GetTenantEnabledLanguagesAsync(
+            _tenantContext.TenantId.Value,
+            cancellationToken);
+
+        var enabledLanguages = enabledResult.Succeeded && enabledResult.Value is { Count: > 0 }
+            ? enabledResult.Value
+            : [LanguageContext.DefaultEnglishLanguage];
+
+        var parsed = LocalizationPathHelper.ParsePath(relativePath, enabledLanguages);
+        _languageContext.SetLanguage(parsed.Language, enabledLanguages, isInvalidLanguagePrefix: false);
+        LanguageResolutionMiddleware.ApplyThreadCulture(parsed.Language.CultureCode);
+        if (_uiStringLocalizer is not null)
+        {
+            await _uiStringLocalizer.PreloadAsync(cancellationToken);
+        }
+
+        _languageInitialized = true;
+    }
+
+    private string? ResolveCircuitPath()
+    {
+        try
+        {
+            if (Uri.TryCreate(_navigationManager.Uri, UriKind.Absolute, out var uri))
+            {
+                return uri.AbsolutePath;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // NavigationManager may not yet be initialized when OnCircuitOpenedAsync fires.
+        }
+
+        return _httpContextAccessor.HttpContext?.Request.Path.Value;
     }
 
     private string? ResolveCircuitHost()

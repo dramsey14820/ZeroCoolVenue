@@ -53,8 +53,13 @@
     [Parameter]
     public HomeGalleryPreviewConfigDto? GalleryPreview { get; set; }
 
-    private static string ResolveHref(string? url, string fallback) =>
-        string.IsNullOrWhiteSpace(url) ? fallback : url.Trim();
+    [Parameter]
+    public string? UrlPrefix { get; set; }
+
+    private string ResolveHref(string? url, string fallback) =>
+        LocalizationPathHelper.BuildLocalizedPath(
+            string.IsNullOrWhiteSpace(url) ? fallback : url.Trim(),
+            UrlPrefix);
 
     private static string NormalizeGalleryVariant(string? variant)
     {

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -30,11 +31,15 @@ public sealed partial class CmsService : ICmsService
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
     private readonly TimeProvider _timeProvider;
+    private readonly ILocalizationService? _localizationService;
+    private readonly ILanguageContext? _languageContext;
 
     public CmsService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILocalizationService? localizationService = null,
+        ILanguageContext? languageContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -43,6 +48,8 @@ public sealed partial class CmsService : ICmsService
         _dbContextFactory = dbContextFactory;
         _tenantContext = tenantContext;
         _timeProvider = timeProvider;
+        _localizationService = localizationService;
+        _languageContext = languageContext;
     }
 
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
@@ -77,7 +84,7 @@ public sealed partial class CmsService : ICmsService
         if (includeDraftPreview)
         {
             var draftBlocks = DeserializeBlocks(entity.DraftBlocksJson);
-            return CmsResult.Ok(new PublicCmsPageResponse(
+            var draftPage = new PublicCmsPageResponse(
                 Id: entity.Id,
                 Slug: entity.Slug,
                 Title: entity.Title,
@@ -85,7 +92,18 @@ public sealed partial class CmsService : ICmsService
                 IsBuiltIn: entity.IsBuiltIn,
                 IsPreview: true,
                 Blocks: draftBlocks,
-                PublishedAtUtc: entity.PublishedAtUtc));
+                PublishedAtUtc: entity.PublishedAtUtc);
+
+            if (_localizationService is not null && _languageContext is not null && !_languageContext.IsDefaultLanguage)
+            {
+                draftPage = await _localizationService.ResolveCmsPageAsync(
+                    draftPage,
+                    _languageContext.CurrentCultureCode,
+                    includeDraft: true,
+                    cancellationToken);
+            }
+
+            return CmsResult.Ok(draftPage);
         }
 
         if (!entity.IsEnabled
@@ -96,7 +114,7 @@ public sealed partial class CmsService : ICmsService
         }
 
         var publishedBlocks = DeserializeBlocks(entity.PublishedBlocksJson);
-        return CmsResult.Ok(new PublicCmsPageResponse(
+        var publishedPage = new PublicCmsPageResponse(
             Id: entity.Id,
             Slug: entity.Slug,
             Title: entity.Title,
@@ -104,7 +122,18 @@ public sealed partial class CmsService : ICmsService
             IsBuiltIn: entity.IsBuiltIn,
             IsPreview: false,
             Blocks: publishedBlocks,
-            PublishedAtUtc: entity.PublishedAtUtc));
+            PublishedAtUtc: entity.PublishedAtUtc);
+
+        if (_localizationService is not null && _languageContext is not null && !_languageContext.IsDefaultLanguage)
+        {
+            publishedPage = await _localizationService.ResolveCmsPageAsync(
+                publishedPage,
+                _languageContext.CurrentCultureCode,
+                includeDraft: false,
+                cancellationToken);
+        }
+
+        return CmsResult.Ok(publishedPage);
     }
 
     public async Task<CmsResult<SiteNavigationConfigDto>> GetPublicNavigationAsync(
@@ -128,7 +157,18 @@ public sealed partial class CmsService : ICmsService
         }
 
         var envelope = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
-        return CmsResult.Ok(includeDraftPreview ? envelope.Draft : envelope.Published);
+        var navigation = includeDraftPreview ? envelope.Draft : envelope.Published;
+
+        if (_localizationService is not null && _languageContext is not null && !_languageContext.IsDefaultLanguage)
+        {
+            navigation = await _localizationService.ResolveSiteNavigationAsync(
+                navigation,
+                _languageContext.CurrentCultureCode,
+                includeDraft: includeDraftPreview,
+                cancellationToken);
+        }
+
+        return CmsResult.Ok(navigation);
     }
 
     public Task<CmsResult<IReadOnlyList<CmsPageSummaryResponse>>> GetAdminPagesAsync(
@@ -372,6 +412,7 @@ public sealed partial class CmsService : ICmsService
 
         tenant.SiteNavigationJson = JsonSerializer.Serialize(updated);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.SiteNavigation, tenantId, cancellationToken);
 
         return CmsResult.Ok(MapNavigationResponse(updated));
     }
@@ -400,6 +441,7 @@ public sealed partial class CmsService : ICmsService
 
         tenant.SiteNavigationJson = JsonSerializer.Serialize(published);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.SiteNavigation, tenantId, cancellationToken);
 
         return CmsResult.Ok(MapNavigationResponse(published));
     }
@@ -624,6 +666,8 @@ public sealed partial class CmsService : ICmsService
             throw;
         }
 
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.CmsPage, pageId, cancellationToken);
+
         return CmsResult.Ok(MapDetail(entity));
     }
 
@@ -655,7 +699,41 @@ public sealed partial class CmsService : ICmsService
         entity.UpdatedAtUtc = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await MarkTranslationsStaleAsync(dbContext, tenantId, LocalizableEntityTypes.CmsPage, pageId, cancellationToken);
         return CmsResult.Ok(MapDetail(entity));
+    }
+
+    private async Task MarkTranslationsStaleAsync(
+        AppDbContext dbContext,
+        Guid tenantId,
+        string entityType,
+        Guid entityId,
+        CancellationToken cancellationToken)
+    {
+        if (_localizationService is not null && _tenantContext.IsResolved && _tenantContext.TenantId == tenantId)
+        {
+            await _localizationService.MarkSourceUpdatedAsync(entityType, entityId, cancellationToken);
+            return;
+        }
+
+        var translations = await dbContext.ContentTranslations
+            .IgnoreQueryFilters()
+            .Where(t => t.TenantId == tenantId && t.EntityType == entityType && t.EntityId == entityId)
+            .ToListAsync(cancellationToken);
+
+        if (translations.Count == 0)
+        {
+            return;
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        foreach (var translation in translations)
+        {
+            translation.IsStale = true;
+            translation.SourceUpdatedAtUtc = now;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<CmsResult<CmsPageDetailResponse>> UnpublishPageForTenantCoreAsync(

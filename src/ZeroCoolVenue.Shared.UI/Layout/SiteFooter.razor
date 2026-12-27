@@ -1,7 +1,9 @@
+@inject IServiceProvider ServiceProvider
+
 <footer class="@EffectiveFooterCssClass" id="contact">
     <div class="site-footer__grid">
         <div class="site-footer__brand">
-            <a class="site-footer__brand-link" href="/">
+            <a class="site-footer__brand-link" href="@LocalizeHref("/")">
                 <span class="site-footer__lockup">
                     <strong class="site-footer__title">@VenueName</strong>@if (!string.IsNullOrWhiteSpace(FooterTagline))
                     {@(" ")<small class="site-footer__tagline">@FooterTagline</small>}
@@ -24,14 +26,14 @@
                 <ul class="site-footer__links">
                     @foreach (var link in column.Links)
                     {
-                        <li><a href="@link.Href" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a></li>@(" ")
+                        <li><a href="@LocalizeHref(link.Href)" target="@GetTarget(link)" rel="@GetRel(link)">@link.Label</a></li>@(" ")
                     }
                 </ul>
             </div>
         }
 
         <div class="site-footer__column">
-            <h3 class="site-footer__heading">Contact Us</h3>
+            <h3 class="site-footer__heading">@Ui(UiStringKeys.FooterContactUs)</h3>
             @if (!string.IsNullOrWhiteSpace(MapsUrl))
             {
                 <p class="site-footer__contact-group">
@@ -39,7 +41,7 @@
                        href="@MapsUrl"
                        target="_blank"
                        rel="noopener noreferrer"
-                       title="@($"Open {VenueName} address in maps")">
+                       title="@ServiceProvider.LocalizeUiFormat(UiStringKeys.FooterOpenInMapsFormat, VenueName)">
                         @if (!string.IsNullOrWhiteSpace(AddressLine) && !string.IsNullOrWhiteSpace(CityStateZip))
                         {
                             @AddressLine<br />@CityStateZip
@@ -72,7 +74,7 @@
     </div>
 
     <div class="site-footer__bottom">
-        <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. All rights reserved.</p>
+        <p class="site-footer__copyright">&copy; @DateTimeOffset.UtcNow.Year @VenueName. @Ui(UiStringKeys.FooterAllRightsReserved)</p>
         @if (!string.IsNullOrWhiteSpace(FooterAttribution))
         {
             <p class="site-footer__attribution">@FooterAttribution</p>
@@ -113,6 +115,14 @@
 
     [Parameter]
     public string? FooterVariant { get; set; }
+
+    [Parameter]
+    public string? UrlPrefix { get; set; }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key);
+
+    private string LocalizeHref(string href) =>
+        LocalizationPathHelper.BuildLocalizedPath(href, UrlPrefix);
 
     private string EffectiveFooterCssClass
     {
