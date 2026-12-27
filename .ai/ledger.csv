@@ -479,3 +479,10 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T01:44:00,slice-86,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-billing-seam-and-superadmin-bunit-alignment
 2026-12-27T01:45:00,slice-86,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T02:30:00,slice-86,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-per-venue-billing-seam-independent-lapse-platform-admin-add-link-venue
+2026-12-27T02:31:56,slice-87,Tests,qwen2.5-coder:7b,4596,1250,68.5,slice:UI
+2026-12-27T02:38:12,slice-87,Review2,gemma4:e4b,14669,2,74.9,slice:UI
+
+2026-12-27T02:31:00,slice-87,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T02:34:00,slice-87,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-shared-vendor-integration-and-bunit-alignment
+2026-12-27T02:35:00,slice-87,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T02:39:00,slice-87,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-vendor-account-reuse-cross-owner-isolation-and-doc-redaction-per-venue-verification

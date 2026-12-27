@@ -254,6 +254,7 @@ public class Program
         builder.Services.AddScoped<IPaymentService, PaymentService>();
         builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
         builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
+        builder.Services.AddScoped<ISharedVendorRelationshipService, SharedVendorRelationshipService>();
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
         builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
         builder.Services.AddScoped<IVenueRequirementRuleService, VenueRequirementRuleService>();
@@ -298,6 +299,7 @@ public class Program
         app.MapPaymentEndpoints();
         app.MapCustomerPortalEndpoints();
         app.MapVendorManagementEndpoints();
+        app.MapSharedVendorEndpoints();
         app.MapVendorOfferingEndpoints();
         app.MapVendorCatalogEndpoints();
         app.MapVenueRequirementRuleEndpoints();

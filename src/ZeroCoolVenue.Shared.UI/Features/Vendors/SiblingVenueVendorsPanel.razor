@@ -1,0 +1,121 @@
+@using ZeroCoolVenue.Shared.UI.Features.Vendors
+@inject ISharedVendorRelationshipService SharedVendorService
+
+@if (_candidates.Count > 0 || !string.IsNullOrWhiteSpace(_statusMessage) || !string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <section class="sibling-vendors-panel" aria-labelledby="sibling-vendors-heading" data-testid="sibling-vendors-panel">
+        <div class="sibling-vendors-panel__header">
+            <div>
+                <h2 id="sibling-vendors-heading">Already Approved at Your Other Locations</h2>
+                <p class="sibling-vendors-panel__hint">
+                    Pre-fill a vendor already approved at one of your sibling locations without re-creating their account. Approval, storefront visibility, document verification, rules, and settlement remain strictly per venue.
+                </p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="sibling-banner sibling-banner--success" role="status" data-testid="sibling-vendor-status">@_statusMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="sibling-banner sibling-banner--error" role="alert" data-testid="sibling-vendor-error">@_errorMessage</p>
+        }
+
+        @if (_candidates.Count > 0)
+        {
+            <ul class="sibling-vendor-list">
+                @foreach (var candidate in _candidates)
+                {
+                    <li class="sibling-vendor-card" data-testid="sibling-vendor-card-@candidate.SourceVenueVendorId">
+                        <div class="sibling-vendor-card__info">
+                            <strong>@candidate.BusinessName</strong>
+                            <span class="sibling-vendor-card__meta">
+                                Already approved at <em>@candidate.SourceVenueName</em> &middot; @candidate.PrimaryCategory &middot; @candidate.Email
+                            </span>
+                            <span class="sibling-vendor-card__counts">
+                                @candidate.ActiveOfferingsCount offering(s) &middot; @candidate.DocumentCount document(s) available for per-venue verification
+                            </span>
+                        </div>
+                        <div class="sibling-vendor-card__actions">
+                            <form method="post"
+                                  @formname="@($"approve-sibling-{candidate.SourceVenueVendorId}")"
+                                  @onsubmit="@(() => HandlePreFillAsync(candidate.SourceVenueVendorId, approveImmediately: true))">
+                                <AntiforgeryToken />
+                                <button type="submit"
+                                        class="btn-luxury"
+                                        data-testid="approve-sibling-btn-@candidate.SourceVenueVendorId">
+                                    Pre-Fill &amp; Approve Here
+                                </button>
+                            </form>
+                            <form method="post"
+                                  @formname="@($"pending-sibling-{candidate.SourceVenueVendorId}")"
+                                  @onsubmit="@(() => HandlePreFillAsync(candidate.SourceVenueVendorId, approveImmediately: false))">
+                                <AntiforgeryToken />
+                                <button type="submit"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="pending-sibling-btn-@candidate.SourceVenueVendorId">
+                                    Pre-Fill as Pending Setup
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public EventCallback OnVendorLinked { get; set; }
+
+    private IReadOnlyList<SiblingVenueVendorCandidateDto> _candidates = [];
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCandidatesAsync();
+    }
+
+    private async Task LoadCandidatesAsync()
+    {
+        var result = await SharedVendorService.GetSiblingApprovedVendorsAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _candidates = result.Value;
+        }
+    }
+
+    private async Task HandlePreFillAsync(Guid sourceVenueVendorId, bool approveImmediately)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SharedVendorService.LinkOrApproveFromSiblingVenueAsync(
+            new ApproveSiblingVendorRequest(
+                SourceVenueVendorId: sourceVenueVendorId,
+                CopyOfferings: true,
+                CopyDocumentsForVerification: true,
+                ApproveImmediately: approveImmediately,
+                MakeVisibleOnStorefront: approveImmediately),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to pre-fill vendor from sibling location.";
+            return;
+        }
+
+        var v = result.Value;
+        _statusMessage = $"Linked '{v.VenueVendor.BusinessName}' ({v.VenueVendor.ApprovalStatus}) — copied {v.OfferingsCopiedCount} offering(s) and carried over {v.DocumentsCarriedOverCount} document(s) for per-venue verification.";
+        await LoadCandidatesAsync();
+
+        if (OnVendorLinked.HasDelegate)
+        {
+            await OnVendorLinked.InvokeAsync();
+        }
+    }
+}

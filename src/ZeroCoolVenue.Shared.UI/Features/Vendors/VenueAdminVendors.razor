@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IVendorManagementService VendorManagementService
 @inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Curated Vendors</PageTitle>
 
@@ -25,6 +26,11 @@
     </header>
 
     <VenueAdminNav />
+
+    @if (HasSharedVendorService)
+    {
+        <SiblingVenueVendorsPanel OnVendorLinked="ReloadVendorsAsync" />
+    }
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
@@ -505,4 +511,7 @@
             : null;
         return ZeroCoolVenue.Shared.UI.Features.VenueAdmin.AdminVenueUrlHelper.BuildAdminHref(basePath, activeSlug);
     }
+
+    private bool HasSharedVendorService =>
+        ServiceProvider.GetService(typeof(ISharedVendorRelationshipService)) is not null;
 }
