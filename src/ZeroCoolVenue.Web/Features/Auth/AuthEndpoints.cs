@@ -1,4 +1,5 @@
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 
 namespace ZeroCoolVenue.Web.Features.Auth;
 
@@ -76,6 +77,14 @@ public static class AuthEndpoints
 
             return Results.Ok(response);
         }).RequireAuthorization(AppPolicies.RequireTenantAccess);
+
+        group.MapGet("/venues", async (
+            IAdminVenueContextService adminVenueContext,
+            CancellationToken cancellationToken) =>
+        {
+            var state = await adminVenueContext.GetAdminVenueContextAsync(cancellationToken);
+            return Results.Ok(state);
+        }).RequireAuthorization();
 
         return endpoints;
     }

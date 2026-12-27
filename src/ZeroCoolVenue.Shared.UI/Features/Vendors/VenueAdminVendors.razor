@@ -1,6 +1,7 @@
 @page "/admin/vendors"
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IVendorManagementService VendorManagementService
+@inject NavigationManager NavigationManager
 
 <PageTitle>Venue Admin | Curated Vendors</PageTitle>
 
@@ -16,10 +17,10 @@
         <div class="vendor-stat-pill" aria-label="Approved vendors count">
             <span>Approved</span>
             <strong>@_vendors.Count(v => v.ApprovalStatus == VenueVendorApprovalStatuses.Approved) / @_vendors.Count</strong>
-            <a href="/admin/vendors/offerings" class="btn-luxury btn-luxury--outline">Manage Offerings</a>
-            <a href="/admin/vendors/rules" class="btn-luxury btn-luxury--outline">Requirement Rules</a>
-            <a href="/admin/vendors/compliance" class="btn-luxury btn-luxury--outline">Compliance &amp; Docs</a>
-            <a href="/admin/vendors/settlement" class="btn-luxury btn-luxury--outline">Settlement &amp; Roster</a>
+            <a href="@AdminHref("/admin/vendors/offerings")" class="btn-luxury btn-luxury--outline">Manage Offerings</a>
+            <a href="@AdminHref("/admin/vendors/rules")" class="btn-luxury btn-luxury--outline">Requirement Rules</a>
+            <a href="@AdminHref("/admin/vendors/compliance")" class="btn-luxury btn-luxury--outline">Compliance &amp; Docs</a>
+            <a href="@AdminHref("/admin/vendors/settlement")" class="btn-luxury btn-luxury--outline">Settlement &amp; Roster</a>
         </div>
     </header>
 
@@ -493,5 +494,15 @@
         public string? Phone { get; set; }
         public string? LoadInNotes { get; set; }
         public bool IsVisibleOnStorefront { get; set; } = true;
+    }
+
+    private string AdminHref(string basePath)
+    {
+        var activeSlug = ZeroCoolVenue.Shared.UI.Features.VenueAdmin.AdminVenueUrlHelper.TryGetRequestedVenueSlug(
+            NavigationManager.Uri,
+            out var slug)
+            ? slug
+            : null;
+        return ZeroCoolVenue.Shared.UI.Features.VenueAdmin.AdminVenueUrlHelper.BuildAdminHref(basePath, activeSlug);
     }
 }

@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Features.Auth;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -17,7 +20,10 @@ public sealed class TenantCircuitHandler : CircuitHandler
     private readonly ILanguageContext? _languageContext;
     private readonly ILocalizationService? _localizationService;
     private readonly IUiStringLocalizer? _uiStringLocalizer;
+    private readonly ITenantResolver? _tenantResolver;
+    private readonly IVenueMembershipService? _membershipService;
     private bool _languageInitialized;
+    private bool _venueOverrideChecked;
 
     public TenantCircuitHandler(
         ITenantContext tenantContext,
@@ -28,7 +34,9 @@ public sealed class TenantCircuitHandler : CircuitHandler
         ICircuitUserAccessor circuitUserAccessor,
         ILanguageContext? languageContext = null,
         ILocalizationService? localizationService = null,
-        IUiStringLocalizer? uiStringLocalizer = null)
+        IUiStringLocalizer? uiStringLocalizer = null,
+        ITenantResolver? tenantResolver = null,
+        IVenueMembershipService? membershipService = null)
     {
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(hostResolver);
@@ -46,6 +54,8 @@ public sealed class TenantCircuitHandler : CircuitHandler
         _languageContext = languageContext;
         _localizationService = localizationService;
         _uiStringLocalizer = uiStringLocalizer;
+        _tenantResolver = tenantResolver;
+        _membershipService = membershipService;
     }
 
     public override async Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
@@ -91,7 +101,93 @@ public sealed class TenantCircuitHandler : CircuitHandler
             _circuitUserAccessor.User = authState.User;
         }
 
+        await EnsureCircuitAdminVenueOverrideAsync(cancellationToken);
         await EnsureCircuitLanguageAsync(cancellationToken);
+    }
+
+    private async Task EnsureCircuitAdminVenueOverrideAsync(CancellationToken cancellationToken)
+    {
+        if (_venueOverrideChecked || _tenantResolver is null || _membershipService is null)
+        {
+            return;
+        }
+
+        var fullUri = ResolveCircuitUri();
+        var path = ResolveCircuitPath();
+        if (string.IsNullOrWhiteSpace(fullUri) || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        _venueOverrideChecked = true;
+
+        if (!AdminVenueUrlHelper.IsAdminUiPath(path) || !AdminVenueUrlHelper.HasVenueQueryParameter(fullUri))
+        {
+            return;
+        }
+
+        var user = _circuitUserAccessor.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        if (!AdminVenueUrlHelper.TryGetRequestedVenueSlug(fullUri, out var slug))
+        {
+            _tenantContext.ClearTenant();
+            return;
+        }
+
+        var targetTenant = await _tenantResolver.ResolveBySlugAsync(slug, cancellationToken);
+        if (targetTenant is null || !targetTenant.IsActive)
+        {
+            _tenantContext.ClearTenant();
+            return;
+        }
+
+        var isGlobalAdmin = user.IsInRole(AppRoles.Administrator)
+            && !user.HasClaim(c => c.Type == AppClaimTypes.TenantId);
+
+        var hasAccess = isGlobalAdmin;
+        if (!hasAccess)
+        {
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (Guid.TryParse(userIdClaim, out var userId))
+            {
+                hasAccess = await _membershipService.HasAccessAsync(
+                    userId,
+                    targetTenant.TenantId,
+                    VenueMembershipRoles.ReadOnly,
+                    cancellationToken);
+            }
+        }
+
+        if (hasAccess)
+        {
+            _tenantContext.SetTenant(targetTenant);
+        }
+        else
+        {
+            _tenantContext.ClearTenant();
+        }
+    }
+
+    private string? ResolveCircuitUri()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(_navigationManager.Uri))
+            {
+                return _navigationManager.Uri;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // NavigationManager may not yet be initialized when OnCircuitOpenedAsync fires.
+        }
+
+        var req = _httpContextAccessor.HttpContext?.Request;
+        return req is null ? null : $"{req.Path}{req.QueryString}";
     }
 
     private async Task EnsureCircuitLanguageAsync(CancellationToken cancellationToken)

@@ -26,4 +26,10 @@ public sealed class TenantContext : ITenantContext
         _current = null;
         IsPlatformRoot = true;
     }
+
+    public void ClearTenant()
+    {
+        _current = null;
+        IsPlatformRoot = false;
+    }
 }

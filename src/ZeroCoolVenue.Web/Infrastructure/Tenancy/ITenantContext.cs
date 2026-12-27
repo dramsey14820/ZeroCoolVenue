@@ -13,4 +13,5 @@ public interface ITenantContext
     bool IsPlatformRoot { get; }
     void SetTenant(ResolvedTenant tenant);
     void SetPlatformRoot();
+    void ClearTenant();
 }

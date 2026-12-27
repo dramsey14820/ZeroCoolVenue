@@ -1,17 +1,90 @@
 @using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
+
+@if (_contextState?.CurrentVenue is not null)
+{
+    <div class="venue-context-bar" data-testid="venue-context-bar" role="region" aria-label="Active venue context">
+        <div class="venue-context-bar__current" data-testid="active-venue-indicator">
+            <span class="venue-context-bar__eyebrow">Active Venue</span>
+            <div class="venue-context-bar__identity">
+                <strong class="venue-context-bar__name">@_contextState.CurrentVenue.Name</strong>
+                @if (!string.IsNullOrWhiteSpace(_contextState.CurrentVenue.CityStateZip))
+                {
+                    <span class="venue-context-bar__location">@_contextState.CurrentVenue.CityStateZip</span>
+                }
+                <span class="venue-context-bar__role" data-testid="active-venue-role">@_contextState.CurrentVenue.Role</span>
+            </div>
+        </div>
+
+        @if (_contextState.HasMultipleVenues)
+        {
+            <form method="get"
+                  action="@SwitchFormAction"
+                  class="venue-switcher-form"
+                  data-testid="venue-switcher-form">
+                <label class="venue-switcher-form__label" for="admin-venue-switcher">Switch Venue</label>
+                <div class="venue-switcher-form__controls">
+                    <select id="admin-venue-switcher"
+                            name="venue"
+                            class="venue-switcher-select"
+                            data-testid="venue-switcher"
+                            aria-label="Select venue location">
+                        @foreach (var venue in _contextState.AccessibleVenues)
+                        {
+                            var isSelected = string.Equals(
+                                venue.Slug,
+                                _contextState.CurrentVenue.Slug,
+                                StringComparison.OrdinalIgnoreCase);
+                            <option value="@venue.Slug" selected="@isSelected">
+                                @AdminVenueUrlHelper.FormatVenueLabel(venue) (@venue.Role)
+                            </option>
+                        }
+                    </select>
+                    <button type="submit" class="venue-switcher-btn" data-testid="venue-switcher-submit">
+                        Switch
+                    </button>
+                </div>
+            </form>
+        }
+    </div>
+}
 
 <nav class="venue-admin-nav" aria-label="Venue admin sections" data-testid="venue-admin-nav">
-    <NavLink href="/admin" Match="NavLinkMatch.All">Settings &amp; Team</NavLink>
-    <NavLink href="/admin/homepage">Homepage &amp; Style</NavLink>
-    <NavLink href="/admin/design">Design &amp; Style</NavLink>
-    <NavLink href="/admin/navigation">Navigation</NavLink>
-    <NavLink href="/admin/pages">Pages</NavLink>
-    <NavLink href="/admin/catalog">Spaces &amp; Packages</NavLink>
-    <NavLink href="/admin/vendors">Vendors</NavLink>
-    <NavLink href="/admin/gallery">Gallery</NavLink>
-    <NavLink href="/admin/tours">Tours</NavLink>
-    <NavLink href="/admin/pipeline">Leads &amp; Pipeline</NavLink>
-    <NavLink href="/admin/payments">Payments</NavLink>
-    <NavLink href="/admin/calendar">Calendar Sync</NavLink>
-    <NavLink href="/admin/notifications">Email &amp; SMS</NavLink>
+    <NavLink href="@AdminHref("/admin")" Match="NavLinkMatch.All">Settings &amp; Team</NavLink>
+    <NavLink href="@AdminHref("/admin/homepage")">Homepage &amp; Style</NavLink>
+    <NavLink href="@AdminHref("/admin/design")">Design &amp; Style</NavLink>
+    <NavLink href="@AdminHref("/admin/navigation")">Navigation</NavLink>
+    <NavLink href="@AdminHref("/admin/pages")">Pages</NavLink>
+    <NavLink href="@AdminHref("/admin/catalog")">Spaces &amp; Packages</NavLink>
+    <NavLink href="@AdminHref("/admin/vendors")">Vendors</NavLink>
+    <NavLink href="@AdminHref("/admin/gallery")">Gallery</NavLink>
+    <NavLink href="@AdminHref("/admin/tours")">Tours</NavLink>
+    <NavLink href="@AdminHref("/admin/pipeline")">Leads &amp; Pipeline</NavLink>
+    <NavLink href="@AdminHref("/admin/payments")">Payments</NavLink>
+    <NavLink href="@AdminHref("/admin/calendar")">Calendar Sync</NavLink>
+    <NavLink href="@AdminHref("/admin/notifications")">Email &amp; SMS</NavLink>
 </nav>
+
+@code {
+    private AdminVenueContextState? _contextState;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    private string SwitchFormAction =>
+        AdminVenueUrlHelper.BuildSwitchFormAction(NavigationManager.Uri);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ServiceProvider.GetService(typeof(IAdminVenueContextService)) is IAdminVenueContextService contextService)
+        {
+            _contextState = await contextService.GetAdminVenueContextAsync(CancellationToken.None);
+        }
+    }
+
+    private string AdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+}

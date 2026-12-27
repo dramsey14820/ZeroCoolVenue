@@ -229,6 +229,7 @@ public class Program
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+        builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
         builder.Services.AddSingleton<IMediaStorageProviderFactory, MediaStorageProviderFactory>();
         builder.Services.AddScoped<IGalleryMediaService, GalleryMediaService>();
         builder.Services.AddSingleton<INotificationProviderFactory, NotificationProviderFactory>();
@@ -273,6 +274,7 @@ public class Program
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseMiddleware<LanguageResolutionMiddleware>();
         app.UseAuthentication();
+        app.UseMiddleware<AdminVenueContextMiddleware>();
         app.UseAuthorization();
         app.UseAntiforgery();
 

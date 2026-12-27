@@ -453,3 +453,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T01:03:00,slice-83,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-membership-sqlite-integration-alignment
 2026-12-27T01:05:00,slice-83,Implement,gemini-neon-high,0,0,0,slice:Logic;multi-file-auth-efcore-membership-refactor
 2026-12-27T01:18:00,slice-83,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-membership-authoritative-no-stale-claim-fallback-primary-owner-unique-idempotent-backfill
+2026-12-27T01:21:30,slice-84,Tests,qwen2.5-coder:7b,3509,1118,64.7,trimmed:lessons+ui-rules;slice:UI
+2026-12-27T01:28:58,slice-84,Review,qwen3:8b,14198,1024,90.1,trimmed:lessons;slice:UI
+2026-12-27T01:30:20,slice-84,Review2,gemma4:e4b,16172,2,75.4,trimmed:lessons;slice:UI
+
+2026-12-27T01:20:00,slice-84,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
+2026-12-27T01:22:00,slice-84,Tests,gemini-neon-high,0,0,0,manual-fix:local-7b-switcher-bunit-and-integration-alignment
+2026-12-27T01:23:00,slice-84,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T01:30:00,slice-84,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-admin-only-venue-override-no-silent-redirect-zero-metadata-leak-circuit-parity

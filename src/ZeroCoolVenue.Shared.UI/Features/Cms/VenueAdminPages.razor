@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @inject ICmsService CmsService
+@inject NavigationManager NavigationManager
 
 <PageTitle>Venue Admin | CMS Pages</PageTitle>
 
@@ -15,8 +16,8 @@
             </p>
         </div>
         <div class="cms-pages-admin__header-actions">
-            <a class="btn-luxury btn-luxury--outline" href="/admin/navigation">Edit Navigation</a>
-            <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
+            <a class="btn-luxury btn-luxury--outline" href="@AdminHref("/admin/navigation")">Edit Navigation</a>
+            <a class="btn-luxury btn-luxury--outline" href="@AdminHref("/admin")">Back to Admin</a>
         </div>
     </header>
 
@@ -166,7 +167,7 @@
                             </button>
 
                             <a class="cms-action-btn cms-action-btn--primary"
-                               href="@($"/admin/pages/{pageItem.Id}")"
+                               href="@AdminHref($"/admin/pages/{pageItem.Id}")"
                                data-testid="edit-page-link-@pageItem.Slug">
                                 Edit Blocks
                             </a>
@@ -450,4 +451,14 @@
 
     private static List<CmsPageSummaryResponse> SortPages(IEnumerable<CmsPageSummaryResponse> pages) =>
         pages.OrderBy(p => p.SortOrder).ThenBy(p => p.Title, StringComparer.OrdinalIgnoreCase).ToList();
+
+    private string AdminHref(string basePath)
+    {
+        var activeSlug = ZeroCoolVenue.Shared.UI.Features.VenueAdmin.AdminVenueUrlHelper.TryGetRequestedVenueSlug(
+            NavigationManager.Uri,
+            out var slug)
+            ? slug
+            : null;
+        return ZeroCoolVenue.Shared.UI.Features.VenueAdmin.AdminVenueUrlHelper.BuildAdminHref(basePath, activeSlug);
+    }
 }
