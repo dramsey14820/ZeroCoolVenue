@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 using ZeroCoolVenue.Web.Features.Cms;
 using ZeroCoolVenue.Web.Features.Homepage;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -646,6 +647,251 @@ public static class OasisGrandHallSeeder
         ];
 
         dbContext.EventPackages.AddRange(packages);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private sealed record SeedVendorOfferingSpec(
+        string Name,
+        string Description,
+        string Category,
+        string PricingModel,
+        int UnitPriceCents,
+        int? MinimumGuestCount = null,
+        int? MinimumChargeCents = null,
+        int? MaxQuantity = null,
+        int LeadTimeDays = 14,
+        int? FinalCountDeadlineDays = 10,
+        string? CapacityNote = null);
+
+    private sealed record SeedVendorSpec(
+        string BusinessName,
+        string ContactName,
+        string Email,
+        string Phone,
+        string WebsiteUrl,
+        string Description,
+        string PrimaryCategory,
+        string LoadInNotes,
+        IReadOnlyList<SeedVendorOfferingSpec> Offerings);
+
+    private static readonly SeedVendorSpec[] OasisExampleVendors =
+    [
+        new(
+            BusinessName: "Prairie Rose Catering Co.",
+            ContactName: "Hannah Caldwell",
+            Email: "events@prairierosecatering.example.com",
+            Phone: "+14055550201",
+            WebsiteUrl: "https://prairierosecatering.example.com",
+            Description: "Full-service Oklahoma City wedding and gala catering featuring seasonal plated dinners, Southern comfort buffets, and passed hors d'oeuvres.",
+            PrimaryCategory: VendorCategories.Catering,
+            LoadInNotes: "Uses on-site prep kitchen; arrives 2.5 hours prior to dinner service.",
+            Offerings:
+            [
+                new("Plated Wedding Dinner", "Three-course plated dinner with artisan rolls, seasonal salad, dual entree selection, and uniformed waitstaff.", VendorCategories.Catering, VendorPricingModels.PerGuest, 6800, MinimumGuestCount: 50, MinimumChargeCents: 340000, LeadTimeDays: 21, FinalCountDeadlineDays: 14, CapacityNote: "50–500 guests"),
+                new("Southern Comfort Buffet", "Warm chef-attended buffet with two entrees, three signature sides, and table clearing service.", VendorCategories.Catering, VendorPricingModels.PerGuest, 4800, MinimumGuestCount: 40, MinimumChargeCents: 192000, LeadTimeDays: 14, FinalCountDeadlineDays: 10, CapacityNote: "40–450 guests"),
+                new("Passed Hors d'Oeuvres Cocktail Hour", "Four chef-selected passed bites during cocktail hour.", VendorCategories.Catering, VendorPricingModels.PerGuest, 1800, MinimumGuestCount: 40, LeadTimeDays: 14, FinalCountDeadlineDays: 10)
+            ]),
+        new(
+            BusinessName: "Sol y Maiz Elotes Bar",
+            ContactName: "Mateo Delgado",
+            Email: "hola@solymaizelotes.example.com",
+            Phone: "+14055550202",
+            WebsiteUrl: "https://solymaizelotes.example.com",
+            Description: "Interactive Mexican street corn (elotes & esquites) bar with roasted sweet corn, cotija, crema, Tajin, lime, and house salsas.",
+            PrimaryCategory: VendorCategories.Catering,
+            LoadInNotes: "Self-contained mobile cart; requires one standard 110V outlet and 6x6 ft floor space.",
+            Offerings:
+            [
+                new("Artisan Elotes & Esquites Cart", "Two-hour staffed street corn bar served in cups or on the cob with gourmet toppings and salsas.", VendorCategories.Catering, VendorPricingModels.PerGuest, 900, MinimumGuestCount: 50, MinimumChargeCents: 45000, LeadTimeDays: 10, FinalCountDeadlineDays: 7, CapacityNote: "50–400 guests"),
+                new("Late-Night Street Corn & Aguas Frescas Station", "Flat-rate late-night snack station for up to 120 guests paired with horchata and hibiscus agua fresca.", VendorCategories.Catering, VendorPricingModels.Flat, 85000, LeadTimeDays: 10, FinalCountDeadlineDays: 7)
+            ]),
+        new(
+            BusinessName: "Crown & Pour Mobile Bar",
+            ContactName: "Devon Brooks",
+            Email: "bookings@crownandpour.example.com",
+            Phone: "+14055550203",
+            WebsiteUrl: "https://crownandpour.example.com",
+            Description: "ABLE-licensed Oklahoma bartending team providing polished cocktail, beer, wine, and zero-proof mocktail service.",
+            PrimaryCategory: VendorCategories.Bartending,
+            LoadInNotes: "Arrives 90 minutes prior to doors open with bar tools, ice bins, and garnish station.",
+            Offerings:
+            [
+                new("Licensed Bartender Team (2 Bartenders)", "Two ABLE-licensed bartenders with full bar kit, mixers, garnishes, and glassware coordination.", VendorCategories.Bartending, VendorPricingModels.PerHour, 16500, MinimumChargeCents: 66000, LeadTimeDays: 14, FinalCountDeadlineDays: 7, CapacityNote: "Up to 200 guests per 2 bartenders"),
+                new("Signature Cocktail & Mocktail Bar Setup", "Custom printed bar menu, house syrups, fresh garnishes, and styled mobile bar facade.", VendorCategories.Bartending, VendorPricingModels.Flat, 65000, LeadTimeDays: 14, FinalCountDeadlineDays: 7)
+            ]),
+        new(
+            BusinessName: "Red River Event Security",
+            ContactName: "Marcus Vance",
+            Email: "dispatch@redriversecurity.example.com",
+            Phone: "+14055550204",
+            WebsiteUrl: "https://redriversecurity.example.com",
+            Description: "CLEET-licensed uniformed event security officers specializing in weddings, corporate galas, alcohol-service compliance, and parking lot oversight.",
+            PrimaryCategory: VendorCategories.Security,
+            LoadInNotes: "Officers check in with venue staff 30 minutes prior to guest arrival.",
+            Offerings:
+            [
+                new("Uniformed Licensed Event Security Officer", "Single CLEET-licensed officer for door management, alcohol compliance, and guest safety.", VendorCategories.Security, VendorPricingModels.PerHour, 7500, MinimumChargeCents: 30000, LeadTimeDays: 7, FinalCountDeadlineDays: 5),
+                new("Full-Evening Event & Parking Security Team (2 Officers)", "Six-hour coverage with two licensed officers covering main entrance, ballroom, and parking lot.", VendorCategories.Security, VendorPricingModels.Flat, 90000, LeadTimeDays: 7, FinalCountDeadlineDays: 5)
+            ]),
+        new(
+            BusinessName: "Pearl & Petal Boba Bar",
+            ContactName: "Linh Nguyen",
+            Email: "cheers@pearlandpetalboba.example.com",
+            Phone: "+14055550205",
+            WebsiteUrl: "https://pearlandpetalboba.example.com",
+            Description: "Boutique craft boba tea cart serving freshly brewed brown sugar milk tea, matcha, taro, and seasonal fruit teas with warm tapioca pearls.",
+            PrimaryCategory: VendorCategories.Catering,
+            LoadInNotes: "Compact aesthetic tea cart; arrives 60 minutes prior to service and brings custom cups and straws.",
+            Offerings:
+            [
+                new("Craft Boba Tea Cart (3 Flavors + Toppings)", "Unlimited two-hour staffed boba bar featuring 3 signature teas, brown sugar boba, and popping pearls.", VendorCategories.Catering, VendorPricingModels.PerGuest, 800, MinimumGuestCount: 50, MinimumChargeCents: 45000, LeadTimeDays: 10, FinalCountDeadlineDays: 7, CapacityNote: "50–350 guests"),
+                new("Signature Boba & Fruit Tea Package (100 Cups)", "Curated 100-cup custom-labeled boba bar ideal for bridal showers, receptions, and corporate socials.", VendorCategories.Catering, VendorPricingModels.Flat, 75000, LeadTimeDays: 10, FinalCountDeadlineDays: 7)
+            ]),
+        new(
+            BusinessName: "Bramble & Bloom Florals & Decor",
+            ContactName: "Clara Bennett",
+            Email: "studio@brambleandbloom.example.com",
+            Phone: "+14055550206",
+            WebsiteUrl: "https://brambleandbloom.example.com",
+            Description: "Editorial wedding and gala florals, ceremony arches, candlelight styling, and bespoke reception centerpieces.",
+            PrimaryCategory: VendorCategories.Decorating,
+            LoadInNotes: "Setup begins 3 hours before ceremony; strike team returns at event conclusion.",
+            Offerings:
+            [
+                new("Ceremony Arch & Aisle Florals", "Lush seasonal floral installation for the ceremony backdrop plus coordinating aisle arrangements.", VendorCategories.Decorating, VendorPricingModels.Flat, 145000, LeadTimeDays: 21, FinalCountDeadlineDays: 14),
+                new("Reception Table Centerpiece Collection", "Custom floral and taper-candle centerpiece styled per guest table.", VendorCategories.Decorating, VendorPricingModels.Quantity, 12500, MaxQuantity: 45, LeadTimeDays: 21, FinalCountDeadlineDays: 14)
+            ])
+    ];
+
+    /// <summary>
+    /// Idempotently seeds realistic example vendors and storefront offerings for Oasis Grand Hall.
+    /// Invoked during reference tenant bootstrap so live Oasis environments have ready-to-demo vendors
+    /// without altering isolated unit/integration tests that only call <see cref="SeedAsync"/>.
+    /// </summary>
+    public static async Task SeedExampleVendorsAsync(
+        AppDbContext dbContext,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        var oasisTenantId = await dbContext.Tenants
+            .AsNoTracking()
+            .Where(t => t.Slug == OasisSlug)
+            .Select(t => (Guid?)t.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (!oasisTenantId.HasValue)
+        {
+            return;
+        }
+
+        var tenantId = oasisTenantId.Value;
+        var now = timeProvider.GetUtcNow();
+
+        var existingAccounts = await dbContext.VendorAccounts
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var accountsByEmail = existingAccounts
+            .ToDictionary(a => a.Email, StringComparer.OrdinalIgnoreCase);
+
+        var existingLinks = await dbContext.VenueVendors
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(v => v.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
+        var linksByAccountId = existingLinks
+            .ToDictionary(v => v.VendorAccountId);
+
+        var existingOfferings = await dbContext.VendorOfferings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(o => o.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var spec in OasisExampleVendors)
+        {
+            if (!accountsByEmail.TryGetValue(spec.Email, out var account))
+            {
+                account = new VendorAccount
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = null,
+                    BusinessName = spec.BusinessName,
+                    ContactName = spec.ContactName,
+                    Email = spec.Email,
+                    Phone = spec.Phone,
+                    WebsiteUrl = spec.WebsiteUrl,
+                    Description = spec.Description,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                };
+                dbContext.VendorAccounts.Add(account);
+                accountsByEmail[spec.Email] = account;
+            }
+
+            if (!linksByAccountId.TryGetValue(account.Id, out var venueVendor))
+            {
+                venueVendor = new VenueVendor
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    VendorAccountId = account.Id,
+                    PrimaryCategory = spec.PrimaryCategory,
+                    ApprovalStatus = VenueVendorApprovalStatuses.Approved,
+                    LoadInNotes = spec.LoadInNotes,
+                    ManagedByVenue = true,
+                    IsVisibleOnStorefront = true,
+                    ApprovedAtUtc = now,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                };
+                dbContext.VenueVendors.Add(venueVendor);
+                linksByAccountId[account.Id] = venueVendor;
+            }
+
+            var existingVendorOfferingNames = existingOfferings
+                .Where(o => o.VenueVendorId == venueVendor.Id)
+                .Select(o => o.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var sortOrder = existingVendorOfferingNames.Count;
+            foreach (var offeringSpec in spec.Offerings)
+            {
+                if (existingVendorOfferingNames.Contains(offeringSpec.Name))
+                {
+                    continue;
+                }
+
+                var offering = new VendorOffering
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    VenueVendorId = venueVendor.Id,
+                    Name = offeringSpec.Name,
+                    Description = offeringSpec.Description,
+                    Category = offeringSpec.Category,
+                    PricingModel = offeringSpec.PricingModel,
+                    UnitPriceCents = offeringSpec.UnitPriceCents,
+                    MinimumGuestCount = offeringSpec.MinimumGuestCount,
+                    MinimumChargeCents = offeringSpec.MinimumChargeCents,
+                    MaxQuantity = offeringSpec.MaxQuantity,
+                    LeadTimeDays = offeringSpec.LeadTimeDays,
+                    FinalCountDeadlineDaysBeforeEvent = offeringSpec.FinalCountDeadlineDays,
+                    CapacityNote = offeringSpec.CapacityNote,
+                    IsVisibleOnStorefront = true,
+                    IsActive = true,
+                    SortOrder = sortOrder++,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                };
+                dbContext.VendorOfferings.Add(offering);
+                existingOfferings.Add(offering);
+                existingVendorOfferingNames.Add(offering.Name);
+            }
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

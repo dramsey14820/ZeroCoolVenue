@@ -481,6 +481,7 @@ public static partial class DatabaseInitializer
         if (options.SeedOasisReferenceTenant)
         {
             await OasisGrandHallSeeder.SeedAsync(dbContext, timeProvider, cancellationToken);
+            await OasisGrandHallSeeder.SeedExampleVendorsAsync(dbContext, timeProvider, cancellationToken);
 
             var mediaOptions = scope.ServiceProvider.GetRequiredService<IOptions<MediaStorageOptions>>().Value;
             var hostEnvironment = scope.ServiceProvider.GetService<IWebHostEnvironment>();

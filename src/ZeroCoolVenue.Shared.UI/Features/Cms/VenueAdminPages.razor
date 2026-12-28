@@ -16,6 +16,13 @@
             </p>
         </div>
         <div class="cms-pages-admin__header-actions">
+            <button type="button"
+                    class="btn-luxury"
+                    data-testid="open-preset-pages-btn"
+                    disabled="@_isBusy"
+                    @onclick="TogglePresetPanel">
+                @(_showPresetPanel ? "Hide Preset Pages" : "Add Preset Pages")
+            </button>
             <a class="btn-luxury btn-luxury--outline" href="@AdminHref("/admin/navigation")">Edit Navigation</a>
             <a class="btn-luxury btn-luxury--outline" href="@AdminHref("/admin")">Back to Admin</a>
         </div>
@@ -31,6 +38,74 @@
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
         <p class="cms-banner cms-banner--error" role="alert" data-testid="pages-error-banner">@_errorMessage</p>
+    }
+
+    @if (_showPresetPanel)
+    {
+        <section class="cms-panel" aria-labelledby="preset-pages-heading" data-testid="preset-pages-panel">
+            <div class="cms-panel__header">
+                <div>
+                    <h2 id="preset-pages-heading">Select Preset Venue Pages</h2>
+                    <p class="cms-panel__hint">Choose one or more starter pages to create as Drafts with pre-built structured CMS blocks. Existing slugs are skipped automatically.</p>
+                </div>
+                <div class="preset-toolbar__actions">
+                    <button type="button"
+                            class="cms-action-btn"
+                            data-testid="preset-select-all-btn"
+                            disabled="@_isBusy"
+                            @onclick="SelectAllAvailablePresets">
+                        Select All Available
+                    </button>
+                    <button type="button"
+                            class="cms-action-btn"
+                            data-testid="preset-clear-btn"
+                            disabled="@_isBusy"
+                            @onclick="ClearSelectedPresets">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="preset-grid">
+                @foreach (var preset in CmsPresetPageCatalog.All)
+                {
+                    var alreadyExists = ExistingSlugs.Contains(preset.Slug);
+                    var isChecked = !alreadyExists && _selectedPresetKeys.Contains(preset.Key);
+
+                    <label class="preset-card @(alreadyExists ? "preset-card--disabled" : isChecked ? "preset-card--selected" : string.Empty)"
+                           @key="preset.Key"
+                           data-testid="preset-card-@preset.Slug">
+                        <div class="preset-card__top">
+                            <input type="checkbox"
+                                   data-testid="preset-checkbox-@preset.Slug"
+                                   disabled="@(_isBusy || alreadyExists)"
+                                   checked="@isChecked"
+                                   @onchange="e => TogglePresetSelection(preset.Key, e.Value is true)" />
+                            <div class="preset-card__badges">
+                                <span class="cms-badge cms-badge--builtin">@preset.Category</span>
+                                @if (alreadyExists)
+                                {
+                                    <span class="cms-badge cms-badge--muted" data-testid="preset-exists-@preset.Slug">Already Added</span>
+                                }
+                            </div>
+                        </div>
+                        <h3>@preset.Title</h3>
+                        <p class="preset-card__slug"><code>/@preset.Slug</code> &middot; @preset.Blocks.Count blocks</p>
+                        <p class="preset-card__summary">@preset.Summary</p>
+                    </label>
+                }
+            </div>
+
+            <div class="cms-panel__actions">
+                <button type="button"
+                        class="btn-luxury"
+                        data-testid="create-selected-presets-btn"
+                        disabled="@(_isBusy || _selectedPresetKeys.Count == 0)"
+                        @onclick="HandleCreateSelectedPresetsAsync">
+                    @(_isCreatingPresets ? "Creating Preset Pages..." : $"Create Selected Pages ({_selectedPresetKeys.Count})")
+                </button>
+            </div>
+        </section>
     }
 
     <section class="cms-panel" aria-labelledby="create-custom-page-heading" data-testid="create-page-section">
@@ -207,11 +282,17 @@
     private bool _newIsEnabled = true;
     private bool _newIncludeInSitemap = true;
     private bool _isCreating;
+    private bool _isCreatingPresets;
     private bool _isMutating;
+    private bool _showPresetPanel;
+    private readonly HashSet<string> _selectedPresetKeys = new(StringComparer.Ordinal);
     private string? _statusMessage;
     private string? _errorMessage;
 
-    private bool _isBusy => _isCreating || _isMutating;
+    private bool _isBusy => _isCreating || _isCreatingPresets || _isMutating;
+
+    private HashSet<string> ExistingSlugs =>
+        _pages.Select(p => p.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
@@ -239,6 +320,108 @@
     {
         _newSlug = e.Value?.ToString() ?? string.Empty;
         _slugManuallyEdited = !string.IsNullOrWhiteSpace(_newSlug);
+    }
+
+    private void TogglePresetPanel()
+    {
+        _showPresetPanel = !_showPresetPanel;
+        if (!_showPresetPanel)
+        {
+            _selectedPresetKeys.Clear();
+        }
+    }
+
+    private void TogglePresetSelection(string key, bool selected)
+    {
+        if (selected)
+        {
+            _selectedPresetKeys.Add(key);
+        }
+        else
+        {
+            _selectedPresetKeys.Remove(key);
+        }
+    }
+
+    private void SelectAllAvailablePresets()
+    {
+        var existing = ExistingSlugs;
+        _selectedPresetKeys.Clear();
+        foreach (var preset in CmsPresetPageCatalog.All)
+        {
+            if (!existing.Contains(preset.Slug))
+            {
+                _selectedPresetKeys.Add(preset.Key);
+            }
+        }
+    }
+
+    private void ClearSelectedPresets() => _selectedPresetKeys.Clear();
+
+    private async Task HandleCreateSelectedPresetsAsync()
+    {
+        if (_isBusy || _selectedPresetKeys.Count == 0)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _isCreatingPresets = true;
+
+        try
+        {
+            var existing = ExistingSlugs;
+            var toCreate = CmsPresetPageCatalog.All
+                .Where(p => _selectedPresetKeys.Contains(p.Key) && !existing.Contains(p.Slug))
+                .ToList();
+
+            var createdTitles = new List<string>();
+            var errors = new List<string>();
+            var nextSort = _pages.Count == 0 ? 10 : _pages.Max(p => p.SortOrder) + 10;
+
+            foreach (var preset in toCreate)
+            {
+                var request = new CreateCmsPageRequest(
+                    Slug: preset.Slug,
+                    Title: preset.Title,
+                    MetaDescription: preset.MetaDescription,
+                    IsEnabled: true,
+                    IncludeInSitemap: true,
+                    SortOrder: nextSort,
+                    Blocks: preset.Blocks);
+
+                var result = await CmsService.CreatePageAsync(request, CancellationToken.None);
+                if (result is { Succeeded: true, Value: not null })
+                {
+                    _pages.Add(ToSummary(result.Value));
+                    createdTitles.Add(result.Value.Title);
+                    nextSort += 10;
+                }
+                else
+                {
+                    errors.Add($"{preset.Title}: {result?.ErrorMessage ?? "Failed to create."}");
+                }
+            }
+
+            _pages = SortPages(_pages);
+            _selectedPresetKeys.Clear();
+
+            if (createdTitles.Count > 0)
+            {
+                _statusMessage = $"Created {createdTitles.Count} preset page(s) as Draft: {string.Join(", ", createdTitles)}.";
+                _showPresetPanel = false;
+            }
+
+            if (errors.Count > 0)
+            {
+                _errorMessage = string.Join(" ", errors);
+            }
+        }
+        finally
+        {
+            _isCreatingPresets = false;
+        }
     }
 
     private async Task HandleCreatePageAsync()
