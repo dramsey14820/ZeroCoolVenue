@@ -1,0 +1,318 @@
+@page "/admin/setup"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject ISetupChecklistService ChecklistService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Venue Setup Checklist | @(_summary?.VenueName ?? "Setup")</PageTitle>
+
+<section class="setup-page" aria-labelledby="setup-heading">
+    <header class="setup-header" data-testid="setup-header">
+        <div class="setup-header__intro">
+            <p class="setup-eyebrow">Guided Venue Onboarding</p>
+            <h1 id="setup-heading" data-testid="setup-venue-name">@(_summary?.VenueName ?? "Venue Setup Checklist")</h1>
+            <p class="setup-subtitle">
+                Complete the required steps below to get your venue website live and ready to accept inquiries, tours, and Stripe payments.
+            </p>
+        </div>
+
+        @if (_summary is not null)
+        {
+            <div class="setup-header__badges">
+                <span class="setup-state-badge @GetStateModifier(_summary.State)" data-testid="setup-state-badge">
+                    @FormatStateLabel(_summary.State)
+                </span>
+                @if (_summary.HasActiveDoneForYou)
+                {
+                    <span class="setup-state-badge setup-state-badge--dfy" data-testid="setup-dfy-badge">
+                        Done-For-You Active
+                    </span>
+                }
+            </div>
+        }
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="setup-banner setup-banner--success" role="status" data-testid="setup-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="setup-banner setup-banner--error" role="alert" data-testid="setup-error-banner">@_errorMessage</p>
+    }
+
+    @if (_summary is null && string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <section class="setup-card">
+            <p class="setup-muted">Loading your venue setup checklist...</p>
+        </section>
+    }
+    else if (_summary is not null)
+    {
+        <section class="setup-progress-card" aria-labelledby="setup-progress-heading" data-testid="setup-progress-card">
+            <div class="setup-progress-card__top">
+                <div>
+                    <h2 id="setup-progress-heading">Launch Readiness</h2>
+                    <p class="setup-progress-meta" data-testid="setup-progress-counts">
+                        @_summary.CompletedApplicableCount of @_summary.TotalApplicableCount checklist steps addressed
+                        &middot; @_summary.RequiredRemainingCount required remaining
+                    </p>
+                </div>
+                <strong class="setup-progress-percent" data-testid="setup-progress-percent">@_summary.ProgressPercent%</strong>
+            </div>
+
+            <progress class="setup-meter"
+                      value="@_summary.ProgressPercent"
+                      max="100"
+                      aria-label="Venue setup completion percentage">
+                @_summary.ProgressPercent%
+            </progress>
+
+            <div class="setup-progress-actions">
+                @if (!string.IsNullOrWhiteSpace(_summary.RecommendedNextStepRoute) && !string.IsNullOrWhiteSpace(_summary.RecommendedNextStepTitle))
+                {
+                    <a class="btn-luxury"
+                       href="@BuildAdminHref(_summary.RecommendedNextStepRoute)"
+                       data-testid="setup-continue-cta">
+                        Continue Setup: @_summary.RecommendedNextStepTitle
+                    </a>
+                }
+
+                <a class="btn-luxury btn-luxury--outline"
+                   href="/?preview=true"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   data-testid="setup-preview-link">
+                    Preview Draft Site
+                </a>
+            </div>
+
+            @if (!_summary.CanEdit)
+            {
+                <p class="setup-readonly-notice" data-testid="setup-readonly-notice">
+                    You have Read-Only access for this venue. A Venue Manager or Owner can update or skip setup steps.
+                </p>
+            }
+            else if (!_summary.IsOwner)
+            {
+                <p class="setup-readonly-notice" data-testid="setup-staff-notice">
+                    Staff Managers can work setup drafts and skip recommended steps. Final commitments (Stripe connection, contract replacement, and Go-Live) require a Venue Owner.
+                </p>
+            }
+        </section>
+
+        @RenderStepGroup("Required to Go Live", "setup-group-required", RequiredSteps)
+        @RenderStepGroup("Recommended Steps", "setup-group-recommended", RecommendedSteps)
+        @RenderStepGroup("Optional Polish", "setup-group-optional", OptionalSteps)
+    }
+</section>
+
+@code {
+    private SetupChecklistSummaryDto? _summary;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isBusy;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    private IReadOnlyList<SetupStepItemDto> RequiredSteps =>
+        _summary?.Steps.Where(s => string.Equals(s.Classification, SetupStepClassifications.Required, StringComparison.Ordinal)).ToList()
+        ?? [];
+
+    private IReadOnlyList<SetupStepItemDto> RecommendedSteps =>
+        _summary?.Steps.Where(s => string.Equals(s.Classification, SetupStepClassifications.Recommended, StringComparison.Ordinal)).ToList()
+        ?? [];
+
+    private IReadOnlyList<SetupStepItemDto> OptionalSteps =>
+        _summary?.Steps.Where(s => string.Equals(s.Classification, SetupStepClassifications.Optional, StringComparison.Ordinal)).ToList()
+        ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadChecklistAsync();
+    }
+
+    private async Task LoadChecklistAsync()
+    {
+        _errorMessage = null;
+        var result = await ChecklistService.GetChecklistAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _summary = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue setup checklist.";
+        }
+    }
+
+    private async Task HandleSkipAsync(string stepKey)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await ChecklistService.SkipRecommendedStepAsync(stepKey, new SkipSetupStepRequest(), CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _summary = result.Value;
+                _statusMessage = "Step marked as skipped for now. You can include it again anytime.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to skip step.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleUnskipAsync(string stepKey)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await ChecklistService.UnskipStepAsync(stepKey, CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _summary = result.Value;
+                _statusMessage = "Step added back to your active checklist.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to restore step.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private static string FormatStateLabel(string state) => state switch
+    {
+        SetupProgressStates.NotStarted => "Not Started",
+        SetupProgressStates.InSetup => "In Setup",
+        SetupProgressStates.AwaitingReview => "Awaiting Go-Live Review",
+        SetupProgressStates.ChangesRequested => "Changes Requested",
+        SetupProgressStates.Live => "Live",
+        _ => state
+    };
+
+    private static string GetStateModifier(string state) => state switch
+    {
+        SetupProgressStates.Live => "setup-state-badge--live",
+        SetupProgressStates.AwaitingReview => "setup-state-badge--review",
+        SetupProgressStates.ChangesRequested => "setup-state-badge--changes",
+        _ => "setup-state-badge--draft"
+    };
+
+    private static string FormatStepStatus(string status) => status switch
+    {
+        SetupStepStatuses.Complete => "Complete",
+        SetupStepStatuses.InProgress => "In Progress",
+        SetupStepStatuses.Skipped => "Skipped",
+        SetupStepStatuses.Blocked => "Blocked",
+        SetupStepStatuses.NotAvailableYet => "Coming Soon",
+        _ => "Not Started"
+    };
+
+    private static string GetStepStatusModifier(string status) => status switch
+    {
+        SetupStepStatuses.Complete => "setup-step-badge--complete",
+        SetupStepStatuses.InProgress => "setup-step-badge--progress",
+        SetupStepStatuses.Skipped => "setup-step-badge--skipped",
+        SetupStepStatuses.Blocked => "setup-step-badge--blocked",
+        _ => "setup-step-badge--pending"
+    };
+
+    private RenderFragment RenderStepGroup(
+        string heading,
+        string testId,
+        IReadOnlyList<SetupStepItemDto> steps) => __builder =>
+    {
+        if (steps.Count == 0)
+        {
+            return;
+        }
+
+        <section class="setup-group" data-testid="@testId" aria-label="@heading">
+            <h2 class="setup-group__heading">@heading</h2>
+            <div class="setup-step-grid">
+                @foreach (var step in steps)
+                {
+                    var isSkipped = string.Equals(step.Status, SetupStepStatuses.Skipped, StringComparison.Ordinal);
+                    var isComplete = string.Equals(step.Status, SetupStepStatuses.Complete, StringComparison.Ordinal);
+
+                    <article class="setup-step-card" data-testid="@($"setup-step-{step.StepKey}")">
+                        <div class="setup-step-card__head">
+                            <span class="setup-step-badge @GetStepStatusModifier(step.Status)"
+                                  data-testid="@($"setup-status-{step.StepKey}")">
+                                @FormatStepStatus(step.Status)
+                            </span>
+                            <span class="setup-step-time">~@step.EstimatedMinutes min</span>
+                        </div>
+
+                        <h3 class="setup-step-card__title">@step.Title</h3>
+                        <p class="setup-step-card__desc">@step.Description</p>
+
+                        @if (!string.IsNullOrWhiteSpace(step.BlockedReason))
+                        {
+                            <p class="setup-step-card__blocked">@step.BlockedReason</p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(step.SummaryNote))
+                        {
+                            <p class="setup-step-card__note">@step.SummaryNote</p>
+                        }
+
+                        <div class="setup-step-card__actions">
+                            <a class="setup-action-link"
+                               href="@BuildAdminHref(step.RouteHref)"
+                               data-testid="@($"setup-open-{step.StepKey}")">
+                                @step.ActionLabel
+                            </a>
+
+                            @if (step.CanSkip && _summary?.CanEdit == true && !isComplete)
+                            {
+                                if (isSkipped)
+                                {
+                                    <button type="button"
+                                            class="setup-skip-btn"
+                                            disabled="@_isBusy"
+                                            data-testid="@($"setup-unskip-{step.StepKey}")"
+                                            @onclick="() => HandleUnskipAsync(step.StepKey)">
+                                        Include Again
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="setup-skip-btn"
+                                            disabled="@_isBusy"
+                                            data-testid="@($"setup-skip-{step.StepKey}")"
+                                            @onclick="() => HandleSkipAsync(step.StepKey)">
+                                        Skip for Now
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    };
+}

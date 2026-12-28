@@ -47,7 +47,8 @@ public sealed record ResolvedTenant(
     string TimeZoneId,
     bool IsActive,
     TenantThemeSnapshot Theme,
-    string? CanonicalCustomHost = null);
+    string? CanonicalCustomHost = null,
+    bool IsSitePublished = true);
 
 public sealed class TenancyOptions
 {

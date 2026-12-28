@@ -600,3 +600,18 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T16:38:32,slice-106,Review,qwen3:8b,10854,1024,77.7,
 
 2026-12-28T16:40:00,slice-106,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-10-tenant-entities-isolated-zero-stripe-secrets-idempotent-ddl-and-live-backfill-606-tests-green
+2026-12-28T16:46:00,slice-107,Stage2,DEGRADED:claude-opus>gemini-high,0,0,0,user-override:pipeline-guide-degraded-mode
+2026-12-28T16:53:11,slice-107,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T16:53:53,slice-107,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T16:54:35,slice-107,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T16:55:17,slice-107,Tests,qwen2.5-coder:3b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T16:57:26,slice-107,Tests,qwen2.5-coder:7b,5225,3072,107.1,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T16:59:00,slice-107,Tests,gemini-high,0,0,0,manual-fix:local-7b-repetition-loop-and-contract-alignment
+2026-12-28T17:01:00,slice-107,Implement,DEGRADED:claude-sonnet-5.5>gemini-high,0,0,0,slice:UI;stage4-in-chat;user-override:pipeline-guide-degraded-mode
+
+
+2026-12-28T17:15:46,slice-107,Review,qwen3:8b,13240,70,55,slice:UI
+2026-12-28T17:17:37,slice-107,Review,qwen3:8b,13945,1024,81.5,slice:UI
+2026-12-28T17:19:21,slice-107,Review2,gemma4:e4b,14192,2,77,slice:UI
+2026-12-28T17:21:00,slice-107,ReviewPass2,DEGRADED:claude-opus>gemini-high,0,0,0,pass2-audit:PASS-blocked-unpublished-customer-register-preserved-venue-slug-615-tests-green
+

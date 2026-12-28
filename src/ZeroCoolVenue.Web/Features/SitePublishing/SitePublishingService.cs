@@ -2,15 +2,18 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
+using ZeroCoolVenue.Shared.UI.Features.Setup;
 using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Features.Cms;
 using ZeroCoolVenue.Web.Features.Homepage;
+using ZeroCoolVenue.Web.Features.Setup;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -45,13 +48,15 @@ public sealed partial class SitePublishingService : ISitePublishingService
     private readonly ITenantResolver _tenantResolver;
     private readonly ICurrentUserService _currentUserService;
     private readonly TimeProvider _timeProvider;
+    private readonly SelfServeSetupPolicyOptions _setupPolicyOptions;
 
     public SitePublishingService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ITenantResolver tenantResolver,
         ICurrentUserService currentUserService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<SelfServeSetupPolicyOptions>? setupPolicyOptions = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -64,6 +69,7 @@ public sealed partial class SitePublishingService : ISitePublishingService
         _tenantResolver = tenantResolver;
         _currentUserService = currentUserService;
         _timeProvider = timeProvider;
+        _setupPolicyOptions = setupPolicyOptions?.Value ?? new SelfServeSetupPolicyOptions();
     }
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant)]
@@ -255,6 +261,17 @@ public sealed partial class SitePublishingService : ISitePublishingService
             return SitePublishingResult.Fail<SiteVersionSummaryDto>(
                 StatusCodes.Status404NotFound,
                 "Tenant not found.");
+        }
+
+        if (!tenant.IsSitePublished)
+        {
+            var effectiveGateMode = SetupChecklistService.ResolveEffectiveGoLiveGateMode(tenant, _setupPolicyOptions);
+            if (!string.Equals(effectiveGateMode, GoLiveGateModes.AutoApprove, StringComparison.Ordinal))
+            {
+                return SitePublishingResult.Fail<SiteVersionSummaryDto>(
+                    StatusCodes.Status403Forbidden,
+                    "First-time go-live requires completing the Setup Checklist and submitting for review at /admin/setup.");
+            }
         }
 
         var hasDraft = !string.IsNullOrWhiteSpace(tenant.SiteDraftJson);
@@ -468,6 +485,17 @@ public sealed partial class SitePublishingService : ISitePublishingService
             return SitePublishingResult.Fail<SiteVersionSummaryDto>(
                 StatusCodes.Status404NotFound,
                 "Tenant not found.");
+        }
+
+        if (!tenant.IsSitePublished)
+        {
+            var effectiveGateMode = SetupChecklistService.ResolveEffectiveGoLiveGateMode(tenant, _setupPolicyOptions);
+            if (!string.Equals(effectiveGateMode, GoLiveGateModes.AutoApprove, StringComparison.Ordinal))
+            {
+                return SitePublishingResult.Fail<SiteVersionSummaryDto>(
+                    StatusCodes.Status403Forbidden,
+                    "First-time go-live requires completing the Setup Checklist and submitting for review at /admin/setup.");
+            }
         }
 
         var mediaRows = (await dbContext.GalleryMedia

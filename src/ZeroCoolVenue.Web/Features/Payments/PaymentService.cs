@@ -227,6 +227,13 @@ public sealed partial class PaymentService : IPaymentService
                 "Active venue tenant was not found.");
         }
 
+        if (!tenant.IsSitePublished)
+        {
+            return PaymentResult.Fail<CheckoutSessionResponse>(
+                StatusCodes.Status403Forbidden,
+                "This venue is not live yet and cannot accept customer payments.");
+        }
+
         if (!request.AcceptedNonRefundableTerms)
         {
             return PaymentResult.Fail<CheckoutSessionResponse>(

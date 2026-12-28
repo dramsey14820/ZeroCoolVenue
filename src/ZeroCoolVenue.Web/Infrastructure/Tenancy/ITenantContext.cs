@@ -11,6 +11,7 @@ public interface ITenantContext
     TenantThemeSnapshot? Theme { get; }
     bool IsResolved { get; }
     bool IsPlatformRoot { get; }
+    bool IsSitePublished { get; }
     void SetTenant(ResolvedTenant tenant);
     void SetPlatformRoot();
     void ClearTenant();

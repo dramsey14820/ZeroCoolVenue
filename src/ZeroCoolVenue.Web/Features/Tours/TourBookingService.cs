@@ -150,6 +150,13 @@ public sealed partial class TourBookingService : ITourBookingService
                 return TourResult.Fail<TourBookingResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
             }
 
+            if (!tenant.IsSitePublished)
+            {
+                return TourResult.Fail<TourBookingResponse>(
+                    StatusCodes.Status403Forbidden,
+                    "This venue is not live yet and is not accepting tour bookings.");
+            }
+
             var rules = DeserializeBookingRules(tenant.BookingRulesJson);
             if (!_slotEngine.IsValidSlotStart(
                     normalizedStartUtc,
@@ -208,6 +215,13 @@ public sealed partial class TourBookingService : ITourBookingService
         if (tenant is null)
         {
             return TourResult.Fail<TourBookingResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+        }
+
+        if (!tenant.IsSitePublished)
+        {
+            return TourResult.Fail<TourBookingResponse>(
+                StatusCodes.Status403Forbidden,
+                "This venue is not live yet and is not accepting tour bookings.");
         }
 
         var validationError = ValidateBookTourRequest(request);

@@ -1,6 +1,8 @@
 @page "/admin"
+@using ZeroCoolVenue.Shared.UI.Features.Setup
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IVenueAdminService VenueAdminService
+@inject NavigationManager NavigationManager
 @inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | @(_settings?.Name ?? "Administration")</PageTitle>
@@ -23,6 +25,14 @@
     </header>
 
     <VenueAdminNav />
+
+    @if (_setupResume?.ShouldLandOnSetup == true)
+    {
+        <p class="admin-banner admin-banner--success" role="status" data-testid="admin-setup-resume-banner">
+            Your venue setup is @_setupResume.ProgressPercent% complete and your public site is not live yet.
+            <a href="@SetupChecklistHref">Continue Setup Checklist</a>
+        </p>
+    }
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
@@ -244,6 +254,7 @@
 
     private VenueSettingsResponse? _settings;
     private VenueTeamResponse? _team;
+    private SetupResumeInfoDto? _setupResume;
     private string? _statusMessage;
     private string? _errorMessage;
     private bool HasLocalizationService =>
@@ -254,6 +265,11 @@
 
     private bool HasSitePublishingService =>
         ServiceProvider.GetService(typeof(ISitePublishingService)) is not null;
+
+    private string SetupChecklistHref =>
+        AdminVenueUrlHelper.BuildAdminHref(
+            "/admin/setup",
+            AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug) ? slug : null);
 
     private async Task HandleSiblingSettingsClonedAsync()
     {
@@ -312,6 +328,15 @@
         if (teamResult.Succeeded && teamResult.Value is not null)
         {
             _team = teamResult.Value;
+        }
+
+        if (ServiceProvider.GetService(typeof(ISetupChecklistService)) is ISetupChecklistService checklistService)
+        {
+            var resumeResult = await checklistService.GetResumeInfoAsync(CancellationToken.None);
+            if (resumeResult.Succeeded && resumeResult.Value is not null)
+            {
+                _setupResume = resumeResult.Value;
+            }
         }
     }
 

@@ -69,6 +69,10 @@
 }
 
 <nav class="venue-admin-nav" aria-label="Venue admin sections" data-testid="venue-admin-nav">
+    @if (HasSetupChecklistService)
+    {
+        <NavLink href="@AdminHref("/admin/setup")">Setup Checklist</NavLink>
+    }
     <NavLink href="@AdminHref("/admin")" Match="NavLinkMatch.All">Settings &amp; Team</NavLink>
     <NavLink href="@AdminHref("/admin/homepage")">Homepage &amp; Style</NavLink>
     <NavLink href="@AdminHref("/admin/design")">Design &amp; Style</NavLink>
@@ -105,6 +109,9 @@
         _contextState?.CurrentVenue is not null
         && ZeroCoolVenue.Shared.UI.Features.Auth.VenueMembershipRoles.IsOwner(_contextState.CurrentVenue.Role)
         && ServiceProvider.GetService(typeof(ISelfServeLocationService)) is ISelfServeLocationService { IsSelfServeEnabled: true };
+
+    private bool HasSetupChecklistService =>
+        ServiceProvider.GetService(typeof(ISetupChecklistService)) is not null;
 
     private bool HasSitePublishingService =>
         ServiceProvider.GetService(typeof(ISitePublishingService)) is not null;

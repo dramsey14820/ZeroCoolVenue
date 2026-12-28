@@ -39,6 +39,7 @@ using ZeroCoolVenue.Web.Features.Pipeline;
 using ZeroCoolVenue.Web.Features.Platform;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Portal;
+using ZeroCoolVenue.Web.Features.Setup;
 using ZeroCoolVenue.Web.Features.SitePublishing;
 using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
@@ -250,6 +251,7 @@ public class Program
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+        builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -309,6 +311,7 @@ public class Program
         app.UseMiddleware<AdminVenueContextMiddleware>();
         app.UseAuthorization();
         app.UseMiddleware<SitePreviewMiddleware>();
+        app.UseMiddleware<UnpublishedVenueGuardMiddleware>();
         app.UseAntiforgery();
 
         app.MapHealthEndpoint();
@@ -318,6 +321,7 @@ public class Program
         app.MapVenueSelfRegistrationEndpoints();
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
+        app.MapSetupChecklistEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

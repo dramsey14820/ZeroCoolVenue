@@ -220,6 +220,13 @@ public sealed class PipelineService : IPipelineService
                 "Active venue tenant not resolved.");
         }
 
+        if (!tenant.IsSitePublished)
+        {
+            return PipelineResult.Fail<InquiryResponse>(
+                StatusCodes.Status403Forbidden,
+                "This venue is not live yet and is not accepting public inquiries.");
+        }
+
         var validationError = ValidateInquiry(request);
         if (validationError is not null)
         {

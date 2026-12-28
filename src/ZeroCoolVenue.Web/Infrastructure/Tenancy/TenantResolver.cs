@@ -178,7 +178,8 @@ public sealed class TenantResolver : ITenantResolver
             TimeZoneId: tenant.TimeZoneId,
             IsActive: tenant.IsActive,
             Theme: snapshot,
-            CanonicalCustomHost: canonicalCustomHost);
+            CanonicalCustomHost: canonicalCustomHost,
+            IsSitePublished: tenant.IsSitePublished);
     }
 
     private bool IsPlatformOrSubdomainHost(string normalizedHost)

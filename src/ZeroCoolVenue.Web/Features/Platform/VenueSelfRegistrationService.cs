@@ -9,6 +9,7 @@ using Npgsql;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Platform;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
+using ZeroCoolVenue.Shared.UI.Features.Setup;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -462,6 +463,19 @@ public sealed partial class VenueSelfRegistrationService : IVenueSelfRegistratio
             UpdatedAtUtc = nowUtc
         });
 
+        _dbContext.VenueSetupProgress.Add(new VenueSetupProgress
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            State = SetupProgressStates.NotStarted,
+            ProgressPercent = 0,
+            HasActiveDoneForYou = false,
+            StartedAtUtc = nowUtc,
+            LastActivityAtUtc = nowUtc,
+            CreatedAtUtc = nowUtc,
+            UpdatedAtUtc = nowUtc
+        });
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         if (transaction is not null)
@@ -501,7 +515,7 @@ public sealed partial class VenueSelfRegistrationService : IVenueSelfRegistratio
             VenueName: venueName,
             Slug: slug,
             SubdomainHost: subdomainHost,
-            AdminUrl: $"https://{subdomainHost}/admin",
+            AdminUrl: $"https://{subdomainHost}/admin/setup",
             OwnerUserId: ownerUser.Id,
             OwnerEmail: ownerEmail,
             IsSitePublished: false,

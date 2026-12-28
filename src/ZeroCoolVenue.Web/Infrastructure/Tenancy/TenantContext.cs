@@ -13,6 +13,7 @@ public sealed class TenantContext : ITenantContext
     public TenantThemeSnapshot? Theme => _current?.Theme;
     public bool IsResolved => _current is not null;
     public bool IsPlatformRoot { get; private set; }
+    public bool IsSitePublished => _current?.IsSitePublished ?? false;
 
     public void SetTenant(ResolvedTenant tenant)
     {
