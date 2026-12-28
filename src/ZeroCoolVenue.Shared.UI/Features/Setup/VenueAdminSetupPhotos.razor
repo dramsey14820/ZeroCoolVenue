@@ -1,0 +1,467 @@
+@page "/admin/setup/photos"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using Microsoft.AspNetCore.Components.Forms
+@inject ISetupGuidedMediaService GuidedMediaService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Guided Photos | Setup</PageTitle>
+
+<section class="photos-page" aria-labelledby="photos-heading">
+    <header class="photos-header">
+        <div class="photos-header__intro">
+            <p class="photos-eyebrow">Guided Photos &amp; Branding</p>
+            <h1 id="photos-heading">Photos &amp; Logo</h1>
+            <p class="photos-subtitle">
+                Upload real photos of your space so couples and planners can picture their event here. Clear, bright horizontal photos look best.
+            </p>
+        </div>
+
+        <div class="photos-header__actions">
+            <a class="photos-nav-link"
+               href="@BuildAdminHref("/admin/setup/basics")"
+               data-testid="photos-back-basics">
+                &larr; Venue Basics
+            </a>
+            <a class="photos-nav-link"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="photos-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="photos-banner photos-banner--success" role="status" data-testid="photos-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="photos-banner photos-banner--error" role="alert" data-testid="photos-error-banner">@_errorMessage</p>
+    }
+
+    @if (_summary is null && string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <section class="photos-card">
+            <p class="photos-muted">Loading your venue photos...</p>
+        </section>
+    }
+    else if (_summary is not null)
+    {
+        @if (!_summary.CanEdit)
+        {
+            <p class="photos-readonly-notice" data-testid="photos-readonly-notice">
+                You have Read-Only access for this venue. A Venue Manager or Owner can upload, confirm, or reorder photos.
+            </p>
+        }
+
+        <section class="photos-card" aria-labelledby="hero-slot-heading" data-testid="photos-hero-section">
+            <div class="photos-card__head">
+                <div>
+                    <h2 id="hero-slot-heading">1. Main Hero Photo (Required)</h2>
+                    <p class="photos-muted">
+                        This is the first photo visitors see at the top of your website. Use a wide horizontal shot of your main ceremony or reception space.
+                    </p>
+                </div>
+                <span class="photos-badge @(_summary.IsHeroComplete ? "photos-badge--complete" : "photos-badge--progress")">
+                    @(_summary.IsHeroComplete ? "Ready" : "Needed")
+                </span>
+            </div>
+
+            @if (_summary.HeroPhoto is not null)
+            {
+                <div class="photos-featured" data-testid="photos-hero-preview">
+                    <img class="photos-featured__img"
+                         src="@_summary.HeroPhoto.PublicUrl"
+                         alt="@_summary.HeroPhoto.AltText" />
+                    <div class="photos-featured__meta">
+                        <strong>@_summary.HeroPhoto.Title</strong>
+                        <p class="photos-muted">Description (alt text): @_summary.HeroPhoto.AltText</p>
+
+                        @if (_summary.HeroPhoto.IsSample && !_summary.HeroPhoto.IsConfirmedForGoLive)
+                        {
+                            <p class="photos-sample-warning" data-testid="photos-hero-sample-warning">
+                                This photo is marked as a starter/stock sample. Replace it with a real photo of your venue, or confirm below that you intentionally want to use it.
+                            </p>
+                            @if (_summary.CanEdit)
+                            {
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"photos-confirm-stock-{_summary.HeroPhoto.Id}")"
+                                        @onclick="() => HandleConfirmStockAsync(_summary.HeroPhoto.Id)">
+                                    Confirm This Stock Photo for My Site
+                                </button>
+                            }
+                        }
+                        else if (_summary.HeroPhoto.IsSample)
+                        {
+                            <p class="photos-confirmed-note">Stock photo consciously confirmed for go-live.</p>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (_summary.CanEdit)
+            {
+                <div class="photos-upload-box">
+                    <div class="photos-upload-row">
+                        <label class="photos-field">
+                            <span>Photo Description (optional — auto-filled if blank)</span>
+                            <input class="photos-input"
+                                   type="text"
+                                   maxlength="250"
+                                   @bind="_heroAltText"
+                                   placeholder="Example: Main ballroom set for a 200-guest wedding reception"
+                                   disabled="@_isBusy" />
+                        </label>
+                        <label class="photos-checkbox">
+                            <input type="checkbox" @bind="_heroIsSample" disabled="@_isBusy" />
+                            <span>Mark as temporary starter / stock photo</span>
+                        </label>
+                    </div>
+                    <div class="photos-file-row">
+                        <InputFile OnChange="e => HandleUploadAsync(e, SetupMediaSlots.Hero, _heroAltText, _heroIsSample)"
+                                   accept="image/jpeg,image/png,image/webp,image/avif"
+                                   disabled="@_isBusy" />
+                        <small class="photos-muted">JPG, PNG, WebP, or AVIF up to 10 MB.</small>
+                    </div>
+                </div>
+            }
+        </section>
+
+        <section class="photos-card" aria-labelledby="gallery-slot-heading" data-testid="photos-gallery-section">
+            <div class="photos-card__head">
+                <div>
+                    <h2 id="gallery-slot-heading">2. Photo Gallery (Recommended: @_summary.RecommendedGalleryCount+ photos)</h2>
+                    <p class="photos-muted">
+                        Show off ceremony areas, reception tables, bridal/groom suites, and outdoor views. Use Move Up / Move Down to pick the order guests see them.
+                    </p>
+                </div>
+                <span class="photos-badge @(_summary.IsGalleryComplete ? "photos-badge--complete" : "photos-badge--progress")"
+                      data-testid="photos-gallery-count">
+                    @_summary.ConfirmedGalleryCount of @_summary.RecommendedGalleryCount ready
+                </span>
+            </div>
+
+            @if (_summary.CanEdit)
+            {
+                <div class="photos-upload-box">
+                    <div class="photos-upload-row">
+                        <label class="photos-field">
+                            <span>Gallery Photo Description (optional)</span>
+                            <input class="photos-input"
+                                   type="text"
+                                   maxlength="250"
+                                   @bind="_galleryAltText"
+                                   placeholder="Example: Outdoor garden patio at sunset"
+                                   disabled="@_isBusy" />
+                        </label>
+                        <label class="photos-checkbox">
+                            <input type="checkbox" @bind="_galleryIsSample" disabled="@_isBusy" />
+                            <span>Mark as sample / stock photo</span>
+                        </label>
+                    </div>
+                    <div class="photos-file-row">
+                        <InputFile OnChange="e => HandleUploadAsync(e, SetupMediaSlots.Gallery, _galleryAltText, _galleryIsSample)"
+                                   accept="image/jpeg,image/png,image/webp,image/avif"
+                                   disabled="@_isBusy" />
+                    </div>
+                </div>
+            }
+
+            @if (_summary.GalleryPhotos.Count == 0)
+            {
+                <p class="photos-muted">No additional gallery photos uploaded yet.</p>
+            }
+            else
+            {
+                <div class="photos-grid">
+                    @for (var i = 0; i < _summary.GalleryPhotos.Count; i++)
+                    {
+                        var photo = _summary.GalleryPhotos[i];
+                        var index = i;
+                        <article class="photos-tile" data-testid="@($"photos-gallery-item-{photo.Id}")">
+                            <img class="photos-tile__img" src="@photo.PublicUrl" alt="@photo.AltText" />
+                            <div class="photos-tile__body">
+                                <strong>@photo.Title</strong>
+                                <p class="photos-muted">@photo.AltText</p>
+
+                                @if (photo.IsSample && !photo.IsConfirmedForGoLive)
+                                {
+                                    <span class="photos-badge photos-badge--warning">Unconfirmed Sample</span>
+                                }
+                                else if (photo.IsSample)
+                                {
+                                    <span class="photos-badge photos-badge--complete">Confirmed Stock</span>
+                                }
+
+                                @if (_summary.CanEdit)
+                                {
+                                    <div class="photos-tile__actions">
+                                        <button type="button"
+                                                class="photos-btn"
+                                                disabled="@(_isBusy || index == 0)"
+                                                data-testid="@($"photos-move-up-{photo.Id}")"
+                                                @onclick="() => HandleMoveGalleryAsync(index, -1)">
+                                            Move Up
+                                        </button>
+                                        <button type="button"
+                                                class="photos-btn"
+                                                disabled="@(_isBusy || index == _summary.GalleryPhotos.Count - 1)"
+                                                data-testid="@($"photos-move-down-{photo.Id}")"
+                                                @onclick="() => HandleMoveGalleryAsync(index, 1)">
+                                            Move Down
+                                        </button>
+                                        @if (photo.IsSample && !photo.IsConfirmedForGoLive)
+                                        {
+                                            <button type="button"
+                                                    class="photos-btn photos-btn--primary"
+                                                    disabled="@_isBusy"
+                                                    data-testid="@($"photos-confirm-stock-{photo.Id}")"
+                                                    @onclick="() => HandleConfirmStockAsync(photo.Id)">
+                                                Confirm Stock
+                                            </button>
+                                        }
+                                        <button type="button"
+                                                class="photos-btn photos-btn--danger"
+                                                disabled="@_isBusy"
+                                                data-testid="@($"photos-delete-{photo.Id}")"
+                                                @onclick="() => HandleDeleteAsync(photo.Id)">
+                                            Remove
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="photos-card" aria-labelledby="logo-slot-heading" data-testid="photos-logo-section">
+            <div class="photos-card__head">
+                <div>
+                    <h2 id="logo-slot-heading">3. Venue Logo (Optional)</h2>
+                    <p class="photos-muted">
+                        Have a logo? Upload a transparent PNG or clean image here. If you don't have one, your venue name displays cleanly in your header.
+                    </p>
+                </div>
+                <span class="photos-badge @(_summary.IsLogoComplete ? "photos-badge--complete" : "photos-badge--optional")">
+                    @(_summary.IsLogoComplete ? "Uploaded" : "Optional")
+                </span>
+            </div>
+
+            @if (_summary.LogoPhoto is not null)
+            {
+                <div class="photos-logo-preview">
+                    <img class="photos-logo-preview__img" src="@_summary.LogoPhoto.PublicUrl" alt="@_summary.LogoPhoto.AltText" />
+                    @if (_summary.CanEdit)
+                    {
+                        <button type="button"
+                                class="photos-btn photos-btn--danger"
+                                disabled="@_isBusy"
+                                data-testid="@($"photos-delete-{_summary.LogoPhoto.Id}")"
+                                @onclick="() => HandleDeleteAsync(_summary.LogoPhoto.Id)">
+                            Remove Logo
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (_summary.CanEdit)
+            {
+                <div class="photos-file-row">
+                    <InputFile OnChange="e => HandleUploadAsync(e, SetupMediaSlots.Logo, null, false)"
+                               accept="image/jpeg,image/png,image/webp,image/avif"
+                               disabled="@_isBusy" />
+                </div>
+            }
+        </section>
+    }
+</section>
+
+@code {
+    private const long MaxUploadBytes = 10 * 1024 * 1024;
+
+    private SetupPhotosSummaryDto? _summary;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isBusy;
+    private string _heroAltText = string.Empty;
+    private bool _heroIsSample;
+    private string _galleryAltText = string.Empty;
+    private bool _galleryIsSample;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSummaryAsync();
+    }
+
+    private async Task LoadSummaryAsync()
+    {
+        _errorMessage = null;
+        var result = await GuidedMediaService.GetPhotosSummaryAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _summary = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue photos.";
+        }
+    }
+
+    private async Task HandleUploadAsync(InputFileChangeEventArgs args, string slot, string? altText, bool isSample)
+    {
+        var file = args.File;
+        if (file is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxUploadBytes);
+            var uploadResult = await GuidedMediaService.UploadSetupPhotoAsync(
+                new UploadSetupPhotoRequest(
+                    MediaSlot: slot,
+                    FileName: file.Name,
+                    ContentType: file.ContentType,
+                    FileSizeBytes: file.Size,
+                    Title: null,
+                    AltText: altText,
+                    IsSample: isSample),
+                stream,
+                CancellationToken.None);
+
+            if (uploadResult.Succeeded)
+            {
+                if (string.Equals(slot, SetupMediaSlots.Hero, StringComparison.Ordinal))
+                {
+                    _heroAltText = string.Empty;
+                    _heroIsSample = false;
+                }
+                else if (string.Equals(slot, SetupMediaSlots.Gallery, StringComparison.Ordinal))
+                {
+                    _galleryAltText = string.Empty;
+                    _galleryIsSample = false;
+                }
+
+                await LoadSummaryAsync();
+                _statusMessage = $"{slot} photo uploaded.";
+            }
+            else
+            {
+                _errorMessage = uploadResult.ErrorMessage ?? "Photo upload failed.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleConfirmStockAsync(Guid mediaId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await GuidedMediaService.ConfirmStockPhotoAsync(mediaId, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                await LoadSummaryAsync();
+                _statusMessage = "Stock photo confirmed for your site.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to confirm stock photo.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleMoveGalleryAsync(int currentIndex, int delta)
+    {
+        if (_summary is null)
+        {
+            return;
+        }
+
+        var targetIndex = currentIndex + delta;
+        if (targetIndex < 0 || targetIndex >= _summary.GalleryPhotos.Count)
+        {
+            return;
+        }
+
+        var reordered = _summary.GalleryPhotos.Select(p => p.Id).ToList();
+        (reordered[currentIndex], reordered[targetIndex]) = (reordered[targetIndex], reordered[currentIndex]);
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await GuidedMediaService.ReorderGalleryPhotosAsync(
+                new ReorderSetupPhotosRequest(reordered),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _summary = result.Value;
+                _statusMessage = "Gallery order updated.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to reorder gallery photos.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleDeleteAsync(Guid mediaId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await GuidedMediaService.DeleteSetupPhotoAsync(mediaId, CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _summary = result.Value;
+                _statusMessage = "Photo removed.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to remove photo.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+}

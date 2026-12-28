@@ -615,3 +615,13 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T17:19:21,slice-107,Review2,gemma4:e4b,14192,2,77,slice:UI
 2026-12-28T17:21:00,slice-107,ReviewPass2,DEGRADED:claude-opus>gemini-high,0,0,0,pass2-audit:PASS-blocked-unpublished-customer-register-preserved-venue-slug-615-tests-green
 
+2026-12-28T17:28:00,slice-108,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-medium,0,0,0,user-override:gemini-neon-medium-for-ui-low-risk-spec
+2026-12-28T17:31:45,slice-108,Tests,qwen2.5-coder:7b,4548,3072,108.4,trimmed:lessons;slice:UI
+2026-12-28T17:32:00,slice-108,Tests,gemini-neon-medium,0,0,0,manual-fix:local-7b-hallucinated-types-aligned-sqlite-and-bunit-tests
+2026-12-28T17:36:00,slice-108,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-medium,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-neon-medium
+2026-12-28T17:41:02,slice-108,Review,qwen3:8b,11956,65,54,slice:UI
+2026-12-28T17:42:23,slice-108,Review2,gemma4:e4b,13718,2,74.9,slice:UI
+2026-12-28T17:43:51,slice-108,Review,qwen3:8b,6305,370,57.9,slice:UI
+2026-12-28T17:45:11,slice-108,Review2,gemma4:e4b,6957,2,73.4,slice:UI
+2026-12-28T17:46:11,slice-108,Review,qwen3:8b,9787,89,53.4,slice:UI
+2026-12-28T17:47:17,slice-108,Review,qwen3:8b,11877,318,59.8,slice:UI

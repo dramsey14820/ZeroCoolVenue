@@ -252,6 +252,7 @@ public class Program
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
+        builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -322,6 +323,7 @@ public class Program
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
         app.MapSetupChecklistEndpoints();
+        app.MapSetupGuidedMediaEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

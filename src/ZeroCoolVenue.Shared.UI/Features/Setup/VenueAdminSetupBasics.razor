@@ -1,0 +1,333 @@
+@page "/admin/setup/basics"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject ISetupGuidedMediaService GuidedMediaService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Venue Basics | Setup</PageTitle>
+
+<section class="basics-page" aria-labelledby="basics-heading">
+    <header class="basics-header">
+        <div class="basics-header__intro">
+            <p class="basics-eyebrow">Step 1 &middot; Required to Go Live</p>
+            <h1 id="basics-heading">Venue Basics</h1>
+            <p class="basics-subtitle">
+                Tell guests who you are and how to reach you. You can save your progress anytime—even if you don't have every detail handy yet.
+            </p>
+        </div>
+
+        <div class="basics-header__actions">
+            <a class="basics-back-link"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="basics-back-checklist">
+                &larr; Back to Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="basics-banner basics-banner--success" role="status" data-testid="basics-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="basics-banner basics-banner--error" role="alert" data-testid="basics-error-banner">@_errorMessage</p>
+    }
+
+    @if (_isLoading)
+    {
+        <section class="basics-card">
+            <p class="basics-muted">Loading venue basics...</p>
+        </section>
+    }
+    else
+    {
+        @if (!_canEdit)
+        {
+            <p class="basics-readonly-notice" data-testid="basics-readonly-notice">
+                You have Read-Only access for this venue. A Venue Manager or Owner can update venue basics.
+            </p>
+        }
+
+        <EditForm Model="_form" OnValidSubmit="HandleSaveAsync" class="basics-card">
+            <div class="basics-status-row">
+                <span class="basics-pill @(_isComplete ? "basics-pill--complete" : "basics-pill--progress")"
+                      data-testid="basics-completion-pill">
+                    @(_isComplete ? "Required Basics Complete" : "Draft — Finish 5 Core Fields to Complete")
+                </span>
+            </div>
+
+            <div class="basics-grid">
+                <div class="basics-field basics-field--full">
+                    <label for="basics-name">Venue Name *</label>
+                    <input id="basics-name"
+                           class="basics-input"
+                           type="text"
+                           maxlength="200"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.Name"
+                           data-testid="basics-name-input" />
+                    <small class="basics-hint">Shown in your header, footer, emails, and search results.</small>
+                </div>
+
+                <div class="basics-field basics-field--full">
+                    <label for="basics-desc">Short Description</label>
+                    <textarea id="basics-desc"
+                              class="basics-textarea"
+                              rows="3"
+                              maxlength="600"
+                              disabled="@(!_canEdit || _isBusy)"
+                              @bind="_form.ShortDescription"
+                              placeholder="Example: A light-filled countryside barn and garden pavilion for weddings and private celebrations."
+                              data-testid="basics-desc-input"></textarea>
+                    <small class="basics-hint">One or two plain sentences introducing your space to visitors.</small>
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-email">Public Contact Email *</label>
+                    <input id="basics-email"
+                           class="basics-input"
+                           type="email"
+                           maxlength="254"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.ContactEmail"
+                           placeholder="events@yourvenue.com"
+                           data-testid="basics-email-input" />
+                    <small class="basics-hint">Used on your contact page and inquiry notifications.</small>
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-phone">Contact Phone</label>
+                    <input id="basics-phone"
+                           class="basics-input"
+                           type="tel"
+                           maxlength="40"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.ContactPhone"
+                           placeholder="(405) 555-0199"
+                           data-testid="basics-phone-input" />
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-address">Street Address *</label>
+                    <input id="basics-address"
+                           class="basics-input"
+                           type="text"
+                           maxlength="200"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.AddressLine"
+                           placeholder="400 Willow Ridge Rd"
+                           data-testid="basics-address-input" />
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-city">City, State &amp; ZIP *</label>
+                    <input id="basics-city"
+                           class="basics-input"
+                           type="text"
+                           maxlength="150"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.CityStateZip"
+                           placeholder="Edmond, OK 73034"
+                           data-testid="basics-city-input" />
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-tz">Venue Timezone *</label>
+                    <select id="basics-tz"
+                            class="basics-input"
+                            disabled="@(!_canEdit || _isBusy)"
+                            @bind="_form.TimeZoneId"
+                            data-testid="basics-tz-select">
+                        @foreach (var tz in CommonTimeZones)
+                        {
+                            <option value="@tz.Id">@tz.Label</option>
+                        }
+                    </select>
+                    <small class="basics-hint">Keeps tour times and event calendars accurate for your guests.</small>
+                </div>
+
+                <div class="basics-field">
+                    <label for="basics-capacity">Typical Max Guest Capacity</label>
+                    <input id="basics-capacity"
+                           class="basics-input"
+                           type="number"
+                           min="1"
+                           max="100000"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.MaxGuestCapacity"
+                           placeholder="200"
+                           data-testid="basics-capacity-input" />
+                </div>
+
+                <div class="basics-field basics-field--full">
+                    <label for="basics-hours">Tour &amp; Office Hours</label>
+                    <input id="basics-hours"
+                           class="basics-input"
+                           type="text"
+                           maxlength="200"
+                           disabled="@(!_canEdit || _isBusy)"
+                           @bind="_form.BusinessHoursSummary"
+                           placeholder="Tue–Sun 9:00 AM – 6:00 PM (by appointment)"
+                           data-testid="basics-hours-input" />
+                </div>
+            </div>
+
+            <div class="basics-actions">
+                <button type="submit"
+                        class="btn-luxury"
+                        disabled="@(!_canEdit || _isBusy)"
+                        data-testid="basics-save-btn">
+                    @(_isBusy ? "Saving..." : "Save Progress")
+                </button>
+
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        disabled="@(!_canEdit || _isBusy)"
+                        data-testid="basics-save-continue-btn"
+                        @onclick="HandleSaveAndContinueAsync">
+                    Save &amp; Continue to Photos &rarr;
+                </button>
+            </div>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private static readonly (string Id, string Label)[] CommonTimeZones =
+    [
+        ("America/New_York", "Eastern Time (America/New_York)"),
+        ("America/Chicago", "Central Time (America/Chicago)"),
+        ("America/Denver", "Mountain Time (America/Denver)"),
+        ("America/Phoenix", "Arizona Time (America/Phoenix)"),
+        ("America/Los_Angeles", "Pacific Time (America/Los_Angeles)"),
+        ("America/Anchorage", "Alaska Time (America/Anchorage)"),
+        ("Pacific/Honolulu", "Hawaii Time (Pacific/Honolulu)")
+    ];
+
+    private readonly BasicsFormModel _form = new();
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private bool _canEdit;
+    private bool _isComplete;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await GuidedMediaService.GetVenueBasicsAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyDto(result.Value);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load venue basics.";
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        await SaveCoreAsync(navigateToPhotos: false);
+    }
+
+    private async Task HandleSaveAndContinueAsync()
+    {
+        await SaveCoreAsync(navigateToPhotos: true);
+    }
+
+    private async Task SaveCoreAsync(bool navigateToPhotos)
+    {
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await GuidedMediaService.SaveVenueBasicsAsync(
+                new UpdateSetupVenueBasicsRequest(
+                    Name: _form.Name,
+                    ShortDescription: _form.ShortDescription,
+                    ContactEmail: _form.ContactEmail,
+                    ContactPhone: _form.ContactPhone,
+                    AddressLine: _form.AddressLine,
+                    CityStateZip: _form.CityStateZip,
+                    TimeZoneId: _form.TimeZoneId,
+                    MaxGuestCapacity: _form.MaxGuestCapacity,
+                    BusinessHoursSummary: _form.BusinessHoursSummary),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyDto(result.Value);
+                if (navigateToPhotos)
+                {
+                    NavigationManager.NavigateTo(BuildAdminHref("/admin/setup/photos"));
+                    return;
+                }
+
+                _statusMessage = result.Value.IsComplete
+                    ? "Venue basics saved—this step is now complete."
+                    : "Progress saved. Fill in the remaining required (*) fields whenever you're ready.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save venue basics.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void ApplyDto(SetupVenueBasicsDto dto)
+    {
+        _form.Name = dto.Name;
+        _form.ShortDescription = dto.ShortDescription ?? string.Empty;
+        _form.ContactEmail = dto.ContactEmail;
+        _form.ContactPhone = dto.ContactPhone;
+        _form.AddressLine = dto.AddressLine;
+        _form.CityStateZip = dto.CityStateZip;
+        _form.TimeZoneId = string.IsNullOrWhiteSpace(dto.TimeZoneId) ? "America/Chicago" : dto.TimeZoneId;
+        _form.MaxGuestCapacity = dto.MaxGuestCapacity;
+        _form.BusinessHoursSummary = dto.BusinessHoursSummary ?? string.Empty;
+        _isComplete = dto.IsComplete;
+        _canEdit = dto.CanEdit;
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private sealed class BasicsFormModel
+    {
+        public string Name { get; set; } = string.Empty;
+        public string ShortDescription { get; set; } = string.Empty;
+        public string ContactEmail { get; set; } = string.Empty;
+        public string ContactPhone { get; set; } = string.Empty;
+        public string AddressLine { get; set; } = string.Empty;
+        public string CityStateZip { get; set; } = string.Empty;
+        public string TimeZoneId { get; set; } = "America/Chicago";
+        public int? MaxGuestCapacity { get; set; }
+        public string BusinessHoursSummary { get; set; } = string.Empty;
+    }
+}

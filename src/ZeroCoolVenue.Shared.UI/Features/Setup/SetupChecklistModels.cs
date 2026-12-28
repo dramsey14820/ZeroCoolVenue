@@ -101,7 +101,7 @@ public static class SetupStepCatalog
             SetupStepKeys.VenueBasics,
             "Venue Basics",
             "Confirm your venue name, contact details, street address, and timezone.",
-            "/admin",
+            "/admin/setup/basics",
             "Edit Venue Basics",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.StartingDesign] = new(
@@ -115,21 +115,21 @@ public static class SetupStepCatalog
             SetupStepKeys.PhotosHero,
             "Main Hero Photo",
             "Upload your main venue photo (or confirm a starter photo) for the top of your site.",
-            "/admin/gallery",
+            "/admin/setup/photos",
             "Add Hero Photo",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.PhotosGallery] = new(
             SetupStepKeys.PhotosGallery,
             "Photo Gallery",
             "Add at least 5 real photos showcasing your spaces and past events.",
-            "/admin/gallery",
+            "/admin/setup/photos",
             "Upload Gallery Photos",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.PhotosLogo] = new(
             SetupStepKeys.PhotosLogo,
             "Venue Logo",
             "Upload an optional logo image to display in your storefront header.",
-            "/admin/design",
+            "/admin/setup/photos",
             "Upload Logo",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.Packages] = new(
