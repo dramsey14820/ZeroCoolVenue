@@ -1,0 +1,248 @@
+@page "/register-vendor"
+@inject IVendorMarketplaceService VendorMarketplaceService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Join the Vendor Marketplace | ZeroCoolVenue</PageTitle>
+<HeadContent>
+    <meta name="description" content="Create your free vendor profile, showcase your portfolio, manage your availability, and get approved by venues on ZeroCoolVenue." />
+</HeadContent>
+
+<section class="register-vendor" aria-labelledby="register-vendor-heading">
+    <div class="register-vendor__shell">
+        <header class="register-vendor__hero" data-testid="register-vendor-hero">
+            <p class="register-vendor__eyebrow">Vendor Marketplace</p>
+            <h1 id="register-vendor-heading">Get Discovered by Event Venues</h1>
+            <p class="register-vendor__lead">
+                Registration is free. Build your profile and portfolio, keep your availability calendar current, and choose the venues you want to serve.
+                Venue owners approve you by email before you appear as a package add-on.
+            </p>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="register-vendor__banner" role="alert" data-testid="register-vendor-error">@_errorMessage</p>
+        }
+
+        @if (Input is not null)
+        {
+            <article class="register-vendor__card">
+                <EditForm Model="Input" FormName="register-vendor" OnValidSubmit="HandleRegisterAsync" method="post" class="register-vendor__form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <section class="register-vendor__section" aria-labelledby="vendor-business-heading">
+                        <h2 id="vendor-business-heading">1. Your Business</h2>
+                        <div class="register-vendor__grid">
+                            <div class="register-vendor__field">
+                                <label for="vendor-business-name">Business Name *</label>
+                                <InputText id="vendor-business-name" @bind-Value="Input.BusinessName" maxlength="200" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-category">Primary Category *</label>
+                                <InputSelect id="vendor-category" @bind-Value="Input.PrimaryCategory">
+                                    @foreach (var category in VendorCategories.All)
+                                    {
+                                        <option value="@category">@category</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-phone">Phone</label>
+                                <InputText id="vendor-phone" @bind-Value="Input.Phone" autocomplete="tel" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-website">Website</label>
+                                <InputText id="vendor-website" @bind-Value="Input.WebsiteUrl" placeholder="https://" />
+                            </div>
+                            <div class="register-vendor__field register-vendor__field--full">
+                                <label for="vendor-description">What do you offer?</label>
+                                <InputTextArea id="vendor-description" @bind-Value="Input.Description" rows="3" maxlength="2000" />
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="register-vendor__section" aria-labelledby="vendor-area-heading">
+                        <h2 id="vendor-area-heading">2. Service Area</h2>
+                        <div class="register-vendor__grid">
+                            <div class="register-vendor__field">
+                                <label for="vendor-city">City</label>
+                                <InputText id="vendor-city" @bind-Value="Input.ServiceAreaCity" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-state">State</label>
+                                <InputText id="vendor-state" @bind-Value="Input.ServiceAreaState" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-zip">ZIP</label>
+                                <InputText id="vendor-zip" @bind-Value="Input.ServiceAreaZip" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-radius">Travel Radius (miles)</label>
+                                <InputNumber id="vendor-radius" @bind-Value="Input.ServiceRadiusMiles" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-years">Years in Business</label>
+                                <InputNumber id="vendor-years" @bind-Value="Input.YearsInBusiness" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-price-tier">Price Tier</label>
+                                <InputSelect id="vendor-price-tier" @bind-Value="Input.PriceTier">
+                                    <option value="">Not specified</option>
+                                    <option value="$">$ &middot; Budget friendly</option>
+                                    <option value="$$">$$ &middot; Mid-range</option>
+                                    <option value="$$$">$$$ &middot; Premium</option>
+                                    <option value="$$$$">$$$$ &middot; Luxury</option>
+                                </InputSelect>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="register-vendor__section" aria-labelledby="vendor-account-heading">
+                        <h2 id="vendor-account-heading">3. Your Login</h2>
+                        <div class="register-vendor__grid">
+                            <div class="register-vendor__field">
+                                <label for="vendor-contact-name">Contact Name *</label>
+                                <InputText id="vendor-contact-name" @bind-Value="Input.ContactName" autocomplete="name" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-email">Login Email *</label>
+                                <InputText id="vendor-email" @bind-Value="Input.Email" type="email" autocomplete="email" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-password">Password (Min 8 Characters) *</label>
+                                <InputText id="vendor-password" @bind-Value="Input.Password" type="password" autocomplete="new-password" />
+                            </div>
+                            <div class="register-vendor__field">
+                                <label for="vendor-confirm-password">Confirm Password *</label>
+                                <InputText id="vendor-confirm-password" @bind-Value="Input.ConfirmPassword" type="password" autocomplete="new-password" />
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="register-vendor__terms">
+                        <InputCheckbox id="vendor-accept-terms" @bind-Value="Input.AcceptedTerms" />
+                        <label for="vendor-accept-terms">I agree to the ZeroCoolVenue platform terms. Venues approve my listing before I appear on their storefront.</label>
+                    </div>
+
+                    <div class="register-vendor__actions">
+                        <button type="submit" class="btn-luxury" data-testid="register-vendor-submit">Create Free Vendor Account</button>
+                        <a class="btn-luxury btn-luxury--outline" href="/login">Already Registered? Sign In</a>
+                    </div>
+                </EditForm>
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "register-vendor")]
+    private RegisterVendorInput? Input { get; set; }
+
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new RegisterVendorInput();
+    }
+
+    private async Task HandleRegisterAsync()
+    {
+        if (Input is null)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+
+        if (!string.Equals(Input.Password, Input.ConfirmPassword, StringComparison.Ordinal))
+        {
+            _errorMessage = "Passwords do not match.";
+            return;
+        }
+
+        if (!Input.AcceptedTerms)
+        {
+            _errorMessage = "Please accept the ZeroCoolVenue platform terms to continue.";
+            return;
+        }
+
+        var result = await VendorMarketplaceService.RegisterVendorAsync(
+            new VendorSelfRegisterRequest(
+                BusinessName: Input.BusinessName,
+                ContactName: Input.ContactName,
+                Email: Input.Email,
+                Password: Input.Password,
+                PrimaryCategory: Input.PrimaryCategory,
+                Phone: Input.Phone,
+                WebsiteUrl: Input.WebsiteUrl,
+                Description: Input.Description,
+                ServiceAreaCity: Input.ServiceAreaCity,
+                ServiceAreaState: Input.ServiceAreaState,
+                ServiceAreaZip: Input.ServiceAreaZip,
+                ServiceRadiusMiles: Input.ServiceRadiusMiles,
+                YearsInBusiness: Input.YearsInBusiness,
+                PriceTier: string.IsNullOrWhiteSpace(Input.PriceTier) ? null : Input.PriceTier),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to create your vendor account.";
+            return;
+        }
+
+        NavigationManager.NavigateTo("/vendor/dashboard");
+    }
+
+    private sealed class RegisterVendorInput
+    {
+        [Required(ErrorMessage = "Business name is required.")]
+        [StringLength(200, MinimumLength = 2)]
+        public string BusinessName { get; set; } = string.Empty;
+
+        [Required]
+        public string PrimaryCategory { get; set; } = VendorCategories.Catering;
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(500)]
+        public string? WebsiteUrl { get; set; }
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+
+        [StringLength(120)]
+        public string? ServiceAreaCity { get; set; }
+
+        [StringLength(60)]
+        public string? ServiceAreaState { get; set; }
+
+        [StringLength(20)]
+        public string? ServiceAreaZip { get; set; }
+
+        [Range(1, 1000)]
+        public int? ServiceRadiusMiles { get; set; }
+
+        [Range(0, 200)]
+        public int? YearsInBusiness { get; set; }
+
+        public string? PriceTier { get; set; }
+
+        [Required(ErrorMessage = "Contact name is required.")]
+        [StringLength(150, MinimumLength = 2)]
+        public string ContactName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Login email is required.")]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [MinLength(8, ErrorMessage = "Password must be at least 8 characters.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        public bool AcceptedTerms { get; set; }
+    }
+}

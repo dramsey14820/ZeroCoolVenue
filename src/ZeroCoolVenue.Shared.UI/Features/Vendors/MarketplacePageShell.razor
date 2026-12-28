@@ -1,0 +1,63 @@
+<section class="marketplace-shell" aria-labelledby="@HeadingId">
+    <header class="marketplace-shell__hero" data-testid="@HeroTestId">
+        <p class="marketplace-shell__eyebrow">@Eyebrow</p>
+        <h1 id="@HeadingId">@Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <p class="marketplace-shell__subtitle">@Subtitle</p>
+        }
+    </header>
+
+    @if (NavContent is not null)
+    {
+        @NavContent
+    }
+    else if (!string.IsNullOrWhiteSpace(Active))
+    {
+        <VendorBusinessNav Active="@Active" />
+    }
+
+    @if (!string.IsNullOrWhiteSpace(StatusMessage))
+    {
+        <p class="marketplace-shell__banner marketplace-shell__banner--success" role="status" data-testid="marketplace-status">@StatusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <p class="marketplace-shell__banner marketplace-shell__banner--error" role="alert" data-testid="marketplace-error">@ErrorMessage</p>
+    }
+
+    @ChildContent
+</section>
+
+@code {
+    [Parameter]
+    public string Eyebrow { get; set; } = "Vendor Marketplace";
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Subtitle { get; set; }
+
+    [Parameter]
+    public string HeadingId { get; set; } = "marketplace-heading";
+
+    [Parameter]
+    public string HeroTestId { get; set; } = "marketplace-hero";
+
+    [Parameter]
+    public string? Active { get; set; }
+
+    [Parameter]
+    public RenderFragment? NavContent { get; set; }
+
+    [Parameter]
+    public string? StatusMessage { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

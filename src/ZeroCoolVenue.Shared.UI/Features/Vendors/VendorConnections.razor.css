@@ -1,0 +1,4 @@
+.vendor-venue-filter {
+  display: grid;
+  gap: var(--space-md);
+}

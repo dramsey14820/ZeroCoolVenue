@@ -1,0 +1,79 @@
+.vendor-weekly__times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.vendor-weekly__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.vendor-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.vendor-calendar__heading {
+  padding: var(--space-xs);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.vendor-calendar__day {
+  display: grid;
+  align-content: start;
+  gap: var(--space-xs);
+  min-height: 4.5rem;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 12%, transparent);
+  background: var(--section-about-bg);
+  color: var(--brand-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vendor-calendar__number {
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.vendor-calendar__reason {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.vendor-calendar__day--open {
+  background: color-mix(in srgb, var(--brand-primary) 7%, var(--section-about-bg));
+}
+
+.vendor-calendar__day--closed {
+  background: color-mix(in srgb, var(--brand-accent) 12%, var(--section-about-bg));
+}
+
+.vendor-calendar__day--booked,
+.vendor-calendar__day--blocked {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+}
+
+.vendor-calendar__day--selected {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 35%, transparent);
+}
+
+.vendor-override {
+  background: var(--surface-warm);
+}

@@ -1,0 +1,50 @@
+.admin-marketplace__filters {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.admin-marketplace__cards {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+}
+
+.admin-marketplace__card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.65);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  background: var(--surface-warm);
+}
+
+.admin-marketplace__card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.admin-marketplace__card h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.admin-marketplace__thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.admin-marketplace__thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: calc(var(--card-radius) * 0.3);
+  background: var(--section-about-bg);
+}

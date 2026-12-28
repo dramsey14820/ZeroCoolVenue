@@ -1,0 +1,47 @@
+.connection-respond__card {
+  width: min(46rem, 100%);
+}
+
+.connection-respond__details {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.connection-respond__row {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.connection-respond__row dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.connection-respond__row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.connection-respond__quote {
+  margin: 0;
+  padding: var(--space-md);
+  border-left: 3px solid var(--brand-accent);
+  background: var(--surface-warm);
+  color: var(--brand-text);
+  font-style: italic;
+}
+
+@media (min-width: 720px) {
+  .connection-respond__details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

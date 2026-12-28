@@ -312,6 +312,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice100OpenVendorMarketplaceTests.cs`: public sealed class Slice100OpenVendorMarketplaceTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice101VendorConnectionWorkflowTests.cs`: public sealed partial class Slice101VendorConnectionWorkflowTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice102VendorAvailabilityCalendarTests.cs`: public sealed class Slice102VendorAvailabilityCalendarTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice103VendorBusinessUiTests.cs`: public sealed class Slice103VendorBusinessUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice75VendorMarketplaceDataModelTests.cs`: public sealed class Slice75VendorMarketplaceDataModelTests; public sealed class Slice75VendorLoginIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice76VendorInvitationAndAccountsTests.cs`: public sealed class Slice76VendorInvitationAndAccountsIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice76VendorUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Vendors/Slice77VendorOfferingsTests.cs`: public sealed class Slice77PricingCalculatorUnitTests; public sealed class Slice77VendorOfferingsIntegrationTests : IAsyncLifetime, IAsyncDisposable; public sealed class Slice77VendorOfferingsUiTests : TestContext
@@ -428,14 +429,23 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/BookTour.razor`: @page "/book-a-tour" | @page "/{LangPrefix}/book-a-tour" | @inject ITourBookingService TourBookingService | @inject IStorefrontCatalogService StorefrontCatalogService | @inject TimeProvider TimeProvider | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/TourGuidedRegistrationPanel.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Tours/VenueAdminTours.razor`: @page "/admin/tours" | @inject ITourBookingService TourBookingService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/ConnectionTokenRespond.razor`: @page "/vendor/connections/respond" | @page "/admin/vendors/connections/respond" | @inject IVendorConnectionService ConnectionService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/MarketplacePageShell.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/RegisterVendor.razor`: @page "/register-vendor" | @inject IVendorMarketplaceService VendorMarketplaceService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/SiblingVenueVendorsPanel.razor`: @inject ISharedVendorRelationshipService SharedVendorService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorAvailabilityCalendar.razor`: @page "/vendor/dashboard/availability" | @inject IVendorAvailabilityService AvailabilityService | @inject TimeProvider TimeProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorBusinessDashboard.razor`: @page "/vendor/dashboard" | @inject IVendorMarketplaceService MarketplaceService | @inject IVendorConnectionService ConnectionService | @inject IVendorAvailabilityService AvailabilityService | @inject TimeProvider TimeProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorBusinessNav.razor`
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorConnections.razor`: @page "/vendor/dashboard/connections" | @inject IVendorMarketplaceService MarketplaceService | @inject IVendorConnectionService ConnectionService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorDocumentsPortal.razor`: @page "/vendor/documents" | @inject IVendorComplianceService ComplianceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorInviteAccept.razor`: @page "/vendor/invite" | @inject IVendorManagementService VendorManagementService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorLegRespond.razor`: @page "/vendor/respond" | @inject IVendorBookingRequestService BookingRequestService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorMarketplaceProfile.razor`: @page "/vendor/dashboard/profile" | @inject IVendorMarketplaceService MarketplaceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorOfferingsPortal.razor`: @page "/vendor/offerings" | @inject IVendorOfferingService VendorOfferingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorPortal.razor`: @page "/vendor" | @inject IVendorManagementService VendorManagementService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorRequestsPortal.razor`: @page "/vendor/requests" | @inject IVendorCatalogService VendorCatalogService | @inject IVendorBookingRequestService BookingRequestService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorCompliance.razor`: @page "/admin/vendors/compliance" | @inject IVendorComplianceService ComplianceService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorMarketplace.razor`: @page "/admin/vendors/marketplace" | @inject IVendorMarketplaceService MarketplaceService | @inject IVendorConnectionService ConnectionService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorOfferings.razor`: @page "/admin/vendors/offerings" | @inject IVendorManagementService VendorManagementService | @inject IVendorOfferingService VendorOfferingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorRules.razor`: @page "/admin/vendors/rules" | @inject IVenueRequirementRuleService RuleService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendors.razor`: @page "/admin/vendors" | @inject IVendorManagementService VendorManagementService | @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider

@@ -1,0 +1,346 @@
+@page "/admin/vendors/marketplace"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@inject IVendorMarketplaceService MarketplaceService
+@inject IVendorConnectionService ConnectionService
+
+<PageTitle>Venue Admin | Vendor Marketplace</PageTitle>
+
+<MarketplacePageShell Eyebrow="Open Vendor Marketplace"
+                      Title="Discover &amp; Connect Marketplace Vendors"
+                      Subtitle="Browse registered vendors across categories, view their portfolios, send email invitations, and approve incoming vendor applications."
+                      HeadingId="admin-marketplace-heading"
+                      HeroTestId="admin-marketplace-hero"
+                      StatusMessage="@_statusMessage"
+                      ErrorMessage="@_errorMessage">
+    <NavContent>
+        <VenueAdminNav />
+    </NavContent>
+
+    <ChildContent>
+        <section class="mp-panel" aria-labelledby="admin-incoming-apps-heading">
+            <h2 id="admin-incoming-apps-heading">Pending Vendor Applications</h2>
+            @if (PendingApplications.Count == 0)
+            {
+                <p class="mp-empty">No pending vendor applications right now.</p>
+            }
+            else
+            {
+                <ul class="mp-list" data-testid="admin-pending-applications">
+                    @foreach (var app in PendingApplications)
+                    {
+                        <li class="mp-row" data-testid="admin-connection-row" data-direction="@app.Direction" data-status="@app.Status">
+                            <div class="mp-row__body">
+                                <span class="mp-row__title">@app.VendorBusinessName</span>
+                                <span class="mp-row__meta">
+                                    @app.ProposedCategory &middot; @app.VendorContactName (@app.VendorEmail)
+                                    @(string.IsNullOrWhiteSpace(app.Message) ? string.Empty : $" · \"{app.Message}\"")
+                                </span>
+                            </div>
+                            <div class="mp-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        data-testid="admin-application-approve"
+                                        @onclick="() => HandleRespondApplicationAsync(app.Id, true)">
+                                    Approve
+                                </button>
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        data-testid="admin-application-decline"
+                                        @onclick="() => HandleRespondApplicationAsync(app.Id, false)">
+                                    Decline
+                                </button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="mp-panel" aria-labelledby="admin-browse-marketplace-heading">
+            <h2 id="admin-browse-marketplace-heading">Browse Vendor Marketplace</h2>
+            <form class="admin-marketplace__filters" data-testid="admin-marketplace-filters" @onsubmit="LoadDirectoryAsync" @onsubmit:preventDefault>
+                <div class="mp-grid">
+                    <div class="mp-field">
+                        <label for="mp-filter-category">Category</label>
+                        <select id="mp-filter-category" @bind="_category">
+                            <option value="">All Categories</option>
+                            @foreach (var cat in VendorCategories.All)
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mp-field">
+                        <label for="mp-filter-search">Search</label>
+                        <input id="mp-filter-search" type="text" @bind="_search" placeholder="Business name or service" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="mp-filter-city">City</label>
+                        <input id="mp-filter-city" type="text" @bind="_city" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="mp-filter-state">State</label>
+                        <input id="mp-filter-state" type="text" @bind="_state" />
+                    </div>
+                </div>
+                <div class="mp-actions">
+                    <button type="submit" class="btn-luxury btn-luxury--outline" data-testid="admin-marketplace-search">Filter Vendors</button>
+                    <a class="btn-luxury btn-luxury--outline" href="/admin/vendors">Back to Preferred Vendors</a>
+                </div>
+            </form>
+
+            @if (_vendors.Count == 0)
+            {
+                <p class="mp-empty">No listed marketplace vendors match your filters.</p>
+            }
+            else
+            {
+                <div class="admin-marketplace__cards" data-testid="admin-marketplace-cards">
+                    @foreach (var vendor in _vendors)
+                    {
+                        var isApproved = string.Equals(vendor.CurrentVenueRelationshipStatus, VenueVendorApprovalStatuses.Approved, StringComparison.Ordinal);
+                        <article class="admin-marketplace__card" data-testid="admin-marketplace-vendor-card">
+                            <div class="admin-marketplace__card-header">
+                                <div class="mp-row__body">
+                                    <h3>@vendor.BusinessName</h3>
+                                    <span class="mp-row__meta">
+                                        @vendor.PrimaryCategory
+                                        @if (!string.IsNullOrWhiteSpace(vendor.PriceTier))
+                                        {
+                                            <span> &middot; @vendor.PriceTier</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(vendor.ServiceAreaCity) || !string.IsNullOrWhiteSpace(vendor.ServiceAreaState))
+                                        {
+                                            <span> &middot; @string.Join(", ", new[] { vendor.ServiceAreaCity, vendor.ServiceAreaState }.Where(s => !string.IsNullOrWhiteSpace(s)))</span>
+                                        }
+                                    </span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(vendor.CurrentVenueRelationshipStatus))
+                                {
+                                    <span class="mp-badge @(isApproved ? "mp-badge--ok" : string.Empty)">@vendor.CurrentVenueRelationshipStatus</span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(vendor.Description))
+                            {
+                                <p class="mp-lead">@vendor.Description</p>
+                            }
+
+                            @if (vendor.PortfolioMedia.Count > 0)
+                            {
+                                <div class="admin-marketplace__thumbs" data-testid="admin-marketplace-thumbs">
+                                    @foreach (var media in vendor.PortfolioMedia.Where(m => !string.Equals(m.MediaKind, "Video", StringComparison.OrdinalIgnoreCase)).Take(4))
+                                    {
+                                        <img class="admin-marketplace__thumb" src="@media.PublicUrl" alt="@media.Title" loading="lazy" />
+                                    }
+                                </div>
+                            }
+
+                            @if (!isApproved)
+                            {
+                                <div class="mp-field">
+                                    <label for="invite-msg-@vendor.VendorAccountId">Invitation Note (Optional)</label>
+                                    <input id="invite-msg-@vendor.VendorAccountId"
+                                           type="text"
+                                           maxlength="500"
+                                           value="@GetInviteNote(vendor.VendorAccountId)"
+                                           @oninput="e => SetInviteNote(vendor.VendorAccountId, e.Value?.ToString())"
+                                           placeholder="Introduce your venue and event types" />
+                                </div>
+                                <div class="mp-actions">
+                                    <button type="button"
+                                            class="btn-luxury"
+                                            data-testid="admin-marketplace-invite-btn"
+                                            @onclick="() => HandleInviteVendorAsync(vendor)">
+                                        Invite to Serve Venue
+                                    </button>
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="mp-panel" aria-labelledby="admin-outgoing-invites-heading">
+            <h2 id="admin-outgoing-invites-heading">Outgoing Marketplace Invitations</h2>
+            @if (OutgoingInvites.Count == 0)
+            {
+                <p class="mp-empty">No outgoing marketplace invitations yet.</p>
+            }
+            else
+            {
+                <ul class="mp-list" data-testid="admin-outgoing-invites">
+                    @foreach (var invite in OutgoingInvites)
+                    {
+                        <li class="mp-row" data-testid="admin-connection-row" data-direction="@invite.Direction" data-status="@invite.Status">
+                            <div class="mp-row__body">
+                                <span class="mp-row__title">@invite.VendorBusinessName</span>
+                                <span class="mp-row__meta">@invite.ProposedCategory &middot; @invite.VendorEmail</span>
+                            </div>
+                            <div class="mp-actions">
+                                <span class="mp-badge @StatusBadge(invite.Status)">@invite.Status</span>
+                                @if (string.Equals(invite.Status, VendorConnectionStatuses.Pending, StringComparison.Ordinal))
+                                {
+                                    <button type="button"
+                                            class="btn-luxury btn-luxury--outline"
+                                            data-testid="admin-invite-cancel"
+                                            @onclick="() => HandleCancelInviteAsync(invite.Id)">
+                                        Cancel Invite
+                                    </button>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </ChildContent>
+</MarketplacePageShell>
+
+@code {
+    private IReadOnlyList<MarketplaceVendorDirectoryItemDto> _vendors = [];
+    private IReadOnlyList<VendorConnectionRequestDto> _connections = [];
+    private readonly Dictionary<Guid, string> _inviteNotes = [];
+    private string? _category;
+    private string? _search;
+    private string? _city;
+    private string? _state;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private List<VendorConnectionRequestDto> PendingApplications =>
+        _connections
+            .Where(c => string.Equals(c.Direction, VendorConnectionDirections.VendorToVenue, StringComparison.Ordinal)
+                        && string.Equals(c.Status, VendorConnectionStatuses.Pending, StringComparison.Ordinal))
+            .ToList();
+
+    private List<VendorConnectionRequestDto> OutgoingInvites =>
+        _connections
+            .Where(c => string.Equals(c.Direction, VendorConnectionDirections.VenueToVendor, StringComparison.Ordinal))
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDirectoryAsync();
+        await LoadConnectionsAsync();
+    }
+
+    private async Task LoadDirectoryAsync()
+    {
+        _errorMessage = null;
+        var result = await MarketplaceService.BrowseMarketplaceVendorsAsync(
+            string.IsNullOrWhiteSpace(_category) ? null : _category,
+            string.IsNullOrWhiteSpace(_search) ? null : _search,
+            string.IsNullOrWhiteSpace(_city) ? null : _city,
+            string.IsNullOrWhiteSpace(_state) ? null : _state,
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load marketplace vendors.";
+            return;
+        }
+
+        _vendors = result.Value;
+    }
+
+    private async Task LoadConnectionsAsync()
+    {
+        var result = await ConnectionService.GetVenueConnectionsAsync(null, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue vendor connections.";
+            return;
+        }
+
+        _connections = result.Value;
+    }
+
+    private async Task HandleInviteVendorAsync(MarketplaceVendorDirectoryItemDto vendor)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var note = GetInviteNote(vendor.VendorAccountId);
+        var result = await ConnectionService.InviteMarketplaceVendorAsync(
+            vendor.VendorAccountId,
+            new InviteMarketplaceVendorRequest(
+                Message: string.IsNullOrWhiteSpace(note) ? null : note,
+                ProposedCategory: vendor.PrimaryCategory),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to invite this vendor.";
+            return;
+        }
+
+        _inviteNotes.Remove(vendor.VendorAccountId);
+        _statusMessage = $"Invitation emailed to {vendor.BusinessName}.";
+        await LoadConnectionsAsync();
+    }
+
+    private async Task HandleRespondApplicationAsync(Guid connectionId, bool approve)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ConnectionService.RespondAsVenueAdminAsync(
+            connectionId,
+            new RespondToConnectionRequest(Approve: approve),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to process this application.";
+            return;
+        }
+
+        _statusMessage = approve
+            ? "Vendor approved and added to your venue's package add-on roster."
+            : "Application declined. The vendor remains listed in the marketplace.";
+        await LoadConnectionsAsync();
+        await LoadDirectoryAsync();
+    }
+
+    private async Task HandleCancelInviteAsync(Guid connectionId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ConnectionService.CancelConnectionRequestAsync(connectionId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to cancel this invitation.";
+            return;
+        }
+
+        _statusMessage = "Invitation cancelled.";
+        await LoadConnectionsAsync();
+    }
+
+    private string GetInviteNote(Guid vendorAccountId) =>
+        _inviteNotes.TryGetValue(vendorAccountId, out var note) ? note : string.Empty;
+
+    private void SetInviteNote(Guid vendorAccountId, string? note)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+        {
+            _inviteNotes.Remove(vendorAccountId);
+        }
+        else
+        {
+            _inviteNotes[vendorAccountId] = note;
+        }
+    }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        VendorConnectionStatuses.Approved => "mp-badge--ok",
+        VendorConnectionStatuses.Pending => "mp-badge--warn",
+        VendorConnectionStatuses.Declined or VendorConnectionStatuses.Expired or VendorConnectionStatuses.Cancelled => "mp-badge--bad",
+        _ => string.Empty
+    };
+}

@@ -1,0 +1,16 @@
+<nav class="vendor-business-nav" data-testid="vendor-business-nav" aria-label="Vendor business sections">
+    <a href="/vendor/dashboard" class="@LinkClass("overview")">Overview</a>
+    <a href="/vendor/dashboard/profile" class="@LinkClass("profile")">Profile &amp; Portfolio</a>
+    <a href="/vendor/dashboard/availability" class="@LinkClass("availability")">Availability</a>
+    <a href="/vendor/dashboard/connections" class="@LinkClass("connections")">Venues &amp; Connections</a>
+</nav>
+
+@code {
+    [Parameter]
+    public string Active { get; set; } = "overview";
+
+    private string LinkClass(string key) =>
+        string.Equals(Active, key, StringComparison.Ordinal)
+            ? "vendor-business-nav__link vendor-business-nav__link--active"
+            : "vendor-business-nav__link";
+}

@@ -1,0 +1,277 @@
+@page "/vendor/dashboard/connections"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@attribute [Authorize(Policy = AppPolicies.RequireVendorAccount)]
+@inject IVendorMarketplaceService MarketplaceService
+@inject IVendorConnectionService ConnectionService
+
+<PageTitle>Venues &amp; Connections | ZeroCoolVenue</PageTitle>
+
+<MarketplacePageShell Eyebrow="Vendor Business Dashboard"
+                      Title="Venues &amp; Connections"
+                      Subtitle="Choose the venues you want to serve. Each venue owner receives an email with a secure link to approve you as a package add-on."
+                      HeadingId="vendor-connections-heading"
+                      HeroTestId="vendor-connections-hero"
+                      Active="connections"
+                      StatusMessage="@_statusMessage"
+                      ErrorMessage="@_errorMessage">
+    <section class="mp-panel" aria-labelledby="vendor-invites-heading">
+        <h2 id="vendor-invites-heading">Venue Invitations</h2>
+        @if (Invitations.Count == 0)
+        {
+            <p class="mp-empty">No pending invitations. Venues that discover you in the marketplace can invite you here.</p>
+        }
+        else
+        {
+            <ul class="mp-list">
+                @foreach (var invite in Invitations)
+                {
+                    <li class="mp-row" data-testid="vendor-connection-row" data-status="@invite.Status" data-direction="@invite.Direction">
+                        <div class="mp-row__body">
+                            <span class="mp-row__title">@invite.VenueName</span>
+                            <span class="mp-row__meta">@invite.ProposedCategory@(string.IsNullOrWhiteSpace(invite.Message) ? string.Empty : $" · {invite.Message}")</span>
+                        </div>
+                        <div class="mp-actions">
+                            <button type="button" class="btn-luxury" data-testid="vendor-connection-accept" @onclick="() => RespondAsync(invite.Id, true)">Accept</button>
+                            <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-connection-decline" @onclick="() => RespondAsync(invite.Id, false)">Decline</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="mp-panel" aria-labelledby="vendor-apply-heading">
+        <h2 id="vendor-apply-heading">Apply to Serve Venues</h2>
+        <form class="vendor-venue-filter" data-testid="vendor-venue-filter" @onsubmit="SearchVenuesAsync" @onsubmit:preventDefault>
+            <div class="mp-grid">
+                <div class="mp-field">
+                    <label for="venue-search">Search</label>
+                    <input id="venue-search" type="text" @bind="_search" placeholder="Venue name" />
+                </div>
+                <div class="mp-field">
+                    <label for="venue-city">City</label>
+                    <input id="venue-city" type="text" @bind="_city" />
+                </div>
+                <div class="mp-field">
+                    <label for="venue-state">State</label>
+                    <input id="venue-state" type="text" @bind="_state" />
+                </div>
+            </div>
+            <div class="mp-actions">
+                <button type="submit" class="btn-luxury btn-luxury--outline" data-testid="vendor-venue-search">Find Venues</button>
+            </div>
+        </form>
+
+        @if (_venues.Count == 0)
+        {
+            <p class="mp-empty">No venues found. Try a different search.</p>
+        }
+        else
+        {
+            <ul class="mp-list" data-testid="vendor-venue-browser">
+                @foreach (var venue in _venues)
+                {
+                    var connected = string.Equals(venue.CurrentVendorRelationshipStatus, VenueVendorApprovalStatuses.Approved, StringComparison.Ordinal);
+                    <li class="mp-row" data-testid="vendor-venue-option">
+                        <div class="mp-check">
+                            <input type="checkbox"
+                                   id="apply-@venue.TenantId"
+                                   checked="@_selectedVenueIds.Contains(venue.TenantId)"
+                                   disabled="@connected"
+                                   @onchange="e => ToggleVenue(venue.TenantId, e.Value is true)" />
+                            <label for="apply-@venue.TenantId">
+                                <span class="mp-row__title">@venue.VenueName</span>
+                                <span class="mp-row__meta">@venue.CityStateZip</span>
+                            </label>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(venue.CurrentVendorRelationshipStatus))
+                        {
+                            <span class="mp-badge @(connected ? "mp-badge--ok" : string.Empty)">@venue.CurrentVendorRelationshipStatus</span>
+                        }
+                    </li>
+                }
+            </ul>
+
+            <div class="mp-field mp-field--full">
+                <label for="apply-message">Message to venue owners (optional)</label>
+                <textarea id="apply-message" rows="3" maxlength="1000" @bind="_applyMessage"></textarea>
+            </div>
+            <div class="mp-actions">
+                <button type="button" class="btn-luxury" data-testid="vendor-apply-submit" disabled="@(_selectedVenueIds.Count == 0)" @onclick="ApplyAsync">
+                    Apply to @_selectedVenueIds.Count Venue@(_selectedVenueIds.Count == 1 ? string.Empty : "s")
+                </button>
+            </div>
+        }
+    </section>
+
+    <section class="mp-panel" aria-labelledby="vendor-history-heading">
+        <h2 id="vendor-history-heading">My Applications</h2>
+        @if (Applications.Count == 0)
+        {
+            <p class="mp-empty">You have not applied to any venues yet.</p>
+        }
+        else
+        {
+            <ul class="mp-list">
+                @foreach (var application in Applications)
+                {
+                    <li class="mp-row" data-testid="vendor-connection-row" data-status="@application.Status" data-direction="@application.Direction">
+                        <div class="mp-row__body">
+                            <span class="mp-row__title">@application.VenueName</span>
+                            <span class="mp-row__meta">@application.ProposedCategory</span>
+                        </div>
+                        <div class="mp-actions">
+                            <span class="mp-badge @StatusBadge(application.Status)">@application.Status</span>
+                            @if (string.Equals(application.Status, VendorConnectionStatuses.Pending, StringComparison.Ordinal))
+                            {
+                                <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-connection-cancel" @onclick="() => CancelAsync(application.Id)">Cancel</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</MarketplacePageShell>
+
+@code {
+    private IReadOnlyList<VendorConnectionRequestDto> _connections = [];
+    private IReadOnlyList<MarketplaceVenueOptionDto> _venues = [];
+    private readonly HashSet<Guid> _selectedVenueIds = [];
+    private string? _search;
+    private string? _city;
+    private string? _state;
+    private string? _applyMessage;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private List<VendorConnectionRequestDto> Invitations =>
+        _connections
+            .Where(c => string.Equals(c.Direction, VendorConnectionDirections.VenueToVendor, StringComparison.Ordinal)
+                        && string.Equals(c.Status, VendorConnectionStatuses.Pending, StringComparison.Ordinal))
+            .ToList();
+
+    private List<VendorConnectionRequestDto> Applications =>
+        _connections
+            .Where(c => string.Equals(c.Direction, VendorConnectionDirections.VendorToVenue, StringComparison.Ordinal))
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadConnectionsAsync();
+        await SearchVenuesAsync();
+    }
+
+    private async Task LoadConnectionsAsync()
+    {
+        var result = await ConnectionService.GetMyVendorConnectionsAsync(null, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load your connections.";
+            return;
+        }
+
+        _connections = result.Value;
+    }
+
+    private async Task SearchVenuesAsync()
+    {
+        var result = await MarketplaceService.BrowseActiveVenuesAsync(
+            string.IsNullOrWhiteSpace(_search) ? null : _search,
+            string.IsNullOrWhiteSpace(_city) ? null : _city,
+            string.IsNullOrWhiteSpace(_state) ? null : _state,
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venues.";
+            return;
+        }
+
+        _venues = result.Value;
+    }
+
+    private void ToggleVenue(Guid tenantId, bool selected)
+    {
+        if (selected)
+        {
+            _selectedVenueIds.Add(tenantId);
+        }
+        else
+        {
+            _selectedVenueIds.Remove(tenantId);
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ConnectionService.ApplyToVenuesAsync(
+            new ApplyToVenuesRequest(
+                VenueTenantIds: _selectedVenueIds.ToList(),
+                Message: string.IsNullOrWhiteSpace(_applyMessage) ? null : _applyMessage),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to send your applications.";
+            return;
+        }
+
+        var sent = result.Value.Created.Count;
+        _statusMessage = sent == 1
+            ? "Application sent. The venue owner has been emailed an approval link."
+            : $"{sent} applications sent. Each venue owner has been emailed an approval link.";
+        _selectedVenueIds.Clear();
+        _applyMessage = null;
+        await LoadConnectionsAsync();
+        await SearchVenuesAsync();
+    }
+
+    private async Task RespondAsync(Guid connectionId, bool approve)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ConnectionService.RespondAsVendorAsync(
+            connectionId,
+            new RespondToConnectionRequest(Approve: approve),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to record your response.";
+            return;
+        }
+
+        _statusMessage = approve ? "Invitation accepted. You now appear as a package add-on at that venue." : "Invitation declined.";
+        await LoadConnectionsAsync();
+        await SearchVenuesAsync();
+    }
+
+    private async Task CancelAsync(Guid connectionId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await ConnectionService.CancelConnectionRequestAsync(connectionId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to cancel this application.";
+            return;
+        }
+
+        _statusMessage = "Application cancelled.";
+        await LoadConnectionsAsync();
+    }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        VendorConnectionStatuses.Approved => "mp-badge--ok",
+        VendorConnectionStatuses.Pending => "mp-badge--warn",
+        VendorConnectionStatuses.Declined or VendorConnectionStatuses.Expired or VendorConnectionStatuses.Cancelled => "mp-badge--bad",
+        _ => string.Empty
+    };
+}

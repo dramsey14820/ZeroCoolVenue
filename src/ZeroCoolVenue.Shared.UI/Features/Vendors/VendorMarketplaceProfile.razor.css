@@ -1,0 +1,45 @@
+.vendor-gallery {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vendor-gallery__item {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.5);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 10%, transparent);
+  background: var(--section-about-bg);
+}
+
+.vendor-gallery__media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--card-radius) * 0.4);
+  background: var(--surface-warm);
+}
+
+.vendor-gallery__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.vendor-gallery__title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  overflow-wrap: anywhere;
+}
+
+.vendor-profile-form {
+  padding: 0;
+  border: 0;
+}

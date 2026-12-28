@@ -1,0 +1,320 @@
+@page "/vendor/dashboard/availability"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@attribute [Authorize(Policy = AppPolicies.RequireVendorAccount)]
+@using System.Globalization
+@inject IVendorAvailabilityService AvailabilityService
+@inject TimeProvider TimeProvider
+
+<PageTitle>Vendor Availability | ZeroCoolVenue</PageTitle>
+
+<MarketplacePageShell Eyebrow="Vendor Business Dashboard"
+                      Title="Availability Calendar"
+                      Subtitle="Venue customers book you with confidence when your calendar is accurate. Dates apply across every venue you serve."
+                      HeadingId="vendor-availability-heading"
+                      HeroTestId="vendor-availability-hero"
+                      Active="availability"
+                      StatusMessage="@_statusMessage"
+                      ErrorMessage="@_errorMessage">
+    <section class="mp-panel" aria-labelledby="vendor-weekly-heading" data-testid="vendor-weekly-schedule">
+        <h2 id="vendor-weekly-heading">Weekly Schedule</h2>
+        <p class="mp-lead">Set the days you normally work and how many events you can serve per day across all venues.</p>
+        <ul class="mp-list">
+            @foreach (var row in _weeklyRows)
+            {
+                <li class="mp-row" data-testid="vendor-weekly-row" data-day="@row.DayOfWeek">
+                    <div class="mp-check">
+                        <input type="checkbox" id="weekly-available-@row.DayOfWeek" @bind="row.IsAvailable" />
+                        <label for="weekly-available-@row.DayOfWeek">@DayName(row.DayOfWeek)</label>
+                    </div>
+                    <div class="vendor-weekly__times">
+                        <label class="vendor-weekly__label" for="weekly-start-@row.DayOfWeek">From</label>
+                        <input type="time" class="mp-inline-input" id="weekly-start-@row.DayOfWeek" @bind="row.StartTime" disabled="@(!row.IsAvailable)" />
+                        <label class="vendor-weekly__label" for="weekly-end-@row.DayOfWeek">To</label>
+                        <input type="time" class="mp-inline-input" id="weekly-end-@row.DayOfWeek" @bind="row.EndTime" disabled="@(!row.IsAvailable)" />
+                        <label class="vendor-weekly__label" for="weekly-max-@row.DayOfWeek">Max events</label>
+                        <input type="number" class="mp-inline-input" id="weekly-max-@row.DayOfWeek" min="1" max="20" @bind="row.MaxEventsPerDay" disabled="@(!row.IsAvailable)" />
+                    </div>
+                </li>
+            }
+        </ul>
+        <div class="mp-actions">
+            <button type="button" class="btn-luxury" data-testid="vendor-weekly-save" @onclick="HandleSaveWeeklyAsync">Save Weekly Schedule</button>
+        </div>
+    </section>
+
+    <section class="mp-panel" aria-labelledby="vendor-calendar-heading">
+        <h2 id="vendor-calendar-heading">@MonthTitle</h2>
+        <div class="mp-actions">
+            <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-calendar-prev" @onclick="() => ChangeMonthAsync(-1)">&larr; Previous</button>
+            <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-calendar-next" @onclick="() => ChangeMonthAsync(1)">Next &rarr;</button>
+        </div>
+
+        @if (_calendar is not null)
+        {
+            <div class="vendor-calendar" data-testid="vendor-calendar-grid" role="grid" aria-label="@MonthTitle">
+                @foreach (var heading in WeekdayHeadings)
+                {
+                    <span class="vendor-calendar__heading" role="columnheader">@heading</span>
+                }
+                @for (var blank = 0; blank < LeadingBlankCount; blank++)
+                {
+                    <span class="vendor-calendar__blank" aria-hidden="true"></span>
+                }
+                @foreach (var day in _calendar.Days)
+                {
+                    <button type="button"
+                            class="@DayClass(day)"
+                            data-testid="vendor-calendar-day"
+                            data-date="@day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                            data-state="@day.Reason"
+                            aria-pressed="@(_selected?.Date == day.Date ? "true" : "false")"
+                            @onclick="() => SelectDay(day)">
+                        <span class="vendor-calendar__number">@day.Date.Day</span>
+                        <span class="vendor-calendar__reason">@ReasonLabel(day)</span>
+                    </button>
+                }
+            </div>
+            <p class="mp-lead">
+                <span class="mp-badge mp-badge--ok">Available</span>
+                <span class="mp-badge mp-badge--warn">Closed weekday</span>
+                <span class="mp-badge mp-badge--bad">Blackout / booked</span>
+            </p>
+        }
+
+        @if (_selected is not null)
+        {
+            <div class="mp-panel vendor-override" data-testid="vendor-override-form">
+                <h2>@_selected.Date.ToString("dddd, MMMM d yyyy", CultureInfo.InvariantCulture)</h2>
+                <div class="mp-grid">
+                    <div class="mp-field">
+                        <label for="override-status">Status</label>
+                        <select id="override-status" @bind="_overrideStatus">
+                            <option value="@VendorAvailabilityOverrideStatuses.Unavailable">Unavailable (blackout)</option>
+                            <option value="@VendorAvailabilityOverrideStatuses.Booked">Booked elsewhere</option>
+                            <option value="@VendorAvailabilityOverrideStatuses.Available">Available (open this day)</option>
+                        </select>
+                    </div>
+                    <div class="mp-field">
+                        <label for="override-max">Max events (optional)</label>
+                        <input id="override-max" type="number" min="1" max="20" @bind="_overrideMaxEvents" />
+                    </div>
+                    <div class="mp-field mp-field--full">
+                        <label for="override-note">Private note (never shown to customers)</label>
+                        <input id="override-note" type="text" maxlength="300" @bind="_overrideNote" />
+                    </div>
+                </div>
+                @if (_selected.BookedEvents.Count > 0)
+                {
+                    <ul class="mp-list">
+                        @foreach (var booked in _selected.BookedEvents)
+                        {
+                            <li class="mp-row">
+                                <span class="mp-row__title">@booked.VenueName &middot; @booked.OfferingName</span>
+                                <span class="mp-badge">@booked.LegStatus</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                <div class="mp-actions">
+                    <button type="button" class="btn-luxury" data-testid="vendor-override-save" @onclick="HandleSaveOverrideAsync">Save Override</button>
+                    @if (!string.IsNullOrWhiteSpace(_selected.OverrideStatus))
+                    {
+                        <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-override-remove" @onclick="HandleRemoveOverrideAsync">Remove Override</button>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+</MarketplacePageShell>
+
+@code {
+    private static readonly string[] WeekdayHeadings = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    private readonly List<WeeklyRow> _weeklyRows = [];
+    private VendorCalendarMonthResponse? _calendar;
+    private VendorCalendarDayDto? _selected;
+    private int _year;
+    private int _month;
+    private string _overrideStatus = VendorAvailabilityOverrideStatuses.Unavailable;
+    private int? _overrideMaxEvents;
+    private string? _overrideNote;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string MonthTitle =>
+        new DateTime(_year, _month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+
+    private int LeadingBlankCount =>
+        _calendar is { Days.Count: > 0 } ? (int)_calendar.Days[0].Date.DayOfWeek : 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var now = TimeProvider.GetUtcNow();
+        _year = now.Year;
+        _month = now.Month;
+
+        var scheduleResult = await AvailabilityService.GetMyScheduleAsync(CancellationToken.None);
+        if (!scheduleResult.Succeeded || scheduleResult.Value is null)
+        {
+            _errorMessage = scheduleResult.ErrorMessage ?? "Unable to load your availability.";
+            return;
+        }
+
+        _weeklyRows.Clear();
+        foreach (var day in scheduleResult.Value.WeeklyDays.OrderBy(d => d.DayOfWeek))
+        {
+            _weeklyRows.Add(new WeeklyRow
+            {
+                DayOfWeek = day.DayOfWeek,
+                IsAvailable = day.IsAvailable,
+                StartTime = TimeOnly.TryParseExact(day.StartTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var s) ? s : null,
+                EndTime = TimeOnly.TryParseExact(day.EndTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var e) ? e : null,
+                MaxEventsPerDay = day.MaxEventsPerDay
+            });
+        }
+
+        await LoadCalendarAsync();
+    }
+
+    private async Task LoadCalendarAsync()
+    {
+        var result = await AvailabilityService.GetMyCalendarMonthAsync(_year, _month, CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load the calendar.";
+            return;
+        }
+
+        _calendar = result.Value;
+        _selected = null;
+    }
+
+    private async Task ChangeMonthAsync(int delta)
+    {
+        var target = new DateTime(_year, _month, 1).AddMonths(delta);
+        _year = target.Year;
+        _month = target.Month;
+        _errorMessage = null;
+        _statusMessage = null;
+        await LoadCalendarAsync();
+    }
+
+    private void SelectDay(VendorCalendarDayDto day)
+    {
+        _selected = day;
+        _overrideStatus = day.OverrideStatus ?? VendorAvailabilityOverrideStatuses.Unavailable;
+        _overrideNote = day.OverrideNote;
+        _overrideMaxEvents = null;
+    }
+
+    private async Task HandleSaveWeeklyAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await AvailabilityService.UpdateMyWeeklyScheduleAsync(
+            new UpdateVendorWeeklyAvailabilityRequest(
+                _weeklyRows.Select(r => new VendorWeeklyAvailabilityDayDto(
+                    DayOfWeek: r.DayOfWeek,
+                    IsAvailable: r.IsAvailable,
+                    StartTime: r.StartTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
+                    EndTime: r.EndTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
+                    MaxEventsPerDay: r.MaxEventsPerDay)).ToList()),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save your weekly schedule.";
+            return;
+        }
+
+        _statusMessage = "Weekly schedule saved.";
+        await LoadCalendarAsync();
+    }
+
+    private async Task HandleSaveOverrideAsync()
+    {
+        if (_selected is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await AvailabilityService.UpsertMyOverrideAsync(
+            new UpsertVendorAvailabilityOverrideRequest(
+                Date: _selected.Date,
+                Status: _overrideStatus,
+                MaxEventsOverride: _overrideMaxEvents,
+                Note: string.IsNullOrWhiteSpace(_overrideNote) ? null : _overrideNote),
+            CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save this date override.";
+            return;
+        }
+
+        _statusMessage = $"Saved override for {_selected.Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
+        await LoadCalendarAsync();
+    }
+
+    private async Task HandleRemoveOverrideAsync()
+    {
+        if (_selected is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        var date = _selected.Date;
+
+        var result = await AvailabilityService.DeleteMyOverrideAsync(date, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to remove this override.";
+            return;
+        }
+
+        _statusMessage = $"Removed override for {date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
+        await LoadCalendarAsync();
+    }
+
+    private static string DayName(int dayOfWeek) =>
+        CultureInfo.InvariantCulture.DateTimeFormat.GetDayName((DayOfWeek)dayOfWeek);
+
+    private string DayClass(VendorCalendarDayDto day)
+    {
+        var state = day.Reason switch
+        {
+            VendorAvailabilityReasons.Available => "open",
+            VendorAvailabilityReasons.ClosedDayOfWeek => "closed",
+            VendorAvailabilityReasons.AlreadyBooked => "booked",
+            _ => "blocked"
+        };
+
+        var selected = _selected?.Date == day.Date ? " vendor-calendar__day--selected" : string.Empty;
+        return $"vendor-calendar__day vendor-calendar__day--{state}{selected}";
+    }
+
+    private static string ReasonLabel(VendorCalendarDayDto day) => day.Reason switch
+    {
+        VendorAvailabilityReasons.Available => day.BookedEventCount > 0 ? $"{day.BookedEventCount} booked" : "Open",
+        VendorAvailabilityReasons.ClosedDayOfWeek => "Closed",
+        VendorAvailabilityReasons.BlackoutDate => "Blackout",
+        VendorAvailabilityReasons.ManuallyBlocked => "Blocked",
+        VendorAvailabilityReasons.AlreadyBooked => "Booked",
+        _ => day.Reason
+    };
+
+    private sealed class WeeklyRow
+    {
+        public int DayOfWeek { get; set; }
+        public bool IsAvailable { get; set; } = true;
+        public TimeOnly? StartTime { get; set; }
+        public TimeOnly? EndTime { get; set; }
+        public int MaxEventsPerDay { get; set; } = 1;
+    }
+}

@@ -1,0 +1,147 @@
+@page "/vendor/dashboard"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@attribute [Authorize(Policy = AppPolicies.RequireVendorAccount)]
+@using System.Globalization
+@inject IVendorMarketplaceService MarketplaceService
+@inject IVendorConnectionService ConnectionService
+@inject IVendorAvailabilityService AvailabilityService
+@inject TimeProvider TimeProvider
+
+<PageTitle>Vendor Dashboard | ZeroCoolVenue</PageTitle>
+
+<MarketplacePageShell Eyebrow="Vendor Business Dashboard"
+                      Title="@(_profile?.BusinessName ?? "Your Business")"
+                      Subtitle="Your marketplace profile, availability, and venue connections in one place."
+                      HeadingId="vendor-dashboard-heading"
+                      HeroTestId="vendor-dashboard-hero"
+                      Active="overview"
+                      ErrorMessage="@_errorMessage">
+    @if (_profile is not null)
+    {
+        <div class="mp-stats" data-testid="vendor-dashboard-stats">
+            <div class="mp-stat">
+                <span>Approved Venues</span>
+                <strong data-testid="vendor-dashboard-stat-venues">@ApprovedVenueCount</strong>
+            </div>
+            <div class="mp-stat">
+                <span>Pending Invites</span>
+                <strong data-testid="vendor-dashboard-stat-invites">@PendingInviteCount</strong>
+            </div>
+            <div class="mp-stat">
+                <span>Portfolio Items</span>
+                <strong data-testid="vendor-dashboard-stat-portfolio">@_profile.PortfolioMedia.Count</strong>
+            </div>
+            <div class="mp-stat">
+                <span>Marketplace Listing</span>
+                <strong data-testid="vendor-dashboard-stat-listing">@(_profile.IsListedInMarketplace ? "Listed" : "Hidden")</strong>
+            </div>
+        </div>
+
+        <section class="mp-panel" aria-labelledby="vendor-venues-heading">
+            <h2 id="vendor-venues-heading">Venue Relationships</h2>
+            @if (_profile.VenueRelationships.Count == 0)
+            {
+                <p class="mp-empty">You are not connected to a venue yet. <a href="/vendor/dashboard/connections">Browse venues and apply</a> to start appearing as a package add-on.</p>
+            }
+            else
+            {
+                <ul class="mp-list">
+                    @foreach (var relationship in _profile.VenueRelationships)
+                    {
+                        <li class="mp-row" data-testid="vendor-dashboard-venue">
+                            <div class="mp-row__body">
+                                <span class="mp-row__title">@relationship.VenueName</span>
+                                <span class="mp-row__meta">@relationship.PrimaryCategory</span>
+                            </div>
+                            <span class="@BadgeClass(relationship.ApprovalStatus)">@relationship.ApprovalStatus</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="mp-panel" aria-labelledby="vendor-upcoming-heading">
+            <h2 id="vendor-upcoming-heading">Upcoming Booked Events</h2>
+            @if (_upcoming.Count == 0)
+            {
+                <p class="mp-empty">No booked events in the next two months.</p>
+            }
+            else
+            {
+                <ul class="mp-list">
+                    @foreach (var day in _upcoming)
+                    {
+                        @foreach (var booked in day.BookedEvents)
+                        {
+                            <li class="mp-row" data-testid="vendor-dashboard-upcoming-item">
+                                <div class="mp-row__body">
+                                    <span class="mp-row__title">@day.Date.ToString("ddd, MMM d yyyy", CultureInfo.InvariantCulture)</span>
+                                    <span class="mp-row__meta">@booked.VenueName &middot; @booked.OfferingName</span>
+                                </div>
+                                <span class="@BadgeClass(booked.LegStatus)">@booked.LegStatus</span>
+                            </li>
+                        }
+                    }
+                </ul>
+            }
+            <div class="mp-actions">
+                <a class="btn-luxury btn-luxury--outline" href="/vendor/dashboard/availability">Manage Availability</a>
+            </div>
+        </section>
+    }
+</MarketplacePageShell>
+
+@code {
+    private VendorMarketplaceProfileDto? _profile;
+    private IReadOnlyList<VendorConnectionRequestDto> _connections = [];
+    private List<VendorCalendarDayDto> _upcoming = [];
+    private string? _errorMessage;
+
+    private int ApprovedVenueCount =>
+        _profile?.VenueRelationships.Count(r => string.Equals(r.ApprovalStatus, VenueVendorApprovalStatuses.Approved, StringComparison.Ordinal)) ?? 0;
+
+    private int PendingInviteCount =>
+        _connections.Count(c =>
+            string.Equals(c.Direction, VendorConnectionDirections.VenueToVendor, StringComparison.Ordinal)
+            && string.Equals(c.Status, VendorConnectionStatuses.Pending, StringComparison.Ordinal));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var profileResult = await MarketplaceService.GetMyProfileAsync(CancellationToken.None);
+        if (!profileResult.Succeeded || profileResult.Value is null)
+        {
+            _errorMessage = profileResult.ErrorMessage ?? "Unable to load your vendor profile.";
+            return;
+        }
+
+        _profile = profileResult.Value;
+
+        var connectionsResult = await ConnectionService.GetMyVendorConnectionsAsync(VendorConnectionStatuses.Pending, CancellationToken.None);
+        if (connectionsResult.Succeeded && connectionsResult.Value is not null)
+        {
+            _connections = connectionsResult.Value;
+        }
+
+        var today = DateOnly.FromDateTime(TimeProvider.GetUtcNow().UtcDateTime);
+        var nextMonth = today.AddMonths(1);
+        var upcoming = new List<VendorCalendarDayDto>();
+        foreach (var (year, month) in new[] { (today.Year, today.Month), (nextMonth.Year, nextMonth.Month) })
+        {
+            var calendarResult = await AvailabilityService.GetMyCalendarMonthAsync(year, month, CancellationToken.None);
+            if (calendarResult.Succeeded && calendarResult.Value is not null)
+            {
+                upcoming.AddRange(calendarResult.Value.Days.Where(d => d.Date >= today && d.BookedEvents.Count > 0));
+            }
+        }
+
+        _upcoming = upcoming.OrderBy(d => d.Date).ToList();
+    }
+
+    private static string BadgeClass(string status) => status switch
+    {
+        "Approved" or "Confirmed" => "mp-badge mp-badge--ok",
+        "Pending" or "PendingSetup" or "Invited" or "PendingVendorConfirmation" => "mp-badge mp-badge--warn",
+        "Declined" or "Removed" or "Suspended" or "Cancelled" or "Expired" => "mp-badge mp-badge--bad",
+        _ => "mp-badge"
+    };
+}

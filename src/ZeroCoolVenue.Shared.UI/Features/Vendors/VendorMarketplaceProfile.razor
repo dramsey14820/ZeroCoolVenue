@@ -1,0 +1,310 @@
+@page "/vendor/dashboard/profile"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@attribute [Authorize(Policy = AppPolicies.RequireVendorAccount)]
+@inject IVendorMarketplaceService MarketplaceService
+
+<PageTitle>Vendor Profile &amp; Portfolio | ZeroCoolVenue</PageTitle>
+
+<MarketplacePageShell Eyebrow="Vendor Business Dashboard"
+                      Title="Profile &amp; Portfolio"
+                      Subtitle="Venues and couples see this profile in the vendor marketplace. Keep it current and add your best work."
+                      HeadingId="vendor-profile-heading"
+                      HeroTestId="vendor-profile-hero"
+                      Active="profile"
+                      StatusMessage="@_statusMessage"
+                      ErrorMessage="@_errorMessage">
+    @if (_input is not null)
+    {
+        <section class="mp-panel" aria-labelledby="vendor-profile-form-heading">
+            <h2 id="vendor-profile-form-heading">Business Profile</h2>
+            <EditForm Model="_input" OnValidSubmit="HandleSaveProfileAsync" class="mp-panel vendor-profile-form" data-testid="vendor-profile-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="mp-grid">
+                    <div class="mp-field">
+                        <label for="vp-business">Business Name</label>
+                        <InputText id="vp-business" @bind-Value="_input.BusinessName" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-contact">Contact Name</label>
+                        <InputText id="vp-contact" @bind-Value="_input.ContactName" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-category">Primary Category</label>
+                        <InputSelect id="vp-category" @bind-Value="_input.PrimaryCategory">
+                            @foreach (var category in VendorCategories.All)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-price-tier">Price Tier</label>
+                        <InputSelect id="vp-price-tier" @bind-Value="_input.PriceTier">
+                            <option value="">Not specified</option>
+                            <option value="$">$</option>
+                            <option value="$$">$$</option>
+                            <option value="$$$">$$$</option>
+                            <option value="$$$$">$$$$</option>
+                        </InputSelect>
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-phone">Phone</label>
+                        <InputText id="vp-phone" @bind-Value="_input.Phone" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-website">Website</label>
+                        <InputText id="vp-website" @bind-Value="_input.WebsiteUrl" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-city">Service Area City</label>
+                        <InputText id="vp-city" @bind-Value="_input.ServiceAreaCity" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-state">State</label>
+                        <InputText id="vp-state" @bind-Value="_input.ServiceAreaState" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-zip">ZIP</label>
+                        <InputText id="vp-zip" @bind-Value="_input.ServiceAreaZip" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-radius">Travel Radius (miles)</label>
+                        <InputNumber id="vp-radius" @bind-Value="_input.ServiceRadiusMiles" />
+                    </div>
+                    <div class="mp-field">
+                        <label for="vp-years">Years in Business</label>
+                        <InputNumber id="vp-years" @bind-Value="_input.YearsInBusiness" />
+                    </div>
+                    <div class="mp-field mp-field--full">
+                        <label for="vp-description">Short Description</label>
+                        <InputTextArea id="vp-description" @bind-Value="_input.Description" rows="2" />
+                    </div>
+                    <div class="mp-field mp-field--full">
+                        <label for="vp-bio">About Your Business</label>
+                        <InputTextArea id="vp-bio" @bind-Value="_input.Bio" rows="4" />
+                    </div>
+                </div>
+                <div class="mp-check">
+                    <InputCheckbox id="vp-listed" @bind-Value="_input.IsListedInMarketplace" />
+                    <label for="vp-listed">List my business in the vendor marketplace so venues can find and invite me.</label>
+                </div>
+                <div class="mp-actions">
+                    <button type="submit" class="btn-luxury" data-testid="vendor-profile-save">Save Profile</button>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="mp-panel" aria-labelledby="vendor-portfolio-heading">
+            <h2 id="vendor-portfolio-heading">Portfolio Photos &amp; Videos</h2>
+            <p class="mp-lead">Upload JPG, PNG, WebP, AVIF, MP4, or WebM files (up to 20 items).</p>
+            <div class="mp-field">
+                <label for="vendor-media-upload">Add Media</label>
+                <InputFile id="vendor-media-upload" OnChange="HandleFilesSelectedAsync" multiple accept=".jpg,.jpeg,.png,.webp,.avif,.mp4,.webm" data-testid="vendor-media-upload" />
+            </div>
+
+            @if (_profile is null || _profile.PortfolioMedia.Count == 0)
+            {
+                <p class="mp-empty">No portfolio media yet. Venues respond best to profiles with at least five photos.</p>
+            }
+            else
+            {
+                <ul class="vendor-gallery">
+                    @foreach (var media in _profile.PortfolioMedia.OrderBy(m => m.SortOrder))
+                    {
+                        <li class="vendor-gallery__item" data-testid="vendor-portfolio-item">
+                            @if (string.Equals(media.MediaKind, "Video", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <video class="vendor-gallery__media" src="@media.PublicUrl" controls preload="metadata"></video>
+                            }
+                            else
+                            {
+                                <img class="vendor-gallery__media" src="@media.PublicUrl" alt="@media.Title" loading="lazy" />
+                            }
+                            <div class="vendor-gallery__footer">
+                                <span class="vendor-gallery__title">@media.Title</span>
+                                <button type="button" class="btn-luxury btn-luxury--outline" data-testid="vendor-media-delete" @onclick="() => HandleDeleteMediaAsync(media.Id)">Remove</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</MarketplacePageShell>
+
+@code {
+    private const long MaxUploadBytes = 100L * 1024 * 1024;
+
+    private VendorMarketplaceProfileDto? _profile;
+    private ProfileInput? _input;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await MarketplaceService.GetMyProfileAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load your vendor profile.";
+            return;
+        }
+
+        _profile = result.Value;
+        _input = new ProfileInput
+        {
+            BusinessName = _profile.BusinessName,
+            ContactName = _profile.ContactName,
+            PrimaryCategory = _profile.PrimaryCategory,
+            PriceTier = _profile.PriceTier,
+            Phone = _profile.Phone,
+            WebsiteUrl = _profile.WebsiteUrl,
+            Description = _profile.Description,
+            Bio = _profile.Bio,
+            ServiceAreaCity = _profile.ServiceAreaCity,
+            ServiceAreaState = _profile.ServiceAreaState,
+            ServiceAreaZip = _profile.ServiceAreaZip,
+            ServiceRadiusMiles = _profile.ServiceRadiusMiles,
+            YearsInBusiness = _profile.YearsInBusiness,
+            IsListedInMarketplace = _profile.IsListedInMarketplace
+        };
+    }
+
+    private async Task HandleSaveProfileAsync()
+    {
+        if (_input is null)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await MarketplaceService.UpdateMyProfileAsync(
+            new UpdateVendorMarketplaceProfileRequest(
+                BusinessName: _input.BusinessName,
+                ContactName: _input.ContactName,
+                PrimaryCategory: _input.PrimaryCategory,
+                Phone: _input.Phone,
+                WebsiteUrl: _input.WebsiteUrl,
+                Description: _input.Description,
+                Bio: _input.Bio,
+                ServiceAreaCity: _input.ServiceAreaCity,
+                ServiceAreaState: _input.ServiceAreaState,
+                ServiceAreaZip: _input.ServiceAreaZip,
+                ServiceRadiusMiles: _input.ServiceRadiusMiles,
+                YearsInBusiness: _input.YearsInBusiness,
+                PriceTier: string.IsNullOrWhiteSpace(_input.PriceTier) ? null : _input.PriceTier,
+                IsListedInMarketplace: _input.IsListedInMarketplace),
+            CancellationToken.None);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save your profile.";
+            return;
+        }
+
+        _profile = result.Value;
+        _statusMessage = "Marketplace profile saved.";
+    }
+
+    private async Task HandleFilesSelectedAsync(InputFileChangeEventArgs args)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+        var uploaded = 0;
+
+        foreach (var file in args.GetMultipleFiles(5))
+        {
+            await using var stream = file.OpenReadStream(MaxUploadBytes);
+            var result = await MarketplaceService.UploadPortfolioMediaAsync(
+                new UploadVendorPortfolioMediaInput(
+                    FileName: file.Name,
+                    ContentType: file.ContentType,
+                    Length: file.Size,
+                    Content: stream,
+                    Title: Path.GetFileNameWithoutExtension(file.Name)),
+                CancellationToken.None);
+
+            if (!result.Succeeded)
+            {
+                _errorMessage = result.ErrorMessage ?? $"Unable to upload {file.Name}.";
+                break;
+            }
+
+            uploaded++;
+        }
+
+        if (uploaded > 0)
+        {
+            await LoadAsync();
+            _statusMessage = uploaded == 1 ? "Uploaded 1 portfolio item." : $"Uploaded {uploaded} portfolio items.";
+        }
+    }
+
+    private async Task HandleDeleteMediaAsync(Guid mediaId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await MarketplaceService.DeletePortfolioMediaAsync(mediaId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to remove this media item.";
+            return;
+        }
+
+        await LoadAsync();
+        _statusMessage = "Portfolio item removed.";
+    }
+
+    private sealed class ProfileInput
+    {
+        [Required]
+        [StringLength(200, MinimumLength = 2)]
+        public string BusinessName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(150, MinimumLength = 2)]
+        public string ContactName { get; set; } = string.Empty;
+
+        [Required]
+        public string PrimaryCategory { get; set; } = VendorCategories.Other;
+
+        public string? PriceTier { get; set; }
+
+        [StringLength(40)]
+        public string? Phone { get; set; }
+
+        [StringLength(500)]
+        public string? WebsiteUrl { get; set; }
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+
+        [StringLength(4000)]
+        public string? Bio { get; set; }
+
+        [StringLength(120)]
+        public string? ServiceAreaCity { get; set; }
+
+        [StringLength(60)]
+        public string? ServiceAreaState { get; set; }
+
+        [StringLength(20)]
+        public string? ServiceAreaZip { get; set; }
+
+        [Range(1, 1000)]
+        public int? ServiceRadiusMiles { get; set; }
+
+        [Range(0, 200)]
+        public int? YearsInBusiness { get; set; }
+
+        public bool IsListedInMarketplace { get; set; } = true;
+    }
+}

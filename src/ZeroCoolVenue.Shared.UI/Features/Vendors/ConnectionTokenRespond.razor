@@ -1,0 +1,202 @@
+@page "/vendor/connections/respond"
+@page "/admin/vendors/connections/respond"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@inject IVendorConnectionService ConnectionService
+
+<PageTitle>Connection Request | ZeroCoolVenue</PageTitle>
+
+<MarketplacePageShell Eyebrow="Vendor Connection Request"
+                      Title="@PageTitleText"
+                      Subtitle="@SubtitleText"
+                      HeadingId="connection-respond-heading"
+                      HeroTestId="connection-respond-hero"
+                      StatusMessage="@_statusMessage"
+                      ErrorMessage="@_errorMessage">
+    @if (_decision is not null)
+    {
+        <section class="mp-panel connection-respond__card" data-testid="connection-respond-result" role="status">
+            <h2>@(_decision.Request.Status == VendorConnectionStatuses.Approved ? "Connection Approved" : "Request Declined")</h2>
+            <p class="mp-lead">
+                @if (_decision.Request.Status == VendorConnectionStatuses.Approved)
+                {
+                    <span><strong>@_decision.Request.VendorBusinessName</strong> is now an approved package add-on vendor for <strong>@_decision.Request.VenueName</strong>.</span>
+                }
+                else
+                {
+                    <span>The connection request between <strong>@_decision.Request.VendorBusinessName</strong> and <strong>@_decision.Request.VenueName</strong> has been declined. The vendor remains listed in the ZeroCoolVenue marketplace.</span>
+                }
+            </p>
+            <div class="mp-actions">
+                <a class="btn-luxury" href="@PostDecisionHref">@PostDecisionLabel</a>
+            </div>
+        </section>
+    }
+    else if (_preview is not null)
+    {
+        <section class="mp-panel connection-respond__card" data-testid="connection-respond-preview">
+            <h2>@(_isVendorToVenue ? _preview.VendorBusinessName : _preview.VenueName)</h2>
+            <dl class="connection-respond__details">
+                <div class="connection-respond__row">
+                    <dt>Venue</dt>
+                    <dd>@_preview.VenueName</dd>
+                </div>
+                <div class="connection-respond__row">
+                    <dt>Vendor</dt>
+                    <dd>@_preview.VendorBusinessName (@_preview.VendorCategory)</dd>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_preview.VendorCity) || !string.IsNullOrWhiteSpace(_preview.VendorState))
+                {
+                    <div class="connection-respond__row">
+                        <dt>Service Area</dt>
+                        <dd>@string.Join(", ", new[] { _preview.VendorCity, _preview.VendorState }.Where(s => !string.IsNullOrWhiteSpace(s)))</dd>
+                    </div>
+                }
+                <div class="connection-respond__row">
+                    <dt>Expires</dt>
+                    <dd>@_preview.ExpiresAtUtc.ToString("MMM d, yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd>
+                </div>
+            </dl>
+
+            @if (!string.IsNullOrWhiteSpace(_preview.VendorDescription))
+            {
+                <p class="mp-lead">@_preview.VendorDescription</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_preview.Message))
+            {
+                <blockquote class="connection-respond__quote" data-testid="connection-respond-message">@_preview.Message</blockquote>
+            }
+
+            <div class="mp-field">
+                <label for="connection-response-note">Optional Note</label>
+                <textarea id="connection-response-note" rows="3" maxlength="1000" @bind="_note" placeholder="Add a short message (optional)"></textarea>
+            </div>
+
+            <div class="mp-actions">
+                <button type="button"
+                        class="btn-luxury"
+                        disabled="@_isSubmitting"
+                        data-testid="connection-respond-approve"
+                        @onclick="() => HandleRespondAsync(true)">
+                    @(_isSubmitting ? "Processing..." : (_isVendorToVenue ? "Approve Vendor" : "Accept Invitation"))
+                </button>
+                <button type="button"
+                        class="btn-luxury btn-luxury--outline"
+                        disabled="@_isSubmitting"
+                        data-testid="connection-respond-decline"
+                        @onclick="() => HandleRespondAsync(false)">
+                    Decline
+                </button>
+            </div>
+        </section>
+    }
+    else if (_isLoading)
+    {
+        <section class="mp-panel">
+            <p class="mp-lead">Verifying your single-use link...</p>
+        </section>
+    }
+</MarketplacePageShell>
+
+@code {
+    [SupplyParameterFromQuery(Name = "token")]
+    private string? Token { get; set; }
+
+    private VendorConnectionTokenPreviewDto? _preview;
+    private RespondToConnectionResponse? _decision;
+    private string? _note;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+
+    private bool _isVendorToVenue =>
+        string.Equals(_preview?.Direction ?? _decision?.Request.Direction, VendorConnectionDirections.VendorToVenue, StringComparison.Ordinal);
+
+    private string PageTitleText =>
+        _preview is null
+            ? "Respond to Connection Request"
+            : _isVendorToVenue
+                ? $"Approve {_preview.VendorBusinessName}"
+                : $"Invitation from {_preview.VenueName}";
+
+    private string SubtitleText =>
+        _preview is null
+            ? "Single-use email link for connecting a marketplace vendor with a venue."
+            : _isVendorToVenue
+                ? $"{_preview.VendorBusinessName} requested to appear as a package add-on vendor at {_preview.VenueName}."
+                : $"{_preview.VenueName} invited you from the marketplace to provide {_preview.VendorCategory} services for their events.";
+
+    private string PostDecisionHref => _isVendorToVenue ? "/admin/vendors/marketplace" : "/vendor/dashboard/connections";
+    private string PostDecisionLabel => _isVendorToVenue ? "Open Venue Marketplace" : "Open Vendor Dashboard";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(Token))
+            {
+                _errorMessage = "Connection token is missing. Please open the full link from your email.";
+                return;
+            }
+
+            var result = await ConnectionService.PreviewConnectionTokenAsync(Token, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.StatusCode switch
+                {
+                    410 => result.ErrorMessage ?? "This connection link has expired.",
+                    409 => result.ErrorMessage ?? "This connection request has already been processed.",
+                    _ => result.ErrorMessage ?? "This connection link is invalid."
+                };
+                return;
+            }
+
+            _preview = result.Value;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task HandleRespondAsync(bool approve)
+    {
+        if (string.IsNullOrWhiteSpace(Token) || _isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _errorMessage = null;
+        _statusMessage = null;
+
+        try
+        {
+            var result = await ConnectionService.RespondByTokenAsync(
+                new RespondToConnectionTokenRequest(
+                    Token: Token,
+                    Approve: approve,
+                    Note: string.IsNullOrWhiteSpace(_note) ? null : _note),
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to record your decision.";
+                return;
+            }
+
+            _decision = result.Value;
+            _preview = null;
+            _statusMessage = approve
+                ? "Approved! The vendor is now connected to the venue."
+                : "Connection request declined.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+}
