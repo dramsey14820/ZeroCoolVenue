@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.PackageModeler;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
@@ -17,6 +18,9 @@ public partial class PaymentPage
 
     [Inject]
     private IAuthorizationService AuthorizationService { get; set; } = null!;
+
+    [SupplyParameterFromQuery(Name = "modelId")]
+    private Guid? ModelIdQuery { get; set; }
 
     [SupplyParameterFromForm(FormName = "payment-checkout")]
     private CheckoutInputModel? Input { get; set; }
@@ -58,6 +62,64 @@ public partial class PaymentPage
         else
         {
             _errorMessage = policyResult.ErrorMessage ?? "Unable to load payment policy.";
+        }
+
+        await TryPrefillFromSavedModelAsync();
+    }
+
+    private async Task TryPrefillFromSavedModelAsync()
+    {
+        if (Input is null || !ModelIdQuery.HasValue || ModelIdQuery.Value == Guid.Empty)
+        {
+            return;
+        }
+
+        if (AuthenticationStateTask is null)
+        {
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        if (authState.User.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        var modelerService = ServiceProvider.GetService<IPackageModelerService>();
+        if (modelerService is null)
+        {
+            return;
+        }
+
+        var modelResult = await modelerService.GetMySavedModelByIdAsync(ModelIdQuery.Value, CancellationToken.None);
+        if (!modelResult.Succeeded || modelResult.Value is null)
+        {
+            return;
+        }
+
+        var saved = modelResult.Value;
+        Input.EventDate ??= saved.EventDate;
+        if (string.IsNullOrWhiteSpace(Input.EventType) && !string.IsNullOrWhiteSpace(saved.EventType))
+        {
+            Input.EventType = saved.EventType;
+        }
+
+        Input.PackageId ??= saved.PackageId;
+        if (string.IsNullOrWhiteSpace(Input.PackageName) && !string.IsNullOrWhiteSpace(saved.PackageName))
+        {
+            Input.PackageName = saved.PackageName;
+        }
+
+        Input.GuestCount = saved.GuestCount;
+        Input.EventDurationHours = saved.EventDurationHours;
+        Input.IncludesAlcoholService = saved.IncludesAlcoholService;
+
+        if (_selectedAddOnQuantities.Count == 0)
+        {
+            foreach (var addOn in saved.VendorAddOns)
+            {
+                _selectedAddOnQuantities[addOn.OfferingId] = addOn.Quantity;
+            }
         }
     }
 

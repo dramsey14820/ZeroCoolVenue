@@ -35,6 +35,7 @@ public sealed partial class TourBookingService : ITourBookingService
     private readonly ICalendarSyncService _calendarSyncService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TourBookingService> _logger;
+    private readonly IAuthService? _authService;
 
     public TourBookingService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -44,7 +45,8 @@ public sealed partial class TourBookingService : ITourBookingService
         INotificationService notificationService,
         ICalendarSyncService calendarSyncService,
         TimeProvider timeProvider,
-        ILogger<TourBookingService> logger)
+        ILogger<TourBookingService> logger,
+        IAuthService? authService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -63,6 +65,7 @@ public sealed partial class TourBookingService : ITourBookingService
         _calendarSyncService = calendarSyncService;
         _timeProvider = timeProvider;
         _logger = logger;
+        _authService = authService;
     }
 
     public async Task<TourResult<TourDaySlotsResponse>> GetAvailableSlotsAsync(
@@ -96,9 +99,103 @@ public sealed partial class TourBookingService : ITourBookingService
         return TourResult.Ok(response);
     }
 
-    public async Task<TourResult<TourBookingResponse>> BookTourAsync(
+    public Task<TourResult<TourBookingResponse>> BookTourAsync(
         BookTourRequest request,
+        CancellationToken cancellationToken = default) =>
+        BookTourCoreAsync(request, explicitCustomerUserId: null, cancellationToken);
+
+    public async Task<TourResult<TourBookingResponse>> RegisterAndBookTourAsync(
+        RegisterAndBookTourRequest request,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (_authService is null)
+        {
+            return TourResult.Fail<TourBookingResponse>(
+                StatusCodes.Status500InternalServerError,
+                "Customer registration service is unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+        {
+            return TourResult.Fail<TourBookingResponse>(
+                StatusCodes.Status400BadRequest,
+                "Password must be at least 8 characters.");
+        }
+
+        var bookRequest = new BookTourRequest(
+            TourStartUtc: request.TourStartUtc,
+            FullName: request.FullName,
+            Email: request.Email,
+            Phone: request.Phone,
+            EventType: request.EventType,
+            PreferredEventDate: request.PreferredEventDate,
+            GuestCountRange: request.GuestCountRange,
+            Notes: request.Notes);
+
+        var validationError = ValidateBookTourRequest(bookRequest);
+        if (validationError is not null)
+        {
+            return TourResult.Fail<TourBookingResponse>(StatusCodes.Status400BadRequest, validationError);
+        }
+
+        Tenant? tenant;
+        var normalizedStartUtc = request.TourStartUtc.ToUniversalTime();
+        await using (var checkContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await ResolveActiveTenantAsync(checkContext, cancellationToken);
+            if (tenant is null)
+            {
+                return TourResult.Fail<TourBookingResponse>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
+            }
+
+            var rules = DeserializeBookingRules(tenant.BookingRulesJson);
+            if (!_slotEngine.IsValidSlotStart(
+                    normalizedStartUtc,
+                    tenant.TimeZoneId,
+                    rules,
+                    _timeProvider.GetUtcNow(),
+                    out _,
+                    out var slotValidationError))
+            {
+                return TourResult.Fail<TourBookingResponse>(
+                    StatusCodes.Status400BadRequest,
+                    slotValidationError ?? "Invalid tour slot selected.");
+            }
+
+            var alreadyBooked = await checkContext.TourBookings
+                .AsNoTracking()
+                .AnyAsync(
+                    b => b.Status == TourBookingStatuses.Confirmed && b.TourStartUtc == normalizedStartUtc,
+                    cancellationToken);
+
+            if (alreadyBooked)
+            {
+                return TourResult.Fail<TourBookingResponse>(
+                    StatusCodes.Status409Conflict,
+                    "The selected private tour slot is no longer available. Please choose another time.");
+            }
+        }
+
+        var registrationResult = await _authService.RegisterCustomerAsync(
+            new RegisterCustomerRequest(request.FullName.Trim(), request.Email.Trim(), request.Password),
+            cancellationToken);
+
+        if (!registrationResult.Succeeded || registrationResult.User is null)
+        {
+            return TourResult.Fail<TourBookingResponse>(
+                registrationResult.StatusCode,
+                registrationResult.ErrorMessage ?? "Unable to create customer account.");
+        }
+
+        return await BookTourCoreAsync(bookRequest, registrationResult.User.UserId, cancellationToken);
+    }
+
+    private async Task<TourResult<TourBookingResponse>> BookTourCoreAsync(
+        BookTourRequest request,
+        Guid? explicitCustomerUserId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -136,7 +233,7 @@ public sealed partial class TourBookingService : ITourBookingService
                 slotValidationError ?? "Invalid tour slot selected.");
         }
 
-        var linkedCustomerId = ResolveLinkedCustomerUserId(tenant.Id);
+        var linkedCustomerId = explicitCustomerUserId ?? ResolveLinkedCustomerUserId(tenant.Id);
         var trimmedFullName = request.FullName.Trim();
         var trimmedEmail = request.Email.Trim();
         var trimmedPhone = NormalizeOptional(request.Phone, 40);

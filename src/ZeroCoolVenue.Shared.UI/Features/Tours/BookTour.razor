@@ -45,6 +45,12 @@
                     <li><strong>SMS Confirmation:</strong> @(_confirmation.SmsConfirmationSent ? $"Sent to {_confirmation.Phone}" : "Not sent (provide E.164 format for SMS)")</li>
                 }
             </ul>
+            @if (_isAuthenticated)
+            {
+                <div class="form-actions">
+                    <a class="btn-luxury btn-luxury--outline" href="/portal" data-testid="tour-confirmed-portal-link">View in Customer Portal</a>
+                </div>
+            }
         </section>
     }
 
@@ -181,8 +187,32 @@
             {
                 <p class="empty-slots">No open slots are available on @_selectedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture). Try selecting a later date.</p>
             }
+            else if (_showGuidedRegistration)
+            {
+                <TourGuidedRegistrationPanel
+                    IsPromptMode="true"
+                    SelectedVisitLabel="@BuildSelectedVisitLabel(selectedSlot)"
+                    GuestName="@_bookingInput.FullName"
+                    GuestEmail="@_bookingInput.Email"
+                    RegisterHref="@BuildGuidedRegisterHref()"
+                    LoginHref="@BuildGuidedLoginHref()"
+                    OnBack="HandleBackFromGuidedRegistration" />
+            }
             else
             {
+                @if (_shouldEnforceGuidedRegistration)
+                {
+                    <TourGuidedRegistrationPanel
+                        IsPromptMode="false"
+                        LoginHref="@BuildGuidedLoginHref()" />
+                }
+                else if (_showResumeBanner)
+                {
+                    <p class="rules-note" role="status" data-testid="tour-resume-banner">
+                        Your account is ready! Review your saved tour date and time below, then click <strong>@Ui(UiStringKeys.TourSubmitBtn)</strong> to finalize.
+                    </p>
+                }
+
                 <EditForm Model="_bookingInput" OnValidSubmit="HandleBookTourAsync" class="booking-form">
                     <DataAnnotationsValidator />
                     <ValidationSummary />

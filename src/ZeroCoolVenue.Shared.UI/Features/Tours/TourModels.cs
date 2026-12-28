@@ -57,6 +57,17 @@ public sealed record BookTourRequest(
     string? GuestCountRange,
     string? Notes);
 
+public sealed record RegisterAndBookTourRequest(
+    DateTimeOffset TourStartUtc,
+    string FullName,
+    string Email,
+    string Password,
+    string? Phone,
+    string? EventType,
+    DateOnly? PreferredEventDate,
+    string? GuestCountRange,
+    string? Notes);
+
 public sealed record TourBookingResponse(
     Guid BookingId,
     Guid LeadId,
@@ -107,6 +118,10 @@ public interface ITourBookingService
 
     Task<TourResult<TourBookingResponse>> BookTourAsync(
         BookTourRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<TourResult<TourBookingResponse>> RegisterAndBookTourAsync(
+        RegisterAndBookTourRequest request,
         CancellationToken cancellationToken = default);
 
     Task<TourResult<IReadOnlyList<AdminTourBookingResponse>>> GetAdminToursAsync(

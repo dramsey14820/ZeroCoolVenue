@@ -2,6 +2,7 @@
 @using System.Globalization
 @attribute [Authorize(Policy = AppPolicies.RequireVenueCustomer)]
 @inject ICustomerPortalService CustomerPortalService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Customer Portal | @(_overview?.VenueName ?? "Event Portal")</PageTitle>
 
@@ -222,17 +223,64 @@
                 }
             </section>
         </div>
+
+        @if (_hasPackageModelerService)
+        {
+            <SavedPackagesPanel Models="_savedModels" OnDelete="HandleDeleteSavedModelAsync" />
+        }
     }
 </section>
 
 @code {
     private CustomerPortalOverviewResponse? _overview;
+    private IReadOnlyList<SavedPackageModelResponse> _savedModels = [];
+    private bool _hasPackageModelerService;
     private string? _statusMessage;
     private string? _errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadOverviewAsync();
+        await LoadSavedModelsAsync();
+    }
+
+    private async Task LoadSavedModelsAsync()
+    {
+        var modelerService = ServiceProvider.GetService(typeof(IPackageModelerService)) as IPackageModelerService;
+        if (modelerService is null)
+        {
+            _hasPackageModelerService = false;
+            return;
+        }
+
+        _hasPackageModelerService = true;
+        var result = await modelerService.GetMySavedModelsAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _savedModels = result.Value;
+        }
+    }
+
+    private async Task HandleDeleteSavedModelAsync(Guid modelId)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var modelerService = ServiceProvider.GetService(typeof(IPackageModelerService)) as IPackageModelerService;
+        if (modelerService is null)
+        {
+            return;
+        }
+
+        var result = await modelerService.DeleteModelAsync(modelId, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to delete saved package estimate.";
+            return;
+        }
+
+        _statusMessage = "Saved package estimate deleted.";
+        await LoadSavedModelsAsync();
     }
 
     private async Task LoadOverviewAsync()

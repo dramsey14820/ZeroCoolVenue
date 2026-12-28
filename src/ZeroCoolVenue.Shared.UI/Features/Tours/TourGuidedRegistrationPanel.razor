@@ -1,0 +1,70 @@
+@if (IsPromptMode)
+{
+    <section class="guided-auth" data-testid="tour-guided-registration" aria-labelledby="tour-guided-auth-heading">
+        <p class="guided-auth__eyebrow">One Quick Step</p>
+        <h3 id="tour-guided-auth-heading">Create Your Account to Complete This Tour</h3>
+        <p class="guided-auth__lead">
+            Setting up a free customer account lets you view, manage, or reschedule your private walkthrough anytime in the Customer Portal. Your selected visit details are preserved below.
+        </p>
+
+        <dl class="guided-auth__summary">
+            <div class="guided-auth__row">
+                <dt>Selected Date &amp; Time</dt>
+                <dd>@SelectedVisitLabel</dd>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(GuestName))
+            {
+                <div class="guided-auth__row">
+                    <dt>Guest</dt>
+                    <dd>@GuestName (@GuestEmail)</dd>
+                </div>
+            }
+        </dl>
+
+        <div class="guided-auth__actions">
+            <a class="btn-luxury" href="@RegisterHref" data-testid="tour-guided-register-link">
+                Create Free Account &amp; Continue
+            </a>
+            <a class="btn-luxury btn-luxury--outline" href="@LoginHref" data-testid="tour-guided-login-link">
+                I Already Have an Account — Sign In
+            </a>
+            <button type="button" class="guided-auth__back" @onclick="OnBack">
+                Edit Visit Details
+            </button>
+        </div>
+    </section>
+}
+else
+{
+    <div class="guided-callout" data-testid="tour-auth-callout">
+        <p class="guided-callout__copy">
+            <strong>New visitor?</strong> Choose your preferred time and details below — we&apos;ll guide you through a quick free account setup before confirming so you can manage your visit online.
+        </p>
+        <a class="guided-callout__link" href="@LoginHref" data-testid="tour-callout-login-link">
+            Already have an account? Sign in
+        </a>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public bool IsPromptMode { get; set; }
+
+    [Parameter]
+    public string SelectedVisitLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? GuestName { get; set; }
+
+    [Parameter]
+    public string? GuestEmail { get; set; }
+
+    [Parameter]
+    public string RegisterHref { get; set; } = "/register";
+
+    [Parameter]
+    public string LoginHref { get; set; } = "/login";
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+}

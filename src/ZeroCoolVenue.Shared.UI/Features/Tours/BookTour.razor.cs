@@ -1,6 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 
 namespace ZeroCoolVenue.Shared.UI.Features.Tours;
@@ -9,8 +13,29 @@ public partial class BookTour
 {
     private static readonly string[] WeekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
     [SupplyParameterFromQuery(Name = "date")]
     private string? DateQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "slot")]
+    private string? SlotQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "eventType")]
+    private string? EventTypeQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "preferredDate")]
+    private string? PreferredDateQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "guestCount")]
+    private string? GuestCountQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "phone")]
+    private string? PhoneQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "resume")]
+    private string? ResumeQuery { get; set; }
 
     private BookTourInput _bookingInput = new();
     private StorefrontVenueProfileResponse? _profile;
@@ -20,6 +45,10 @@ public partial class BookTour
     private int _displayYear;
     private int _displayMonth;
     private string? _errorMessage;
+    private bool _isAuthenticated;
+    private bool _shouldEnforceGuidedRegistration;
+    private bool _showGuidedRegistration;
+    private bool _showResumeBanner;
 
     private string DisplayMonthName =>
         CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(_displayMonth);
@@ -44,6 +73,34 @@ public partial class BookTour
         _displayYear = _selectedDate.Year;
         _displayMonth = _selectedDate.Month;
 
+        if (!string.IsNullOrWhiteSpace(SlotQuery))
+        {
+            _bookingInput.TourStartUtcIso = SlotQuery.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(EventTypeQuery))
+        {
+            _bookingInput.EventType = EventTypeQuery.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(PreferredDateQuery)
+            && DateOnly.TryParseExact(PreferredDateQuery.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedPreferred))
+        {
+            _bookingInput.PreferredEventDate = parsedPreferred;
+        }
+
+        if (!string.IsNullOrWhiteSpace(GuestCountQuery))
+        {
+            _bookingInput.GuestCountRange = GuestCountQuery.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(PhoneQuery))
+        {
+            _bookingInput.Phone = PhoneQuery.Trim();
+        }
+
+        await ResolveAuthContextAsync();
+
         var snapshotResult = await StorefrontCatalogService.GetStorefrontSnapshotAsync(CancellationToken.None);
         if (snapshotResult.Succeeded)
         {
@@ -52,6 +109,110 @@ public partial class BookTour
 
         await LoadSlotsAsync();
     }
+
+    private async Task ResolveAuthContextAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            _isAuthenticated = false;
+            _shouldEnforceGuidedRegistration = false;
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+        _isAuthenticated = user.Identity?.IsAuthenticated == true;
+        _shouldEnforceGuidedRegistration = !_isAuthenticated;
+        _showResumeBanner = _isAuthenticated && string.Equals(ResumeQuery, "1", StringComparison.Ordinal);
+
+        if (_isAuthenticated)
+        {
+            var currentUser = ServiceProvider.GetService<ICurrentUserService>();
+            var resolvedName = currentUser?.FullName
+                ?? user.FindFirst("full_name")?.Value
+                ?? user.FindFirst(ClaimTypes.Name)?.Value;
+            var resolvedEmail = currentUser?.Email
+                ?? user.FindFirst(ClaimTypes.Email)?.Value;
+
+            if (string.IsNullOrWhiteSpace(_bookingInput.FullName) && !string.IsNullOrWhiteSpace(resolvedName))
+            {
+                _bookingInput.FullName = resolvedName;
+            }
+
+            if (string.IsNullOrWhiteSpace(_bookingInput.Email) && !string.IsNullOrWhiteSpace(resolvedEmail))
+            {
+                _bookingInput.Email = resolvedEmail;
+            }
+        }
+    }
+
+    private void HandleBackFromGuidedRegistration()
+    {
+        _showGuidedRegistration = false;
+    }
+
+    private string BuildSelectedVisitLabel(TourSlotResponse? selectedSlot)
+    {
+        var dateLabel = _selectedDate.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture);
+        return selectedSlot is null
+            ? dateLabel
+            : $"{dateLabel} \u00B7 {selectedSlot.LocalStartLabel} \u2013 {selectedSlot.LocalEndLabel}";
+    }
+
+    private string BuildTourResumeReturnUrl()
+    {
+        var parts = new List<string>
+        {
+            $"date={_selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"
+        };
+
+        if (!string.IsNullOrWhiteSpace(_bookingInput.TourStartUtcIso))
+        {
+            parts.Add($"slot={Uri.EscapeDataString(_bookingInput.TourStartUtcIso)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(_bookingInput.EventType))
+        {
+            parts.Add($"eventType={Uri.EscapeDataString(_bookingInput.EventType.Trim())}");
+        }
+
+        if (_bookingInput.PreferredEventDate.HasValue)
+        {
+            parts.Add($"preferredDate={_bookingInput.PreferredEventDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(_bookingInput.GuestCountRange))
+        {
+            parts.Add($"guestCount={Uri.EscapeDataString(_bookingInput.GuestCountRange.Trim())}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(_bookingInput.Phone))
+        {
+            parts.Add($"phone={Uri.EscapeDataString(_bookingInput.Phone.Trim())}");
+        }
+
+        parts.Add("resume=1");
+        return $"/book-a-tour?{string.Join("&", parts)}";
+    }
+
+    private string BuildGuidedRegisterHref() =>
+        AuthNavigationHelper.BuildAuthUrl(
+            "/register",
+            BuildTourResumeReturnUrl(),
+            new Dictionary<string, string?>
+            {
+                ["fullName"] = _bookingInput.FullName,
+                ["email"] = _bookingInput.Email
+            });
+
+    private string BuildGuidedLoginHref() =>
+        AuthNavigationHelper.BuildAuthUrl(
+            "/login",
+            BuildTourResumeReturnUrl(),
+            new Dictionary<string, string?>
+            {
+                ["email"] = _bookingInput.Email
+            });
 
     private void NavigateMonth(int deltaMonths)
     {
@@ -138,6 +299,12 @@ public partial class BookTour
                 out var tourStartUtc))
         {
             _errorMessage = "Please select an available tour time slot.";
+            return;
+        }
+
+        if (_shouldEnforceGuidedRegistration)
+        {
+            _showGuidedRegistration = true;
             return;
         }
 

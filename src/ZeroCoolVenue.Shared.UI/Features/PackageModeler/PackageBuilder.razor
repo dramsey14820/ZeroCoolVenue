@@ -1,0 +1,321 @@
+@page "/package-builder"
+@page "/{LangPrefix}/package-builder"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@inject IStorefrontCatalogService StorefrontCatalogService
+@inject IServiceProvider ServiceProvider
+
+<LocalizedPageGuard LangPrefix="@LangPrefix">
+
+@if (_snapshot is not null)
+{
+    <StorefrontSeoHead
+        Title="@($"Package Builder | {_snapshot.Profile.VenueName}")"
+        Description="@($"Model your ideal wedding or event package, guest count, and preferred vendor add-ons for {_snapshot.Profile.VenueName}.")"
+        CanonicalPath="/package-builder"
+        VenueProfile="_snapshot.Profile"
+        IncludeEventVenueJsonLd="false" />
+}
+
+<section class="modeler-page" aria-labelledby="package-builder-heading">
+    <div class="modeler-shell">
+        <header class="modeler-hero" data-testid="package-builder-hero">
+            <p class="modeler-eyebrow">Interactive Event Planner</p>
+            <h1 id="package-builder-heading">Build &amp; Estimate Your Event Package</h1>
+            <p class="modeler-lead">
+                Explore venue spaces, base packages, and approved vendor add-ons with instant pricing — no account required to model. Sign in or create a free account anytime to save your custom estimate to your portal.
+            </p>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="modeler-banner modeler-banner--error" role="alert">@_errorMessage</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="modeler-banner modeler-banner--success" role="status" data-testid="package-save-confirmation">
+                <p>@_statusMessage</p>
+                @if (_savedModel is not null)
+                {
+                    <div class="modeler-banner__actions">
+                        <a class="btn-luxury" href="@($"/payment?modelId={_savedModel.Id}")" data-testid="package-saved-payment-link">Proceed to Payment</a>
+                        <a class="btn-luxury btn-luxury--outline" href="/portal" data-testid="package-saved-portal-link">View in Customer Portal</a>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (_showResumeBanner && _isAuthenticated)
+        {
+            <p class="modeler-banner modeler-banner--info" role="status" data-testid="package-resume-save-banner">
+                Welcome back! Your modeled package selections have been restored. Click <strong>Save Package Estimate</strong> to store it in your Customer Portal.
+            </p>
+        }
+
+        @if (_snapshot is not null)
+        {
+            <div class="modeler-layout">
+                <div class="modeler-builder">
+                    <section class="modeler-card" aria-labelledby="modeler-basics-heading">
+                        <div class="modeler-card__head">
+                            <p class="modeler-eyebrow">Step 1</p>
+                            <h2 id="modeler-basics-heading">Event Details</h2>
+                        </div>
+
+                        <div class="modeler-fields-grid">
+                            <label class="modeler-field modeler-field--full">
+                                <span>Estimate Name</span>
+                                <input id="modeler-name" type="text" maxlength="150" @bind="_modelName" placeholder="e.g., Fall Saturday Wedding" />
+                            </label>
+
+                            <label class="modeler-field">
+                                <span>Preferred Event Date</span>
+                                <input id="modeler-date"
+                                       type="date"
+                                       value="@(_eventDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty)"
+                                       @onchange="HandleEventDateChanged" />
+                            </label>
+
+                            <label class="modeler-field">
+                                <span>Event Type</span>
+                                <select id="modeler-event-type" @bind="_eventType">
+                                    <option value="">Choose an event type</option>
+                                    <option value="Wedding">Wedding</option>
+                                    <option value="Corporate Event">Corporate Event</option>
+                                    <option value="Gala">Gala</option>
+                                    <option value="Birthday">Birthday</option>
+                                    <option value="Bridal Shower">Bridal Shower</option>
+                                    <option value="Baby Shower">Baby Shower</option>
+                                    <option value="Private Event">Private Event</option>
+                                </select>
+                            </label>
+
+                            <label class="modeler-field">
+                                <span>Estimated Guest Count</span>
+                                <input id="modeler-guests" type="number" min="1" max="10000" @bind="_guestCount" @bind:event="oninput" />
+                            </label>
+
+                            <label class="modeler-field">
+                                <span>Event Duration (Hours)</span>
+                                <input id="modeler-hours" type="number" min="0.5" max="24" step="0.5" @bind="_eventDurationHours" @bind:event="oninput" />
+                            </label>
+                        </div>
+
+                        <label class="modeler-checkbox">
+                            <input type="checkbox" @bind="_includesAlcoholService" />
+                            <span>My event will include alcohol service</span>
+                        </label>
+                    </section>
+
+                    @if (_eventSpaces.Count > 0)
+                    {
+                        <section class="modeler-card" aria-labelledby="modeler-spaces-heading">
+                            <div class="modeler-card__head">
+                                <p class="modeler-eyebrow">Step 2</p>
+                                <h2 id="modeler-spaces-heading">Choose a Venue Space</h2>
+                            </div>
+
+                            <div class="modeler-option-grid" data-testid="modeler-spaces-grid">
+                                @foreach (var space in _eventSpaces)
+                                {
+                                    var isSelected = _selectedSpaceId == space.Id;
+                                    <button type="button"
+                                            class="modeler-option @(isSelected ? "modeler-option--selected" : string.Empty)"
+                                            aria-pressed="@(isSelected ? "true" : "false")"
+                                            data-testid="modeler-space-@space.Id"
+                                            @onclick="() => ToggleSpace(space.Id)">
+                                        <span class="modeler-option__title">@space.Name</span>
+                                        <span class="modeler-option__meta">@space.CapacityMin&ndash;@space.CapacityMax guests</span>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (_snapshot.Packages.Count > 0)
+                    {
+                        <section class="modeler-card" aria-labelledby="modeler-packages-heading">
+                            <div class="modeler-card__head">
+                                <p class="modeler-eyebrow">Step 3</p>
+                                <h2 id="modeler-packages-heading">Select Base Event Package</h2>
+                            </div>
+
+                            <div class="modeler-option-grid" data-testid="modeler-packages-grid">
+                                @foreach (var pkg in _snapshot.Packages)
+                                {
+                                    var isSelected = _selectedPackageId == pkg.Id;
+                                    <button type="button"
+                                            class="modeler-option @(isSelected ? "modeler-option--selected" : string.Empty)"
+                                            aria-pressed="@(isSelected ? "true" : "false")"
+                                            data-testid="modeler-package-@pkg.Id"
+                                            @onclick="() => TogglePackage(pkg.Id)">
+                                        <span class="modeler-option__top">
+                                            <span class="modeler-option__title">@pkg.Name</span>
+                                            <span class="modeler-option__price">@pkg.PriceDisplay</span>
+                                        </span>
+                                        <span class="modeler-option__meta">@pkg.GuestTierLabel</span>
+                                        @if (!string.IsNullOrWhiteSpace(pkg.Summary))
+                                        {
+                                            <span class="modeler-option__desc">@pkg.Summary</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (_vendorCatalog is { Offerings.Count: > 0 })
+                    {
+                        <section class="modeler-card" aria-labelledby="modeler-addons-heading">
+                            <div class="modeler-card__head">
+                                <p class="modeler-eyebrow">Step 4</p>
+                                <h2 id="modeler-addons-heading">Optional Preferred Vendor Add-Ons</h2>
+                                <p class="modeler-card__sub">
+                                    Combine caterers, specialty bars, bartenders, security, entertainment, and rentals to preview your full celebration budget.
+                                </p>
+                            </div>
+
+                            <div class="modeler-addons-grid" data-testid="modeler-addons-grid">
+                                @foreach (var offering in _vendorCatalog.Offerings)
+                                {
+                                    var qty = _selectedAddOnQuantities.TryGetValue(offering.OfferingId, out var existingQty) ? existingQty : 0;
+                                    var isSelected = qty > 0;
+                                    var subtotalCents = CalculateOfferingSubtotalCents(offering, Math.Max(1, qty));
+
+                                    <article class="modeler-addon @(isSelected ? "modeler-addon--selected" : string.Empty)" data-testid="modeler-addon-@offering.OfferingId">
+                                        <div class="modeler-addon__top">
+                                            <div>
+                                                <h3>@offering.Name</h3>
+                                                <p class="modeler-addon__vendor">@offering.VendorDisplayName &middot; @offering.Category</p>
+                                            </div>
+                                            <strong class="modeler-addon__price">@FormatCents(subtotalCents)</strong>
+                                        </div>
+
+                                        <p class="modeler-addon__desc">@offering.Description</p>
+
+                                        <div class="modeler-addon__controls">
+                                            <label class="modeler-checkbox">
+                                                <input type="checkbox"
+                                                       checked="@isSelected"
+                                                       data-testid="modeler-addon-toggle-@offering.OfferingId"
+                                                       @onchange="e => ToggleAddOn(offering.OfferingId, e.Value is true)" />
+                                                <span>@(isSelected ? "Included in Estimate" : "Add to Package")</span>
+                                            </label>
+
+                                            @if (offering.PricingModel == VendorPricingModels.Quantity || (offering.MaxQuantity ?? 1) > 1)
+                                            {
+                                                <label class="modeler-qty">
+                                                    <span>Qty</span>
+                                                    <input type="number"
+                                                           min="1"
+                                                           max="@(offering.MaxQuantity ?? 50)"
+                                                           value="@Math.Max(1, qty)"
+                                                           @onchange="e => UpdateAddOnQuantity(offering.OfferingId, e.Value?.ToString())" />
+                                                </label>
+                                            }
+                                        </div>
+                                    </article>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    <section class="modeler-card" aria-labelledby="modeler-notes-heading">
+                        <div class="modeler-card__head">
+                            <h2 id="modeler-notes-heading">Planning Notes (Optional)</h2>
+                        </div>
+                        <label class="modeler-field modeler-field--full">
+                            <span>Special Requests or Ideas</span>
+                            <textarea id="modeler-notes" rows="3" maxlength="1000" @bind="_notes" placeholder="Share preferred ceremony layout, bar notes, or questions for our venue team."></textarea>
+                        </label>
+                    </section>
+                </div>
+
+                <aside class="modeler-summary-aside" aria-labelledby="modeler-summary-heading">
+                    <article class="modeler-summary" data-testid="package-estimate-summary">
+                        <p class="modeler-eyebrow">Live Estimate</p>
+                        <h2 id="modeler-summary-heading">Your Modeled Package</h2>
+
+                        <dl class="modeler-summary__meta">
+                            <div class="modeler-summary__row">
+                                <dt>Guests / Duration</dt>
+                                <dd>@SafeGuestCount guests &middot; @SafeDurationHours.ToString("0.#", CultureInfo.InvariantCulture) hrs</dd>
+                            </div>
+                            @if (SelectedSpace is not null)
+                            {
+                                <div class="modeler-summary__row">
+                                    <dt>Venue Space</dt>
+                                    <dd>@SelectedSpace.Name</dd>
+                                </div>
+                            }
+                            @if (_eventDate.HasValue)
+                            {
+                                <div class="modeler-summary__row">
+                                    <dt>Target Date</dt>
+                                    <dd>@_eventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</dd>
+                                </div>
+                            }
+                        </dl>
+
+                        <div class="modeler-summary__lines">
+                            <div class="modeler-summary__line">
+                                <span>@(SelectedPackage?.Name ?? "Base Event Package")</span>
+                                <strong>@(SelectedPackage?.PriceCents.HasValue == true ? FormatCents(SelectedPackage.PriceCents.Value) : "Custom / TBD")</strong>
+                            </div>
+
+                            @foreach (var item in GetSelectedAddOnBreakdown())
+                            {
+                                <div class="modeler-summary__line">
+                                    <span>@item.OfferingName @(item.Quantity > 1 ? $"x{item.Quantity}" : string.Empty)</span>
+                                    <strong>@FormatCents(item.SubtotalCents)</strong>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="modeler-summary__total" data-testid="package-estimate-total">
+                            <span>Estimated Total</span>
+                            <strong>@FormatCents(EstimatedTotalCents)</strong>
+                        </div>
+
+                        <p class="modeler-summary__deposit">
+                            Standard booking deposit: <strong>@FormatCents(_snapshot.Profile.DepositAmountCents)</strong>
+                        </p>
+
+                        @if (_showGuidedSaveRegistration)
+                        {
+                            <section class="modeler-guided-save" data-testid="package-guided-registration" aria-labelledby="guided-save-heading">
+                                <h3 id="guided-save-heading">Create a Free Account to Save</h3>
+                                <p>
+                                    Your exact spaces, package, and vendor selections will be preserved while you create your account or sign in.
+                                </p>
+                                <div class="modeler-guided-save__actions">
+                                    <a class="btn-luxury" href="@BuildGuidedRegisterHref()" data-testid="package-guided-register-link">
+                                        Create Free Account to Save
+                                    </a>
+                                    <a class="btn-luxury btn-luxury--outline" href="@BuildGuidedLoginHref()" data-testid="package-guided-login-link">
+                                        Sign In to Save
+                                    </a>
+                                </div>
+                            </section>
+                        }
+                        else
+                        {
+                            <div class="modeler-summary__actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isSaving"
+                                        data-testid="package-save-btn"
+                                        @onclick="HandleSavePackageAsync">
+                                    @(_isSaving ? "Saving..." : "Save Package Estimate")
+                                </button>
+                                <a class="btn-luxury btn-luxury--outline" href="/book-a-tour">Book a Tour</a>
+                            </div>
+                        }
+                    </article>
+                </aside>
+            </div>
+        }
+    </div>
+</section>
+</LocalizedPageGuard>

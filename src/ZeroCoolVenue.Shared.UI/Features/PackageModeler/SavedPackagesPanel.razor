@@ -1,0 +1,73 @@
+@using System.Globalization
+
+<section class="saved-panel" aria-labelledby="saved-packages-heading" data-testid="portal-saved-packages-panel">
+    <div class="saved-panel__header">
+        <h2 id="saved-packages-heading">My Saved Package Estimates (@Models.Count)</h2>
+        <a class="btn-luxury btn-luxury--outline" href="/package-builder" data-testid="portal-build-package-link">Build New Package</a>
+    </div>
+
+    @if (Models.Count == 0)
+    {
+        <p class="saved-panel__empty">
+            No saved package estimates yet. Use the Package Builder to compare rooms, packages, and vendor add-ons.
+        </p>
+    }
+    else
+    {
+        <div class="saved-panel__list">
+            @foreach (var model in Models)
+            {
+                <article class="saved-card" data-testid="saved-package-@model.Id">
+                    <div class="saved-card__top">
+                        <div>
+                            <h3>@model.Name</h3>
+                            <p class="saved-card__meta">
+                                @model.GuestCount guests &middot; @model.EventDurationHours.ToString("0.#", CultureInfo.InvariantCulture) hrs
+                                @if (model.EventDate.HasValue)
+                                {
+                                    <span> &middot; @model.EventDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                                }
+                            </p>
+                        </div>
+                        <strong class="saved-card__total">@FormatCents(model.EstimatedTotalCents)</strong>
+                    </div>
+
+                    <p class="saved-card__details">
+                        @if (!string.IsNullOrWhiteSpace(model.SpaceName))
+                        {
+                            <span><strong>Space:</strong> @model.SpaceName</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(model.PackageName))
+                        {
+                            <span><strong>Package:</strong> @model.PackageName</span>
+                        }
+                        @if (model.VendorAddOns.Count > 0)
+                        {
+                            <span><strong>Vendor Add-Ons:</strong> @model.VendorAddOns.Count (@FormatCents(model.AddOnsTotalCents))</span>
+                        }
+                    </p>
+
+                    <div class="saved-card__actions">
+                        <a class="btn-luxury btn-luxury--outline" href="@($"/package-builder?modelId={model.Id}")">Open in Modeler</a>
+                        <a class="btn-luxury btn-luxury--gold" href="@($"/payment?modelId={model.Id}")">Proceed to Payment</a>
+                        <form method="post" @formname="@($"portal-delete-model-{model.Id:N}")" @onsubmit="@(() => OnDelete.InvokeAsync(model.Id))">
+                            <AntiforgeryToken />
+                            <button type="submit" class="saved-card__delete">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<SavedPackageModelResponse> Models { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<Guid> OnDelete { get; set; }
+
+    private static string FormatCents(int cents) =>
+        (cents / 100m).ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

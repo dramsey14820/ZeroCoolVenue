@@ -54,6 +54,9 @@
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
     private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = "email")]
+    private string? PrefillEmail { get; set; }
+
     private string? _errorMessage;
 
     private string RegisterHref =>
@@ -64,6 +67,11 @@
     protected override void OnInitialized()
     {
         Input ??= new LoginInput();
+
+        if (string.IsNullOrWhiteSpace(Input.Email) && !string.IsNullOrWhiteSpace(PrefillEmail))
+        {
+            Input.Email = PrefillEmail.Trim();
+        }
     }
 
     private async Task HandleLoginAsync()

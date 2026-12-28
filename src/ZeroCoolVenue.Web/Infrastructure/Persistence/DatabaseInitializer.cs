@@ -416,6 +416,35 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_site_version_snapshots_tenant_created ON site_version_snapshots (tenant_id, created_at_utc DESC);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlSavedPackageModelsSchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS saved_package_models (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            customer_user_id uuid NOT NULL REFERENCES users("Id") ON DELETE CASCADE,
+            name character varying(150) NOT NULL,
+            event_date date NULL,
+            event_type character varying(80) NULL,
+            guest_count integer NOT NULL DEFAULT 100,
+            event_duration_hours numeric(5,2) NOT NULL DEFAULT 5.00,
+            includes_alcohol_service boolean NOT NULL DEFAULT FALSE,
+            space_id uuid NULL,
+            space_name character varying(150) NULL,
+            package_id uuid NULL,
+            package_name character varying(150) NULL,
+            package_price_cents integer NOT NULL DEFAULT 0,
+            selected_add_ons_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            add_ons_total_cents integer NOT NULL DEFAULT 0,
+            estimated_total_cents integer NOT NULL DEFAULT 0,
+            notes character varying(1000) NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_saved_package_models_tenant_customer_updated ON saved_package_models (tenant_id, customer_user_id, updated_at_utc DESC);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -495,6 +524,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlSitePublishingSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlSavedPackageModelsSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

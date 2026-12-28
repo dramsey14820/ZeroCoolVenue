@@ -48,6 +48,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<VendorRosterPerson> VendorRosterPeople => Set<VendorRosterPerson>();
     public DbSet<SettlementLedgerEntry> SettlementLedgerEntries => Set<SettlementLedgerEntry>();
     public DbSet<SiteVersionSnapshot> SiteVersionSnapshots => Set<SiteVersionSnapshot>();
+    public DbSet<SavedPackageModel> SavedPackageModels => Set<SavedPackageModel>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -1016,6 +1017,49 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.HasOne(e => e.Tenant)
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SavedPackageModel>(entity =>
+        {
+            entity.ToTable("saved_package_models");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.CustomerUserId).HasColumnName("customer_user_id").IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.EventDate).HasColumnName("event_date");
+            entity.Property(e => e.EventType).HasColumnName("event_type").HasMaxLength(80);
+            entity.Property(e => e.GuestCount).HasColumnName("guest_count").HasDefaultValue(100);
+            entity.Property(e => e.EventDurationHours).HasColumnName("event_duration_hours").HasPrecision(5, 2).HasDefaultValue(5m);
+            entity.Property(e => e.IncludesAlcoholService).HasColumnName("includes_alcohol_service").HasDefaultValue(false);
+            entity.Property(e => e.SpaceId).HasColumnName("space_id");
+            entity.Property(e => e.SpaceName).HasColumnName("space_name").HasMaxLength(150);
+            entity.Property(e => e.PackageId).HasColumnName("package_id");
+            entity.Property(e => e.PackageName).HasColumnName("package_name").HasMaxLength(150);
+            entity.Property(e => e.PackagePriceCents).HasColumnName("package_price_cents").HasDefaultValue(0);
+            var addOnsProp = entity.Property(e => e.SelectedAddOnsJson).HasColumnName("selected_add_ons_json").IsRequired();
+            if (isNpgsql)
+            {
+                addOnsProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.AddOnsTotalCents).HasColumnName("add_ons_total_cents").HasDefaultValue(0);
+            entity.Property(e => e.EstimatedTotalCents).HasColumnName("estimated_total_cents").HasDefaultValue(0);
+            entity.Property(e => e.Notes).HasColumnName("notes").HasMaxLength(1000);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.CustomerUserId, e.UpdatedAtUtc }, "ix_saved_package_models_tenant_customer_updated");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.CustomerUser)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerUserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -67,33 +67,56 @@ public static class AuthNavigationHelper
         return sanitized;
     }
 
-    public static string BuildLoginUrl(string? currentRelativePath)
+    public static string BuildLoginUrl(string? currentRelativePath) =>
+        BuildAuthUrl("/login", currentRelativePath);
+
+    public static string BuildRegisterUrl(string? currentRelativePath) =>
+        BuildAuthUrl("/register", currentRelativePath);
+
+    public static string BuildAuthUrl(
+        string authPath,
+        string? currentRelativePath,
+        IReadOnlyDictionary<string, string?>? extraParams = null)
     {
-        if (string.IsNullOrWhiteSpace(currentRelativePath))
+        var basePath = TrySanitizeLocalReturnUrl(authPath, out _, out var sanitizedAuthPath)
+            ? sanitizedAuthPath
+            : "/login";
+        var queryParts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(currentRelativePath))
         {
-            return "/login";
+            var trimmed = currentRelativePath.Trim();
+            var queryOrFragmentIndex = trimmed.IndexOfAny(['?', '#']);
+            var pathPart = queryOrFragmentIndex >= 0 ? trimmed[..queryOrFragmentIndex] : trimmed;
+            var normalizedPath = "/" + pathPart.Trim('/');
+
+            if (!GenericPaths.Contains(normalizedPath))
+            {
+                var fullRelative = queryOrFragmentIndex >= 0
+                    ? normalizedPath + trimmed[queryOrFragmentIndex..]
+                    : normalizedPath;
+
+                if (TrySanitizeLocalReturnUrl(fullRelative, out var sanitized, out _))
+                {
+                    queryParts.Add($"ReturnUrl={Uri.EscapeDataString(sanitized)}");
+                }
+            }
         }
 
-        var trimmed = currentRelativePath.Trim();
-        var queryOrFragmentIndex = trimmed.IndexOfAny(['?', '#']);
-        var pathPart = queryOrFragmentIndex >= 0 ? trimmed[..queryOrFragmentIndex] : trimmed;
-        var normalizedPath = "/" + pathPart.Trim('/');
-
-        if (GenericPaths.Contains(normalizedPath))
+        if (extraParams is not null)
         {
-            return "/login";
+            foreach (var (key, value) in extraParams)
+            {
+                if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
+                {
+                    queryParts.Add($"{Uri.EscapeDataString(key.Trim())}={Uri.EscapeDataString(value.Trim())}");
+                }
+            }
         }
 
-        var fullRelative = queryOrFragmentIndex >= 0
-            ? normalizedPath + trimmed[queryOrFragmentIndex..]
-            : normalizedPath;
-
-        if (!TrySanitizeLocalReturnUrl(fullRelative, out var sanitized, out _))
-        {
-            return "/login";
-        }
-
-        return $"/login?ReturnUrl={Uri.EscapeDataString(sanitized)}";
+        return queryParts.Count == 0
+            ? basePath
+            : $"{basePath}?{string.Join("&", queryParts)}";
     }
 
     public static bool IsLocalHostUri(string? uri)

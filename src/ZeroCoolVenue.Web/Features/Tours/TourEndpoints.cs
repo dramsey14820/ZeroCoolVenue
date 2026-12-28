@@ -48,6 +48,20 @@ public static class TourEndpoints
             return Results.Created($"/api/admin/tours/{result.Value!.BookingId}", result.Value);
         });
 
+        publicGroup.MapPost("/register-and-book", async (
+            RegisterAndBookTourRequest request,
+            ITourBookingService tourBookingService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await tourBookingService.RegisterAndBookTourAsync(request, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(detail: result.ErrorMessage, statusCode: result.StatusCode);
+            }
+
+            return Results.Created($"/api/admin/tours/{result.Value!.BookingId}", result.Value);
+        });
+
         var readAdminGroup = endpoints.MapGroup("/api/admin/tours")
             .RequireAuthorization(AppPolicies.RequireVenueReadOnly);
 

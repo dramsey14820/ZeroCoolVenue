@@ -1,0 +1,381 @@
+.modeler-page {
+  padding: var(--space-xl) var(--space-md) calc(var(--space-xl) * 1.5);
+  background: var(--brand-secondary);
+}
+
+.modeler-shell {
+  width: min(var(--container-max), 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.modeler-hero {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: 52rem;
+}
+
+.modeler-eyebrow {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.modeler-hero h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.06;
+  color: var(--brand-primary);
+}
+
+.modeler-lead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--brand-text-soft);
+}
+
+.modeler-banner {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.55);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.modeler-banner p {
+  margin: 0;
+}
+
+.modeler-banner--success {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--section-about-bg));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, transparent);
+}
+
+.modeler-banner--info {
+  background: var(--surface-warm);
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 36%, transparent);
+}
+
+.modeler-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 32%, transparent);
+}
+
+.modeler-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.modeler-layout {
+  display: grid;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.modeler-builder {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.modeler-card,
+.modeler-summary {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--brand-text) 5%, transparent);
+}
+
+.modeler-card__head {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.modeler-card__head h2,
+.modeler-summary h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.modeler-card__sub {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--brand-text-soft);
+}
+
+.modeler-fields-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.modeler-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.modeler-field span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.modeler-field input,
+.modeler-field select,
+.modeler-field textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 16%, transparent);
+  background: var(--section-about-bg);
+  color: var(--brand-text);
+  font: inherit;
+}
+
+.modeler-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.92rem;
+  color: var(--brand-text);
+  cursor: pointer;
+}
+
+.modeler-option-grid,
+.modeler-addons-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.modeler-option {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  text-align: left;
+  font: inherit;
+  border-radius: calc(var(--card-radius) * 0.6);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  cursor: pointer;
+  transition: border-color var(--transition-smooth), background var(--transition-smooth), transform var(--transition-smooth);
+}
+
+.modeler-option:hover,
+.modeler-option:focus-visible {
+  transform: translateY(-0.1rem);
+  border-color: var(--brand-primary);
+}
+
+.modeler-option--selected {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-warm));
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 0.08rem var(--brand-primary);
+}
+
+.modeler-option__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.modeler-option__title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.modeler-option__price {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--brand-accent-dark);
+}
+
+.modeler-option__meta,
+.modeler-option__desc {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--brand-text-soft);
+}
+
+.modeler-addon {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.6);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+  background: var(--brand-secondary);
+}
+
+.modeler-addon--selected {
+  background: color-mix(in srgb, var(--brand-primary) 8%, var(--surface-warm));
+  border-color: var(--brand-primary);
+}
+
+.modeler-addon__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.modeler-addon__top h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  color: var(--brand-primary);
+}
+
+.modeler-addon__vendor,
+.modeler-addon__desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--brand-text-soft);
+}
+
+.modeler-addon__price {
+  color: var(--brand-primary);
+  white-space: nowrap;
+}
+
+.modeler-addon__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.modeler-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.modeler-qty input {
+  width: 4.5rem;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 18%, transparent);
+  font: inherit;
+}
+
+.modeler-summary__meta,
+.modeler-summary__lines {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+}
+
+.modeler-summary__row,
+.modeler-summary__line,
+.modeler-summary__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.modeler-summary__row dt,
+.modeler-summary__line span {
+  font-size: 0.9rem;
+  color: var(--brand-text-soft);
+}
+
+.modeler-summary__row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.modeler-summary__total {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.modeler-summary__deposit {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--brand-text-soft);
+}
+
+.modeler-summary__actions,
+.modeler-guided-save__actions {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.modeler-guided-save {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.55);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 36%, transparent);
+}
+
+.modeler-guided-save h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  color: var(--brand-primary);
+}
+
+.modeler-guided-save p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--brand-text-soft);
+}
+
+@media (min-width: 720px) {
+  .modeler-fields-grid,
+  .modeler-option-grid,
+  .modeler-addons-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .modeler-field--full {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .modeler-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr);
+  }
+
+  .modeler-summary-aside {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-md));
+  }
+}

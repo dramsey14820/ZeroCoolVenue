@@ -11,6 +11,7 @@
         </p>
         <div class="auth-prompt__actions">
             <a class="btn-luxury" href="@LoginHref">Sign In</a>
+            <a class="btn-luxury btn-luxury--outline" href="@RegisterHref" data-testid="signin-required-register">Create Account</a>
             <a class="btn-luxury btn-luxury--outline" href="/">Return to Home</a>
         </div>
     </div>
@@ -19,4 +20,7 @@
 @code {
     private string LoginHref =>
         AuthNavigationHelper.BuildLoginUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+
+    private string RegisterHref =>
+        AuthNavigationHelper.BuildRegisterUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
 }

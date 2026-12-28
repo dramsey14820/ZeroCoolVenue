@@ -41,7 +41,7 @@
         }
 
         <p class="auth-footer">
-            Already have an account? <a href="/login">Sign in</a>
+            Already have an account? <a href="@LoginHref">Sign in</a>
         </p>
     </div>
 </section>
@@ -53,11 +53,32 @@
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
     private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = "fullName")]
+    private string? PrefillFullName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "email")]
+    private string? PrefillEmail { get; set; }
+
     private string? _errorMessage;
+
+    private string LoginHref =>
+        string.IsNullOrWhiteSpace(ReturnUrl)
+            ? "/login"
+            : $"/login?ReturnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
     protected override void OnInitialized()
     {
         Input ??= new RegisterInput();
+
+        if (string.IsNullOrWhiteSpace(Input.FullName) && !string.IsNullOrWhiteSpace(PrefillFullName))
+        {
+            Input.FullName = PrefillFullName.Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(Input.Email) && !string.IsNullOrWhiteSpace(PrefillEmail))
+        {
+            Input.Email = PrefillEmail.Trim();
+        }
     }
 
     private async Task HandleRegisterAsync()
