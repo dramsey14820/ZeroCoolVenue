@@ -34,6 +34,9 @@ public static class NotificationTemplates
     public const string VendorLegExpired = "VendorLegExpired";
     public const string VendorDocumentReminder = "VendorDocumentReminder";
     public const string FinalCountDeadlineReminder = "FinalCountDeadlineReminder";
+    public const string VendorMarketplaceApplication = "VendorMarketplaceApplication";
+    public const string VenueMarketplaceInvite = "VenueMarketplaceInvite";
+    public const string VendorConnectionDecision = "VendorConnectionDecision";
 }
 
 public sealed record NotificationConfigResponse(
@@ -109,6 +112,7 @@ public interface INotificationService
     Task<NotificationResult<NotificationConfigResponse>> GetConfigAsync(CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationConfigResponse>> UpdateConfigAsync(UpdateNotificationConfigRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailAsync(SendTemplatedEmailRequest request, CancellationToken cancellationToken = default);
+    Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailForTenantAsync(Guid tenantId, SendTemplatedEmailRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedSmsAsync(SendTemplatedSmsRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTestNotificationAsync(SendTestNotificationRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<IReadOnlyList<NotificationLogResponse>>> GetRecentLogsAsync(int take = 25, CancellationToken cancellationToken = default);

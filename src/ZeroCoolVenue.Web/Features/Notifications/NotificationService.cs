@@ -45,7 +45,10 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.VendorLegDeclined,
         NotificationTemplates.VendorLegExpired,
         NotificationTemplates.VendorDocumentReminder,
-        NotificationTemplates.FinalCountDeadlineReminder
+        NotificationTemplates.FinalCountDeadlineReminder,
+        NotificationTemplates.VendorMarketplaceApplication,
+        NotificationTemplates.VenueMarketplaceInvite,
+        NotificationTemplates.VendorConnectionDecision
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
@@ -222,6 +225,40 @@ public sealed partial class NotificationService : INotificationService
                 StatusCodes.Status404NotFound,
                 "Active venue tenant was not found.");
         }
+
+        return await SendTemplatedEmailForResolvedTenantAsync(tenant, request, cancellationToken);
+    }
+
+    public async Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailForTenantAsync(
+        Guid tenantId,
+        SendTemplatedEmailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Tenant? tenant;
+        await using (var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken))
+        {
+            tenant = await readContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
+        }
+
+        if (tenant is null)
+        {
+            return NotificationResult.Fail<NotificationDispatchResponse>(
+                StatusCodes.Status404NotFound,
+                "Target venue tenant was not found.");
+        }
+
+        return await SendTemplatedEmailForResolvedTenantAsync(tenant, request, cancellationToken);
+    }
+
+    private async Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailForResolvedTenantAsync(
+        Tenant tenant,
+        SendTemplatedEmailRequest request,
+        CancellationToken cancellationToken)
+    {
 
         var toEmail = request.ToEmail?.Trim() ?? string.Empty;
         if (!IsValidEmail(toEmail))

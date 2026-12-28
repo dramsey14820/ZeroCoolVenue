@@ -39,6 +39,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<UiStringTranslation> UiStringTranslations => Set<UiStringTranslation>();
     public DbSet<VendorAccount> VendorAccounts => Set<VendorAccount>();
     public DbSet<VendorPortfolioMedia> VendorPortfolioMedia => Set<VendorPortfolioMedia>();
+    public DbSet<VendorConnectionRequest> VendorConnectionRequests => Set<VendorConnectionRequest>();
     public DbSet<VenueVendor> VenueVendors => Set<VenueVendor>();
     public DbSet<VendorInvite> VendorInvites => Set<VendorInvite>();
     public DbSet<VendorOffering> VendorOfferings => Set<VendorOffering>();
@@ -669,6 +670,42 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
             entity.HasOne(e => e.VendorAccount)
                 .WithMany(a => a.PortfolioMedia)
+                .HasForeignKey(e => e.VendorAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorConnectionRequest>(entity =>
+        {
+            entity.ToTable("vendor_connection_requests");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VendorAccountId).HasColumnName("vendor_account_id").IsRequired();
+            entity.Property(e => e.Direction).HasColumnName("direction").HasMaxLength(24).IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(e => e.ProposedCategory).HasColumnName("proposed_category").HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Message).HasColumnName("message").HasMaxLength(1000);
+            entity.Property(e => e.ResponseNote).HasColumnName("response_note").HasMaxLength(1000);
+            entity.Property(e => e.TokenHash).HasColumnName("token_hash").HasMaxLength(128).IsRequired();
+            entity.Property(e => e.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
+            entity.Property(e => e.RespondedAtUtc).HasColumnName("responded_at_utc");
+            entity.Property(e => e.RespondedByUserId).HasColumnName("responded_by_user_id");
+            entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.TokenHash, "ux_vendor_connection_requests_token_hash").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.Status }, "ix_vendor_connection_requests_tenant_status");
+            entity.HasIndex(e => new { e.VendorAccountId, e.Status }, "ix_vendor_connection_requests_vendor_status");
+            entity.HasIndex(e => new { e.TenantId, e.VendorAccountId, e.Status }, "ix_vendor_connection_requests_tenant_vendor_status");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VendorAccount)
+                .WithMany()
                 .HasForeignKey(e => e.VendorAccountId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

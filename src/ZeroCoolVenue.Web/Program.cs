@@ -275,6 +275,7 @@ public class Program
         builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
         builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
         builder.Services.AddScoped<IVendorMarketplaceService, VendorMarketplaceService>();
+        builder.Services.AddScoped<IVendorConnectionService, VendorConnectionService>();
         builder.Services.AddScoped<ISharedVendorRelationshipService, SharedVendorRelationshipService>();
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
         builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
@@ -329,6 +330,7 @@ public class Program
         app.MapCustomerPortalEndpoints();
         app.MapVendorManagementEndpoints();
         app.MapVendorMarketplaceEndpoints();
+        app.MapVendorConnectionEndpoints();
         app.MapSharedVendorEndpoints();
         app.MapVendorOfferingEndpoints();
         app.MapVendorCatalogEndpoints();

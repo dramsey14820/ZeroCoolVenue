@@ -562,3 +562,10 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T23:43:00,slice-100,Stage2,gemini-neon-high,0,0,0,slice:Logic;open-vendor-marketplace-schema-storage-auth
 2026-12-27T23:48:00,slice-100,Implement,gemini-neon-high,0,0,0,slice:Logic;risk-high-marketplace-auth-magic-bytes-storage
 2026-12-27T23:54:00,slice-100,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-bounded-upload-stream-orphan-user-cleanup-venue-membership-guard
+2026-12-28T00:07:20,slice-101,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T00:08:02,slice-101,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T00:08:44,slice-101,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T00:11:12,slice-101,Tests,qwen2.5-coder:7b,4531,3072,106,
+2026-12-28T00:20:38,slice-101,Review,qwen3:8b,10881,636,68.8,
+2026-12-28T00:05:00,slice-101,Stage2,gemini-high,0,0,0,slice:Logic;risk:High
+2026-12-28T00:24:45,slice-101,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-removed-initiator-token-leak-added-actor-direction-and-active-tenant-guards

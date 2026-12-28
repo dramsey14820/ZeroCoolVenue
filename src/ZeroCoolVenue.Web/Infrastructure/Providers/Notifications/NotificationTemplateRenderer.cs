@@ -31,6 +31,9 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.VendorLegExpired => RenderVendorLegDecision(safeVenuePlain, safeVenueHtml, tokens, "Expired", "Vendor Hold Expired (Refund Issued)"),
             NotificationTemplates.VendorDocumentReminder => RenderVendorDocumentReminder(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.FinalCountDeadlineReminder => RenderFinalCountDeadlineReminder(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorMarketplaceApplication => RenderVendorMarketplaceApplication(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VenueMarketplaceInvite => RenderVenueMarketplaceInvite(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.VendorConnectionDecision => RenderVendorConnectionDecision(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -316,6 +319,102 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             $"<p>Current guest count on file: <strong>{WebUtility.HtmlEncode(currentCountPlain)}</strong>. Please update your final headcount before the deadline.</p>");
 
         var sms = TruncateSms($"{venuePlain}: Final guest count for {eventDatePlain} is due {deadlinePlain}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorMarketplaceApplication(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "A marketplace vendor");
+        var categoryPlain = GetToken(tokens, "Category", "Event Services");
+        var messagePlain = GetToken(tokens, "Message", string.Empty);
+        var approveUrlPlain = GetToken(tokens, "ActionUrl", string.Empty);
+        var expiresPlain = GetToken(tokens, "ExpiresAtUtc", string.Empty);
+
+        var subject = SanitizeHeader($"Vendor Application: {vendorPlain} ({categoryPlain}) — {venuePlain}");
+        var plain = $"Hello {venuePlain} team,\n\n{vendorPlain} ({categoryPlain}) has requested to serve events at {venuePlain} as an approved package add-on vendor." +
+            (string.IsNullOrWhiteSpace(messagePlain) ? string.Empty : $"\n\nMessage from vendor:\n{messagePlain}") +
+            (string.IsNullOrWhiteSpace(approveUrlPlain) ? string.Empty : $"\n\nReview & approve or decline: {approveUrlPlain}") +
+            (string.IsNullOrWhiteSpace(expiresPlain) ? string.Empty : $"\nThis single-use link expires on {expiresPlain}.");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "New Vendor Application",
+            $"<p><strong>{WebUtility.HtmlEncode(vendorPlain)}</strong> ({WebUtility.HtmlEncode(categoryPlain)}) has applied to serve events at <strong>{venueHtml}</strong> as a package add-on vendor.</p>" +
+            (string.IsNullOrWhiteSpace(messagePlain)
+                ? string.Empty
+                : $"<p><em>\"{WebUtility.HtmlEncode(messagePlain)}\"</em></p>") +
+            (string.IsNullOrWhiteSpace(approveUrlPlain)
+                ? string.Empty
+                : $"<p>Review &amp; approve or decline: <a href=\"{WebUtility.HtmlEncode(approveUrlPlain)}\">{WebUtility.HtmlEncode(approveUrlPlain)}</a></p>") +
+            (string.IsNullOrWhiteSpace(expiresPlain)
+                ? string.Empty
+                : $"<p>Single-use link expires: {WebUtility.HtmlEncode(expiresPlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain}: {vendorPlain} ({categoryPlain}) applied to serve your venue.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVenueMarketplaceInvite(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "Vendor Partner");
+        var categoryPlain = GetToken(tokens, "Category", "Event Services");
+        var messagePlain = GetToken(tokens, "Message", string.Empty);
+        var acceptUrlPlain = GetToken(tokens, "ActionUrl", string.Empty);
+        var expiresPlain = GetToken(tokens, "ExpiresAtUtc", string.Empty);
+
+        var subject = SanitizeHeader($"{venuePlain} Invited You to Provide Services ({categoryPlain})");
+        var plain = $"Hello {vendorPlain},\n\n{venuePlain} discovered your business in the ZeroCoolVenue Marketplace and invited you to provide {categoryPlain} services for their events." +
+            (string.IsNullOrWhiteSpace(messagePlain) ? string.Empty : $"\n\nMessage from {venuePlain}:\n{messagePlain}") +
+            (string.IsNullOrWhiteSpace(acceptUrlPlain) ? string.Empty : $"\n\nAccept or decline invitation: {acceptUrlPlain}") +
+            (string.IsNullOrWhiteSpace(expiresPlain) ? string.Empty : $"\nThis single-use link expires on {expiresPlain}.");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Invitation to Serve {venueHtml}",
+            $"<p>Hello {WebUtility.HtmlEncode(vendorPlain)},</p>" +
+            $"<p><strong>{venueHtml}</strong> invited you from the ZeroCoolVenue Marketplace to offer <strong>{WebUtility.HtmlEncode(categoryPlain)}</strong> services as an approved venue add-on.</p>" +
+            (string.IsNullOrWhiteSpace(messagePlain)
+                ? string.Empty
+                : $"<p><em>\"{WebUtility.HtmlEncode(messagePlain)}\"</em></p>") +
+            (string.IsNullOrWhiteSpace(acceptUrlPlain)
+                ? string.Empty
+                : $"<p>Accept or decline: <a href=\"{WebUtility.HtmlEncode(acceptUrlPlain)}\">{WebUtility.HtmlEncode(acceptUrlPlain)}</a></p>") +
+            (string.IsNullOrWhiteSpace(expiresPlain)
+                ? string.Empty
+                : $"<p>Single-use link expires: {WebUtility.HtmlEncode(expiresPlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain} invited you from the marketplace to provide {categoryPlain} services.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderVendorConnectionDecision(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var vendorPlain = GetToken(tokens, "VendorName", "Vendor Partner");
+        var decisionPlain = GetToken(tokens, "Decision", "Updated");
+        var notePlain = GetToken(tokens, "ResponseNote", string.Empty);
+
+        var subject = SanitizeHeader($"Vendor Connection {decisionPlain}: {vendorPlain} — {venuePlain}");
+        var plain = $"Update regarding {vendorPlain} and {venuePlain}:\n\nThe venue connection request was {decisionPlain}." +
+            (string.IsNullOrWhiteSpace(notePlain) ? string.Empty : $"\nNote: {notePlain}");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Vendor Connection {WebUtility.HtmlEncode(decisionPlain)}",
+            $"<p>The connection request between <strong>{WebUtility.HtmlEncode(vendorPlain)}</strong> and <strong>{venueHtml}</strong> has been marked <strong>{WebUtility.HtmlEncode(decisionPlain)}</strong>.</p>" +
+            (string.IsNullOrWhiteSpace(notePlain)
+                ? string.Empty
+                : $"<p>Note: {WebUtility.HtmlEncode(notePlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain}: Connection with {vendorPlain} was {decisionPlain}.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

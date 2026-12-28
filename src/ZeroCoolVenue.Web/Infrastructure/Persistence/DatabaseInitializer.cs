@@ -478,6 +478,33 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_vendor_portfolio_media_account_sort ON vendor_portfolio_media (vendor_account_id, sort_order);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlVendorConnectionRequestsSchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS vendor_connection_requests (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            vendor_account_id uuid NOT NULL REFERENCES vendor_accounts(id) ON DELETE CASCADE,
+            direction character varying(24) NOT NULL,
+            status character varying(24) NOT NULL,
+            proposed_category character varying(40) NOT NULL,
+            message character varying(1000) NULL,
+            response_note character varying(1000) NULL,
+            token_hash character varying(128) NOT NULL,
+            expires_at_utc timestamp with time zone NOT NULL,
+            responded_at_utc timestamp with time zone NULL,
+            responded_by_user_id uuid NULL,
+            created_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_connection_requests_token_hash ON vendor_connection_requests (token_hash);",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_connection_requests_tenant_status ON vendor_connection_requests (tenant_id, status);",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_connection_requests_vendor_status ON vendor_connection_requests (vendor_account_id, status);",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_connection_requests_tenant_vendor_status ON vendor_connection_requests (tenant_id, vendor_account_id, status);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -567,6 +594,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlOpenVendorMarketplaceSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlVendorConnectionRequestsSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
