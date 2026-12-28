@@ -1,0 +1,39 @@
+@* Grouped IANA timezone dropdown. Works in static SSR forms and interactive circuits (InputSelect). *@
+<InputSelect id="@Id"
+             class="@CssClass"
+             Value="@Value"
+             ValueChanged="@ValueChanged"
+             ValueExpression="@ValueExpression">
+    @foreach (var group in TimeZoneCatalog.Groups)
+    {
+        <optgroup label="@group.Region">
+            @foreach (var option in group.Options)
+            {
+                <option value="@option.Id">@option.Label</option>
+            }
+        </optgroup>
+    }
+    @if (!string.IsNullOrWhiteSpace(Value) && !TimeZoneCatalog.IsInCatalog(Value))
+    {
+        <optgroup label="Current">
+            <option value="@Value">Current: @Value</option>
+        </optgroup>
+    }
+</InputSelect>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public System.Linq.Expressions.Expression<Func<string>>? ValueExpression { get; set; }
+}

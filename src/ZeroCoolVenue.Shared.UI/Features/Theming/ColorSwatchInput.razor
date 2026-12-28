@@ -1,0 +1,65 @@
+@using System.Text.RegularExpressions
+@* Native color input that doubles as the swatch for a paired hex text input.
+   - Works in static SSR via the delegated listener in site-chrome.js (data-color-pair / data-color-clear).
+   - Works in interactive circuits via ValueChanged. *@
+<span class="color-swatch-input">
+    <input type="color"
+           class="color-swatch-input__picker"
+           value="@SafeValue"
+           aria-label="@AriaLabel"
+           data-color-pair="@PairedInputId"
+           data-color-fallback="@SafeFallback"
+           data-testid="@(PairedInputId)-swatch"
+           @oninput="HandlePickerInputAsync" />
+    @if (ShowClear)
+    {
+        <button type="button"
+                class="color-swatch-input__clear"
+                data-color-clear="@PairedInputId"
+                data-testid="@(PairedInputId)-clear"
+                aria-label="Clear @AriaLabel"
+                @onclick="HandleClearAsync">
+            Clear
+        </button>
+    }
+</span>
+
+@code {
+    private static readonly Regex HexRegex = new("^#[0-9A-Fa-f]{6}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>The id of the hex text input this swatch is paired with.</summary>
+    [Parameter, EditorRequired]
+    public string PairedInputId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    /// <summary>Shown by the swatch when <see cref="Value"/> is blank or not a valid 6-digit hex.</summary>
+    [Parameter]
+    public string FallbackHex { get; set; } = "#000000";
+
+    [Parameter]
+    public string AriaLabel { get; set; } = "Color picker";
+
+    [Parameter]
+    public bool ShowClear { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    private string SafeFallback => HexRegex.IsMatch(FallbackHex) ? FallbackHex.ToLowerInvariant() : "#000000";
+
+    private string SafeValue
+    {
+        get
+        {
+            var candidate = (Value ?? string.Empty).Trim();
+            return HexRegex.IsMatch(candidate) ? candidate.ToLowerInvariant() : SafeFallback;
+        }
+    }
+
+    private Task HandlePickerInputAsync(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task HandleClearAsync() => ValueChanged.InvokeAsync(string.Empty);
+}

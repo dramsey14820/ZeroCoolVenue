@@ -211,7 +211,8 @@ public sealed class VenueAdminHomepageTests : TestContext
         var cut = RenderComponent<VenueAdminHomepage>();
 
         // Act
-        cut.Find("#hero-bg-image-picker").Change("/uploads/tenants/oasis-grand-hall/homepage/new-hero.png");
+        cut.Find("#hero-bg-image-picker").Click();
+        cut.Find("[data-testid='hero-bg-image-media-dropdown'] [data-testid='media-library-option'][data-media-url='/uploads/tenants/oasis-grand-hall/homepage/new-hero.png']").Click();
 
         // Assert
         cut.Find("#hero-bg-image-url").GetAttribute("value").Should().Be("/uploads/tenants/oasis-grand-hall/homepage/new-hero.png");

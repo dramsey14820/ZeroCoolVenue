@@ -1,0 +1,126 @@
+@using ZeroCoolVenue.Shared.UI.Features.Gallery
+@* Venue media library picker: thumbnail beside each name, larger hover/focus preview. A native <option> cannot hold images. *@
+<div class="media-dropdown" @onkeydown="HandleKeyDownAsync" data-testid="@($"{FieldId}-media-dropdown")">
+    <button type="button"
+            id="@($"{FieldId}-picker")"
+            class="media-dropdown__toggle"
+            aria-haspopup="listbox"
+            aria-expanded="@(_isOpen ? "true" : "false")"
+            @onclick="ToggleOpen">
+        @if (SelectedItem is not null)
+        {
+            <img class="media-dropdown__thumb" src="@ThumbnailFor(SelectedItem)" alt="" loading="lazy" />
+            <span class="media-dropdown__label">@SelectedItem.Title (@SelectedItem.Category)</span>
+        }
+        else
+        {
+            <span class="media-dropdown__label media-dropdown__label--placeholder">-- Choose an uploaded venue image --</span>
+        }
+        <span class="media-dropdown__chevron" aria-hidden="true">&#9662;</span>
+    </button>
+
+    @if (_isOpen)
+    {
+        <div class="media-dropdown__popup">
+            @if (Images.Count == 0)
+            {
+                <p class="media-dropdown__empty">No uploaded images in the venue media library yet.</p>
+            }
+            else
+            {
+                <ul class="media-dropdown__list" role="listbox" aria-label="Venue media library images">
+                    @foreach (var item in Images)
+                    {
+                        var isSelected = string.Equals(item.PublicUrl, SelectedUrl, StringComparison.Ordinal);
+                        <li role="option" aria-selected="@(isSelected ? "true" : "false")" @key="item.Id">
+                            <button type="button"
+                                    class="media-dropdown__option @(isSelected ? "media-dropdown__option--selected" : string.Empty)"
+                                    data-testid="media-library-option"
+                                    data-media-url="@item.PublicUrl"
+                                    @onclick="() => SelectAsync(item)"
+                                    @onmouseenter="() => ShowPreview(item)"
+                                    @onfocus="() => ShowPreview(item)"
+                                    @onmouseleave="ClearPreview"
+                                    @onblur="ClearPreview">
+                                <img class="media-dropdown__thumb"
+                                     src="@ThumbnailFor(item)"
+                                     alt="@(string.IsNullOrWhiteSpace(item.AltText) ? item.Title : item.AltText)"
+                                     loading="lazy" />
+                                <span class="media-dropdown__label">@item.Title (@item.Category)</span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (_previewItem is not null)
+            {
+                <div class="media-dropdown__zoom" aria-hidden="true" data-testid="media-zoom-preview">
+                    <img src="@_previewItem.PublicUrl" alt="" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _isOpen;
+    private GalleryMediaItemResponse? _previewItem;
+
+    [Parameter, EditorRequired]
+    public string FieldId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? SelectedUrl { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<GalleryMediaItemResponse> MediaLibrary { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<string> SelectedUrlChanged { get; set; }
+
+    private IReadOnlyList<GalleryMediaItemResponse> Images =>
+        MediaLibrary
+            .Where(m => !string.Equals(m.MediaType, MediaTypes.Video, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    private GalleryMediaItemResponse? SelectedItem =>
+        string.IsNullOrWhiteSpace(SelectedUrl)
+            ? null
+            : Images.FirstOrDefault(m => string.Equals(m.PublicUrl, SelectedUrl, StringComparison.Ordinal));
+
+    private static string ThumbnailFor(GalleryMediaItemResponse item) =>
+        string.IsNullOrWhiteSpace(item.ThumbnailUrl) ? item.PublicUrl : item.ThumbnailUrl;
+
+    private void ToggleOpen()
+    {
+        _isOpen = !_isOpen;
+        _previewItem = null;
+    }
+
+    private void ShowPreview(GalleryMediaItemResponse item) => _previewItem = item;
+
+    private void ClearPreview() => _previewItem = null;
+
+    private void Close()
+    {
+        _isOpen = false;
+        _previewItem = null;
+    }
+
+    private async Task SelectAsync(GalleryMediaItemResponse item)
+    {
+        Close();
+        await SelectedUrlChanged.InvokeAsync(item.PublicUrl);
+    }
+
+    private Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (_isOpen && string.Equals(e.Key, "Escape", StringComparison.Ordinal))
+        {
+            Close();
+        }
+
+        return Task.CompletedTask;
+    }
+}

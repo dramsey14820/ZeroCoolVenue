@@ -1,0 +1,21 @@
+@* Option/optgroup content for a font <select> or <InputSelect>. Keeps a non-catalog stored value as a selected "Current" option. *@
+@foreach (var category in FontCatalog.Categories)
+{
+    <optgroup label="@category">
+        @foreach (var font in FontCatalog.InCategory(category))
+        {
+            <option value="@font.CssValue">@font.Label</option>
+        }
+    </optgroup>
+}
+@if (!string.IsNullOrWhiteSpace(Current) && !FontCatalog.IsInCatalog(Current))
+{
+    <optgroup label="Current">
+        <option value="@Current">Current: @Current</option>
+    </optgroup>
+}
+
+@code {
+    [Parameter]
+    public string? Current { get; set; }
+}

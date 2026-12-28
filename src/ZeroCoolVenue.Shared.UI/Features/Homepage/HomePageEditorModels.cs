@@ -30,24 +30,24 @@ public static class HomePageEditorPresets
     [
         new(
             "Oasis Classic (Cormorant Garamond + Inter)",
-            "\"Cormorant Garamond\", Georgia, serif",
-            "\"Inter\", \"Segoe UI\", sans-serif"),
+            FontCatalog.CormorantGaramond,
+            FontCatalog.Inter),
         new(
             "Editorial Serif (Playfair Display + Plus Jakarta Sans)",
-            "\"Playfair Display\", Georgia, serif",
-            "\"Plus Jakarta Sans\", \"Segoe UI\", sans-serif"),
+            FontCatalog.PlayfairDisplay,
+            FontCatalog.PlusJakartaSans),
         new(
             "Modern Warmth (Lora + DM Sans)",
-            "\"Lora\", Georgia, serif",
-            "\"DM Sans\", \"Segoe UI\", sans-serif"),
+            FontCatalog.Lora,
+            FontCatalog.DmSans),
         new(
             "Classic Couture (Playfair Display + Inter)",
-            "\"Playfair Display\", Georgia, serif",
-            "\"Inter\", \"Segoe UI\", sans-serif"),
+            FontCatalog.PlayfairDisplay,
+            FontCatalog.Inter),
         new(
             "Contemporary Luxe (Cormorant Garamond + DM Sans)",
-            "\"Cormorant Garamond\", Georgia, serif",
-            "\"DM Sans\", \"Segoe UI\", sans-serif")
+            FontCatalog.CormorantGaramond,
+            FontCatalog.DmSans)
     ];
 
     public static readonly IReadOnlyList<StyleOptionPreset> ButtonShapeOptions =
@@ -141,8 +141,8 @@ public static class HomePageEditorPresets
         style.TextColor = "#000000";
         style.SurfaceWarmColor = "#f4ede3";
         style.ErrorColor = "#600a0a";
-        style.HeadingFont = "\"Cormorant Garamond\", Georgia, serif";
-        style.BodyFont = "\"Inter\", \"Segoe UI\", sans-serif";
+        style.HeadingFont = FontCatalog.CormorantGaramond;
+        style.BodyFont = FontCatalog.Inter;
         style.ButtonShape = ButtonShapes.Pill;
         style.EnableAnimations = true;
         style.HeroOverlayOpacity = 0.45;
@@ -168,8 +168,8 @@ public sealed class HomePageStyleEditorModel
     public string TextColor { get; set; } = "#000000";
     public string SurfaceWarmColor { get; set; } = "#f4ede3";
     public string ErrorColor { get; set; } = "#600a0a";
-    public string HeadingFont { get; set; } = "\"Cormorant Garamond\", Georgia, serif";
-    public string BodyFont { get; set; } = "\"Inter\", \"Segoe UI\", sans-serif";
+    public string HeadingFont { get; set; } = FontCatalog.CormorantGaramond;
+    public string BodyFont { get; set; } = FontCatalog.Inter;
     public string ButtonShape { get; set; } = ButtonShapes.Pill;
     public bool EnableAnimations { get; set; } = true;
     public double HeroOverlayOpacity { get; set; } = 0.45;
@@ -198,8 +198,8 @@ public sealed class HomePageStyleEditorModel
             TextColor = s.TextColor,
             SurfaceWarmColor = s.SurfaceWarmColor,
             ErrorColor = s.ErrorColor,
-            HeadingFont = s.HeadingFont,
-            BodyFont = s.BodyFont,
+            HeadingFont = FontCatalog.ResolveSelectedValue(s.HeadingFont),
+            BodyFont = FontCatalog.ResolveSelectedValue(s.BodyFont),
             ButtonShape = string.IsNullOrWhiteSpace(s.ButtonShape) ? ButtonShapes.Pill : s.ButtonShape,
             EnableAnimations = s.EnableAnimations,
             HeroOverlayOpacity = s.HeroOverlayOpacity,

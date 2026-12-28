@@ -115,11 +115,15 @@
                         </div>
                         <div class="form-field">
                             <label for="style-heading-font">Heading Font</label>
-                            <input id="style-heading-font" type="text" @bind="_model.Style.HeadingFont" />
+                            <select id="style-heading-font" @bind="_model.Style.HeadingFont">
+                                <FontSelectOptions Current="@_model.Style.HeadingFont" />
+                            </select>
                         </div>
                         <div class="form-field">
                             <label for="style-body-font">Body Font</label>
-                            <input id="style-body-font" type="text" @bind="_model.Style.BodyFont" />
+                            <select id="style-body-font" @bind="_model.Style.BodyFont">
+                                <FontSelectOptions Current="@_model.Style.BodyFont" />
+                            </select>
                         </div>
                         <div class="form-field">
                             <label for="style-hero-opacity">Hero Overlay Darkness (0.00–0.95)</label>
@@ -139,23 +143,38 @@
                     <div class="form-grid">
                         <div class="form-field">
                             <label for="style-film-bg">Film Section BG</label>
-                            <input id="style-film-bg" type="text" @bind="_model.Style.FilmSectionBg" placeholder="Default (Surface Cream)" />
+                            <div class="color-field__inputs">
+                                <ColorSwatchInput PairedInputId="style-film-bg" Value="@_model.Style.FilmSectionBg" FallbackHex="#faf7f2" ShowClear="true" AriaLabel="Film section background color picker" ValueChanged="@(v => _model.Style.FilmSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                                <input id="style-film-bg" type="text" @bind="_model.Style.FilmSectionBg" placeholder="Default (Surface Cream)" />
+                            </div>
                         </div>
                         <div class="form-field">
                             <label for="style-about-bg">About Section BG</label>
-                            <input id="style-about-bg" type="text" @bind="_model.Style.AboutSectionBg" placeholder="Default (#ffffff)" />
+                            <div class="color-field__inputs">
+                                <ColorSwatchInput PairedInputId="style-about-bg" Value="@_model.Style.AboutSectionBg" FallbackHex="#ffffff" ShowClear="true" AriaLabel="About section background color picker" ValueChanged="@(v => _model.Style.AboutSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                                <input id="style-about-bg" type="text" @bind="_model.Style.AboutSectionBg" placeholder="Default (#ffffff)" />
+                            </div>
                         </div>
                         <div class="form-field">
                             <label for="style-experiences-bg">Experiences Section BG</label>
-                            <input id="style-experiences-bg" type="text" @bind="_model.Style.ExperiencesSectionBg" placeholder="Default (Accent Gold)" />
+                            <div class="color-field__inputs">
+                                <ColorSwatchInput PairedInputId="style-experiences-bg" Value="@_model.Style.ExperiencesSectionBg" FallbackHex="#a98754" ShowClear="true" AriaLabel="Experiences section background color picker" ValueChanged="@(v => _model.Style.ExperiencesSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                                <input id="style-experiences-bg" type="text" @bind="_model.Style.ExperiencesSectionBg" placeholder="Default (Accent Gold)" />
+                            </div>
                         </div>
                         <div class="form-field">
                             <label for="style-gallery-bg">Gallery Section BG</label>
-                            <input id="style-gallery-bg" type="text" @bind="_model.Style.GallerySectionBg" placeholder="Default (Surface Cream)" />
+                            <div class="color-field__inputs">
+                                <ColorSwatchInput PairedInputId="style-gallery-bg" Value="@_model.Style.GallerySectionBg" FallbackHex="#faf7f2" ShowClear="true" AriaLabel="Gallery section background color picker" ValueChanged="@(v => _model.Style.GallerySectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                                <input id="style-gallery-bg" type="text" @bind="_model.Style.GallerySectionBg" placeholder="Default (Surface Cream)" />
+                            </div>
                         </div>
                         <div class="form-field">
                             <label for="style-footer-bg">Footer BG</label>
-                            <input id="style-footer-bg" type="text" @bind="_model.Style.FooterBg" placeholder="Default (Primary Emerald)" />
+                            <div class="color-field__inputs">
+                                <ColorSwatchInput PairedInputId="style-footer-bg" Value="@_model.Style.FooterBg" FallbackHex="#093d2f" ShowClear="true" AriaLabel="Footer background color picker" ValueChanged="@(v => _model.Style.FooterBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                                <input id="style-footer-bg" type="text" @bind="_model.Style.FooterBg" placeholder="Default (Primary Emerald)" />
+                            </div>
                         </div>
                     </div>
 

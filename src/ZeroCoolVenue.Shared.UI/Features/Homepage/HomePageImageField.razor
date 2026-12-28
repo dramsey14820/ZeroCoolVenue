@@ -44,13 +44,10 @@
             <div class="image-field__actions">
                 <div class="form-field">
                     <label for="@($"{FieldId}-picker")">Pick from Venue Media Library</label>
-                    <select id="@($"{FieldId}-picker")" value="@ImageUrl" @onchange="HandleLibraryPickAsync">
-                        <option value="">-- Choose an uploaded venue image --</option>
-                        @foreach (var item in MediaLibrary.Where(m => !string.Equals(m.MediaType, "Video", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            <option value="@item.PublicUrl">@item.Title (@item.Category)</option>
-                        }
-                    </select>
+                    <MediaLibraryDropdown FieldId="@FieldId"
+                                          SelectedUrl="@ImageUrl"
+                                          MediaLibrary="@MediaLibrary"
+                                          SelectedUrlChanged="HandleLibraryPickAsync" />
                 </div>
 
                 <div class="form-field">
@@ -109,9 +106,8 @@
     private Task HandleAltChangedAsync(ChangeEventArgs e) =>
         AltTextChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
 
-    private async Task HandleLibraryPickAsync(ChangeEventArgs e)
+    private async Task HandleLibraryPickAsync(string selectedUrl)
     {
-        var selectedUrl = e.Value?.ToString() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(selectedUrl))
         {
             return;

@@ -1,0 +1,40 @@
+.color-swatch-input {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.color-swatch-input__picker {
+    width: 3rem;
+    height: 2.75rem;
+    padding: 0.125rem;
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+    border-radius: calc(var(--card-radius) * 0.4);
+    background: var(--section-about-bg);
+    cursor: pointer;
+}
+
+.color-swatch-input__picker:focus-visible,
+.color-swatch-input__clear:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 1px;
+}
+
+.color-swatch-input__clear {
+    min-height: 2.75rem;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+    border-radius: var(--btn-radius);
+    background: var(--section-about-bg);
+    color: var(--brand-primary);
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-smooth), color var(--transition-smooth);
+}
+
+.color-swatch-input__clear:hover {
+    background: var(--brand-primary);
+    color: var(--brand-secondary);
+}

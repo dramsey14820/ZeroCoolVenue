@@ -50,7 +50,7 @@
                     </div>
                     <div class="form-field">
                         <label for="venue-tz">IANA Timezone</label>
-                        <InputText id="venue-tz" @bind-Value="SettingsInput.TimeZoneId" />
+                        <TimeZoneSelect Id="venue-tz" @bind-Value="SettingsInput.TimeZoneId" />
                     </div>
                     <div class="form-field">
                         <label for="venue-tagline">Storefront Tagline</label>
@@ -74,27 +74,43 @@
                     </div>
                     <div class="form-field">
                         <label for="color-primary">Primary Color (Hex)</label>
-                        <InputText id="color-primary" @bind-Value="SettingsInput.PrimaryColor" />
+                        <div class="color-field__inputs">
+                            <ColorSwatchInput PairedInputId="color-primary" Value="@SettingsInput.PrimaryColor" FallbackHex="#1b365d" AriaLabel="Primary color picker" ValueChanged="@(v => SettingsInput.PrimaryColor = v)" />
+                            <InputText id="color-primary" @bind-Value="SettingsInput.PrimaryColor" />
+                        </div>
                     </div>
                     <div class="form-field">
                         <label for="color-secondary">Secondary Color (Hex)</label>
-                        <InputText id="color-secondary" @bind-Value="SettingsInput.SecondaryColor" />
+                        <div class="color-field__inputs">
+                            <ColorSwatchInput PairedInputId="color-secondary" Value="@SettingsInput.SecondaryColor" FallbackHex="#f8f5f0" AriaLabel="Secondary color picker" ValueChanged="@(v => SettingsInput.SecondaryColor = v)" />
+                            <InputText id="color-secondary" @bind-Value="SettingsInput.SecondaryColor" />
+                        </div>
                     </div>
                     <div class="form-field">
                         <label for="color-accent">Accent Color (Hex)</label>
-                        <InputText id="color-accent" @bind-Value="SettingsInput.AccentColor" />
+                        <div class="color-field__inputs">
+                            <ColorSwatchInput PairedInputId="color-accent" Value="@SettingsInput.AccentColor" FallbackHex="#c5a059" AriaLabel="Accent color picker" ValueChanged="@(v => SettingsInput.AccentColor = v)" />
+                            <InputText id="color-accent" @bind-Value="SettingsInput.AccentColor" />
+                        </div>
                     </div>
                     <div class="form-field">
                         <label for="color-text">Text Color (Hex)</label>
-                        <InputText id="color-text" @bind-Value="SettingsInput.TextColor" />
+                        <div class="color-field__inputs">
+                            <ColorSwatchInput PairedInputId="color-text" Value="@SettingsInput.TextColor" FallbackHex="#222222" AriaLabel="Text color picker" ValueChanged="@(v => SettingsInput.TextColor = v)" />
+                            <InputText id="color-text" @bind-Value="SettingsInput.TextColor" />
+                        </div>
                     </div>
                     <div class="form-field">
                         <label for="font-heading">Heading Font</label>
-                        <InputText id="font-heading" @bind-Value="SettingsInput.HeadingFont" />
+                        <InputSelect id="font-heading" @bind-Value="SettingsInput.HeadingFont">
+                            <FontSelectOptions Current="@SettingsInput.HeadingFont" />
+                        </InputSelect>
                     </div>
                     <div class="form-field">
                         <label for="font-body">Body Font</label>
-                        <InputText id="font-body" @bind-Value="SettingsInput.BodyFont" />
+                        <InputSelect id="font-body" @bind-Value="SettingsInput.BodyFont">
+                            <FontSelectOptions Current="@SettingsInput.BodyFont" />
+                        </InputSelect>
                     </div>
                     <div class="form-field">
                         <label for="tour-start">Tour Start Hour (0–23)</label>
@@ -265,8 +281,8 @@
                     SecondaryColor = _settings.Branding.SecondaryColor,
                     AccentColor = _settings.Branding.AccentColor,
                     TextColor = _settings.Branding.TextColor,
-                    HeadingFont = _settings.Branding.HeadingFont,
-                    BodyFont = _settings.Branding.BodyFont,
+                    HeadingFont = FontCatalog.ResolveSelectedValue(_settings.Branding.HeadingFont),
+                    BodyFont = FontCatalog.ResolveSelectedValue(_settings.Branding.BodyFont),
                     LogoUrl = _settings.Branding.LogoUrl,
                     FaviconUrl = _settings.Branding.FaviconUrl,
                     IncludeInOwnerPublicDirectory = _settings.Branding.IncludeInOwnerPublicDirectory,
@@ -385,6 +401,9 @@
 
     private sealed class VenueSettingsFormModel
     {
+        private const string HexColorPattern = "^#[0-9A-Fa-f]{6}$";
+        private const string HexColorMessage = "Use a 6-digit hex color such as #1B365D.";
+
         [Required]
         [StringLength(200)]
         public string Name { get; set; } = string.Empty;
@@ -405,15 +424,19 @@
         public string Tagline { get; set; } = string.Empty;
 
         [Required]
+        [RegularExpression(HexColorPattern, ErrorMessage = HexColorMessage)]
         public string PrimaryColor { get; set; } = "#1B365D";
 
         [Required]
+        [RegularExpression(HexColorPattern, ErrorMessage = HexColorMessage)]
         public string SecondaryColor { get; set; } = "#F8F5F0";
 
         [Required]
+        [RegularExpression(HexColorPattern, ErrorMessage = HexColorMessage)]
         public string AccentColor { get; set; } = "#C5A059";
 
         [Required]
+        [RegularExpression(HexColorPattern, ErrorMessage = HexColorMessage)]
         public string TextColor { get; set; } = "#222222";
 
         [Required]

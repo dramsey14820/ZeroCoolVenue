@@ -140,7 +140,8 @@
   color: var(--brand-primary);
 }
 
-.add-location-field input {
+.add-location-field input,
+.add-location-field ::deep select {
   min-height: 44px;
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--btn-radius);

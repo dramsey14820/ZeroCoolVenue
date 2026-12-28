@@ -234,6 +234,56 @@
       }
     }, { once: true });
   }
+  const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+  function setTextValueAndNotify(textInput, value) {
+    textInput.value = value;
+    textInput.dispatchEvent(new Event('input', { bubbles: true }));
+    textInput.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Delegated, render-mode independent (static SSR + interactive) color swatch <-> hex text pairing.
+  document.addEventListener('input', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+
+    if (target.type === 'color' && target.dataset.colorPair) {
+      const textInput = document.getElementById(target.dataset.colorPair);
+      if (textInput) {
+        setTextValueAndNotify(textInput, target.value);
+      }
+      return;
+    }
+
+    if (target.type === 'text' && target.id) {
+      const value = target.value.trim();
+      if (HEX_PATTERN.test(value)) {
+        const picker = document.querySelector(`input[type="color"][data-color-pair="${CSS.escape(target.id)}"]`);
+        if (picker) {
+          picker.value = value.toLowerCase();
+        }
+      }
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-color-clear]') : null;
+    if (!button) {
+      return;
+    }
+
+    const textInput = document.getElementById(button.getAttribute('data-color-clear'));
+    if (textInput) {
+      setTextValueAndNotify(textInput, '');
+      const picker = document.querySelector(`input[type="color"][data-color-pair="${CSS.escape(textInput.id)}"]`);
+      if (picker && picker.dataset.colorFallback) {
+        picker.value = picker.dataset.colorFallback;
+      }
+    }
+  });
+
   window.zeroCoolScrollToElement = (elementId) => {
     if (!elementId) {
       return;

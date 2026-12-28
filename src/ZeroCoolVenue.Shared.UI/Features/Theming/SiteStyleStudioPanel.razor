@@ -295,48 +295,63 @@
                 <div class="design-grid">
                     <div class="design-field">
                         <label for="design-film-bg">Film Section BG</label>
-                        <input id="design-film-bg"
-                               type="text"
-                               maxlength="7"
-                               placeholder="Default (Surface Cream)"
-                               data-testid="design-film-bg"
-                               @bind="_model.FilmSectionBg" />
+                        <div class="design-color-inputs">
+                            <ColorSwatchInput PairedInputId="design-film-bg" Value="@_model.FilmSectionBg" FallbackHex="#faf7f2" ShowClear="true" AriaLabel="Film section background color picker" ValueChanged="@(v => _model.FilmSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                            <input id="design-film-bg"
+                                   type="text"
+                                   maxlength="7"
+                                   placeholder="Default (Surface Cream)"
+                                   data-testid="design-film-bg"
+                                   @bind="_model.FilmSectionBg" />
+                        </div>
                     </div>
                     <div class="design-field">
                         <label for="design-about-bg">About Section BG</label>
-                        <input id="design-about-bg"
-                               type="text"
-                               maxlength="7"
-                               placeholder="Default (#ffffff)"
-                               data-testid="design-about-bg"
-                               @bind="_model.AboutSectionBg" />
+                        <div class="design-color-inputs">
+                            <ColorSwatchInput PairedInputId="design-about-bg" Value="@_model.AboutSectionBg" FallbackHex="#ffffff" ShowClear="true" AriaLabel="About section background color picker" ValueChanged="@(v => _model.AboutSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                            <input id="design-about-bg"
+                                   type="text"
+                                   maxlength="7"
+                                   placeholder="Default (#ffffff)"
+                                   data-testid="design-about-bg"
+                                   @bind="_model.AboutSectionBg" />
+                        </div>
                     </div>
                     <div class="design-field">
                         <label for="design-experiences-bg">Experiences Section BG</label>
-                        <input id="design-experiences-bg"
-                               type="text"
-                               maxlength="7"
-                               placeholder="Default (Accent Gold)"
-                               data-testid="design-experiences-bg"
-                               @bind="_model.ExperiencesSectionBg" />
+                        <div class="design-color-inputs">
+                            <ColorSwatchInput PairedInputId="design-experiences-bg" Value="@_model.ExperiencesSectionBg" FallbackHex="#a98754" ShowClear="true" AriaLabel="Experiences section background color picker" ValueChanged="@(v => _model.ExperiencesSectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                            <input id="design-experiences-bg"
+                                   type="text"
+                                   maxlength="7"
+                                   placeholder="Default (Accent Gold)"
+                                   data-testid="design-experiences-bg"
+                                   @bind="_model.ExperiencesSectionBg" />
+                        </div>
                     </div>
                     <div class="design-field">
                         <label for="design-gallery-bg">Gallery Section BG</label>
-                        <input id="design-gallery-bg"
-                               type="text"
-                               maxlength="7"
-                               placeholder="Default (Surface Cream)"
-                               data-testid="design-gallery-bg"
-                               @bind="_model.GallerySectionBg" />
+                        <div class="design-color-inputs">
+                            <ColorSwatchInput PairedInputId="design-gallery-bg" Value="@_model.GallerySectionBg" FallbackHex="#faf7f2" ShowClear="true" AriaLabel="Gallery section background color picker" ValueChanged="@(v => _model.GallerySectionBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                            <input id="design-gallery-bg"
+                                   type="text"
+                                   maxlength="7"
+                                   placeholder="Default (Surface Cream)"
+                                   data-testid="design-gallery-bg"
+                                   @bind="_model.GallerySectionBg" />
+                        </div>
                     </div>
                     <div class="design-field">
                         <label for="design-footer-bg">Footer BG</label>
-                        <input id="design-footer-bg"
-                               type="text"
-                               maxlength="7"
-                               placeholder="Default (Primary Brand)"
-                               data-testid="design-footer-bg"
-                               @bind="_model.FooterBg" />
+                        <div class="design-color-inputs">
+                            <ColorSwatchInput PairedInputId="design-footer-bg" Value="@_model.FooterBg" FallbackHex="#093d2f" ShowClear="true" AriaLabel="Footer background color picker" ValueChanged="@(v => _model.FooterBg = string.IsNullOrWhiteSpace(v) ? null : v)" />
+                            <input id="design-footer-bg"
+                                   type="text"
+                                   maxlength="7"
+                                   placeholder="Default (Primary Brand)"
+                                   data-testid="design-footer-bg"
+                                   @bind="_model.FooterBg" />
+                        </div>
                     </div>
                 </div>
             </section>
@@ -364,20 +379,20 @@
 
                     <div class="design-field">
                         <label for="design-heading-font">Heading Font Family</label>
-                        <input id="design-heading-font"
-                               type="text"
-                               maxlength="200"
-                               data-testid="design-heading-font"
-                               @bind="_model.HeadingFont" />
+                        <select id="design-heading-font"
+                                data-testid="design-heading-font"
+                                @bind="_model.HeadingFont">
+                            <FontSelectOptions Current="@_model.HeadingFont" />
+                        </select>
                     </div>
 
                     <div class="design-field">
                         <label for="design-body-font">Body Font Family</label>
-                        <input id="design-body-font"
-                               type="text"
-                               maxlength="200"
-                               data-testid="design-body-font"
-                               @bind="_model.BodyFont" />
+                        <select id="design-body-font"
+                                data-testid="design-body-font"
+                                @bind="_model.BodyFont">
+                            <FontSelectOptions Current="@_model.BodyFont" />
+                        </select>
                     </div>
                 </div>
             </section>
