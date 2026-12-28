@@ -15,7 +15,10 @@ public sealed record PublicVendorCatalogOfferingDto(
     int? MaxQuantity,
     int LeadTimeDays,
     int? FinalCountDeadlineDaysBeforeEvent,
-    string? CapacityNote);
+    string? CapacityNote,
+    bool IsAvailableForDate = true,
+    string? AvailabilityReason = null,
+    string? AvailabilityMessage = null);
 
 public sealed record PublicVendorCatalogResponse(
     string VenueName,
@@ -79,6 +82,10 @@ public sealed record VendorBookingLegDto(
 public interface IVendorCatalogService
 {
     Task<VendorResult<PublicVendorCatalogResponse>> GetPublicCatalogAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<VendorResult<PublicVendorCatalogResponse>> GetPublicCatalogForDateAsync(
+        DateOnly? eventDate,
         CancellationToken cancellationToken = default);
 
     Task<VendorResult<IReadOnlyList<ReservationVendorLegDto>>> GetCustomerReservationLegsAsync(

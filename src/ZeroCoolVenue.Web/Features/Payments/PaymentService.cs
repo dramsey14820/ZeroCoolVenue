@@ -57,6 +57,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly IVendorBookingRequestService? _vendorBookingRequestService;
     private readonly IVenueRequirementRuleService? _requirementRuleService;
     private readonly IVenueMembershipService? _membershipService;
+    private readonly IVendorAvailabilityService? _vendorAvailabilityService;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -74,7 +75,8 @@ public sealed partial class PaymentService : IPaymentService
         IOptions<VendorMarketplacePolicyOptions>? vendorPolicyOptions = null,
         IVendorBookingRequestService? vendorBookingRequestService = null,
         IVenueRequirementRuleService? requirementRuleService = null,
-        IVenueMembershipService? membershipService = null)
+        IVenueMembershipService? membershipService = null,
+        IVendorAvailabilityService? vendorAvailabilityService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -96,6 +98,7 @@ public sealed partial class PaymentService : IPaymentService
         _vendorBookingRequestService = vendorBookingRequestService;
         _requirementRuleService = requirementRuleService;
         _membershipService = membershipService;
+        _vendorAvailabilityService = vendorAvailabilityService;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -391,6 +394,21 @@ public sealed partial class PaymentService : IPaymentService
                         .ToListAsync(cancellationToken);
 
                     var offeringMap = dbOfferings.ToDictionary(o => o.Id);
+
+                    IReadOnlyDictionary<Guid, VendorDateAvailabilityDto>? vendorAvailabilityByAccount = null;
+                    if (_vendorAvailabilityService is not null && dbOfferings.Count > 0)
+                    {
+                        var accountIds = dbOfferings
+                            .Where(o => o.VenueVendor is not null)
+                            .Select(o => o.VenueVendor!.VendorAccountId)
+                            .Distinct()
+                            .ToList();
+
+                        vendorAvailabilityByAccount = await _vendorAvailabilityService.EvaluateForDateAsync(
+                            accountIds,
+                            eventDate,
+                            cancellationToken);
+                    }
                     var todayLocal = GetVenueLocalDate(nowUtc, tenant.TimeZoneId);
                     var qtyTotalsByOffering = new Dictionary<Guid, int>();
 
@@ -455,6 +473,19 @@ public sealed partial class PaymentService : IPaymentService
                             return PaymentResult.Fail<CheckoutSessionResponse>(
                                 StatusCodes.Status400BadRequest,
                                 $"'{offering.Name}' requires at least {offering.LeadTimeDays} days advance notice.");
+                        }
+
+                        if (vendorAvailabilityByAccount is not null
+                            && vendorAvailabilityByAccount.TryGetValue(offering.VenueVendor.VendorAccountId, out var vendorAvailability)
+                            && !vendorAvailability.IsAvailable)
+                        {
+                            var unavailableVendorName = !string.IsNullOrWhiteSpace(offering.VenueVendor.DisplayNameOverride)
+                                ? offering.VenueVendor.DisplayNameOverride
+                                : offering.VenueVendor.VendorAccount?.BusinessName ?? offering.Name;
+
+                            return PaymentResult.Fail<CheckoutSessionResponse>(
+                                StatusCodes.Status409Conflict,
+                                $"'{unavailableVendorName}' is not available on {eventDate:yyyy-MM-dd}: {vendorAvailability.Message ?? vendorAvailability.Reason}");
                         }
 
                         if (string.Equals(offering.PricingModel, VendorPricingModels.PerGuest, StringComparison.Ordinal)

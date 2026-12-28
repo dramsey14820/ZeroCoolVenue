@@ -569,3 +569,7 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T00:20:38,slice-101,Review,qwen3:8b,10881,636,68.8,
 2026-12-28T00:05:00,slice-101,Stage2,gemini-high,0,0,0,slice:Logic;risk:High
 2026-12-28T00:24:45,slice-101,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-removed-initiator-token-leak-added-actor-direction-and-active-tenant-guards
+2026-12-28T00:33:58,slice-102,Tests,qwen2.5-coder:7b,4262,3072,106.2,
+2026-12-28T00:41:32,slice-102,Review,qwen3:8b,13119,500,67.5,trimmed:lessons
+2026-12-28T00:31:00,slice-102,Stage2,gemini-high,0,0,0,slice:Logic;risk:High
+2026-12-28T00:43:35,slice-102,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-removed-private-note-public-leak-bounded-inputs-and-concurrent-upsert-409

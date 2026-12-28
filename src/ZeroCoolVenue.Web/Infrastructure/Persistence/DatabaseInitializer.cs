@@ -505,6 +505,36 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_vendor_connection_requests_tenant_vendor_status ON vendor_connection_requests (tenant_id, vendor_account_id, status);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlVendorAvailabilitySchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS vendor_weekly_availability (
+            id uuid NOT NULL PRIMARY KEY,
+            vendor_account_id uuid NOT NULL REFERENCES vendor_accounts(id) ON DELETE CASCADE,
+            day_of_week integer NOT NULL,
+            is_available boolean NOT NULL DEFAULT TRUE,
+            start_time character varying(5) NULL,
+            end_time character varying(5) NULL,
+            max_events_per_day integer NOT NULL DEFAULT 1,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_weekly_availability_account_dow ON vendor_weekly_availability (vendor_account_id, day_of_week);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_availability_overrides (
+            id uuid NOT NULL PRIMARY KEY,
+            vendor_account_id uuid NOT NULL REFERENCES vendor_accounts(id) ON DELETE CASCADE,
+            date date NOT NULL,
+            status character varying(20) NOT NULL,
+            max_events_override integer NULL,
+            note character varying(300) NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_availability_overrides_account_date ON vendor_availability_overrides (vendor_account_id, date);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -599,6 +629,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlVendorConnectionRequestsSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlVendorAvailabilitySchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

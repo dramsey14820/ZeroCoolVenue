@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
@@ -10,11 +11,25 @@ public static class VendorCatalogEndpoints
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/api/vendors/catalog", async (
+            string? eventDate,
             IVendorCatalogService service,
             CancellationToken cancellationToken) =>
         {
-            var result = await service.GetPublicCatalogAsync(cancellationToken);
-            return ToHttpResult(result);
+            if (string.IsNullOrWhiteSpace(eventDate))
+            {
+                var result = await service.GetPublicCatalogAsync(cancellationToken);
+                return ToHttpResult(result);
+            }
+
+            if (!DateOnly.TryParseExact(eventDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+            {
+                return Results.Problem(
+                    detail: "eventDate must be in yyyy-MM-dd format.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var dateResult = await service.GetPublicCatalogForDateAsync(parsedDate, cancellationToken);
+            return ToHttpResult(dateResult);
         }).AllowAnonymous();
 
         endpoints.MapGet("/api/portal/reservations/{reservationId:guid}/legs", async (

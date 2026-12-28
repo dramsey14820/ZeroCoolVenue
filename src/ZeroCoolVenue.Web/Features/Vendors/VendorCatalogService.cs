@@ -23,6 +23,7 @@ public sealed class VendorCatalogService : IVendorCatalogService
     private readonly ILocalizationService _localizationService;
     private readonly ILanguageContext _languageContext;
     private readonly VendorMarketplacePolicyOptions _policyOptions;
+    private readonly IVendorAvailabilityService? _vendorAvailabilityService;
 
     public VendorCatalogService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -30,7 +31,8 @@ public sealed class VendorCatalogService : IVendorCatalogService
         ICurrentUserService currentUserService,
         ILocalizationService localizationService,
         ILanguageContext languageContext,
-        IOptions<VendorMarketplacePolicyOptions> policyOptions)
+        IOptions<VendorMarketplacePolicyOptions> policyOptions,
+        IVendorAvailabilityService? vendorAvailabilityService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -45,9 +47,15 @@ public sealed class VendorCatalogService : IVendorCatalogService
         _localizationService = localizationService;
         _languageContext = languageContext;
         _policyOptions = policyOptions.Value;
+        _vendorAvailabilityService = vendorAvailabilityService;
     }
 
-    public async Task<VendorResult<PublicVendorCatalogResponse>> GetPublicCatalogAsync(
+    public Task<VendorResult<PublicVendorCatalogResponse>> GetPublicCatalogAsync(
+        CancellationToken cancellationToken = default) =>
+        GetPublicCatalogForDateAsync(eventDate: null, cancellationToken);
+
+    public async Task<VendorResult<PublicVendorCatalogResponse>> GetPublicCatalogForDateAsync(
+        DateOnly? eventDate,
         CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -76,6 +84,21 @@ public sealed class VendorCatalogService : IVendorCatalogService
         var cultureCode = _languageContext.CurrentCultureCode;
         var isNonEnglish = !string.IsNullOrWhiteSpace(cultureCode)
             && !string.Equals(cultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase);
+
+        IReadOnlyDictionary<Guid, VendorDateAvailabilityDto>? availabilityByAccount = null;
+        if (eventDate.HasValue && _vendorAvailabilityService is not null && rows.Count > 0)
+        {
+            var accountIds = rows
+                .Where(r => r.VenueVendor is not null)
+                .Select(r => r.VenueVendor!.VendorAccountId)
+                .Distinct()
+                .ToList();
+
+            availabilityByAccount = await _vendorAvailabilityService.EvaluateForDateAsync(
+                accountIds,
+                eventDate.Value,
+                cancellationToken);
+        }
 
         var offerings = new List<PublicVendorCatalogOfferingDto>(rows.Count);
         foreach (var row in rows
@@ -157,6 +180,9 @@ public sealed class VendorCatalogService : IVendorCatalogService
                 offeringDesc = localizedOffering.Description;
             }
 
+            VendorDateAvailabilityDto? availability = null;
+            availabilityByAccount?.TryGetValue(vendor.VendorAccountId, out availability);
+
             offerings.Add(new PublicVendorCatalogOfferingDto(
                 OfferingId: row.Id,
                 VenueVendorId: row.VenueVendorId,
@@ -172,7 +198,10 @@ public sealed class VendorCatalogService : IVendorCatalogService
                 MaxQuantity: row.MaxQuantity,
                 LeadTimeDays: row.LeadTimeDays,
                 FinalCountDeadlineDaysBeforeEvent: row.FinalCountDeadlineDaysBeforeEvent,
-                CapacityNote: row.CapacityNote));
+                CapacityNote: row.CapacityNote,
+                IsAvailableForDate: availability?.IsAvailable ?? true,
+                AvailabilityReason: availability?.Reason,
+                AvailabilityMessage: availability?.Message));
         }
 
         return VendorResult.Ok(new PublicVendorCatalogResponse(

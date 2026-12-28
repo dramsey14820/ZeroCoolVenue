@@ -22,12 +22,14 @@ public sealed class PackageModelerService : IPackageModelerService
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly TimeProvider _timeProvider;
+    private readonly IVendorAvailabilityService? _vendorAvailabilityService;
 
     public PackageModelerService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IVendorAvailabilityService? vendorAvailabilityService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -38,6 +40,7 @@ public sealed class PackageModelerService : IPackageModelerService
         _tenantContext = tenantContext;
         _currentUserService = currentUserService;
         _timeProvider = timeProvider;
+        _vendorAvailabilityService = vendorAvailabilityService;
     }
 
     public async Task<PackageModelerResult<IReadOnlyList<SavedPackageModelResponse>>> GetMySavedModelsAsync(
@@ -219,6 +222,36 @@ public sealed class PackageModelerService : IPackageModelerService
                 return PackageModelerResult.Fail<SavedPackageModelResponse>(
                     StatusCodes.Status400BadRequest,
                     "One or more selected vendor add-ons are unavailable for this venue.");
+            }
+
+            if (request.EventDate.HasValue && _vendorAvailabilityService is not null)
+            {
+                var accountIds = offerings
+                    .Where(o => o.VenueVendor is not null)
+                    .Select(o => o.VenueVendor!.VendorAccountId)
+                    .Distinct()
+                    .ToList();
+
+                var availabilityMap = await _vendorAvailabilityService.EvaluateForDateAsync(
+                    accountIds,
+                    request.EventDate.Value,
+                    cancellationToken);
+
+                foreach (var offering in offerings)
+                {
+                    if (offering.VenueVendor is not null
+                        && availabilityMap.TryGetValue(offering.VenueVendor.VendorAccountId, out var avail)
+                        && !avail.IsAvailable)
+                    {
+                        var unavailableVendorName = !string.IsNullOrWhiteSpace(offering.VenueVendor.DisplayNameOverride)
+                            ? offering.VenueVendor.DisplayNameOverride.Trim()
+                            : offering.VenueVendor.VendorAccount?.BusinessName ?? offering.Name;
+
+                        return PackageModelerResult.Fail<SavedPackageModelResponse>(
+                            StatusCodes.Status409Conflict,
+                            $"'{unavailableVendorName}' is not available on {request.EventDate.Value:yyyy-MM-dd}: {avail.Message ?? avail.Reason}");
+                    }
+                }
             }
 
             var offeringMap = offerings.ToDictionary(o => o.Id);

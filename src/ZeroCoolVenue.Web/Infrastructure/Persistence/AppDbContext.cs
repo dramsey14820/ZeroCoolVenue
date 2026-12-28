@@ -40,6 +40,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<VendorAccount> VendorAccounts => Set<VendorAccount>();
     public DbSet<VendorPortfolioMedia> VendorPortfolioMedia => Set<VendorPortfolioMedia>();
     public DbSet<VendorConnectionRequest> VendorConnectionRequests => Set<VendorConnectionRequest>();
+    public DbSet<VendorWeeklyAvailability> VendorWeeklyAvailabilities => Set<VendorWeeklyAvailability>();
+    public DbSet<VendorAvailabilityOverride> VendorAvailabilityOverrides => Set<VendorAvailabilityOverride>();
     public DbSet<VenueVendor> VenueVendors => Set<VenueVendor>();
     public DbSet<VendorInvite> VendorInvites => Set<VendorInvite>();
     public DbSet<VendorOffering> VendorOfferings => Set<VendorOffering>();
@@ -703,6 +705,48 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.VendorAccount)
+                .WithMany()
+                .HasForeignKey(e => e.VendorAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorWeeklyAvailability>(entity =>
+        {
+            entity.ToTable("vendor_weekly_availability");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.VendorAccountId).HasColumnName("vendor_account_id").IsRequired();
+            entity.Property(e => e.DayOfWeek).HasColumnName("day_of_week").IsRequired();
+            entity.Property(e => e.IsAvailable).HasColumnName("is_available").HasDefaultValue(true);
+            entity.Property(e => e.StartTime).HasColumnName("start_time").HasMaxLength(5);
+            entity.Property(e => e.EndTime).HasColumnName("end_time").HasMaxLength(5);
+            entity.Property(e => e.MaxEventsPerDay).HasColumnName("max_events_per_day").HasDefaultValue(1);
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.VendorAccountId, e.DayOfWeek }, "ux_vendor_weekly_availability_account_dow").IsUnique();
+
+            entity.HasOne(e => e.VendorAccount)
+                .WithMany()
+                .HasForeignKey(e => e.VendorAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VendorAvailabilityOverride>(entity =>
+        {
+            entity.ToTable("vendor_availability_overrides");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.VendorAccountId).HasColumnName("vendor_account_id").IsRequired();
+            entity.Property(e => e.Date).HasColumnName("date").IsRequired();
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.MaxEventsOverride).HasColumnName("max_events_override");
+            entity.Property(e => e.Note).HasColumnName("note").HasMaxLength(300);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.VendorAccountId, e.Date }, "ux_vendor_availability_overrides_account_date").IsUnique();
 
             entity.HasOne(e => e.VendorAccount)
                 .WithMany()
