@@ -9,6 +9,7 @@
     }
     <p class="account-panel__role">@User.RoleLabel</p>
     <a class="account-panel__link" href="@User.DashboardHref">@User.DashboardLabel</a>
+    <a class="account-panel__link account-panel__security-link" href="/account/security" data-testid="account-security-link">Security &amp; MFA</a>
     <form class="account-panel__form" method="post" action="/logout" data-testid="sign-out-form">
         @if (!string.IsNullOrWhiteSpace(_tokenValue))
         {

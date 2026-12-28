@@ -65,7 +65,9 @@
 }
 
 .auth-field input,
-.auth-field ::deep input {
+.auth-field ::deep input,
+.auth-field select,
+.auth-field ::deep select {
   width: 100%;
   min-height: 44px;
   padding: 0.65rem 0.9rem;
@@ -79,10 +81,23 @@
 }
 
 .auth-field input:focus-visible,
-.auth-field ::deep input:focus-visible {
+.auth-field ::deep input:focus-visible,
+.auth-field select:focus-visible,
+.auth-field ::deep select:focus-visible {
   outline: none;
   border-color: var(--brand-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-accent) 24%, transparent);
+}
+
+.auth-status {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--brand-primary) 8%, var(--section-about-bg));
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, transparent);
+  color: var(--brand-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .auth-checkbox {

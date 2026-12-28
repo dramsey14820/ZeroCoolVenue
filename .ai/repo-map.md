@@ -252,6 +252,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/Auth/AuthPagesUiTests.cs`: public sealed class AuthPagesUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Auth/RouterFallbackUiTests.cs`: public sealed class RouterFallbackUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice104MfaCoreTests.cs`: public sealed partial class Slice104MfaCoreTests : IAsyncLifetime, IAsyncDisposable
+- `tests/ZeroCoolVenue.Tests/Features/Auth/Slice105MfaUiAndFlowTests.cs`: public sealed class Slice105MfaUiTests : TestContext; public sealed partial class Slice105MfaHttpFlowTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice67AuthAndCircuitTenancyTests.cs`: public sealed class Slice67AuthNavigationUnitTests; public sealed class Slice67CircuitTenancyUnitTests; public sealed class Slice67AuthUiTests : TestContext; public sealed class Slice67AuthAndPaymentIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice83VenueMembershipTests.cs`: public sealed class Slice83VenueMembershipUnitTests; public sealed class Slice83VenueMembershipIntegrationTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Auth/Slice85AuthorizationAuditTests.cs`: public sealed class Slice85AuthorizationAuditTests : IAsyncLifetime, IAsyncDisposable
@@ -352,7 +353,8 @@
 ## Razor Components
 - `src/ZeroCoolVenue.Shared.UI/_Imports.razor`
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/AccessDenied.razor`: @page "/access-denied"
-- `src/ZeroCoolVenue.Shared.UI/Features/Auth/Login.razor`: @page "/login" | @inject IAuthService AuthService | @inject ITenantThemeService TenantThemeService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Features/Auth/AccountSecurity.razor`: @page "/account/security" | @inject IMfaService MfaService
+- `src/ZeroCoolVenue.Shared.UI/Features/Auth/Login.razor`: @page "/login" | @inject IAuthService AuthService | @inject ITenantThemeService TenantThemeService | @inject NavigationManager NavigationManager | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/Register.razor`: @page "/register" | @inject IAuthService AuthService | @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Auth/SignInRequired.razor`: @inject NavigationManager NavigationManager
 - `src/ZeroCoolVenue.Shared.UI/Features/Calendar/VenueAdminCalendar.razor`: @page "/admin/calendar" | @inject ICalendarSyncService CalendarSyncService

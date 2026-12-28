@@ -1,0 +1,1008 @@
+@page "/account/security"
+@attribute [Authorize]
+@rendermode RenderMode.InteractiveServer
+@implements IDisposable
+@inject IMfaService MfaService
+
+<PageTitle>Account Security &amp; MFA</PageTitle>
+
+<section class="mfa-page" aria-labelledby="account-security-heading" data-testid="account-security-page">
+    <div class="mfa-shell">
+        <header class="mfa-header">
+            <div class="mfa-header__text">
+                <p class="mfa-eyebrow">Account Security</p>
+                <h1 id="account-security-heading">Multi-Factor Authentication &amp; SMS Preferences</h1>
+                <p class="mfa-lead">
+                    Protect your sign-in with an authenticator app, email verification codes, or SMS text codes.
+                    Multi-factor authentication is optional and can be managed at any time.
+                </p>
+            </div>
+            @if (_status is not null)
+            {
+                <div class="mfa-header__status">
+                    <span class="@(_status.MfaEnabled ? "mfa-pill mfa-pill--enabled" : "mfa-pill mfa-pill--muted")"
+                          data-testid="mfa-overall-status">
+                        @(_status.MfaEnabled ? "MFA Enabled" : "MFA Off (Optional)")
+                    </span>
+                </div>
+            }
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="mfa-banner mfa-banner--error" role="alert" data-testid="mfa-error-banner">
+                @_errorMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="mfa-banner mfa-banner--success" role="status" data-testid="mfa-status-banner">
+                @_statusMessage
+            </div>
+        }
+
+        @if (_newlyIssuedRecoveryCodes is { Count: > 0 })
+        {
+            <section class="mfa-recovery-alert" aria-labelledby="mfa-new-recovery-heading" data-testid="mfa-recovery-codes-banner">
+                <div class="mfa-recovery-alert__header">
+                    <h2 id="mfa-new-recovery-heading">Save Your One-Time Recovery Codes</h2>
+                    <p>
+                        Store these recovery codes in a safe place. Each code can be used once to sign in if you lose
+                        access to your authenticator app, email, or phone. They will not be shown again.
+                    </p>
+                </div>
+                <ul class="mfa-recovery-grid" data-testid="mfa-recovery-codes-list">
+                    @foreach (var recoveryCode in _newlyIssuedRecoveryCodes)
+                    {
+                        <li class="mfa-recovery-code"><code>@recoveryCode</code></li>
+                    }
+                </ul>
+                <div class="mfa-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            @onclick="AcknowledgeRecoveryCodes"
+                            data-testid="mfa-recovery-ack-btn">
+                        I have saved these codes
+                    </button>
+                </div>
+            </section>
+        }
+
+        @if (_isLoading)
+        {
+            <div class="mfa-loading" data-testid="mfa-loading">Loading your security settings...</div>
+        }
+        else if (_status is not null)
+        {
+            <div class="mfa-grid">
+                @* Card 1: Authenticator App (TOTP) *@
+                <article class="mfa-card" data-testid="mfa-card-authenticator">
+                    <div class="mfa-card__head">
+                        <div>
+                            <h2>Authenticator App</h2>
+                            <p class="mfa-card__desc">
+                                Use Google Authenticator, Microsoft Authenticator, 1Password, or any TOTP app for 6-digit codes.
+                            </p>
+                        </div>
+                        <span class="@(_status.AuthenticatorEnabled ? "mfa-pill mfa-pill--enabled" : "mfa-pill mfa-pill--muted")"
+                              data-testid="mfa-auth-status">
+                            @(_status.AuthenticatorEnabled ? "Enabled" : "Not Enabled")
+                        </span>
+                    </div>
+
+                    @if (_status.AuthenticatorEnabled)
+                    {
+                        <div class="mfa-card__body">
+                            <p class="mfa-meta">Your authenticator app is active for two-step sign-in.</p>
+                            <div class="mfa-field">
+                                <label for="mfa-auth-disable-password">Current Password</label>
+                                <input id="mfa-auth-disable-password"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       @bind="_authDisablePassword"
+                                       placeholder="Enter current password to disable" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="mfa-btn-danger"
+                                        disabled="@_isBusy"
+                                        @onclick="DisableAuthenticatorAsync"
+                                        data-testid="mfa-auth-disable-btn">
+                                    Disable Authenticator
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else if (_authenticatorSetup is not null)
+                    {
+                        <div class="mfa-card__body" data-testid="mfa-auth-setup-panel">
+                            <p class="mfa-meta">
+                                Scan this QR code with your authenticator app, or enter the manual setup key below.
+                            </p>
+                            <div class="mfa-qr-panel">
+                                <img class="mfa-qr-image"
+                                     src="@_authenticatorSetup.QrCodeDataUri"
+                                     alt="Authenticator setup QR code"
+                                     data-testid="mfa-qr-image" />
+                                <div class="mfa-manual-box">
+                                    <span class="mfa-manual-box__label">Manual Entry Key</span>
+                                    <code class="mfa-manual-key" data-testid="mfa-manual-key">@_authenticatorSetup.ManualEntryKey</code>
+                                </div>
+                            </div>
+                            <div class="mfa-field">
+                                <label for="mfa-auth-verify-code">6-Digit Verification Code</label>
+                                <input id="mfa-auth-verify-code"
+                                       type="text"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       @bind="_authVerifyCode"
+                                       placeholder="123456" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="VerifyAuthenticatorSetupAsync"
+                                        data-testid="mfa-auth-verify-btn">
+                                    Verify &amp; Enable
+                                </button>
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        disabled="@_isBusy"
+                                        @onclick="CancelAuthenticatorSetup"
+                                        data-testid="mfa-auth-cancel-btn">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mfa-card__body">
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="BeginAuthenticatorSetupAsync"
+                                        data-testid="mfa-auth-begin-btn">
+                                    Set Up Authenticator App
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </article>
+
+                @* Card 2: Email Verification Codes *@
+                <article class="mfa-card" data-testid="mfa-card-email">
+                    <div class="mfa-card__head">
+                        <div>
+                            <h2>Email Verification Codes</h2>
+                            <p class="mfa-card__desc">
+                                Receive a one-time 6-digit verification code at your account email address during sign-in.
+                            </p>
+                        </div>
+                        <span class="@(_status.EmailEnabled ? "mfa-pill mfa-pill--enabled" : "mfa-pill mfa-pill--muted")"
+                              data-testid="mfa-email-status">
+                            @(_status.EmailEnabled ? "Enabled" : "Not Enabled")
+                        </span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_status.MaskedEmail))
+                    {
+                        <p class="mfa-meta">Account email: <strong>@_status.MaskedEmail</strong></p>
+                    }
+
+                    @if (_status.EmailEnabled)
+                    {
+                        <div class="mfa-card__body">
+                            <div class="mfa-field">
+                                <label for="mfa-email-disable-password">Current Password</label>
+                                <input id="mfa-email-disable-password"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       @bind="_emailDisablePassword"
+                                       placeholder="Enter current password to disable" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="mfa-btn-danger"
+                                        disabled="@_isBusy"
+                                        @onclick="DisableEmailAsync"
+                                        data-testid="mfa-email-disable-btn">
+                                    Disable Email MFA
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else if (_emailEnrollChallenge is not null)
+                    {
+                        <div class="mfa-card__body" data-testid="mfa-email-verify-panel">
+                            <p class="mfa-meta">
+                                Enter the 6-digit code sent to <strong>@_emailEnrollChallenge.MaskedDestination</strong>.
+                            </p>
+                            <div class="mfa-field">
+                                <label for="mfa-email-verify-code">Email Verification Code</label>
+                                <input id="mfa-email-verify-code"
+                                       type="text"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       @bind="_emailVerifyCode"
+                                       placeholder="123456" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="VerifyEmailEnrollmentAsync"
+                                        data-testid="mfa-email-verify-btn">
+                                    Verify &amp; Enable Email MFA
+                                </button>
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        disabled="@_isBusy"
+                                        @onclick="CancelEmailEnrollment"
+                                        data-testid="mfa-email-cancel-btn">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mfa-card__body">
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="BeginEmailEnrollmentAsync"
+                                        data-testid="mfa-email-begin-btn">
+                                    Send Verification Email
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </article>
+
+                @* Card 3: SMS Verification Codes *@
+                <article class="mfa-card" data-testid="mfa-card-sms">
+                    <div class="mfa-card__head">
+                        <div>
+                            <h2>SMS Verification Codes</h2>
+                            <p class="mfa-card__desc">
+                                Receive a 6-digit security code via text message when signing in.
+                            </p>
+                        </div>
+                        <span class="@GetSmsStatusPillClass()" data-testid="mfa-sms-status">
+                            @GetSmsStatusLabel()
+                        </span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_status.MaskedPhoneNumber))
+                    {
+                        <p class="mfa-meta">Enrolled mobile number: <strong>@_status.MaskedPhoneNumber</strong></p>
+                    }
+
+                    @if (_status.SmsOptOut)
+                    {
+                        <div class="mfa-card__body">
+                            <p class="mfa-notice" data-testid="mfa-sms-opted-out-notice">
+                                SMS verification is unavailable because you have opted out of all SMS messages.
+                                Opt back in under Global SMS Preferences below to enable SMS MFA.
+                            </p>
+                        </div>
+                    }
+                    else if (_status.SmsEnabled)
+                    {
+                        <div class="mfa-card__body">
+                            <div class="mfa-field">
+                                <label for="mfa-sms-disable-password">Current Password</label>
+                                <input id="mfa-sms-disable-password"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       @bind="_smsDisablePassword"
+                                       placeholder="Enter current password to disable" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="mfa-btn-danger"
+                                        disabled="@_isBusy"
+                                        @onclick="DisableSmsAsync"
+                                        data-testid="mfa-sms-disable-btn">
+                                    Disable SMS MFA
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else if (_smsEnrollChallenge is not null)
+                    {
+                        <div class="mfa-card__body" data-testid="mfa-sms-verify-panel">
+                            <p class="mfa-meta">
+                                Enter the 6-digit code texted to <strong>@_smsEnrollChallenge.MaskedDestination</strong>.
+                            </p>
+                            <div class="mfa-field">
+                                <label for="mfa-sms-verify-code">SMS Verification Code</label>
+                                <input id="mfa-sms-verify-code"
+                                       type="text"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       @bind="_smsVerifyCode"
+                                       placeholder="123456" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="VerifySmsEnrollmentAsync"
+                                        data-testid="mfa-sms-verify-btn">
+                                    Verify &amp; Enable SMS MFA
+                                </button>
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        disabled="@_isBusy"
+                                        @onclick="CancelSmsEnrollment"
+                                        data-testid="mfa-sms-cancel-btn">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mfa-card__body">
+                            <div class="mfa-field">
+                                <label for="mfa-sms-phone">Mobile Phone Number (E.164 format)</label>
+                                <input id="mfa-sms-phone"
+                                       type="tel"
+                                       autocomplete="tel"
+                                       @bind="_smsPhoneNumber"
+                                       placeholder="+14055550199" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="BeginSmsEnrollmentAsync"
+                                        data-testid="mfa-sms-begin-btn">
+                                    Send SMS Code
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </article>
+
+                @* Card 4: Recovery Codes *@
+                <article class="mfa-card" data-testid="mfa-card-recovery">
+                    <div class="mfa-card__head">
+                        <div>
+                            <h2>Recovery Codes</h2>
+                            <p class="mfa-card__desc">
+                                Single-use backup codes allow emergency access if your primary MFA device is unavailable.
+                            </p>
+                        </div>
+                        <span class="mfa-pill mfa-pill--muted" data-testid="mfa-recovery-count">
+                            @_status.RemainingRecoveryCodesCount remaining
+                        </span>
+                    </div>
+
+                    <div class="mfa-card__body">
+                        @if (_status.MfaEnabled)
+                        {
+                            <p class="mfa-meta">
+                                Regenerating recovery codes immediately invalidates all previously issued codes.
+                            </p>
+                            <div class="mfa-field">
+                                <label for="mfa-recovery-password">Current Password</label>
+                                <input id="mfa-recovery-password"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       @bind="_recoveryRegeneratePassword"
+                                       placeholder="Enter current password to regenerate" />
+                            </div>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury btn-luxury--outline"
+                                        disabled="@_isBusy"
+                                        @onclick="RegenerateRecoveryCodesAsync"
+                                        data-testid="mfa-recovery-regenerate-btn">
+                                    Regenerate Recovery Codes
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="mfa-meta">
+                                Enable at least one MFA method above to generate your set of 10 single-use recovery codes.
+                            </p>
+                        }
+                    </div>
+                </article>
+
+                @* Card 5: Global SMS Opt-Out Preferences *@
+                <article class="mfa-card mfa-card--wide" data-testid="mfa-card-sms-optout">
+                    <div class="mfa-card__head">
+                        <div>
+                            <h2>Global SMS Preferences</h2>
+                            <p class="mfa-card__desc">
+                                Opting out of SMS disables <strong>both</strong> SMS Multi-Factor Authentication and all
+                                transactional SMS notifications (tour reminders, booking updates, and vendor alerts).
+                            </p>
+                        </div>
+                        <span class="@(_status.SmsOptOut ? "mfa-pill mfa-pill--warn" : "mfa-pill mfa-pill--enabled")"
+                              data-testid="mfa-sms-optout-status">
+                            @(_status.SmsOptOut ? "Opted Out of All SMS" : "SMS Messages Allowed")
+                        </span>
+                    </div>
+
+                    <div class="mfa-card__body">
+                        @if (_status.SmsOptOut)
+                        {
+                            <p class="mfa-meta">
+                                You are currently opted out of all SMS messages. Email notifications and non-SMS MFA methods remain active.
+                            </p>
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        @onclick="OptInSmsAsync"
+                                        data-testid="mfa-sms-optin-btn">
+                                    Opt Back In to SMS Messages
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            @if (_status.SmsEnabled)
+                            {
+                                <p class="mfa-notice" data-testid="mfa-sms-optout-mfa-warning">
+                                    SMS MFA is currently enabled on your account. Opting out will also disable SMS MFA,
+                                    so please confirm your current password below.
+                                </p>
+                                <div class="mfa-field">
+                                    <label for="mfa-sms-optout-password">Current Password</label>
+                                    <input id="mfa-sms-optout-password"
+                                           type="password"
+                                           autocomplete="current-password"
+                                           @bind="_smsOptOutPassword"
+                                           placeholder="Enter current password to opt out" />
+                                </div>
+                            }
+                            <div class="mfa-actions">
+                                <button type="button"
+                                        class="mfa-btn-danger"
+                                        disabled="@_isBusy"
+                                        @onclick="OptOutSmsAsync"
+                                        data-testid="mfa-sms-optout-btn">
+                                    Opt Out of All SMS Messages
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly CancellationTokenSource _cts = new();
+
+    private MfaStatusResponse? _status;
+    private MfaAuthenticatorSetupResponse? _authenticatorSetup;
+    private MfaChallengeStartedResponse? _emailEnrollChallenge;
+    private MfaChallengeStartedResponse? _smsEnrollChallenge;
+    private IReadOnlyList<string>? _newlyIssuedRecoveryCodes;
+
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private string? _errorMessage;
+    private string? _statusMessage;
+
+    private string _authVerifyCode = string.Empty;
+    private string _authDisablePassword = string.Empty;
+    private string _emailVerifyCode = string.Empty;
+    private string _emailDisablePassword = string.Empty;
+    private string _smsPhoneNumber = string.Empty;
+    private string _smsVerifyCode = string.Empty;
+    private string _smsDisablePassword = string.Empty;
+    private string _recoveryRegeneratePassword = string.Empty;
+    private string _smsOptOutPassword = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStatusAsync();
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await MfaService.GetStatusAsync(_cts.Token);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not load your security settings.";
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void ClearFeedback()
+    {
+        _errorMessage = null;
+        _statusMessage = null;
+    }
+
+    private void AcknowledgeRecoveryCodes()
+    {
+        _newlyIssuedRecoveryCodes = null;
+    }
+
+    private async Task BeginAuthenticatorSetupAsync()
+    {
+        ClearFeedback();
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.BeginAuthenticatorSetupAsync(_cts.Token);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _authenticatorSetup = result.Value;
+                _authVerifyCode = string.Empty;
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not start authenticator setup.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CancelAuthenticatorSetup()
+    {
+        _authenticatorSetup = null;
+        _authVerifyCode = string.Empty;
+        ClearFeedback();
+    }
+
+    private async Task VerifyAuthenticatorSetupAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_authVerifyCode))
+        {
+            _errorMessage = "Enter the 6-digit code from your authenticator app.";
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.VerifyAuthenticatorSetupAsync(
+                new VerifyMfaCodeRequest(_authVerifyCode.Trim()),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value.Status;
+                _authenticatorSetup = null;
+                _authVerifyCode = string.Empty;
+                if (result.Value.RecoveryCodes is { Count: > 0 })
+                {
+                    _newlyIssuedRecoveryCodes = result.Value.RecoveryCodes;
+                }
+
+                _statusMessage = "Authenticator app MFA is now enabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Invalid authenticator verification code.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisableAuthenticatorAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_authDisablePassword))
+        {
+            _errorMessage = "Enter your current password to disable authenticator MFA.";
+            return;
+        }
+
+        var password = _authDisablePassword;
+        _authDisablePassword = string.Empty;
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.DisableAuthenticatorAsync(
+                new DisableMfaMethodRequest(password),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+                _statusMessage = "Authenticator app MFA has been disabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not disable authenticator MFA.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task BeginEmailEnrollmentAsync()
+    {
+        ClearFeedback();
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.BeginEmailEnrollmentAsync(_cts.Token);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _emailEnrollChallenge = result.Value;
+                _emailVerifyCode = string.Empty;
+                _statusMessage = $"Verification code sent to {result.Value.MaskedDestination}.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not send verification email.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CancelEmailEnrollment()
+    {
+        _emailEnrollChallenge = null;
+        _emailVerifyCode = string.Empty;
+        ClearFeedback();
+    }
+
+    private async Task VerifyEmailEnrollmentAsync()
+    {
+        ClearFeedback();
+        if (_emailEnrollChallenge is null || string.IsNullOrWhiteSpace(_emailVerifyCode))
+        {
+            _errorMessage = "Enter the 6-digit code sent to your email.";
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.VerifyEmailEnrollmentAsync(
+                new VerifyEnrollmentChallengeRequest(_emailEnrollChallenge.ChallengeToken, _emailVerifyCode.Trim()),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value.Status;
+                _emailEnrollChallenge = null;
+                _emailVerifyCode = string.Empty;
+                if (result.Value.RecoveryCodes is { Count: > 0 })
+                {
+                    _newlyIssuedRecoveryCodes = result.Value.RecoveryCodes;
+                }
+
+                _statusMessage = "Email MFA is now enabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Invalid email verification code.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisableEmailAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_emailDisablePassword))
+        {
+            _errorMessage = "Enter your current password to disable Email MFA.";
+            return;
+        }
+
+        var password = _emailDisablePassword;
+        _emailDisablePassword = string.Empty;
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.DisableEmailAsync(
+                new DisableMfaMethodRequest(password),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+                _statusMessage = "Email MFA has been disabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not disable Email MFA.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task BeginSmsEnrollmentAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_smsPhoneNumber))
+        {
+            _errorMessage = "Enter a valid mobile phone number in E.164 format (e.g. +14055550199).";
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.BeginSmsEnrollmentAsync(
+                new BeginSmsMfaEnrollmentRequest(_smsPhoneNumber.Trim()),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _smsEnrollChallenge = result.Value;
+                _smsVerifyCode = string.Empty;
+                _statusMessage = $"Verification code texted to {result.Value.MaskedDestination}.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not send SMS verification code.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CancelSmsEnrollment()
+    {
+        _smsEnrollChallenge = null;
+        _smsVerifyCode = string.Empty;
+        ClearFeedback();
+    }
+
+    private async Task VerifySmsEnrollmentAsync()
+    {
+        ClearFeedback();
+        if (_smsEnrollChallenge is null || string.IsNullOrWhiteSpace(_smsVerifyCode))
+        {
+            _errorMessage = "Enter the 6-digit code sent via SMS.";
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.VerifySmsEnrollmentAsync(
+                new VerifyEnrollmentChallengeRequest(_smsEnrollChallenge.ChallengeToken, _smsVerifyCode.Trim()),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value.Status;
+                _smsEnrollChallenge = null;
+                _smsVerifyCode = string.Empty;
+                _smsPhoneNumber = string.Empty;
+                if (result.Value.RecoveryCodes is { Count: > 0 })
+                {
+                    _newlyIssuedRecoveryCodes = result.Value.RecoveryCodes;
+                }
+
+                _statusMessage = "SMS MFA is now enabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Invalid SMS verification code.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DisableSmsAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_smsDisablePassword))
+        {
+            _errorMessage = "Enter your current password to disable SMS MFA.";
+            return;
+        }
+
+        var password = _smsDisablePassword;
+        _smsDisablePassword = string.Empty;
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.DisableSmsAsync(
+                new DisableMfaMethodRequest(password),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+                _statusMessage = "SMS MFA has been disabled.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not disable SMS MFA.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RegenerateRecoveryCodesAsync()
+    {
+        ClearFeedback();
+        if (string.IsNullOrWhiteSpace(_recoveryRegeneratePassword))
+        {
+            _errorMessage = "Enter your current password to regenerate recovery codes.";
+            return;
+        }
+
+        var password = _recoveryRegeneratePassword;
+        _recoveryRegeneratePassword = string.Empty;
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.RegenerateRecoveryCodesAsync(
+                new RegenerateRecoveryCodesRequest(password),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _newlyIssuedRecoveryCodes = result.Value.RecoveryCodes;
+                var refreshed = await MfaService.GetStatusAsync(_cts.Token);
+                if (refreshed.Succeeded && refreshed.Value is not null)
+                {
+                    _status = refreshed.Value;
+                }
+
+                _statusMessage = "New recovery codes generated. Previous recovery codes are no longer valid.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not regenerate recovery codes.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task OptOutSmsAsync()
+    {
+        ClearFeedback();
+        if (_status?.SmsEnabled == true && string.IsNullOrWhiteSpace(_smsOptOutPassword))
+        {
+            _errorMessage = "Enter your current password to opt out while SMS MFA is active.";
+            return;
+        }
+
+        var password = string.IsNullOrWhiteSpace(_smsOptOutPassword) ? null : _smsOptOutPassword;
+        _smsOptOutPassword = string.Empty;
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.UpdateSmsOptOutAsync(
+                new UpdateSmsOptOutRequest(SmsOptOut: true, CurrentPassword: password),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+                _smsEnrollChallenge = null;
+                _smsVerifyCode = string.Empty;
+                _statusMessage = "You have opted out of all SMS MFA codes and transactional SMS notifications.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not update SMS opt-out preference.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task OptInSmsAsync()
+    {
+        ClearFeedback();
+        _isBusy = true;
+        try
+        {
+            var result = await MfaService.UpdateSmsOptOutAsync(
+                new UpdateSmsOptOutRequest(SmsOptOut: false, CurrentPassword: null),
+                _cts.Token);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _status = result.Value;
+                _statusMessage = "SMS notifications and optional SMS MFA enrollment are now allowed for your account.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Could not opt back in to SMS messages.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string GetSmsStatusLabel()
+    {
+        if (_status is null)
+        {
+            return "Not Enabled";
+        }
+
+        if (_status.SmsOptOut)
+        {
+            return "Disabled by SMS Opt-Out";
+        }
+
+        return _status.SmsEnabled ? "Enabled" : "Not Enabled";
+    }
+
+    private string GetSmsStatusPillClass()
+    {
+        if (_status is null)
+        {
+            return "mfa-pill mfa-pill--muted";
+        }
+
+        if (_status.SmsOptOut)
+        {
+            return "mfa-pill mfa-pill--warn";
+        }
+
+        return _status.SmsEnabled ? "mfa-pill mfa-pill--enabled" : "mfa-pill mfa-pill--muted";
+    }
+}

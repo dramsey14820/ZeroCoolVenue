@@ -2,21 +2,91 @@
 @inject IAuthService AuthService
 @inject ITenantThemeService TenantThemeService
 @inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
 
 <section class="auth-page" aria-labelledby="login-heading">
     <div class="auth-card">
         <header class="auth-header">
-            <p class="auth-eyebrow">Client &amp; Venue Portal</p>
-            <h1 id="login-heading">Sign In</h1>
-            <p class="auth-lead">Access your event inquiries, private tour bookings, and reservation details.</p>
+            <p class="auth-eyebrow">@(_isMfaStep ? "Two-Step Verification" : "Client & Venue Portal")</p>
+            <h1 id="login-heading">@(_isMfaStep ? "Verify Your Sign-In" : "Sign In")</h1>
+            <p class="auth-lead">
+                @if (_isMfaStep)
+                {
+                    @GetMfaLeadText()
+                }
+                else
+                {
+                    <text>Access your event inquiries, private tour bookings, and reservation details.</text>
+                }
+            </p>
         </header>
 
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
         {
-            <p class="auth-error" role="alert">@_errorMessage</p>
+            <p class="auth-error" role="alert" data-testid="login-error">@_errorMessage</p>
         }
 
-        @if (Input is not null)
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="auth-status" role="status" data-testid="login-mfa-status">@_statusMessage</p>
+        }
+
+        @if (_isMfaStep && MfaInput is not null)
+        {
+            <EditForm Model="MfaInput" FormName="login-mfa" OnSubmit="HandleMfaSubmitAsync" method="post" class="auth-form" data-testid="login-mfa-form">
+                <input type="hidden" name="MfaInput.ChallengeToken" value="@MfaInput.ChallengeToken" />
+                <input type="hidden" name="MfaInput.AvailableMethodsCsv" value="@MfaInput.AvailableMethodsCsv" />
+                <input type="hidden" name="MfaInput.MaskedEmail" value="@MfaInput.MaskedEmail" />
+                <input type="hidden" name="MfaInput.MaskedPhoneNumber" value="@MfaInput.MaskedPhoneNumber" />
+                <input type="hidden" name="MfaInput.ReturnUrl" value="@MfaInput.ReturnUrl" />
+
+                <div class="auth-field">
+                    <label for="mfa-method">Verification Method</label>
+                    <InputSelect id="mfa-method" @bind-Value="MfaInput.SelectedMethod" class="auth-select" data-testid="mfa-method-select">
+                        @foreach (var method in AvailableMfaMethods)
+                        {
+                            <option value="@method">@FormatMethodLabel(method)</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="auth-field">
+                    <label for="mfa-code">Verification or Recovery Code</label>
+                    <InputText id="mfa-code"
+                               @bind-Value="MfaInput.Code"
+                               type="text"
+                               autocomplete="one-time-code"
+                               placeholder="Enter 6-digit code or recovery code"
+                               data-testid="mfa-code-input" />
+                </div>
+
+                <button type="submit"
+                        name="MfaInput.Action"
+                        value="verify"
+                        @onclick="SelectVerifyAction"
+                        class="btn-luxury auth-submit"
+                        data-testid="mfa-verify-submit">
+                    Verify &amp; Sign In
+                </button>
+
+                @if (SupportsCodeDispatch)
+                {
+                    <button type="submit"
+                            name="MfaInput.Action"
+                            value="send"
+                            @onclick="SelectSendAction"
+                            class="btn-luxury btn-luxury--outline auth-submit"
+                            data-testid="mfa-send-code-button">
+                        Send / Resend Verification Code
+                    </button>
+                }
+            </EditForm>
+
+            <p class="auth-footer">
+                Need to switch accounts? <a href="@StartOverHref" data-testid="mfa-start-over-link">Back to sign in</a>
+            </p>
+        }
+        else if (Input is not null)
         {
             <EditForm Model="Input" FormName="login" OnValidSubmit="HandleLoginAsync" method="post" class="auth-form">
                 <DataAnnotationsValidator />
@@ -39,11 +109,11 @@
 
                 <button type="submit" class="btn-luxury auth-submit">Sign In</button>
             </EditForm>
-        }
 
-        <p class="auth-footer">
-            Need an account? <a href="@RegisterHref">Create a customer account</a>
-        </p>
+            <p class="auth-footer">
+                Need an account? <a href="@RegisterHref">Create a customer account</a>
+            </p>
+        }
     </div>
 </section>
 
@@ -51,18 +121,53 @@
     [SupplyParameterFromForm(FormName = "login")]
     private LoginInput? Input { get; set; }
 
+    [SupplyParameterFromForm(FormName = "login-mfa")]
+    private MfaChallengeInput? MfaInput { get; set; }
+
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
     private string? ReturnUrl { get; set; }
 
     [SupplyParameterFromQuery(Name = "email")]
     private string? PrefillEmail { get; set; }
 
+    private bool _isMfaStep;
     private string? _errorMessage;
+    private string? _statusMessage;
+
+    private IMfaService? MfaService =>
+        ServiceProvider.GetService(typeof(IMfaService)) as IMfaService;
 
     private string RegisterHref =>
         string.IsNullOrWhiteSpace(ReturnUrl)
             ? "/register"
             : $"/register?ReturnUrl={Uri.EscapeDataString(ReturnUrl)}";
+
+    private string StartOverHref =>
+        string.IsNullOrWhiteSpace(EffectiveReturnUrl)
+            ? "/login"
+            : $"/login?ReturnUrl={Uri.EscapeDataString(EffectiveReturnUrl)}";
+
+    private string? EffectiveReturnUrl =>
+        !string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrl : MfaInput?.ReturnUrl;
+
+    private IReadOnlyList<string> AvailableMfaMethods
+    {
+        get
+        {
+            if (MfaInput is null || string.IsNullOrWhiteSpace(MfaInput.AvailableMethodsCsv))
+            {
+                return [MfaMethods.Authenticator, MfaMethods.RecoveryCode];
+            }
+
+            return MfaInput.AvailableMethodsCsv
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+    }
+
+    private bool SupportsCodeDispatch =>
+        AvailableMfaMethods.Any(m =>
+            string.Equals(m, MfaMethods.Email, StringComparison.Ordinal)
+            || string.Equals(m, MfaMethods.Sms, StringComparison.Ordinal));
 
     protected override void OnInitialized()
     {
@@ -72,11 +177,39 @@
         {
             Input.Email = PrefillEmail.Trim();
         }
+
+        if (MfaInput is not null && !string.IsNullOrWhiteSpace(MfaInput.ChallengeToken))
+        {
+            _isMfaStep = true;
+            if (string.IsNullOrWhiteSpace(MfaInput.SelectedMethod))
+            {
+                MfaInput.SelectedMethod = AvailableMfaMethods.FirstOrDefault() ?? MfaMethods.Authenticator;
+            }
+        }
+    }
+
+    private void SelectVerifyAction()
+    {
+        if (MfaInput is not null)
+        {
+            MfaInput.Action = "verify";
+        }
+    }
+
+    private void SelectSendAction()
+    {
+        if (MfaInput is not null)
+        {
+            MfaInput.Action = "send";
+        }
     }
 
     private async Task HandleLoginAsync()
     {
         Input ??= new LoginInput();
+        _errorMessage = null;
+        _statusMessage = null;
+
         var result = await AuthService.LoginAsync(
             new LoginRequest(Input.Email, Input.Password, Input.RememberMe),
             CancellationToken.None);
@@ -87,17 +220,168 @@
             return;
         }
 
+        if (result.RequiresMfa && !string.IsNullOrWhiteSpace(result.MfaChallengeToken))
+        {
+            var methods = result.AvailableMfaMethods is { Count: > 0 }
+                ? result.AvailableMfaMethods
+                : [result.DefaultMfaMethod ?? MfaMethods.Authenticator];
+
+            var selectedMethod = !string.IsNullOrWhiteSpace(result.DefaultMfaMethod)
+                ? result.DefaultMfaMethod
+                : methods[0];
+
+            MfaInput = new MfaChallengeInput
+            {
+                ChallengeToken = result.MfaChallengeToken,
+                SelectedMethod = selectedMethod,
+                AvailableMethodsCsv = string.Join(",", methods),
+                MaskedEmail = result.MfaMaskedEmail,
+                MaskedPhoneNumber = result.MfaMaskedPhoneNumber,
+                ReturnUrl = ReturnUrl,
+                Action = "verify"
+            };
+            _isMfaStep = true;
+            Input.Password = string.Empty;
+
+            if (string.Equals(selectedMethod, MfaMethods.Email, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(result.MfaMaskedEmail))
+            {
+                _statusMessage = $"A verification code was sent to {result.MfaMaskedEmail}.";
+            }
+            else if (string.Equals(selectedMethod, MfaMethods.Sms, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(result.MfaMaskedPhoneNumber))
+            {
+                _statusMessage = $"A verification code was sent via SMS to {result.MfaMaskedPhoneNumber}.";
+            }
+
+            return;
+        }
+
+        await NavigateAfterSignInAsync(result.User?.Roles, ReturnUrl);
+    }
+
+    private async Task HandleMfaSubmitAsync()
+    {
+        _errorMessage = null;
+        _statusMessage = null;
+
+        if (MfaInput is null || string.IsNullOrWhiteSpace(MfaInput.ChallengeToken))
+        {
+            _isMfaStep = false;
+            _errorMessage = "Your verification session expired. Please sign in again.";
+            return;
+        }
+
+        _isMfaStep = true;
+        var mfaService = MfaService;
+        if (mfaService is null)
+        {
+            _errorMessage = "Multi-factor verification service is unavailable.";
+            return;
+        }
+
+        var selectedMethod = string.IsNullOrWhiteSpace(MfaInput.SelectedMethod)
+            ? AvailableMfaMethods.FirstOrDefault() ?? MfaMethods.Authenticator
+            : MfaInput.SelectedMethod.Trim();
+
+        if (string.Equals(MfaInput.Action, "send", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.Equals(selectedMethod, MfaMethods.Email, StringComparison.Ordinal)
+                && !string.Equals(selectedMethod, MfaMethods.Sms, StringComparison.Ordinal))
+            {
+                _errorMessage = "Select Email or SMS to send a verification code.";
+                return;
+            }
+
+            var sendResult = await mfaService.SendLoginChallengeCodeAsync(
+                new SendLoginMfaChallengeRequest(MfaInput.ChallengeToken, selectedMethod),
+                CancellationToken.None);
+
+            if (sendResult.Succeeded && sendResult.Value is not null)
+            {
+                MfaInput.Code = string.Empty;
+                _statusMessage = $"A verification code was sent to {sendResult.Value.MaskedDestination}.";
+            }
+            else
+            {
+                _errorMessage = sendResult.ErrorMessage ?? "Could not send verification code.";
+            }
+
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(MfaInput.Code))
+        {
+            _errorMessage = "Please enter your verification code.";
+            return;
+        }
+
+        var verifyResult = await mfaService.VerifyLoginChallengeAsync(
+            new VerifyLoginMfaChallengeRequest(
+                MfaInput.ChallengeToken,
+                selectedMethod,
+                MfaInput.Code.Trim()),
+            CancellationToken.None);
+
+        if (!verifyResult.Succeeded)
+        {
+            MfaInput.Code = string.Empty;
+            _errorMessage = verifyResult.ErrorMessage ?? "Invalid verification code.";
+            return;
+        }
+
+        await NavigateAfterSignInAsync(verifyResult.User?.Roles, EffectiveReturnUrl);
+    }
+
+    private async Task NavigateAfterSignInAsync(
+        IReadOnlyCollection<string>? roles,
+        string? returnUrl)
+    {
         var theme = await TenantThemeService.GetCurrentThemeAsync(CancellationToken.None);
         var allowSuperAdminRoute = theme?.IsPlatformRoot == true
             || AuthNavigationHelper.IsLocalHostUri(NavigationManager.Uri);
 
         var targetPath = AuthNavigationHelper.ResolvePostLoginPath(
-            result.User?.Roles,
-            ReturnUrl,
+            roles,
+            returnUrl,
             allowSuperAdminRoute);
 
         NavigationManager.NavigateTo(targetPath);
     }
+
+    private string GetMfaLeadText()
+    {
+        var method = MfaInput?.SelectedMethod;
+        if (string.Equals(method, MfaMethods.Email, StringComparison.Ordinal)
+            && !string.IsNullOrWhiteSpace(MfaInput?.MaskedEmail))
+        {
+            return $"Enter the 6-digit verification code sent to {MfaInput.MaskedEmail}, or choose another method below.";
+        }
+
+        if (string.Equals(method, MfaMethods.Sms, StringComparison.Ordinal)
+            && !string.IsNullOrWhiteSpace(MfaInput?.MaskedPhoneNumber))
+        {
+            return $"Enter the 6-digit SMS code sent to {MfaInput.MaskedPhoneNumber}, or choose another method below.";
+        }
+
+        if (string.Equals(method, MfaMethods.RecoveryCode, StringComparison.Ordinal))
+        {
+            return "Enter one of your single-use recovery codes to complete sign-in.";
+        }
+
+        return "Enter the 6-digit code from your authenticator app, or switch to another verification method.";
+    }
+
+    private string FormatMethodLabel(string method) => method switch
+    {
+        MfaMethods.Authenticator => "Authenticator App (6-digit code)",
+        MfaMethods.Email when !string.IsNullOrWhiteSpace(MfaInput?.MaskedEmail) => $"Email ({MfaInput.MaskedEmail})",
+        MfaMethods.Email => "Email Verification Code",
+        MfaMethods.Sms when !string.IsNullOrWhiteSpace(MfaInput?.MaskedPhoneNumber) => $"SMS ({MfaInput.MaskedPhoneNumber})",
+        MfaMethods.Sms => "SMS Text Code",
+        MfaMethods.RecoveryCode => "Single-Use Recovery Code",
+        _ => method
+    };
 
     private sealed class LoginInput
     {
@@ -109,5 +393,24 @@
         public string Password { get; set; } = string.Empty;
 
         public bool RememberMe { get; set; }
+    }
+
+    private sealed class MfaChallengeInput
+    {
+        public string ChallengeToken { get; set; } = string.Empty;
+
+        public string SelectedMethod { get; set; } = MfaMethods.Authenticator;
+
+        public string AvailableMethodsCsv { get; set; } = string.Empty;
+
+        public string? MaskedEmail { get; set; }
+
+        public string? MaskedPhoneNumber { get; set; }
+
+        public string? ReturnUrl { get; set; }
+
+        public string Code { get; set; } = string.Empty;
+
+        public string Action { get; set; } = "verify";
     }
 }

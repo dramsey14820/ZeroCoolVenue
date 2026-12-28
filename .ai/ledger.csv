@@ -585,3 +585,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T09:49:00,slice-104,Stage2,gemini-high,0,0,0,slice:Logic;risk:High;mfa-core-totp-email-sms-optout
 2026-12-28T10:00:00,slice-104,Implement,gemini-high,0,0,0,slice:Logic;totp-qr-svg-mfa-service-platform-notifications-sms-optout
 2026-12-28T10:07:00,slice-104,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-optimistic-concurrency-totp-recovery-replay-guard-host-boundary-verified
+2026-12-28T10:22:45,slice-105,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T10:23:27,slice-105,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T10:25:42,slice-105,Tests,qwen2.5-coder:7b,3889,3072,105.8,slice:UI
+2026-12-28T10:39:08,slice-105,Review,qwen3:8b,8145,1024,76.9,slice:UI
+2026-12-28T10:41:09,slice-105,Review,qwen3:8b,12192,1024,80.8,slice:UI
+2026-12-28T10:20:00,slice-105,Stage2,frontier,0,0,0,slice:UI;risk:High;account-security-mfa-ui-and-ssr-two-step-login
+2026-12-28T10:28:00,slice-105,Implement,frontier,0,0,0,slice:UI;account-security-page-login-ssr-mfa-platform-and-tenant-routing
+2026-12-28T10:42:00,slice-105,ReviewPass2,frontier,0,0,0,pass2-audit:PASS-open-redirect-guard-password-hygiene-auth-boundary-600-tests-green

@@ -145,6 +145,7 @@ public sealed class LanguageResolutionMiddleware
         || path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/portal", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/account", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/register", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)

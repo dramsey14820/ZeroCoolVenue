@@ -92,6 +92,7 @@ public sealed class TenantResolutionMiddleware
         || path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/access-denied", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/account", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/register-venue", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/register-vendor", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/vendor", StringComparison.OrdinalIgnoreCase)

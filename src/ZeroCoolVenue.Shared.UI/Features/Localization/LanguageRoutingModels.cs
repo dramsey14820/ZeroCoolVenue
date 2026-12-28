@@ -74,6 +74,7 @@ public static class LocalizationPathHelper
         "/admin",
         "/superadmin",
         "/portal",
+        "/account",
         "/login",
         "/register",
         "/logout",
