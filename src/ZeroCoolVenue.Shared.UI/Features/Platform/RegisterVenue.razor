@@ -1,0 +1,187 @@
+@page "/register-venue"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@inject IVenueSelfRegistrationService VenueSelfRegistrationService
+
+<PageTitle>Register Your Venue | ZeroCoolVenue</PageTitle>
+<HeadContent>
+    <meta name="description" content="Launch your branded venue website, private tour scheduling, online payments, and vendor marketplace in minutes on ZeroCoolVenue." />
+</HeadContent>
+
+<section class="register-venue" aria-labelledby="register-venue-heading">
+    <div class="register-venue__shell">
+        <header class="register-venue__hero" data-testid="register-venue-hero">
+            <p class="register-venue__eyebrow">Venue Self-Registration</p>
+            <h1 id="register-venue-heading">Launch Your Branded Venue Workspace</h1>
+            <p class="register-venue__lead">
+                Create your venue account to activate your instant subdomain, customize your branding and packages in private Draft mode, and publish when you are ready.
+            </p>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="register-venue__banner register-venue__banner--error" role="alert">@_errorMessage</p>
+        }
+
+        @if (_created is not null)
+        {
+            <section class="register-venue__confirmation" data-testid="venue-registration-success" role="status" aria-labelledby="venue-created-heading">
+                <p class="register-venue__eyebrow">Venue Ready</p>
+                <h2 id="venue-created-heading">@_created.VenueName Is Ready to Customize</h2>
+                <p class="register-venue__lead">
+                    Your workspace is active on your ZeroCoolVenue subdomain and starts in <strong>Draft</strong> mode so visitors won&apos;t see an unfinished site until you click Publish.
+                </p>
+
+                <dl class="register-venue__summary">
+                    <div class="register-venue__summary-row">
+                        <dt>Subdomain</dt>
+                        <dd data-testid="registered-subdomain">@_created.SubdomainHost</dd>
+                    </div>
+                    <div class="register-venue__summary-row">
+                        <dt>Site Status</dt>
+                        <dd data-testid="registered-site-status">@(_created.IsSitePublished ? "Published" : "Draft (Unpublished)")</dd>
+                    </div>
+                    <div class="register-venue__summary-row">
+                        <dt>Owner Login</dt>
+                        <dd>@_created.OwnerEmail</dd>
+                    </div>
+                    <div class="register-venue__summary-row">
+                        <dt>Subscription</dt>
+                        <dd data-testid="registered-subscription-status">
+                            @_created.Subscription.Status &middot; @_created.Subscription.PlanCode
+                            (through @_created.Subscription.CurrentPeriodEndUtc.ToString("MMM d, yyyy", CultureInfo.InvariantCulture))
+                        </dd>
+                    </div>
+                </dl>
+
+                <div class="register-venue__actions">
+                    <a class="btn-luxury" href="@_created.AdminUrl" data-testid="registered-admin-link">Open Venue Admin Studio</a>
+                    <a class="btn-luxury btn-luxury--outline" href="/login">Sign In on This Host</a>
+                </div>
+            </section>
+        }
+        else
+        {
+            <article class="register-venue__card">
+                <EditForm Model="_input" OnValidSubmit="HandleRegisterAsync" class="register-venue__form">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <section class="register-venue__section" aria-labelledby="venue-identity-heading">
+                        <h2 id="venue-identity-heading">1. Venue Profile &amp; Subdomain</h2>
+
+                        <div class="register-venue__grid">
+                            <label class="register-venue__field register-venue__field--full">
+                                <span>Venue Name *</span>
+                                <input id="venue-name"
+                                       type="text"
+                                       maxlength="200"
+                                       value="@_input.VenueName"
+                                       placeholder="Emerald Gardens Estate"
+                                       @oninput="HandleVenueNameInput" />
+                            </label>
+
+                            <div class="register-venue__field register-venue__field--full">
+                                <label for="venue-slug">Preferred Subdomain Slug *</label>
+                                <div class="register-venue__slug-row">
+                                    <InputText id="venue-slug"
+                                               @bind-Value="_input.Slug"
+                                               placeholder="emerald-gardens"
+                                               @oninput="HandleManualSlugInput" />
+                                    <button type="button"
+                                            class="btn-luxury btn-luxury--outline"
+                                            disabled="@_isCheckingSlug"
+                                            data-testid="check-slug-btn"
+                                            @onclick="HandleCheckSlugAsync">
+                                        @(_isCheckingSlug ? "Checking..." : "Check Availability")
+                                    </button>
+                                </div>
+                                <span class="register-venue__hint">
+                                    Your venue will launch immediately at <strong>@(string.IsNullOrWhiteSpace(_input.Slug) ? "your-venue" : _input.Slug.Trim().ToLowerInvariant()).zerocoolvenue.com</strong> (you can connect a custom domain anytime).
+                                </span>
+                                @if (_slugAvailability is not null)
+                                {
+                                    <p class="register-venue__slug-status @(_slugAvailability.IsAvailable ? "register-venue__slug-status--ok" : "register-venue__slug-status--taken")"
+                                       data-testid="slug-availability-status"
+                                       role="status">
+                                        @if (_slugAvailability.IsAvailable)
+                                        {
+                                            <span><strong>@_slugAvailability.SubdomainHost</strong> is available!</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@(_slugAvailability.Reason ?? "Subdomain is unavailable.")</span>
+                                        }
+                                    </p>
+                                }
+                            </div>
+
+                            <label class="register-venue__field">
+                                <span>IANA Timezone *</span>
+                                <TimeZoneSelect Id="venue-timezone" @bind-Value="_input.TimeZoneId" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Public Contact Phone</span>
+                                <InputText id="venue-phone" @bind-Value="_input.ContactPhone" placeholder="(405) 555-0190" autocomplete="tel" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Public Contact Email (Optional)</span>
+                                <InputText id="venue-contact-email" @bind-Value="_input.ContactEmail" type="email" placeholder="events@emeraldgardens.com" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Street Address</span>
+                                <InputText id="venue-address" @bind-Value="_input.AddressLine" placeholder="450 Conservatory Way" />
+                            </label>
+
+                            <label class="register-venue__field register-venue__field--full">
+                                <span>City, State &amp; ZIP</span>
+                                <InputText id="venue-city-state" @bind-Value="_input.CityStateZip" placeholder="Oklahoma City, OK 73102" />
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="register-venue__section" aria-labelledby="owner-account-heading">
+                        <h2 id="owner-account-heading">2. Primary Venue Owner Account</h2>
+
+                        <div class="register-venue__grid">
+                            <label class="register-venue__field">
+                                <span>Owner Full Name *</span>
+                                <InputText id="owner-full-name" @bind-Value="_input.OwnerFullName" placeholder="Taylor Brooks" autocomplete="name" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Owner Login Email *</span>
+                                <InputText id="owner-email" @bind-Value="_input.OwnerEmail" type="email" placeholder="taylor@emeraldgardens.com" autocomplete="email" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Password (Min 8 Characters) *</span>
+                                <InputText id="owner-password" @bind-Value="_input.Password" type="password" autocomplete="new-password" />
+                            </label>
+
+                            <label class="register-venue__field">
+                                <span>Confirm Password *</span>
+                                <InputText id="owner-confirm-password" @bind-Value="_input.ConfirmPassword" type="password" autocomplete="new-password" />
+                            </label>
+                        </div>
+                    </section>
+
+                    <label class="register-venue__terms">
+                        <InputCheckbox id="venue-accept-terms" @bind-Value="_input.AcceptedTerms" />
+                        <span>I agree to the ZeroCoolVenue platform terms and understand my new venue starts in private Draft mode on a Trial subscription until published.</span>
+                    </label>
+
+                    <div class="register-venue__actions">
+                        <button type="submit" class="btn-luxury" disabled="@_isSubmitting" data-testid="register-venue-submit">
+                            @(_isSubmitting ? "Creating Your Venue..." : "Create Venue Workspace")
+                        </button>
+                        <a class="btn-luxury btn-luxury--outline" href="/login">Already Registered? Sign In</a>
+                    </div>
+                </EditForm>
+            </article>
+        }
+    </div>
+</section>

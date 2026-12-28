@@ -46,7 +46,7 @@ public sealed class TenantResolutionMiddleware
             return;
         }
 
-        if (!hostResolver.IsLocalHost(host) && IsSuperAdminPath(path))
+        if (!hostResolver.IsLocalHost(host) && (IsSuperAdminPath(path) || IsPlatformOnlyRegistrationPath(path)))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -81,14 +81,22 @@ public sealed class TenantResolutionMiddleware
         path.StartsWithSegments("/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/superadmin", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsPlatformOnlyRegistrationPath(PathString path) =>
+        path.StartsWithSegments("/register-venue", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/platform/register-venue", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/platform/slug-availability", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsAllowedPlatformRootPath(PathString path) =>
         !path.HasValue
         || string.Equals(path.Value, "/", StringComparison.Ordinal)
         || path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/logout", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/access-denied", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/register-venue", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/platform/register-venue", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/platform/slug-availability", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/superadmin", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/uploads", StringComparison.OrdinalIgnoreCase)

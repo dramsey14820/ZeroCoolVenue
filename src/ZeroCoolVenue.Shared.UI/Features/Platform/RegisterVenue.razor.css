@@ -1,0 +1,211 @@
+.register-venue {
+  padding: var(--space-xl) var(--space-md) calc(var(--space-xl) * 1.5);
+  background: var(--brand-secondary);
+}
+
+.register-venue__shell {
+  width: min(56rem, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.register-venue__hero {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.register-venue__eyebrow {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-accent);
+}
+
+.register-venue__hero h1,
+.register-venue__confirmation h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--brand-primary);
+}
+
+.register-venue__lead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--brand-text-soft);
+}
+
+.register-venue__banner {
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.55);
+  font-weight: 500;
+}
+
+.register-venue__banner--error {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 32%, transparent);
+}
+
+.register-venue__card,
+.register-venue__confirmation {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+  box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--brand-text) 5%, transparent);
+}
+
+.register-venue__form,
+.register-venue__section {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.register-venue__section h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.register-venue__grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.register-venue__field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.register-venue__field span,
+.register-venue__field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.register-venue__field input,
+.register-venue__field ::deep input,
+.register-venue__field ::deep select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-text) 16%, transparent);
+  background: var(--section-about-bg);
+  color: var(--brand-text);
+  font: inherit;
+}
+
+.register-venue__slug-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: stretch;
+}
+
+.register-venue__slug-row ::deep input {
+  flex: 1 1 14rem;
+}
+
+.register-venue__hint {
+  font-size: 0.86rem;
+  color: var(--brand-text-soft);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.register-venue__slug-status {
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.4);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.register-venue__slug-status--ok {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--section-about-bg));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 28%, transparent);
+}
+
+.register-venue__slug-status--taken {
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--section-about-bg));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 28%, transparent);
+}
+
+.register-venue__terms {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--brand-text-soft);
+  cursor: pointer;
+}
+
+.register-venue__summary {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.55);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.register-venue__summary-row {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.register-venue__summary-row dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.register-venue__summary-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.register-venue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+@media (min-width: 720px) {
+  .register-venue__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .register-venue__field--full {
+    grid-column: 1 / -1;
+  }
+
+  .register-venue__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
