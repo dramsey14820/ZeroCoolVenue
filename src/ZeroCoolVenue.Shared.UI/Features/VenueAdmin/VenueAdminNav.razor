@@ -82,7 +82,13 @@
     <NavLink href="@AdminHref("/admin/payments")">Payments</NavLink>
     <NavLink href="@AdminHref("/admin/calendar")">Calendar Sync</NavLink>
     <NavLink href="@AdminHref("/admin/notifications")">Email &amp; SMS</NavLink>
+    @if (HasSitePublishingService)
+    {
+        <NavLink href="@AdminHref("/admin/versions")">Draft &amp; Versions</NavLink>
+    }
 </nav>
+
+<SitePublishingToolbar VersionsHref="@AdminHref("/admin/versions")" />
 
 @code {
     private AdminVenueContextState? _contextState;
@@ -99,6 +105,9 @@
         _contextState?.CurrentVenue is not null
         && ZeroCoolVenue.Shared.UI.Features.Auth.VenueMembershipRoles.IsOwner(_contextState.CurrentVenue.Role)
         && ServiceProvider.GetService(typeof(ISelfServeLocationService)) is ISelfServeLocationService { IsSelfServeEnabled: true };
+
+    private bool HasSitePublishingService =>
+        ServiceProvider.GetService(typeof(ISitePublishingService)) is not null;
 
     protected override async Task OnInitializedAsync()
     {

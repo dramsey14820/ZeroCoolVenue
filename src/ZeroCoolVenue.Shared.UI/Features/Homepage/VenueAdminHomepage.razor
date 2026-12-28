@@ -43,6 +43,16 @@
                                  OnSelectCulture="HandleSelectCultureAsync" />
 
         <div hidden="@(!IsEnglishActive)">
+            @if (_sitePublishingService is not null)
+            {
+                <label class="draft-mode-toggle" data-testid="homepage-save-as-draft-label">
+                    <input type="checkbox"
+                           data-testid="homepage-save-as-draft-toggle"
+                           @bind="_saveAsDraft" />
+                    <span>Save as Draft (preview before publishing live)</span>
+                </label>
+            }
+
             <HomePageEditorPanel InitialHomePage="_homePage"
                                  MediaLibrary="_mediaLibrary"
                                  OnSaveAsync="HandleSaveHomePageAsync"
@@ -67,6 +77,8 @@
     private string? _loadError;
 
     private ILocalizationService? _localizationService;
+    private ISitePublishingService? _sitePublishingService;
+    private bool _saveAsDraft;
     private IReadOnlyList<ContentTranslationStatusDto> _translationStatuses = [];
     private string _activeCultureCode = LocalizationDefaults.DefaultCultureCode;
     private readonly Dictionary<string, HomePageTranslationEditorModel> _translationEditors = new(StringComparer.OrdinalIgnoreCase);
@@ -94,6 +106,7 @@
     protected override async Task OnInitializedAsync()
     {
         _localizationService = ServiceProvider.GetService(typeof(ILocalizationService)) as ILocalizationService;
+        _sitePublishingService = ServiceProvider.GetService(typeof(ISitePublishingService)) as ISitePublishingService;
         var homeResult = await HomePageService.GetAdminHomePageAsync(CancellationToken.None);
         if (homeResult.Succeeded && homeResult.Value is not null)
         {
@@ -223,6 +236,27 @@
         UpdateHomePageRequest request,
         CancellationToken cancellationToken)
     {
+        if (_saveAsDraft && _sitePublishingService is not null && _homePage is not null)
+        {
+            var draftResult = await _sitePublishingService.SaveDraftAsync(
+                new SaveSiteDraftRequest(HomePageStyle: request.Style, HomePageContent: request.Content),
+                cancellationToken);
+
+            if (!draftResult.Succeeded || draftResult.Value is null)
+            {
+                return HomePageResult.Fail<HomePageResponse>(
+                    draftResult.StatusCode,
+                    draftResult.ErrorMessage ?? "Unable to save homepage draft.");
+            }
+
+            _homePage = _homePage with
+            {
+                Style = draftResult.Value.Payload.Style,
+                Content = draftResult.Value.Payload.HomePageContent
+            };
+            return HomePageResult.Ok(_homePage);
+        }
+
         var result = await HomePageService.UpdateHomePageAsync(request, cancellationToken);
         if (result is { Succeeded: true, Value: not null })
         {

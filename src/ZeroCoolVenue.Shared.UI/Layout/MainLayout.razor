@@ -101,7 +101,18 @@ else
                     FooterVariant="@_theme?.FooterVariant"
                     UrlPrefix="@CurrentUrlPrefix" />
 
-        @if (_isPreviewMode)
+        @if (IsSiteDraftPreviewActive)
+        {
+            <div class="nav-preview-banner" role="status" data-testid="site-preview-banner">
+                <span>Previewing unpublished site draft — visible only to authorized venue admins</span>
+                <div class="nav-preview-banner__actions">
+                    <a href="/admin/versions">Publish / Versions</a>
+                    <a href="/admin/design">Design Studio</a>
+                    <a href="/?preview=false">Exit Preview</a>
+                </div>
+            </div>
+        }
+        else if (_isPreviewMode)
         {
             <div class="nav-preview-banner" role="status" data-testid="nav-preview-banner">
                 <span>Previewing unpublished navigation draft</span>
@@ -158,6 +169,12 @@ else
 
     private ILanguageContext? LanguageContext =>
         ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private ISitePreviewContext? SitePreviewContext =>
+        ServiceProvider.GetService(typeof(ISitePreviewContext)) as ISitePreviewContext;
+
+    private bool IsSiteDraftPreviewActive =>
+        SitePreviewContext is { IsPreviewActive: true, HasDraft: true };
 
     private string CurrentUrlPrefix => LanguageContext?.CurrentUrlPrefix ?? string.Empty;
 

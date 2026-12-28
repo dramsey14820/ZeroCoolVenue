@@ -1,0 +1,378 @@
+@page "/admin/versions"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject ISitePublishingService SitePublishingService
+
+<PageTitle>Venue Admin | Draft &amp; Version History</PageTitle>
+
+<section class="versions-page" aria-labelledby="versions-heading">
+    <header class="versions-header" data-testid="venue-admin-versions-hero">
+        <div class="versions-header__intro">
+            <p class="eyebrow">Venue Administration</p>
+            <h1 id="versions-heading">Site Draft &amp; Version History</h1>
+            <p class="versions-subtitle">
+                Preview unpublished site drafts, publish when ready, and restore any of the last 10 published versions non-destructively.
+            </p>
+        </div>
+        <div class="versions-header__actions">
+            <a class="btn-luxury btn-luxury--gold" href="/?preview=true" target="_blank" rel="noopener noreferrer" data-testid="versions-preview-link">
+                Preview Draft Site
+            </a>
+            <a class="btn-luxury btn-luxury--outline" href="/admin">Back to Admin</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="versions-banner versions-banner--success" role="status" data-testid="versions-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="versions-banner versions-banner--error" role="alert" data-testid="versions-error-banner">@_errorMessage</p>
+    }
+
+    @if (_status is not null)
+    {
+        <section class="versions-panel" aria-labelledby="draft-state-heading">
+            <div class="versions-panel__head">
+                <div>
+                    <h2 id="draft-state-heading">Current Publishing State</h2>
+                    <p class="versions-panel__meta">
+                        Status: <strong>@(_status.HasUnpublishedDraft ? "Draft Changes Pending" : _status.IsSitePublished ? "Live & Published" : "Not Yet Published")</strong>
+                        &middot; Retaining @_status.SavedVersionCount / @_status.MaxRetainedVersions versions
+                    </p>
+                </div>
+            </div>
+
+            @if (_status.HasUnpublishedDraft || !_status.IsSitePublished)
+            {
+                <div class="versions-draft-actions">
+                    <div class="versions-field">
+                        <label for="publish-version-label">Version Note (optional)</label>
+                        <input id="publish-version-label"
+                               type="text"
+                               maxlength="200"
+                               placeholder="e.g. Spring palette and updated gallery"
+                               data-testid="versions-publish-note"
+                               @bind="_publishLabel" />
+                    </div>
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_isBusy"
+                            data-testid="versions-publish-btn"
+                            @onclick="HandlePublishDraftAsync">
+                        @(_isBusy ? "Publishing..." : "Publish Draft")
+                    </button>
+                    @if (_status.HasUnpublishedDraft)
+                    {
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                disabled="@_isBusy"
+                                data-testid="versions-discard-btn"
+                                @onclick="HandleDiscardDraftAsync">
+                            Discard Draft
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <section class="versions-panel" aria-labelledby="saved-versions-heading">
+        <div class="versions-panel__head">
+            <div>
+                <h2 id="saved-versions-heading">Saved Site Versions (Last @SitePublishingConstants.MaxRetainedVersions)</h2>
+                <p class="versions-panel__meta">
+                    Restoring a version is non-destructive: styles, fonts, venue settings, homepage, navigation, and media visibility are restored while all uploaded storage files remain intact.
+                </p>
+            </div>
+        </div>
+
+        @if (_versions.Count == 0)
+        {
+            <p class="versions-empty" data-testid="versions-empty">
+                No published versions have been recorded yet. Save a draft from Settings, Homepage, or Design Studio and publish to start your 10-version history.
+            </p>
+        }
+        else
+        {
+            <div class="versions-list" data-testid="version-history-list">
+                @foreach (var version in _versions)
+                {
+                    var isExpanded = _expandedVersionId == version.Id;
+                    var isConfirmingRestore = _confirmRestoreVersionId == version.Id;
+
+                    <article class="version-card" data-testid="@($"version-card-{version.VersionNumber}")">
+                        <div class="version-card__main">
+                            <div class="version-card__title-row">
+                                <span class="version-pill">v@(version.VersionNumber)</span>
+                                <h3>@version.Label</h3>
+                            </div>
+                            <p class="version-card__meta">
+                                Saved @version.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC
+                                @if (!string.IsNullOrWhiteSpace(version.CreatedByName))
+                                {
+                                    <span> by @version.CreatedByName</span>
+                                }
+                            </p>
+                            <dl class="version-card__specs">
+                                <div>
+                                    <dt>Primary Color</dt>
+                                    <dd><code>@version.PrimaryColor</code></dd>
+                                </div>
+                                <div>
+                                    <dt>Heading Font</dt>
+                                    <dd>@version.HeadingFont</dd>
+                                </div>
+                                <div>
+                                    <dt>Body Font</dt>
+                                    <dd>@version.BodyFont</dd>
+                                </div>
+                                <div>
+                                    <dt>Media Items</dt>
+                                    <dd>@version.MediaItemCount</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div class="version-card__actions">
+                            <button type="button"
+                                    class="btn-luxury btn-luxury--outline"
+                                    disabled="@_isBusy"
+                                    aria-expanded="@isExpanded"
+                                    aria-controls="@($"version-detail-panel-{version.VersionNumber}")"
+                                    data-testid="@($"inspect-version-{version.VersionNumber}")"
+                                    @onclick="() => HandleToggleInspectAsync(version.Id)">
+                                @(isExpanded ? "Hide Details" : "Inspect Details")
+                            </button>
+
+                            @if (!isConfirmingRestore)
+                            {
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"restore-version-{version.VersionNumber}")"
+                                        @onclick="() => _confirmRestoreVersionId = version.Id">
+                                    Restore v@(version.VersionNumber)
+                                </button>
+                            }
+                        </div>
+
+                        @if (isConfirmingRestore)
+                        {
+                            <div class="version-confirm" role="region" aria-label="Confirm restore" data-testid="@($"confirm-restore-{version.VersionNumber}")">
+                                <p>
+                                    Restore <strong>v@(version.VersionNumber) (@version.Label)</strong> to live?
+                                    Uploaded media files will NOT be deleted; newer uploads will simply be hidden from the public gallery until re-enabled.
+                                </p>
+                                <div class="version-confirm__buttons">
+                                    <button type="button"
+                                            class="btn-luxury"
+                                            disabled="@_isBusy"
+                                            data-testid="@($"confirm-restore-btn-{version.VersionNumber}")"
+                                            @onclick="() => HandleRestoreVersionAsync(version.Id)">
+                                        @(_isBusy ? "Restoring..." : "Confirm Restore")
+                                    </button>
+                                    <button type="button"
+                                            class="btn-luxury btn-luxury--outline"
+                                            disabled="@_isBusy"
+                                            @onclick="() => _confirmRestoreVersionId = null">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        @if (isExpanded && _expandedDetail is not null && _expandedDetail.Id == version.Id)
+                        {
+                            <div id="@($"version-detail-panel-{version.VersionNumber}")" class="version-detail" data-testid="@($"version-detail-{version.VersionNumber}")">
+                                <dl class="version-detail__grid">
+                                    <div>
+                                        <dt>Venue Name</dt>
+                                        <dd>@_expandedDetail.Payload.VenueName</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Timezone</dt>
+                                        <dd>@_expandedDetail.Payload.TimeZoneId</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Homepage Headline</dt>
+                                        <dd>@_expandedDetail.Payload.HomePageContent.Hero.Headline</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Navigation Links</dt>
+                                        <dd>@_expandedDetail.Payload.Navigation.HeaderLinks.Count header links</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Published Gallery Items</dt>
+                                        <dd>@_expandedDetail.Payload.MediaStates.Count(m => m.IsPublished) / @_expandedDetail.Payload.MediaStates.Count</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private SitePublishingStatusDto? _status;
+    private IReadOnlyList<SiteVersionSummaryDto> _versions = [];
+    private Guid? _expandedVersionId;
+    private SiteVersionDetailDto? _expandedDetail;
+    private Guid? _confirmRestoreVersionId;
+    private string _publishLabel = string.Empty;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAllAsync();
+    }
+
+    private async Task LoadAllAsync()
+    {
+        var statusResult = await SitePublishingService.GetStatusAsync(CancellationToken.None);
+        if (statusResult is { Succeeded: true, Value: not null })
+        {
+            _status = statusResult.Value;
+        }
+        else
+        {
+            _errorMessage = statusResult?.ErrorMessage ?? "Unable to load site publishing status.";
+        }
+
+        var versionsResult = await SitePublishingService.GetVersionsAsync(CancellationToken.None);
+        if (versionsResult is { Succeeded: true, Value: not null })
+        {
+            _versions = versionsResult.Value;
+        }
+        else if (string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            _errorMessage = versionsResult?.ErrorMessage ?? "Unable to load site versions.";
+        }
+    }
+
+    private async Task HandlePublishDraftAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var note = string.IsNullOrWhiteSpace(_publishLabel) ? null : _publishLabel.Trim();
+            var result = await SitePublishingService.PublishDraftAsync(new PublishSiteDraftRequest(note), CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _publishLabel = string.Empty;
+                _statusMessage = $"Published version #{result.Value.VersionNumber} ({result.Value.Label}).";
+                await LoadAllAsync();
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to publish draft.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleDiscardDraftAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SitePublishingService.DiscardDraftAsync(CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _status = result.Value;
+                _statusMessage = "Unpublished draft discarded.";
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to discard draft.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleToggleInspectAsync(Guid versionId)
+    {
+        if (_expandedVersionId == versionId)
+        {
+            _expandedVersionId = null;
+            _expandedDetail = null;
+            return;
+        }
+
+        _errorMessage = null;
+        var result = await SitePublishingService.GetVersionDetailAsync(versionId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _expandedVersionId = versionId;
+            _expandedDetail = result.Value;
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load version details.";
+        }
+    }
+
+    private async Task HandleRestoreVersionAsync(Guid versionId)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SitePublishingService.RestoreVersionAsync(versionId, CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _confirmRestoreVersionId = null;
+                _expandedVersionId = null;
+                _expandedDetail = null;
+                _statusMessage = $"Non-destructive restore complete: recorded as version #{result.Value.VersionNumber} ({result.Value.Label}).";
+                await LoadAllAsync();
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to restore site version.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

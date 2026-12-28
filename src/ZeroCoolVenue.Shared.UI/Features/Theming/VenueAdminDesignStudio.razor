@@ -2,8 +2,10 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @using ZeroCoolVenue.Shared.UI.Features.Homepage
+@using ZeroCoolVenue.Shared.UI.Features.SitePublishing
 @using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
 @inject IHomePageService HomePageService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Site-Wide Design &amp; Style Studio</PageTitle>
 
@@ -30,17 +32,30 @@
     }
     else if (_style is not null)
     {
+        @if (_sitePublishingService is not null)
+        {
+            <label class="draft-mode-toggle" data-testid="design-save-as-draft-label">
+                <input type="checkbox"
+                       data-testid="design-save-as-draft-toggle"
+                       @bind="_saveAsDraft" />
+                <span>Save as Draft (preview before publishing live)</span>
+            </label>
+        }
+
         <SiteStyleStudioPanel InitialStyle="_style"
                               OnSaveAsync="HandleSaveStyleAsync" />
     }
 </section>
 
 @code {
+    private ISitePublishingService? _sitePublishingService;
     private HomePageStyleDto? _style;
     private string? _loadError;
+    private bool _saveAsDraft;
 
     protected override async Task OnInitializedAsync()
     {
+        _sitePublishingService = ServiceProvider.GetService(typeof(ISitePublishingService)) as ISitePublishingService;
         var result = await HomePageService.GetAdminStyleAsync(CancellationToken.None);
         if (result is { Succeeded: true, Value: not null })
         {
@@ -56,6 +71,23 @@
         HomePageStyleDto style,
         CancellationToken cancellationToken)
     {
+        if (_saveAsDraft && _sitePublishingService is not null)
+        {
+            var draftResult = await _sitePublishingService.SaveDraftAsync(
+                new SaveSiteDraftRequest(HomePageStyle: style),
+                cancellationToken);
+
+            if (!draftResult.Succeeded || draftResult.Value is null)
+            {
+                return HomePageResult.Fail<HomePageStyleDto>(
+                    draftResult.StatusCode,
+                    draftResult.ErrorMessage ?? "Unable to save design draft.");
+            }
+
+            _style = draftResult.Value.Payload.Style;
+            return HomePageResult.Ok(_style);
+        }
+
         var result = await HomePageService.UpdateAdminStyleAsync(style, cancellationToken);
         if (result is { Succeeded: true, Value: not null })
         {

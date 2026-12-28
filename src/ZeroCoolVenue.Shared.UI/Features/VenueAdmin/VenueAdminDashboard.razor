@@ -148,6 +148,14 @@
                     <span>List this location on my opt-in public Locations directory (/locations)</span>
                 </label>
 
+                @if (HasSitePublishingService)
+                {
+                    <label class="checkbox-field" data-testid="settings-save-as-draft-label">
+                        <InputCheckbox @bind-Value="SettingsInput.SaveAsDraft" data-testid="settings-save-as-draft-toggle" />
+                        <span>Save as Draft (preview before publishing live)</span>
+                    </label>
+                }
+
                 <div class="form-actions">
                     <button type="submit" class="btn-luxury">Save Settings</button>
                 </div>
@@ -244,6 +252,9 @@
     private bool HasVenueCloneService =>
         ServiceProvider.GetService(typeof(IVenueCloneService)) is not null;
 
+    private bool HasSitePublishingService =>
+        ServiceProvider.GetService(typeof(ISitePublishingService)) is not null;
+
     private async Task HandleSiblingSettingsClonedAsync()
     {
         await LoadDataAsync(populateSettingsForm: true);
@@ -311,36 +322,55 @@
         _errorMessage = null;
 
         var allowedDays = _settings?.BookingRules.AllowedDaysOfWeek ?? [1, 2, 3, 4, 5, 6];
-        var result = await VenueAdminService.UpdateSettingsAsync(
-            new UpdateVenueSettingsRequest(
-                Name: SettingsInput.Name,
-                TimeZoneId: SettingsInput.TimeZoneId,
-                ContactPhone: SettingsInput.ContactPhone,
-                ContactEmail: SettingsInput.ContactEmail,
-                AddressLine: SettingsInput.AddressLine,
-                CityStateZip: SettingsInput.CityStateZip,
-                Branding: new VenueBrandingDto(
-                    SettingsInput.Tagline,
-                    SettingsInput.PrimaryColor,
-                    SettingsInput.SecondaryColor,
-                    SettingsInput.AccentColor,
-                    SettingsInput.TextColor,
-                    SettingsInput.HeadingFont,
-                    SettingsInput.BodyFont,
-                    SettingsInput.LogoUrl,
-                    SettingsInput.FaviconUrl,
-                    SettingsInput.IncludeInOwnerPublicDirectory),
-                BookingRules: new VenueBookingRulesDto(
-                    allowedDays,
-                    SettingsInput.StartHourLocal,
-                    SettingsInput.EndHourLocal,
-                    SettingsInput.SlotDurationMinutes,
-                    SettingsInput.MinLeadHours),
-                PaymentRules: new VenuePaymentRulesDto(
-                    SettingsInput.DepositAmountCents,
-                    SettingsInput.DepositNonRefundable,
-                    SettingsInput.BalanceDueDaysBeforeEvent)),
-            CancellationToken.None);
+        var updateRequest = new UpdateVenueSettingsRequest(
+            Name: SettingsInput.Name,
+            TimeZoneId: SettingsInput.TimeZoneId,
+            ContactPhone: SettingsInput.ContactPhone,
+            ContactEmail: SettingsInput.ContactEmail,
+            AddressLine: SettingsInput.AddressLine,
+            CityStateZip: SettingsInput.CityStateZip,
+            Branding: new VenueBrandingDto(
+                SettingsInput.Tagline,
+                SettingsInput.PrimaryColor,
+                SettingsInput.SecondaryColor,
+                SettingsInput.AccentColor,
+                SettingsInput.TextColor,
+                SettingsInput.HeadingFont,
+                SettingsInput.BodyFont,
+                SettingsInput.LogoUrl,
+                SettingsInput.FaviconUrl,
+                SettingsInput.IncludeInOwnerPublicDirectory),
+            BookingRules: new VenueBookingRulesDto(
+                allowedDays,
+                SettingsInput.StartHourLocal,
+                SettingsInput.EndHourLocal,
+                SettingsInput.SlotDurationMinutes,
+                SettingsInput.MinLeadHours),
+            PaymentRules: new VenuePaymentRulesDto(
+                SettingsInput.DepositAmountCents,
+                SettingsInput.DepositNonRefundable,
+                SettingsInput.BalanceDueDaysBeforeEvent));
+
+        if (SettingsInput.SaveAsDraft
+            && ServiceProvider.GetService(typeof(ISitePublishingService)) is ISitePublishingService sitePublishingService)
+        {
+            var draftResult = await sitePublishingService.SaveDraftAsync(
+                new SaveSiteDraftRequest(VenueSettings: updateRequest),
+                CancellationToken.None);
+
+            if (!draftResult.Succeeded)
+            {
+                _errorMessage = draftResult.ErrorMessage ?? "Unable to save settings draft.";
+            }
+            else
+            {
+                _statusMessage = "Venue settings saved to site draft. Use Preview Draft Site or Publish Draft above when ready.";
+            }
+
+            return;
+        }
+
+        var result = await VenueAdminService.UpdateSettingsAsync(updateRequest, CancellationToken.None);
 
         if (!result.Succeeded)
         {
@@ -455,6 +485,7 @@
         public int DepositAmountCents { get; set; } = 50000;
         public bool DepositNonRefundable { get; set; } = true;
         public int BalanceDueDaysBeforeEvent { get; set; } = 30;
+        public bool SaveAsDraft { get; set; }
     }
 
     private sealed class AddMemberFormModel

@@ -1,0 +1,208 @@
+@inject IServiceProvider ServiceProvider
+
+@if (_status is not null)
+{
+    <section class="site-pub-bar" aria-label="Site draft and publishing status" data-testid="site-publishing-toolbar">
+        <div class="site-pub-bar__summary">
+            <span class="site-pub-badge @StatusBadgeModifier" data-testid="site-pub-status-badge">@StatusLabel</span>
+            <span class="site-pub-meta" data-testid="site-pub-version-count">
+                @_status.SavedVersionCount / @_status.MaxRetainedVersions versions saved
+            </span>
+            @if (_status.HasUnpublishedDraft && _status.DraftUpdatedAtUtc.HasValue)
+            {
+                <span class="site-pub-meta">
+                    Draft updated @_status.DraftUpdatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC
+                </span>
+            }
+            else if (_status.LastPublishedAtUtc.HasValue)
+            {
+                <span class="site-pub-meta">
+                    Published @_status.LastPublishedAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC
+                </span>
+            }
+        </div>
+
+        <div class="site-pub-bar__actions">
+            <a class="site-pub-link"
+               href="/?preview=true"
+               target="_blank"
+               rel="noopener noreferrer"
+               data-testid="site-pub-preview-link">
+                Preview Draft Site
+            </a>
+
+            <a class="site-pub-link"
+               href="@VersionsHref"
+               data-testid="site-pub-versions-link">
+                Version History (@_status.SavedVersionCount / @_status.MaxRetainedVersions)
+            </a>
+
+            @if (_status.HasUnpublishedDraft || !_status.IsSitePublished)
+            {
+                <div class="site-pub-publish-group">
+                    <label class="site-pub-sr-only" for="toolbar-publish-label">Version note</label>
+                    <input id="toolbar-publish-label"
+                           type="text"
+                           class="site-pub-note-input"
+                           maxlength="200"
+                           placeholder="Version note (optional)"
+                           data-testid="site-pub-note-input"
+                           @bind="_publishLabel" />
+                    <button type="button"
+                            class="site-pub-btn site-pub-btn--primary"
+                            disabled="@_isBusy"
+                            data-testid="site-pub-publish-btn"
+                            @onclick="HandlePublishAsync">
+                        @(_isBusy ? "Publishing..." : "Publish Draft")
+                    </button>
+                </div>
+            }
+
+            @if (_status.HasUnpublishedDraft)
+            {
+                <button type="button"
+                        class="site-pub-btn site-pub-btn--ghost"
+                        disabled="@_isBusy"
+                        data-testid="site-pub-discard-btn"
+                        @onclick="HandleDiscardAsync">
+                    Discard Draft
+                </button>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_feedbackMessage))
+        {
+            <p class="site-pub-feedback site-pub-feedback--success" role="status" data-testid="site-pub-feedback">
+                @_feedbackMessage
+            </p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <p class="site-pub-feedback site-pub-feedback--error" role="alert" data-testid="site-pub-error">
+                @_errorMessage
+            </p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public string VersionsHref { get; set; } = "/admin/versions";
+
+    [Parameter]
+    public EventCallback OnStatusChanged { get; set; }
+
+    private ISitePublishingService? _publishingService;
+    private SitePublishingStatusDto? _status;
+    private string _publishLabel = string.Empty;
+    private string? _feedbackMessage;
+    private string? _errorMessage;
+    private bool _isBusy;
+
+    private string StatusLabel =>
+        _status switch
+        {
+            { HasUnpublishedDraft: true } => "Draft Changes Pending",
+            { IsSitePublished: false } => "Not Yet Published (Draft)",
+            _ => "Live & Published"
+        };
+
+    private string StatusBadgeModifier =>
+        _status switch
+        {
+            { HasUnpublishedDraft: true } => "site-pub-badge--draft",
+            { IsSitePublished: false } => "site-pub-badge--draft",
+            _ => "site-pub-badge--live"
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _publishingService = ServiceProvider.GetService(typeof(ISitePublishingService)) as ISitePublishingService;
+        await RefreshAsync();
+    }
+
+    public async Task RefreshAsync()
+    {
+        if (_publishingService is null)
+        {
+            return;
+        }
+
+        var result = await _publishingService.GetStatusAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            _status = result.Value;
+        }
+    }
+
+    private async Task HandlePublishAsync()
+    {
+        if (_publishingService is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _feedbackMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var note = string.IsNullOrWhiteSpace(_publishLabel) ? null : _publishLabel.Trim();
+            var result = await _publishingService.PublishDraftAsync(new PublishSiteDraftRequest(note), CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _publishLabel = string.Empty;
+                _feedbackMessage = $"Published version #{result.Value.VersionNumber} ({result.Value.Label}).";
+                await RefreshAsync();
+                if (OnStatusChanged.HasDelegate)
+                {
+                    await OnStatusChanged.InvokeAsync();
+                }
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to publish draft.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleDiscardAsync()
+    {
+        if (_publishingService is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _feedbackMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await _publishingService.DiscardDraftAsync(CancellationToken.None);
+            if (result is { Succeeded: true, Value: not null })
+            {
+                _status = result.Value;
+                _feedbackMessage = "Unpublished draft changes discarded.";
+                if (OnStatusChanged.HasDelegate)
+                {
+                    await OnStatusChanged.InvokeAsync();
+                }
+            }
+            else
+            {
+                _errorMessage = result?.ErrorMessage ?? "Unable to discard draft.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

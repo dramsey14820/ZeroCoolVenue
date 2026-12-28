@@ -542,3 +542,5 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T22:32:43,slice-96,Implement,qwen2.5-coder:7b,5167,3072,108,trimmed:lessons
 2026-12-27T22:41:38,slice-96,Review,qwen3:8b,9171,389,61.3,
 2026-12-27T22:43:00,slice-96,ReviewPass2,gemini-high,0,0,0,pass2-audit:url-validation+preview-cookie-maxage
+2026-12-27T22:50:12,slice-97,Tests,qwen2.5-coder:7b,3244,993,62.7,slice:UI
+2026-12-27T22:59:00,slice-97,Review,qwen3:8b,11521,1024,88.7,slice:UI
