@@ -535,6 +535,41 @@ public static partial class DatabaseInitializer
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_vendor_availability_overrides_account_date ON vendor_availability_overrides (vendor_account_id, date);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlMfaSchemaStatements =
+    [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_authenticator_enabled boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_authenticator_key_protected character varying(500) NULL;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_last_totp_step bigint NULL;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_email_enabled boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_sms_enabled boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_phone_number character varying(32) NULL;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_recovery_codes_hash_json jsonb NOT NULL DEFAULT '[]'::jsonb;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS sms_opt_out boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS sms_opt_out_updated_at_utc timestamp with time zone NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS mfa_challenges (
+            id uuid NOT NULL PRIMARY KEY,
+            user_id uuid NOT NULL REFERENCES users("Id") ON DELETE CASCADE,
+            tenant_id uuid NULL,
+            purpose character varying(24) NOT NULL,
+            method character varying(24) NOT NULL,
+            target_destination character varying(254) NULL,
+            challenge_token_hash character varying(128) NOT NULL,
+            code_hash character varying(128) NULL,
+            remember_me boolean NOT NULL DEFAULT FALSE,
+            failed_attempts integer NOT NULL DEFAULT 0,
+            max_attempts integer NOT NULL DEFAULT 5,
+            resend_count integer NOT NULL DEFAULT 0,
+            expires_at_utc timestamp with time zone NOT NULL,
+            consumed_at_utc timestamp with time zone NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_mfa_challenges_token_hash ON mfa_challenges (challenge_token_hash);",
+        "CREATE INDEX IF NOT EXISTS ix_mfa_challenges_user_purpose ON mfa_challenges (user_id, purpose);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -634,6 +669,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlVendorAvailabilitySchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlMfaSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

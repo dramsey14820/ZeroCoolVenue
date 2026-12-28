@@ -34,6 +34,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.VendorMarketplaceApplication => RenderVendorMarketplaceApplication(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.VenueMarketplaceInvite => RenderVenueMarketplaceInvite(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.VendorConnectionDecision => RenderVendorConnectionDecision(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.MfaVerificationCode => RenderMfaVerificationCode(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -415,6 +416,30 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
                 : $"<p>Note: {WebUtility.HtmlEncode(notePlain)}</p>"));
 
         var sms = TruncateSms($"{venuePlain}: Connection with {vendorPlain} was {decisionPlain}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderMfaVerificationCode(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var codePlain = GetToken(tokens, "Code", "000000");
+        var expiresMinutesPlain = GetToken(tokens, "ExpiresMinutes", "10");
+        var actionLabelPlain = GetToken(tokens, "ActionLabel", "sign in");
+
+        var subject = SanitizeHeader($"Your Security Verification Code — {venuePlain}");
+        var plain = $"Use verification code {codePlain} to {actionLabelPlain} on {venuePlain}.\n\n" +
+            $"This code expires in {expiresMinutesPlain} minutes. If you did not request this code, ignore this message and change your password.";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "Security Verification Code",
+            $"<p>Use the verification code below to {WebUtility.HtmlEncode(actionLabelPlain)} on <strong>{venueHtml}</strong>:</p>" +
+            $"<p style=\"font-size:28px;font-weight:700;letter-spacing:0.25em;margin:16px 0;\">{WebUtility.HtmlEncode(codePlain)}</p>" +
+            $"<p>This code expires in <strong>{WebUtility.HtmlEncode(expiresMinutesPlain)} minutes</strong>. If you did not request it, ignore this message.</p>");
+
+        var sms = TruncateSms($"{venuePlain}: Your security code is {codePlain}. Expires in {expiresMinutesPlain} min.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

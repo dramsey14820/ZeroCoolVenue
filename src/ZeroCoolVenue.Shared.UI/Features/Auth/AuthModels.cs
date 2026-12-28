@@ -21,7 +21,13 @@ public sealed record AuthResult(
     bool Succeeded,
     int StatusCode,
     string? ErrorMessage,
-    AuthUserResponse? User);
+    AuthUserResponse? User,
+    bool RequiresMfa = false,
+    string? MfaChallengeToken = null,
+    IReadOnlyList<string>? AvailableMfaMethods = null,
+    string? DefaultMfaMethod = null,
+    string? MfaMaskedEmail = null,
+    string? MfaMaskedPhoneNumber = null);
 
 public interface IAuthService
 {

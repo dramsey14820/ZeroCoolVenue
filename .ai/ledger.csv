@@ -577,3 +577,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T09:42:51,slice-103,Review,qwen3:8b,11289,1024,80.3,slice:UI
 2026-12-28T01:12:00,slice-103,Stage2,claude-sonnet-5.5-high,0,0,0,slice:UI;risk:Low
 2026-12-28T09:36:00,slice-103,Implement,claude-sonnet-5.5-high+gemini-high,0,0,0,slice:UI;stage4-in-chat;21-files-css-green
+2026-12-28T09:50:09,slice-104,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T09:50:51,slice-104,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T09:52:59,slice-104,Tests,qwen2.5-coder:7b,4730,3072,107,trimmed:lessons
+2026-12-28T10:06:36,slice-104,Review,qwen3:8b,12393,552,68.5,
+
+2026-12-28T09:49:00,slice-104,Stage2,gemini-high,0,0,0,slice:Logic;risk:High;mfa-core-totp-email-sms-optout
+2026-12-28T10:00:00,slice-104,Implement,gemini-high,0,0,0,slice:Logic;totp-qr-svg-mfa-service-platform-notifications-sms-optout
+2026-12-28T10:07:00,slice-104,ReviewPass2,gemini-high,0,0,0,pass2-audit:PASS-optimistic-concurrency-totp-recovery-replay-guard-host-boundary-verified

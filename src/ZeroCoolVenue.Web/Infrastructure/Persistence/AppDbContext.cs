@@ -53,6 +53,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<SettlementLedgerEntry> SettlementLedgerEntries => Set<SettlementLedgerEntry>();
     public DbSet<SiteVersionSnapshot> SiteVersionSnapshots => Set<SiteVersionSnapshot>();
     public DbSet<SavedPackageModel> SavedPackageModels => Set<SavedPackageModel>();
+    public DbSet<MfaChallenge> MfaChallenges => Set<MfaChallenge>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -138,11 +139,58 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.FullName).HasColumnName("full_name").HasMaxLength(150).IsRequired();
             entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.MfaEnabled).HasColumnName("mfa_enabled").HasDefaultValue(false);
+            entity.Property(e => e.MfaAuthenticatorEnabled).HasColumnName("mfa_authenticator_enabled").HasDefaultValue(false);
+            entity.Property(e => e.MfaAuthenticatorKeyProtected).HasColumnName("mfa_authenticator_key_protected").HasMaxLength(500);
+            entity.Property(e => e.MfaLastTotpStep).HasColumnName("mfa_last_totp_step");
+            entity.Property(e => e.MfaEmailEnabled).HasColumnName("mfa_email_enabled").HasDefaultValue(false);
+            entity.Property(e => e.MfaSmsEnabled).HasColumnName("mfa_sms_enabled").HasDefaultValue(false);
+            entity.Property(e => e.MfaPhoneNumber).HasColumnName("mfa_phone_number").HasMaxLength(32);
+            var recoveryProp = entity.Property(e => e.MfaRecoveryCodesHashJson)
+                .HasColumnName("mfa_recovery_codes_hash_json")
+                .HasDefaultValue("[]")
+                .IsRequired();
+            if (isNpgsql)
+            {
+                recoveryProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.SmsOptOut).HasColumnName("sms_opt_out").HasDefaultValue(false);
+            entity.Property(e => e.SmsOptOutUpdatedAtUtc).HasColumnName("sms_opt_out_updated_at_utc");
             entity.HasIndex(e => e.TenantId);
             entity.HasOne(e => e.Tenant)
                 .WithMany()
                 .HasForeignKey(e => e.TenantId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<MfaChallenge>(entity =>
+        {
+            entity.ToTable("mfa_challenges");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id").IsRequired();
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id");
+            entity.Property(e => e.Purpose).HasColumnName("purpose").HasMaxLength(24).IsRequired();
+            entity.Property(e => e.Method).HasColumnName("method").HasMaxLength(24).IsRequired();
+            entity.Property(e => e.TargetDestination).HasColumnName("target_destination").HasMaxLength(254);
+            entity.Property(e => e.ChallengeTokenHash).HasColumnName("challenge_token_hash").HasMaxLength(128).IsRequired();
+            entity.Property(e => e.CodeHash).HasColumnName("code_hash").HasMaxLength(128);
+            entity.Property(e => e.RememberMe).HasColumnName("remember_me").HasDefaultValue(false);
+            entity.Property(e => e.FailedAttempts).HasColumnName("failed_attempts").HasDefaultValue(0);
+            entity.Property(e => e.MaxAttempts).HasColumnName("max_attempts").HasDefaultValue(5);
+            entity.Property(e => e.ResendCount).HasColumnName("resend_count").HasDefaultValue(0);
+            entity.Property(e => e.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
+            entity.Property(e => e.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.ChallengeTokenHash, "ux_mfa_challenges_token_hash").IsUnique();
+            entity.HasIndex(e => new { e.UserId, e.Purpose }, "ix_mfa_challenges_user_purpose");
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<UserVenueMembership>(entity =>

@@ -37,6 +37,7 @@ public static class NotificationTemplates
     public const string VendorMarketplaceApplication = "VendorMarketplaceApplication";
     public const string VenueMarketplaceInvite = "VenueMarketplaceInvite";
     public const string VendorConnectionDecision = "VendorConnectionDecision";
+    public const string MfaVerificationCode = "MfaVerificationCode";
 }
 
 public sealed record NotificationConfigResponse(
@@ -113,7 +114,9 @@ public interface INotificationService
     Task<NotificationResult<NotificationConfigResponse>> UpdateConfigAsync(UpdateNotificationConfigRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailAsync(SendTemplatedEmailRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailForTenantAsync(Guid tenantId, SendTemplatedEmailRequest request, CancellationToken cancellationToken = default);
+    Task<NotificationResult<NotificationDispatchResponse>> SendPlatformEmailAsync(SendTemplatedEmailRequest request, Guid? tenantId = null, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedSmsAsync(SendTemplatedSmsRequest request, CancellationToken cancellationToken = default);
+    Task<NotificationResult<NotificationDispatchResponse>> SendPlatformSmsAsync(SendTemplatedSmsRequest request, Guid? tenantId = null, CancellationToken cancellationToken = default);
     Task<NotificationResult<NotificationDispatchResponse>> SendTestNotificationAsync(SendTestNotificationRequest request, CancellationToken cancellationToken = default);
     Task<NotificationResult<IReadOnlyList<NotificationLogResponse>>> GetRecentLogsAsync(int take = 25, CancellationToken cancellationToken = default);
 }

@@ -18,6 +18,7 @@ public sealed class AuthService : IAuthService
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly TimeProvider _timeProvider;
     private readonly IVenueMembershipService? _venueMembershipService;
+    private readonly IMfaService? _mfaService;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -25,7 +26,8 @@ public sealed class AuthService : IAuthService
         ITenantContext tenantContext,
         IDbContextFactory<AppDbContext> dbContextFactory,
         TimeProvider timeProvider,
-        IVenueMembershipService? venueMembershipService = null)
+        IVenueMembershipService? venueMembershipService = null,
+        IMfaService? mfaService = null)
     {
         ArgumentNullException.ThrowIfNull(userManager);
         ArgumentNullException.ThrowIfNull(signInManager);
@@ -38,6 +40,7 @@ public sealed class AuthService : IAuthService
         _dbContextFactory = dbContextFactory;
         _timeProvider = timeProvider;
         _venueMembershipService = venueMembershipService;
+        _mfaService = mfaService;
     }
 
     public async Task<AuthResult> RegisterCustomerAsync(
@@ -215,6 +218,37 @@ public sealed class AuthService : IAuthService
             || user.TenantId.Value != _tenantContext.TenantId.Value)
         {
             return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+        }
+
+        if (user.MfaEnabled && _mfaService is not null && MfaService.GetEffectiveMethods(user).Count > 0)
+        {
+            var challengeResult = await _mfaService.BeginLoginChallengeAsync(
+                user.Id,
+                _tenantContext.TenantId,
+                request.RememberMe,
+                cancellationToken);
+
+            if (!challengeResult.Succeeded || challengeResult.Value is null)
+            {
+                return new AuthResult(
+                    false,
+                    challengeResult.StatusCode,
+                    challengeResult.ErrorMessage ?? "Could not start MFA verification.",
+                    null);
+            }
+
+            var challenge = challengeResult.Value;
+            return new AuthResult(
+                Succeeded: true,
+                StatusCode: StatusCodes.Status200OK,
+                ErrorMessage: null,
+                User: null,
+                RequiresMfa: true,
+                MfaChallengeToken: challenge.ChallengeToken,
+                AvailableMfaMethods: challenge.AvailableMethods,
+                DefaultMfaMethod: challenge.DefaultMethod,
+                MfaMaskedEmail: challenge.MaskedEmail,
+                MfaMaskedPhoneNumber: challenge.MaskedPhoneNumber);
         }
 
         await _signInManager.SignInAsync(user, request.RememberMe);

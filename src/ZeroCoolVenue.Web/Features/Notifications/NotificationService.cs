@@ -48,7 +48,8 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.FinalCountDeadlineReminder,
         NotificationTemplates.VendorMarketplaceApplication,
         NotificationTemplates.VenueMarketplaceInvite,
-        NotificationTemplates.VendorConnectionDecision
+        NotificationTemplates.VendorConnectionDecision,
+        NotificationTemplates.MfaVerificationCode
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
@@ -254,6 +255,94 @@ public sealed partial class NotificationService : INotificationService
         return await SendTemplatedEmailForResolvedTenantAsync(tenant, request, cancellationToken);
     }
 
+    public async Task<NotificationResult<NotificationDispatchResponse>> SendPlatformEmailAsync(
+        SendTemplatedEmailRequest request,
+        Guid? tenantId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (tenantId.HasValue)
+        {
+            await using var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var tenant = await readContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId.Value && t.IsActive, cancellationToken);
+            if (tenant is not null)
+            {
+                return await SendTemplatedEmailForResolvedTenantAsync(tenant, request, cancellationToken);
+            }
+        }
+
+        var toEmail = request.ToEmail?.Trim() ?? string.Empty;
+        if (!IsValidEmail(toEmail))
+        {
+            return NotificationResult.Fail<NotificationDispatchResponse>(
+                StatusCodes.Status400BadRequest,
+                "ToEmail must be a valid email address.");
+        }
+
+        var templateType = request.TemplateType?.Trim() ?? string.Empty;
+        if (!SupportedTemplates.Contains(templateType))
+        {
+            return NotificationResult.Fail<NotificationDispatchResponse>(
+                StatusCodes.Status400BadRequest,
+                "Unsupported notification template type.");
+        }
+
+        var platformName = string.IsNullOrWhiteSpace(_options.DefaultFromName)
+            ? "ZeroCoolVenue"
+            : _options.DefaultFromName.Trim();
+
+        var rendered = _templateRenderer.Render(
+            templateType,
+            platformName,
+            request.Tokens ?? new Dictionary<string, string>());
+
+        var payload = new EmailMessagePayload(
+            FromEmail: _options.DefaultFromEmail,
+            FromName: platformName,
+            ToEmail: toEmail,
+            ToName: NormalizeOptional(request.ToName),
+            ReplyToEmail: null,
+            Subject: rendered.Subject,
+            PlainTextBody: rendered.PlainTextBody,
+            HtmlBody: rendered.HtmlBody);
+
+        var providerName = _options.DefaultEmailProvider;
+        ProviderDeliveryResult delivery;
+        try
+        {
+            var provider = _providerFactory.CreateEmailProvider(null);
+            providerName = provider.ProviderName;
+            delivery = await provider.SendAsync(payload, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogNotificationDeliveryFailed(_logger, NotificationChannels.Email, providerName, templateType, "platform", ex);
+            delivery = new ProviderDeliveryResult(
+                ProviderName: providerName,
+                Succeeded: false,
+                ExternalMessageId: null,
+                ErrorMessage: Truncate(ex.Message, 500));
+        }
+
+        return NotificationResult.Ok(new NotificationDispatchResponse(
+            LogId: Guid.NewGuid(),
+            Channel: NotificationChannels.Email,
+            Provider: delivery.ProviderName,
+            TemplateType: templateType,
+            Recipient: Truncate(toEmail, 256),
+            Status: delivery.Succeeded ? "Sent" : "Failed",
+            ExternalMessageId: NormalizeOptional(TruncateNullable(delivery.ExternalMessageId, 200)),
+            ErrorMessage: NormalizeOptional(TruncateNullable(delivery.ErrorMessage, 500)),
+            CreatedAtUtc: _timeProvider.GetUtcNow()));
+    }
+
     private async Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedEmailForResolvedTenantAsync(
         Tenant tenant,
         SendTemplatedEmailRequest request,
@@ -362,6 +451,33 @@ public sealed partial class NotificationService : INotificationService
                 "Active venue tenant was not found.");
         }
 
+        return await SendTemplatedSmsInternalAsync(tenant, request, cancellationToken);
+    }
+
+    public async Task<NotificationResult<NotificationDispatchResponse>> SendPlatformSmsAsync(
+        SendTemplatedSmsRequest request,
+        Guid? tenantId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Tenant? tenant = null;
+        if (tenantId.HasValue)
+        {
+            await using var readContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            tenant = await readContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId.Value && t.IsActive, cancellationToken);
+        }
+
+        return await SendTemplatedSmsInternalAsync(tenant, request, cancellationToken);
+    }
+
+    private async Task<NotificationResult<NotificationDispatchResponse>> SendTemplatedSmsInternalAsync(
+        Tenant? tenant,
+        SendTemplatedSmsRequest request,
+        CancellationToken cancellationToken)
+    {
         var toPhone = request.ToPhoneNumber?.Trim() ?? string.Empty;
         if (!IsValidE164Phone(toPhone))
         {
@@ -378,11 +494,52 @@ public sealed partial class NotificationService : INotificationService
                 "Unsupported notification template type.");
         }
 
-        var config = ParseNotificationConfig(tenant.ProviderConfigJson);
+        var config = tenant is not null ? ParseNotificationConfig(tenant.ProviderConfigJson) : null;
+        var senderName = tenant is not null
+            ? tenant.Name
+            : (string.IsNullOrWhiteSpace(_options.DefaultFromName) ? "ZeroCoolVenue" : _options.DefaultFromName.Trim());
         var rendered = _templateRenderer.Render(
             templateType,
-            tenant.Name,
+            senderName,
             request.Tokens ?? new Dictionary<string, string>());
+
+        if (await IsPhoneOptedOutOfSmsAsync(toPhone, cancellationToken))
+        {
+            var suppressedAt = _timeProvider.GetUtcNow();
+            if (tenant is not null)
+            {
+                var suppressedLog = new NotificationLog
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenant.Id,
+                    Channel = NotificationChannels.Sms,
+                    Provider = "OptOut",
+                    TemplateType = templateType,
+                    Recipient = Truncate(toPhone, 256),
+                    Subject = Truncate(rendered.Subject, 250),
+                    Status = "Suppressed",
+                    ExternalMessageId = null,
+                    ErrorMessage = "Recipient has opted out of SMS notifications.",
+                    CreatedAtUtc = suppressedAt
+                };
+
+                await using var logContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+                logContext.NotificationLogs.Add(suppressedLog);
+                await logContext.SaveChangesAsync(cancellationToken);
+                return NotificationResult.Ok(MapDispatch(suppressedLog));
+            }
+
+            return NotificationResult.Ok(new NotificationDispatchResponse(
+                LogId: Guid.NewGuid(),
+                Channel: NotificationChannels.Sms,
+                Provider: "OptOut",
+                TemplateType: templateType,
+                Recipient: Truncate(toPhone, 256),
+                Status: "Suppressed",
+                ExternalMessageId: null,
+                ErrorMessage: "Recipient has opted out of SMS notifications.",
+                CreatedAtUtc: suppressedAt));
+        }
 
         var fromPhone = config?.FromPhoneNumber ?? _options.DefaultFromPhoneNumber;
         var payload = new SmsMessagePayload(
@@ -407,7 +564,7 @@ public sealed partial class NotificationService : INotificationService
         }
         catch (Exception ex)
         {
-            LogNotificationDeliveryFailed(_logger, NotificationChannels.Sms, providerName, templateType, tenant.Slug, ex);
+            LogNotificationDeliveryFailed(_logger, NotificationChannels.Sms, providerName, templateType, tenant?.Slug ?? "platform", ex);
             delivery = new ProviderDeliveryResult(
                 ProviderName: providerName,
                 Succeeded: false,
@@ -415,26 +572,102 @@ public sealed partial class NotificationService : INotificationService
                 ErrorMessage: Truncate(ex.Message, 500));
         }
 
-        var log = new NotificationLog
+        var now = _timeProvider.GetUtcNow();
+        if (tenant is not null)
         {
-            Id = Guid.NewGuid(),
-            TenantId = tenant.Id,
-            Channel = NotificationChannels.Sms,
-            Provider = delivery.ProviderName,
-            TemplateType = templateType,
-            Recipient = Truncate(toPhone, 256),
-            Subject = Truncate(rendered.Subject, 250),
-            Status = delivery.Succeeded ? "Sent" : "Failed",
-            ExternalMessageId = NormalizeOptional(TruncateNullable(delivery.ExternalMessageId, 200)),
-            ErrorMessage = NormalizeOptional(TruncateNullable(delivery.ErrorMessage, 500)),
-            CreatedAtUtc = _timeProvider.GetUtcNow()
-        };
+            var log = new NotificationLog
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenant.Id,
+                Channel = NotificationChannels.Sms,
+                Provider = delivery.ProviderName,
+                TemplateType = templateType,
+                Recipient = Truncate(toPhone, 256),
+                Subject = Truncate(rendered.Subject, 250),
+                Status = delivery.Succeeded ? "Sent" : "Failed",
+                ExternalMessageId = NormalizeOptional(TruncateNullable(delivery.ExternalMessageId, 200)),
+                ErrorMessage = NormalizeOptional(TruncateNullable(delivery.ErrorMessage, 500)),
+                CreatedAtUtc = now
+            };
 
-        await using var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        writeContext.NotificationLogs.Add(log);
-        await writeContext.SaveChangesAsync(cancellationToken);
+            await using var writeContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            writeContext.NotificationLogs.Add(log);
+            await writeContext.SaveChangesAsync(cancellationToken);
 
-        return NotificationResult.Ok(MapDispatch(log));
+            return NotificationResult.Ok(MapDispatch(log));
+        }
+
+        return NotificationResult.Ok(new NotificationDispatchResponse(
+            LogId: Guid.NewGuid(),
+            Channel: NotificationChannels.Sms,
+            Provider: delivery.ProviderName,
+            TemplateType: templateType,
+            Recipient: Truncate(toPhone, 256),
+            Status: delivery.Succeeded ? "Sent" : "Failed",
+            ExternalMessageId: NormalizeOptional(TruncateNullable(delivery.ExternalMessageId, 200)),
+            ErrorMessage: NormalizeOptional(TruncateNullable(delivery.ErrorMessage, 500)),
+            CreatedAtUtc: now));
+    }
+
+    private async Task<bool> IsPhoneOptedOutOfSmsAsync(
+        string targetE164Phone,
+        CancellationToken cancellationToken)
+    {
+        var normalizedTarget = NormalizePhoneForComparison(targetE164Phone);
+        if (normalizedTarget is null)
+        {
+            return false;
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var optedOutNumbers = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.SmsOptOut && (u.PhoneNumber != null || u.MfaPhoneNumber != null))
+            .Select(u => new { u.PhoneNumber, u.MfaPhoneNumber })
+            .ToListAsync(cancellationToken);
+
+        foreach (var entry in optedOutNumbers)
+        {
+            if (string.Equals(NormalizePhoneForComparison(entry.MfaPhoneNumber), normalizedTarget, StringComparison.Ordinal)
+                || string.Equals(NormalizePhoneForComparison(entry.PhoneNumber), normalizedTarget, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static string? NormalizePhoneForComparison(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+        if (digits.Length == 0)
+        {
+            return null;
+        }
+
+        if (trimmed.StartsWith('+'))
+        {
+            return "+" + digits;
+        }
+
+        if (digits.Length == 10)
+        {
+            return "+1" + digits;
+        }
+
+        if (digits.Length == 11 && digits.StartsWith('1'))
+        {
+            return "+" + digits;
+        }
+
+        return "+" + digits;
     }
 
     public Task<NotificationResult<NotificationDispatchResponse>> SendTestNotificationAsync(

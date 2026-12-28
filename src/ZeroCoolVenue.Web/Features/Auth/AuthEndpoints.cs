@@ -42,6 +42,17 @@ public static class AuthEndpoints
                     statusCode: result.StatusCode);
             }
 
+            if (result.RequiresMfa)
+            {
+                return Results.Ok(new MfaLoginChallengeResponse(
+                    RequiresMfa: true,
+                    ChallengeToken: result.MfaChallengeToken ?? string.Empty,
+                    AvailableMethods: result.AvailableMfaMethods ?? [],
+                    DefaultMethod: result.DefaultMfaMethod ?? MfaMethods.Authenticator,
+                    MaskedEmail: result.MfaMaskedEmail,
+                    MaskedPhoneNumber: result.MfaMaskedPhoneNumber));
+            }
+
             return Results.Ok(result.User);
         }).AllowAnonymous();
 

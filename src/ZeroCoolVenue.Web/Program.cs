@@ -237,6 +237,7 @@ public class Program
 
         builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
         builder.Services.AddScoped<IVenueMembershipService, VenueMembershipService>();
+        builder.Services.AddScoped<IMfaService, MfaService>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         builder.Services.AddScoped<IVenueSelfRegistrationService, VenueSelfRegistrationService>();
@@ -309,6 +310,7 @@ public class Program
 
         app.MapHealthEndpoint();
         app.MapAuthEndpoints();
+        app.MapMfaEndpoints();
         app.MapPlatformAdminEndpoints();
         app.MapVenueSelfRegistrationEndpoints();
         app.MapPlatformMultiVenueEndpoints();
