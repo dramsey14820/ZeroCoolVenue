@@ -556,3 +556,9 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T23:24:00,slice-99,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,user-override:gemini-for-ui-slice-spec
 2026-12-27T23:27:00,slice-99,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
 2026-12-27T23:32:00,slice-99,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-neon-high,0,0,0,pass2-audit:PASS-tenant-host-register-venue-lockdown-unique-race-409-contact-length
+2026-12-27T23:45:43,slice-100,Tests,qwen2.5-coder:7b,3506,3072,105.1,
+2026-12-27T23:53:03,slice-100,Review,qwen3:8b,12947,65,55.6,
+
+2026-12-27T23:43:00,slice-100,Stage2,gemini-neon-high,0,0,0,slice:Logic;open-vendor-marketplace-schema-storage-auth
+2026-12-27T23:48:00,slice-100,Implement,gemini-neon-high,0,0,0,slice:Logic;risk-high-marketplace-auth-magic-bytes-storage
+2026-12-27T23:54:00,slice-100,ReviewPass2,gemini-neon-high,0,0,0,pass2-audit:PASS-bounded-upload-stream-orphan-user-cleanup-venue-membership-guard

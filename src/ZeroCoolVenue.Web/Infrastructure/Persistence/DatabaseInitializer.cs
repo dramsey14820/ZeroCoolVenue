@@ -445,6 +445,39 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_saved_package_models_tenant_customer_updated ON saved_package_models (tenant_id, customer_user_id, updated_at_utc DESC);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlOpenVendorMarketplaceSchemaStatements =
+    [
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS bio character varying(4000) NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS primary_category character varying(40) NOT NULL DEFAULT 'Other';",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS service_area_city character varying(120) NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS service_area_state character varying(60) NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS service_area_zip character varying(20) NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS service_radius_miles integer NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS years_in_business integer NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS price_tier character varying(32) NULL;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS is_listed_in_marketplace boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE vendor_accounts ADD COLUMN IF NOT EXISTS is_self_registered boolean NOT NULL DEFAULT FALSE;",
+        "CREATE INDEX IF NOT EXISTS ix_vendor_accounts_marketplace_category ON vendor_accounts (is_listed_in_marketplace, primary_category);",
+        """
+        CREATE TABLE IF NOT EXISTS vendor_portfolio_media (
+            id uuid NOT NULL PRIMARY KEY,
+            vendor_account_id uuid NOT NULL REFERENCES vendor_accounts(id) ON DELETE CASCADE,
+            title character varying(150) NOT NULL,
+            caption character varying(500) NULL,
+            media_kind character varying(16) NOT NULL DEFAULT 'Image',
+            storage_provider character varying(32) NOT NULL DEFAULT 'LocalDisk',
+            storage_key character varying(500) NOT NULL,
+            public_url character varying(1000) NOT NULL,
+            content_type character varying(100) NOT NULL,
+            file_size_bytes bigint NOT NULL,
+            sort_order integer NOT NULL DEFAULT 0,
+            is_cover boolean NOT NULL DEFAULT FALSE,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_vendor_portfolio_media_account_sort ON vendor_portfolio_media (vendor_account_id, sort_order);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -529,6 +562,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlSavedPackageModelsSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlOpenVendorMarketplaceSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

@@ -201,6 +201,7 @@ public class Program
         builder.Services.AddScoped<IAuthorizationHandler, SameTenantAuthorizationHandler>();
         builder.Services.AddScoped<IAuthorizationHandler, VenueRoleAuthorizationHandler>();
         builder.Services.AddScoped<IAuthorizationHandler, VendorAccessAuthorizationHandler>();
+        builder.Services.AddScoped<IAuthorizationHandler, VendorAccountAuthorizationHandler>();
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AppPolicies.RequireAdministrator, policy =>
                 policy.RequireAuthenticatedUser()
@@ -226,6 +227,10 @@ public class Program
                 policy.RequireAuthenticatedUser()
                     .RequireRole(AppRoles.Vendor)
                     .AddRequirements(new VendorAccessRequirement()))
+            .AddPolicy(AppPolicies.RequireVendorAccount, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(AppRoles.Vendor)
+                    .AddRequirements(new VendorAccountRequirement()))
             .AddPolicy(AppPolicies.RequireTenantAccess, policy =>
                 policy.RequireAuthenticatedUser()
                     .AddRequirements(new SameTenantRequirement()));
@@ -269,6 +274,7 @@ public class Program
         builder.Services.AddScoped<IPackageModelerService, PackageModelerService>();
         builder.Services.AddScoped<ICustomerPortalService, CustomerPortalService>();
         builder.Services.AddScoped<IVendorManagementService, VendorManagementService>();
+        builder.Services.AddScoped<IVendorMarketplaceService, VendorMarketplaceService>();
         builder.Services.AddScoped<ISharedVendorRelationshipService, SharedVendorRelationshipService>();
         builder.Services.AddScoped<IVendorOfferingService, VendorOfferingService>();
         builder.Services.AddScoped<IVendorCatalogService, VendorCatalogService>();
@@ -322,6 +328,7 @@ public class Program
         app.MapPackageModelerEndpoints();
         app.MapCustomerPortalEndpoints();
         app.MapVendorManagementEndpoints();
+        app.MapVendorMarketplaceEndpoints();
         app.MapSharedVendorEndpoints();
         app.MapVendorOfferingEndpoints();
         app.MapVendorCatalogEndpoints();

@@ -38,6 +38,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<ContentTranslation> ContentTranslations => Set<ContentTranslation>();
     public DbSet<UiStringTranslation> UiStringTranslations => Set<UiStringTranslation>();
     public DbSet<VendorAccount> VendorAccounts => Set<VendorAccount>();
+    public DbSet<VendorPortfolioMedia> VendorPortfolioMedia => Set<VendorPortfolioMedia>();
     public DbSet<VenueVendor> VenueVendors => Set<VenueVendor>();
     public DbSet<VendorInvite> VendorInvites => Set<VendorInvite>();
     public DbSet<VendorOffering> VendorOfferings => Set<VendorOffering>();
@@ -620,7 +621,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.Phone).HasColumnName("phone").HasMaxLength(40);
             entity.Property(e => e.WebsiteUrl).HasColumnName("website_url").HasMaxLength(500);
             entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000);
+            entity.Property(e => e.Bio).HasColumnName("bio").HasMaxLength(4000);
             entity.Property(e => e.LogoUrl).HasColumnName("logo_url").HasMaxLength(1000);
+            entity.Property(e => e.PrimaryCategory).HasColumnName("primary_category").HasMaxLength(40).HasDefaultValue("Other").IsRequired();
+            entity.Property(e => e.ServiceAreaCity).HasColumnName("service_area_city").HasMaxLength(120);
+            entity.Property(e => e.ServiceAreaState).HasColumnName("service_area_state").HasMaxLength(60);
+            entity.Property(e => e.ServiceAreaZip).HasColumnName("service_area_zip").HasMaxLength(20);
+            entity.Property(e => e.ServiceRadiusMiles).HasColumnName("service_radius_miles");
+            entity.Property(e => e.YearsInBusiness).HasColumnName("years_in_business");
+            entity.Property(e => e.PriceTier).HasColumnName("price_tier").HasMaxLength(32);
+            entity.Property(e => e.IsListedInMarketplace).HasColumnName("is_listed_in_marketplace").HasDefaultValue(false);
+            entity.Property(e => e.IsSelfRegistered).HasColumnName("is_self_registered").HasDefaultValue(false);
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
 
@@ -628,11 +639,38 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .IsUnique()
                 .HasFilter("user_id IS NOT NULL");
             entity.HasIndex(e => e.Email, "ix_vendor_accounts_email");
+            entity.HasIndex(e => new { e.IsListedInMarketplace, e.PrimaryCategory }, "ix_vendor_accounts_marketplace_category");
 
             entity.HasOne(e => e.User)
                 .WithMany()
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<VendorPortfolioMedia>(entity =>
+        {
+            entity.ToTable("vendor_portfolio_media");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.VendorAccountId).HasColumnName("vendor_account_id").IsRequired();
+            entity.Property(e => e.Title).HasColumnName("title").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Caption).HasColumnName("caption").HasMaxLength(500);
+            entity.Property(e => e.MediaKind).HasColumnName("media_kind").HasMaxLength(16).HasDefaultValue("Image").IsRequired();
+            entity.Property(e => e.StorageProvider).HasColumnName("storage_provider").HasMaxLength(32).HasDefaultValue("LocalDisk").IsRequired();
+            entity.Property(e => e.StorageKey).HasColumnName("storage_key").HasMaxLength(500).IsRequired();
+            entity.Property(e => e.PublicUrl).HasColumnName("public_url").HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.ContentType).HasColumnName("content_type").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.FileSizeBytes).HasColumnName("file_size_bytes").IsRequired();
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.IsCover).HasColumnName("is_cover").HasDefaultValue(false);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.VendorAccountId, e.SortOrder }, "ix_vendor_portfolio_media_account_sort");
+
+            entity.HasOne(e => e.VendorAccount)
+                .WithMany(a => a.PortfolioMedia)
+                .HasForeignKey(e => e.VendorAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<VenueVendor>(entity =>

@@ -7,7 +7,8 @@ public sealed record MediaStorageUploadRequest(
     string Folder,
     string FileName,
     string ContentType,
-    Stream Content);
+    Stream Content,
+    string? ExplicitStorageKey = null);
 
 public sealed record MediaStorageUploadResult(
     string ProviderName,
@@ -87,14 +88,42 @@ public static partial class MediaStorageKeyBuilder
         return $"tenants/{normalizedSlug}/{normalizedFolder}/{Guid.NewGuid():N}{ext}";
     }
 
+    public static string BuildVendorKey(Guid vendorAccountId, string folder, string fileName)
+    {
+        if (vendorAccountId == Guid.Empty)
+        {
+            throw new ArgumentException("VendorAccountId must not be empty.", nameof(vendorAccountId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+
+        var normalizedFolder = folder.Trim().ToLowerInvariant();
+        if (!SegmentPattern().IsMatch(normalizedFolder))
+        {
+            throw new ArgumentException("Storage folder contains invalid characters.", nameof(folder));
+        }
+
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        if (string.IsNullOrEmpty(ext) || !AllowedExtensions.Contains(ext))
+        {
+            throw new ArgumentException("Unsupported media file extension.", nameof(fileName));
+        }
+
+        return $"vendors/{vendorAccountId:N}/{normalizedFolder}/{Guid.NewGuid():N}{ext}";
+    }
+
     public static void ValidateStorageKey(string storageKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
 
+        var hasValidPrefix = storageKey.StartsWith("tenants/", StringComparison.Ordinal)
+            || storageKey.StartsWith("vendors/", StringComparison.Ordinal);
+
         if (storageKey.StartsWith('/') ||
             storageKey.Contains('\\', StringComparison.Ordinal) ||
             storageKey.Contains("..", StringComparison.Ordinal) ||
-            !storageKey.StartsWith("tenants/", StringComparison.Ordinal))
+            !hasValidPrefix)
         {
             throw new ArgumentException("Invalid storage key.", nameof(storageKey));
         }

@@ -32,7 +32,10 @@ public sealed class AzureBlobMediaStorageProvider : IMediaStorageProvider
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Content);
 
-        var storageKey = MediaStorageKeyBuilder.BuildTenantKey(request.TenantSlug, request.Folder, request.FileName);
+        var storageKey = !string.IsNullOrWhiteSpace(request.ExplicitStorageKey)
+            ? request.ExplicitStorageKey
+            : MediaStorageKeyBuilder.BuildTenantKey(request.TenantSlug, request.Folder, request.FileName);
+        MediaStorageKeyBuilder.ValidateStorageKey(storageKey);
         var blobClient = _containerClient.GetBlobClient(storageKey);
 
         var uploadOptions = new BlobUploadOptions

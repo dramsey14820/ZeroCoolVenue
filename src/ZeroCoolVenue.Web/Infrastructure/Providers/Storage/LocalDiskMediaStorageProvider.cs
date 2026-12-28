@@ -25,7 +25,9 @@ public sealed class LocalDiskMediaStorageProvider : IMediaStorageProvider
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Content);
 
-        var storageKey = MediaStorageKeyBuilder.BuildTenantKey(request.TenantSlug, request.Folder, request.FileName);
+        var storageKey = !string.IsNullOrWhiteSpace(request.ExplicitStorageKey)
+            ? request.ExplicitStorageKey
+            : MediaStorageKeyBuilder.BuildTenantKey(request.TenantSlug, request.Folder, request.FileName);
         var targetFullPath = ResolveSafePath(storageKey);
 
         var directory = Path.GetDirectoryName(targetFullPath);

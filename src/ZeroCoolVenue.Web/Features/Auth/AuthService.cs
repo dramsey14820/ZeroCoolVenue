@@ -150,25 +150,43 @@ public sealed class AuthService : IAuthService
         }
         else if (isVendor)
         {
-            if (user.TenantId.HasValue
-                || !_tenantContext.IsResolved
-                || !_tenantContext.TenantId.HasValue)
+            if (user.TenantId.HasValue)
             {
                 return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
             }
 
             await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-            var hasVenueMembership = await dbContext.VenueVendors
-                .AsNoTracking()
-                .AnyAsync(
-                    v => v.VendorAccount != null
-                         && v.VendorAccount.UserId == user.Id
-                         && v.ApprovalStatus != VenueVendorApprovalStatuses.Removed,
-                    cancellationToken);
 
-            if (!hasVenueMembership)
+            if (_tenantContext.IsPlatformRoot)
             {
-                return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+                var hasVendorAccount = await dbContext.VendorAccounts
+                    .AsNoTracking()
+                    .AnyAsync(a => a.UserId == user.Id, cancellationToken);
+
+                if (!hasVendorAccount)
+                {
+                    return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+                }
+            }
+            else
+            {
+                if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+                {
+                    return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+                }
+
+                var hasVenueMembership = await dbContext.VenueVendors
+                    .AsNoTracking()
+                    .AnyAsync(
+                        v => v.VendorAccount != null
+                             && v.VendorAccount.UserId == user.Id
+                             && v.ApprovalStatus != VenueVendorApprovalStatuses.Removed,
+                        cancellationToken);
+
+                if (!hasVenueMembership)
+                {
+                    return new AuthResult(false, StatusCodes.Status401Unauthorized, InvalidCredentialsMessage, null);
+                }
             }
         }
         else if (isVenueStaffOrAdmin)
