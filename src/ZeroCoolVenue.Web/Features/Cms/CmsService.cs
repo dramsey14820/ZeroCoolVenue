@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -33,13 +34,15 @@ public sealed partial class CmsService : ICmsService
     private readonly TimeProvider _timeProvider;
     private readonly ILocalizationService? _localizationService;
     private readonly ILanguageContext? _languageContext;
+    private readonly ISitePreviewContext? _sitePreviewContext;
 
     public CmsService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         TimeProvider timeProvider,
         ILocalizationService? localizationService = null,
-        ILanguageContext? languageContext = null)
+        ILanguageContext? languageContext = null,
+        ISitePreviewContext? sitePreviewContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -50,6 +53,7 @@ public sealed partial class CmsService : ICmsService
         _timeProvider = timeProvider;
         _localizationService = localizationService;
         _languageContext = languageContext;
+        _sitePreviewContext = sitePreviewContext;
     }
 
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
@@ -145,26 +149,35 @@ public sealed partial class CmsService : ICmsService
             return CmsResult.Fail<SiteNavigationConfigDto>(StatusCodes.Status404NotFound, "Active venue tenant not resolved.");
         }
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var tenantId = _tenantContext.TenantId.Value;
-        var tenant = await dbContext.Tenants
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
-
-        if (tenant is null)
+        var effectivePreview = includeDraftPreview || _sitePreviewContext?.IsPreviewActive == true;
+        SiteNavigationConfigDto navigation;
+        if (effectivePreview && _sitePreviewContext?.DraftSnapshot?.Navigation is { } draftSiteNav)
         {
-            return CmsResult.Fail<SiteNavigationConfigDto>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+            navigation = draftSiteNav;
         }
+        else
+        {
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var tenantId = _tenantContext.TenantId.Value;
+            var tenant = await dbContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
 
-        var envelope = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
-        var navigation = includeDraftPreview ? envelope.Draft : envelope.Published;
+            if (tenant is null)
+            {
+                return CmsResult.Fail<SiteNavigationConfigDto>(StatusCodes.Status404NotFound, "Venue tenant not found.");
+            }
+
+            var envelope = DeserializeNavigationEnvelope(tenant.SiteNavigationJson);
+            navigation = effectivePreview ? envelope.Draft : envelope.Published;
+        }
 
         if (_localizationService is not null && _languageContext is not null && !_languageContext.IsDefaultLanguage)
         {
             navigation = await _localizationService.ResolveSiteNavigationAsync(
                 navigation,
                 _languageContext.CurrentCultureCode,
-                includeDraft: includeDraftPreview,
+                includeDraft: effectivePreview,
                 cancellationToken);
         }
 

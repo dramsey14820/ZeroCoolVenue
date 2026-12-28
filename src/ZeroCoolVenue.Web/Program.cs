@@ -14,6 +14,7 @@ using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Portal;
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
@@ -33,6 +34,7 @@ using ZeroCoolVenue.Web.Features.Payments;
 using ZeroCoolVenue.Web.Features.Pipeline;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Portal;
+using ZeroCoolVenue.Web.Features.SitePublishing;
 using ZeroCoolVenue.Web.Features.Storefront;
 using ZeroCoolVenue.Web.Features.Theming;
 using ZeroCoolVenue.Web.Features.Tours;
@@ -234,6 +236,8 @@ public class Program
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+        builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
+        builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
         builder.Services.AddScoped<IOwnerRollupService, OwnerRollupService>();
         builder.Services.AddScoped<ISelfServeLocationService, SelfServeLocationService>();
@@ -286,6 +290,7 @@ public class Program
         app.UseAuthentication();
         app.UseMiddleware<AdminVenueContextMiddleware>();
         app.UseAuthorization();
+        app.UseMiddleware<SitePreviewMiddleware>();
         app.UseAntiforgery();
 
         app.MapHealthEndpoint();
@@ -293,6 +298,7 @@ public class Program
         app.MapPlatformAdminEndpoints();
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
+        app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();
         app.MapVenueCloneEndpoints();

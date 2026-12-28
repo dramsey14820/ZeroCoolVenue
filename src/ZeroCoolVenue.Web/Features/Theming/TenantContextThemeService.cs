@@ -1,3 +1,4 @@
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -47,16 +48,30 @@ public sealed class TenantContextThemeService : ITenantThemeService
     );
 
     private readonly ITenantContext _tenantContext;
+    private readonly ISitePreviewContext? _sitePreviewContext;
 
-    public TenantContextThemeService(ITenantContext tenantContext)
+    public TenantContextThemeService(
+        ITenantContext tenantContext,
+        ISitePreviewContext? sitePreviewContext = null)
     {
         ArgumentNullException.ThrowIfNull(tenantContext);
         _tenantContext = tenantContext;
+        _sitePreviewContext = sitePreviewContext;
     }
 
     public Task<TenantThemeSnapshot> GetCurrentThemeAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_tenantContext.IsPlatformRoot ? PlatformTheme : _tenantContext.Theme ?? FallbackTheme);
+        if (_tenantContext.IsPlatformRoot)
+        {
+            return Task.FromResult(PlatformTheme);
+        }
+
+        if (_sitePreviewContext is { IsPreviewActive: true, DraftTheme: not null })
+        {
+            return Task.FromResult(_sitePreviewContext.DraftTheme);
+        }
+
+        return Task.FromResult(_tenantContext.Theme ?? FallbackTheme);
     }
 }

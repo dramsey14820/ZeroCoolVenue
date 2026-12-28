@@ -1,11 +1,14 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.VenueAdmin;
 using ZeroCoolVenue.Web.Features.Auth;
+using ZeroCoolVenue.Web.Features.SitePublishing;
 
 namespace ZeroCoolVenue.Web.Infrastructure.Tenancy;
 
@@ -22,8 +25,12 @@ public sealed class TenantCircuitHandler : CircuitHandler
     private readonly IUiStringLocalizer? _uiStringLocalizer;
     private readonly ITenantResolver? _tenantResolver;
     private readonly IVenueMembershipService? _membershipService;
+    private readonly ISitePreviewContext? _sitePreviewContext;
+    private readonly IAuthorizationService? _authorizationService;
+    private readonly ISitePublishingService? _sitePublishingService;
     private bool _languageInitialized;
     private bool _venueOverrideChecked;
+    private bool _previewInitialized;
 
     public TenantCircuitHandler(
         ITenantContext tenantContext,
@@ -36,7 +43,10 @@ public sealed class TenantCircuitHandler : CircuitHandler
         ILocalizationService? localizationService = null,
         IUiStringLocalizer? uiStringLocalizer = null,
         ITenantResolver? tenantResolver = null,
-        IVenueMembershipService? membershipService = null)
+        IVenueMembershipService? membershipService = null,
+        ISitePreviewContext? sitePreviewContext = null,
+        IAuthorizationService? authorizationService = null,
+        ISitePublishingService? sitePublishingService = null)
     {
         ArgumentNullException.ThrowIfNull(tenantContext);
         ArgumentNullException.ThrowIfNull(hostResolver);
@@ -56,6 +66,9 @@ public sealed class TenantCircuitHandler : CircuitHandler
         _uiStringLocalizer = uiStringLocalizer;
         _tenantResolver = tenantResolver;
         _membershipService = membershipService;
+        _sitePreviewContext = sitePreviewContext;
+        _authorizationService = authorizationService;
+        _sitePublishingService = sitePublishingService;
     }
 
     public override async Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
@@ -102,7 +115,112 @@ public sealed class TenantCircuitHandler : CircuitHandler
         }
 
         await EnsureCircuitAdminVenueOverrideAsync(cancellationToken);
+        await EnsureCircuitSitePreviewAsync(cancellationToken);
         await EnsureCircuitLanguageAsync(cancellationToken);
+    }
+
+    private async Task EnsureCircuitSitePreviewAsync(CancellationToken cancellationToken)
+    {
+        if (_previewInitialized
+            || _sitePreviewContext is null
+            || _authorizationService is null
+            || _sitePublishingService is null
+            || !_tenantContext.IsResolved
+            || _tenantContext.IsPlatformRoot
+            || !_tenantContext.TenantId.HasValue)
+        {
+            return;
+        }
+
+        _previewInitialized = true;
+
+        var fullUri = ResolveCircuitUri();
+        var previewRequested = IsCircuitPreviewRequested(fullUri, _httpContextAccessor.HttpContext?.Request);
+        if (!previewRequested)
+        {
+            return;
+        }
+
+        var user = _circuitUserAccessor.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        var authResult = await _authorizationService.AuthorizeAsync(
+            user,
+            resource: null,
+            policyName: AppPolicies.RequireVenueReadOnly);
+
+        if (!authResult.Succeeded)
+        {
+            return;
+        }
+
+        var tenantId = _tenantContext.TenantId.Value;
+        var draftSnapshot = await _sitePublishingService.GetAuthorizedDraftSnapshotAsync(tenantId, cancellationToken);
+        if (draftSnapshot is not null)
+        {
+            var draftTheme = SitePublishingService.BuildDraftThemeSnapshot(draftSnapshot);
+            var draftHomePage = SitePublishingService.BuildDraftHomePageResponse(
+                tenantId,
+                _tenantContext.Slug ?? string.Empty,
+                draftSnapshot);
+            _sitePreviewContext.SetPreview(draftSnapshot, draftTheme, draftHomePage);
+        }
+        else
+        {
+            _sitePreviewContext.SetPreview(null, null, null);
+        }
+    }
+
+    private static bool IsCircuitPreviewRequested(string? fullUri, HttpRequest? initialRequest)
+    {
+        if (!string.IsNullOrWhiteSpace(fullUri))
+        {
+            var queryStart = fullUri.IndexOf('?');
+            if (queryStart >= 0 && queryStart < fullUri.Length - 1)
+            {
+                var query = fullUri[(queryStart + 1)..];
+                var fragmentStart = query.IndexOf('#');
+                if (fragmentStart >= 0)
+                {
+                    query = query[..fragmentStart];
+                }
+
+                foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var eq = pair.IndexOf('=');
+                    if (eq <= 0)
+                    {
+                        continue;
+                    }
+
+                    var key = pair[..eq].Trim();
+                    if (!string.Equals(key, SitePublishingConstants.PreviewQueryParam, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var val = pair[(eq + 1)..].Trim();
+                    if (string.Equals(val, "false", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(val, "0", StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+
+                    if (string.Equals(val, "true", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(val, "1", StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return initialRequest is not null
+            && initialRequest.Cookies.TryGetValue(SitePublishingConstants.PreviewCookieName, out var cookieVal)
+            && string.Equals(cookieVal?.Trim(), "1", StringComparison.Ordinal);
     }
 
     private async Task EnsureCircuitAdminVenueOverrideAsync(CancellationToken cancellationToken)

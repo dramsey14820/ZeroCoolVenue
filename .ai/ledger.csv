@@ -537,3 +537,8 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-27T19:49:58,slice-95,Review2,qwen3.5:4b,9253,1024,52.4,fallback-of:gemma4:e4b;slice:UI
 2026-12-27T19:44:00,slice-95,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-medium,0,0,0,user-override:gemini-for-ui-slice-spec
 2026-12-27T19:46:00,slice-95,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-medium,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-for-ui-green
+2026-12-27T22:18:10,slice-96,Tests,qwen2.5-coder:7b,5131,3072,109.6,trimmed:lessons
+2026-12-27T22:20:59,slice-96,Tests,qwen2.5-coder:7b,5144,2970,106.2,trimmed:lessons
+2026-12-27T22:32:43,slice-96,Implement,qwen2.5-coder:7b,5167,3072,108,trimmed:lessons
+2026-12-27T22:41:38,slice-96,Review,qwen3:8b,9171,389,61.3,
+2026-12-27T22:43:00,slice-96,ReviewPass2,gemini-high,0,0,0,pass2-audit:url-validation+preview-cookie-maxage

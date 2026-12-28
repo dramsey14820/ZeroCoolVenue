@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -40,6 +41,7 @@ public sealed partial class HomePageService : IHomePageService
     private readonly ILocalizationService? _localizationService;
     private readonly ILanguageContext? _languageContext;
     private readonly TimeProvider _timeProvider;
+    private readonly ISitePreviewContext? _sitePreviewContext;
 
     public HomePageService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -47,7 +49,8 @@ public sealed partial class HomePageService : IHomePageService
         ITenantResolver tenantResolver,
         ILocalizationService? localizationService = null,
         ILanguageContext? languageContext = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ISitePreviewContext? sitePreviewContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -59,6 +62,7 @@ public sealed partial class HomePageService : IHomePageService
         _localizationService = localizationService;
         _languageContext = languageContext;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _sitePreviewContext = sitePreviewContext;
     }
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant)]
@@ -312,17 +316,26 @@ public sealed partial class HomePageService : IHomePageService
         }
 
         var tenantId = _tenantContext.TenantId.Value;
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var tenant = await dbContext.Tenants
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
-
-        if (tenant is null)
+        HomePageResponse response;
+        if (applyLocalization && _sitePreviewContext is { IsPreviewActive: true, DraftHomePage: not null })
         {
-            return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
+            response = _sitePreviewContext.DraftHomePage;
+        }
+        else
+        {
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var tenant = await dbContext.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
+
+            if (tenant is null)
+            {
+                return HomePageResult.Fail<HomePageResponse>(StatusCodes.Status404NotFound, "Tenant not found.");
+            }
+
+            response = MapToResponse(tenant);
         }
 
-        var response = MapToResponse(tenant);
         if (applyLocalization
             && _localizationService is not null
             && _languageContext is not null
@@ -331,7 +344,7 @@ public sealed partial class HomePageService : IHomePageService
             var localizedContent = await _localizationService.ResolveHomePageAsync(
                 response.Content,
                 _languageContext.CurrentCultureCode,
-                includeDraft: false,
+                includeDraft: _sitePreviewContext?.IsPreviewActive == true,
                 cancellationToken);
             response = response with { Content = localizedContent };
         }

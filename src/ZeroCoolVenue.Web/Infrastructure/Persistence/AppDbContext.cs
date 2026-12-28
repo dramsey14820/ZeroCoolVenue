@@ -47,6 +47,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<VendorDocument> VendorDocuments => Set<VendorDocument>();
     public DbSet<VendorRosterPerson> VendorRosterPeople => Set<VendorRosterPerson>();
     public DbSet<SettlementLedgerEntry> SettlementLedgerEntries => Set<SettlementLedgerEntry>();
+    public DbSet<SiteVersionSnapshot> SiteVersionSnapshots => Set<SiteVersionSnapshot>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -82,6 +83,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             var siteNavProp = entity.Property(e => e.SiteNavigationJson).HasColumnName("site_navigation_json").IsRequired();
             var localizationProp = entity.Property(e => e.LocalizationConfigJson).HasColumnName("localization_config_json").IsRequired();
             var vendorPolicyProp = entity.Property(e => e.VendorPolicyJson).HasColumnName("vendor_policy_json").IsRequired();
+            entity.Property(e => e.IsSitePublished).HasColumnName("is_site_published").HasDefaultValue(true);
+            var siteDraftProp = entity.Property(e => e.SiteDraftJson).HasColumnName("site_draft_json");
+            entity.Property(e => e.SiteDraftUpdatedAtUtc).HasColumnName("site_draft_updated_at_utc");
+            entity.Property(e => e.SitePublishedAtUtc).HasColumnName("site_published_at_utc");
 
             if (isNpgsql)
             {
@@ -93,6 +98,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 siteNavProp.HasColumnType("jsonb");
                 localizationProp.HasColumnType("jsonb");
                 vendorPolicyProp.HasColumnType("jsonb");
+                siteDraftProp.HasColumnType("jsonb");
             }
 
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -984,6 +990,33 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                 .WithMany()
                 .HasForeignKey(e => e.ReservationVendorLegId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<SiteVersionSnapshot>(entity =>
+        {
+            entity.ToTable("site_version_snapshots");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.VersionNumber).HasColumnName("version_number").IsRequired();
+            entity.Property(e => e.Label).HasColumnName("label").HasMaxLength(200).IsRequired();
+            var snapshotProp = entity.Property(e => e.SnapshotJson).HasColumnName("snapshot_json").IsRequired();
+            if (isNpgsql)
+            {
+                snapshotProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");
+            entity.Property(e => e.CreatedByName).HasColumnName("created_by_name").HasMaxLength(150);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.VersionNumber }, "ux_site_version_snapshots_tenant_version").IsUnique();
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc }, "ix_site_version_snapshots_tenant_created");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         ApplyTenantQueryFilters(builder);

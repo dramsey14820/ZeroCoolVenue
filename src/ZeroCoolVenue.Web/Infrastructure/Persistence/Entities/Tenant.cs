@@ -20,6 +20,10 @@ public sealed class Tenant
     public string SiteNavigationJson { get; set; } = "{}";
     public string LocalizationConfigJson { get; set; } = "{}";
     public string VendorPolicyJson { get; set; } = "{}";
+    public bool IsSitePublished { get; set; } = true;
+    public string? SiteDraftJson { get; set; }
+    public DateTimeOffset? SiteDraftUpdatedAtUtc { get; set; }
+    public DateTimeOffset? SitePublishedAtUtc { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public ICollection<TenantDomain> Domains { get; init; } = [];

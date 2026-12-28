@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
+using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
@@ -51,6 +52,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<GalleryMediaService> _logger;
+    private readonly ISitePreviewContext? _sitePreviewContext;
 
     public GalleryMediaService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -59,7 +61,8 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         IOptions<MediaStorageOptions> storageOptions,
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
-        ILogger<GalleryMediaService> logger)
+        ILogger<GalleryMediaService> logger,
+        ISitePreviewContext? sitePreviewContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -76,6 +79,7 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         _protector = dataProtectionProvider.CreateProtector(MediaStorageProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
+        _sitePreviewContext = sitePreviewContext;
     }
 
     public async Task<GalleryResult<IReadOnlyList<GalleryMediaItemResponse>>> GetPublishedGalleryAsync(
@@ -90,6 +94,47 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         }
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        if (_sitePreviewContext is { IsPreviewActive: true, DraftSnapshot.MediaStates: { Count: > 0 } draftStates })
+        {
+            var allEntities = await dbContext.GalleryMedia
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            var stateById = draftStates.ToDictionary(s => s.MediaId);
+            var normalizedCategoryFilter = string.IsNullOrWhiteSpace(category) ? null : category.Trim();
+
+            var previewItems = allEntities
+                .Select(entity =>
+                {
+                    var mapped = MapItem(entity);
+                    if (stateById.TryGetValue(entity.Id, out var overlay))
+                    {
+                        mapped = mapped with
+                        {
+                            Title = overlay.Title,
+                            Category = overlay.Category,
+                            AltText = overlay.AltText,
+                            SortOrder = overlay.SortOrder,
+                            IsPublished = overlay.IsPublished,
+                            UsageScope = overlay.UsageScope
+                        };
+                    }
+
+                    return mapped;
+                })
+                .Where(m => m.IsPublished
+                    && (string.Equals(m.UsageScope, MediaUsageScopes.Gallery, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(m.UsageScope, MediaUsageScopes.Both, StringComparison.OrdinalIgnoreCase))
+                    && (normalizedCategoryFilter is null
+                        || string.Equals(m.Category, normalizedCategoryFilter, StringComparison.Ordinal)))
+                .OrderBy(m => m.SortOrder)
+                .ThenBy(m => m.CreatedAtUtc)
+                .ToList();
+
+            return GalleryResult.Ok<IReadOnlyList<GalleryMediaItemResponse>>(previewItems);
+        }
+
         var query = dbContext.GalleryMedia
             .AsNoTracking()
             .Where(m => m.IsPublished

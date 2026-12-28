@@ -394,6 +394,28 @@ public static partial class DatabaseInitializer
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_subscriptions_tenant_id ON venue_subscriptions (tenant_id);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlSitePublishingSchemaStatements =
+    [
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_site_published boolean NOT NULL DEFAULT TRUE;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS site_draft_json jsonb NULL;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS site_draft_updated_at_utc timestamp with time zone NULL;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS site_published_at_utc timestamp with time zone NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS site_version_snapshots (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            version_number integer NOT NULL,
+            label character varying(200) NOT NULL,
+            snapshot_json jsonb NOT NULL DEFAULT '{{}}'::jsonb,
+            created_by_user_id uuid NULL,
+            created_by_name character varying(150) NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_site_version_snapshots_tenant_version ON site_version_snapshots (tenant_id, version_number);",
+        "CREATE INDEX IF NOT EXISTS ix_site_version_snapshots_tenant_created ON site_version_snapshots (tenant_id, created_at_utc DESC);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -468,6 +490,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlVenueSubscriptionsSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlSitePublishingSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
