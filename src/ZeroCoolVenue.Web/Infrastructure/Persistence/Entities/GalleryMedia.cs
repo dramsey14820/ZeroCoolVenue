@@ -20,6 +20,10 @@ public sealed class GalleryMedia : ITenantEntity
     public string? VideoProvider { get; set; }
     public string? EmbedUrl { get; set; }
     public string? PosterStorageKey { get; set; }
+    public bool IsSample { get; set; }
+    public DateTimeOffset? StockConfirmedAtUtc { get; set; }
+    public Guid? StockConfirmedByUserId { get; set; }
+    public string? MediaSlot { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public Tenant? Tenant { get; set; }

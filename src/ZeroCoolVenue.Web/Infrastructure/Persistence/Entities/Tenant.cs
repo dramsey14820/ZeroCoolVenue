@@ -24,6 +24,10 @@ public sealed class Tenant
     public string? SiteDraftJson { get; set; }
     public DateTimeOffset? SiteDraftUpdatedAtUtc { get; set; }
     public DateTimeOffset? SitePublishedAtUtc { get; set; }
+    public string? GoLiveGateModeOverride { get; set; }
+    public int? MaxGuestCapacity { get; set; }
+    public string? BusinessHoursSummary { get; set; }
+    public string? ShortDescription { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public ICollection<TenantDomain> Domains { get; init; } = [];

@@ -570,6 +570,219 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_mfa_challenges_user_purpose ON mfa_challenges (user_id, purpose);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlSelfServeSetupSchemaStatements =
+    [
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS go_live_gate_mode_override character varying(40) NULL;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS max_guest_capacity integer NULL;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS business_hours_summary character varying(300) NULL;",
+        "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS short_description character varying(1000) NULL;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS is_sample boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS stock_confirmed_at_utc timestamp with time zone NULL;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS stock_confirmed_by_user_id uuid NULL;",
+        "ALTER TABLE gallery_media ADD COLUMN IF NOT EXISTS media_slot character varying(30) NULL;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS is_sample boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS is_draft boolean NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS duration_label character varying(100) NULL;",
+        "ALTER TABLE event_packages ADD COLUMN IF NOT EXISTS description character varying(2000) NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS setup_step_definitions (
+            id uuid NOT NULL PRIMARY KEY,
+            step_key character varying(64) NOT NULL,
+            title_key character varying(120) NOT NULL,
+            description_key character varying(120) NOT NULL,
+            estimated_minutes integer NOT NULL DEFAULT 5,
+            classification character varying(24) NOT NULL,
+            sort_order integer NOT NULL DEFAULT 0,
+            dependency_feature character varying(32) NOT NULL DEFAULT 'None',
+            is_active boolean NOT NULL DEFAULT TRUE,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_setup_step_definitions_step_key ON setup_step_definitions (step_key);",
+        "CREATE INDEX IF NOT EXISTS ix_setup_step_definitions_active_sort ON setup_step_definitions (is_active, sort_order);",
+        """
+        CREATE TABLE IF NOT EXISTS venue_setup_progress (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            state character varying(32) NOT NULL DEFAULT 'NotStarted',
+            progress_percent integer NOT NULL DEFAULT 0,
+            has_active_done_for_you boolean NOT NULL DEFAULT FALSE,
+            gate_mode_applied character varying(40) NULL,
+            started_at_utc timestamp with time zone NULL,
+            last_activity_at_utc timestamp with time zone NULL,
+            go_live_at_utc timestamp with time zone NULL,
+            reminders_sent_count integer NOT NULL DEFAULT 0,
+            last_reminder_sent_at_utc timestamp with time zone NULL,
+            reminders_opted_out boolean NOT NULL DEFAULT FALSE,
+            contract_deferred boolean NOT NULL DEFAULT FALSE,
+            contract_deferred_at_utc timestamp with time zone NULL,
+            contract_deferred_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_setup_progress_tenant ON venue_setup_progress (tenant_id);",
+        "CREATE INDEX IF NOT EXISTS ix_venue_setup_progress_state_activity ON venue_setup_progress (state, last_activity_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS venue_setup_step_states (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            step_key character varying(64) NOT NULL,
+            status character varying(32) NOT NULL DEFAULT 'NotStarted',
+            completion_source character varying(32) NULL,
+            completed_at_utc timestamp with time zone NULL,
+            completed_by_user_id uuid NULL,
+            completed_by_role character varying(32) NULL,
+            attestation_note character varying(500) NULL,
+            blocked_reason character varying(500) NULL,
+            first_opened_at_utc timestamp with time zone NULL,
+            visit_count integer NOT NULL DEFAULT 0,
+            active_minutes integer NOT NULL DEFAULT 0,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_setup_step_states_tenant_step ON venue_setup_step_states (tenant_id, step_key);",
+        """
+        CREATE TABLE IF NOT EXISTS venue_add_ons (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            name character varying(200) NOT NULL,
+            description character varying(1000) NOT NULL,
+            pricing_model character varying(20) NOT NULL DEFAULT 'Flat',
+            unit_price_cents integer NOT NULL DEFAULT 0,
+            is_sample boolean NOT NULL DEFAULT FALSE,
+            is_draft boolean NOT NULL DEFAULT FALSE,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            sort_order integer NOT NULL DEFAULT 0,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_venue_add_ons_tenant_active_sort ON venue_add_ons (tenant_id, is_active, sort_order);",
+        """
+        CREATE TABLE IF NOT EXISTS contract_templates (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            version_number integer NOT NULL,
+            file_name character varying(255) NOT NULL,
+            content_type character varying(100) NOT NULL,
+            storage_provider character varying(30) NOT NULL,
+            storage_key character varying(500) NOT NULL,
+            file_size_bytes bigint NOT NULL,
+            uploaded_by_user_id uuid NULL,
+            uploaded_at_utc timestamp with time zone NOT NULL,
+            superseded_by_template_id uuid NULL,
+            is_current boolean NOT NULL DEFAULT TRUE
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_contract_templates_tenant_version ON contract_templates (tenant_id, version_number);",
+        """
+        CREATE TABLE IF NOT EXISTS venue_stripe_connections (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            stripe_account_id character varying(100) NULL,
+            state character varying(32) NOT NULL DEFAULT 'NotConnected',
+            charges_enabled boolean NOT NULL DEFAULT FALSE,
+            payouts_enabled boolean NOT NULL DEFAULT FALSE,
+            details_submitted boolean NOT NULL DEFAULT FALSE,
+            requirements_due_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            is_live_mode boolean NOT NULL DEFAULT FALSE,
+            connected_by_user_id uuid NULL,
+            connected_at_utc timestamp with time zone NULL,
+            disconnected_by_user_id uuid NULL,
+            disconnected_at_utc timestamp with time zone NULL,
+            last_refreshed_at_utc timestamp with time zone NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_stripe_connections_tenant ON venue_stripe_connections (tenant_id);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_stripe_connections_account ON venue_stripe_connections (stripe_account_id) WHERE stripe_account_id IS NOT NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS done_for_you_requests (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            requested_by_user_id uuid NULL,
+            requested_at_utc timestamp with time zone NOT NULL,
+            scope character varying(32) NOT NULL DEFAULT 'WholeSetup',
+            step_keys_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            contact_preference character varying(24) NOT NULL,
+            contact_value character varying(254) NOT NULL,
+            status character varying(32) NOT NULL DEFAULT 'Requested',
+            quote_amount_cents integer NULL,
+            quote_note character varying(1000) NULL,
+            platform_notes character varying(2000) NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_done_for_you_requests_tenant_status ON done_for_you_requests (tenant_id, status, requested_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS onboarding_time_entries (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            actor_type character varying(24) NOT NULL,
+            actor_user_id uuid NULL,
+            step_key character varying(64) NULL,
+            started_at_utc timestamp with time zone NOT NULL,
+            ended_at_utc timestamp with time zone NULL,
+            active_minutes integer NOT NULL DEFAULT 0,
+            source character varying(24) NOT NULL DEFAULT 'Automatic',
+            is_done_for_you boolean NOT NULL DEFAULT FALSE,
+            note character varying(500) NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_onboarding_time_entries_tenant_actor ON onboarding_time_entries (tenant_id, actor_type, started_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS support_touches (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            occurred_at_utc timestamp with time zone NOT NULL,
+            channel character varying(24) NOT NULL,
+            step_key character varying(64) NULL,
+            topic character varying(200) NOT NULL,
+            minutes integer NOT NULL DEFAULT 0,
+            initiated_by character varying(24) NOT NULL,
+            is_resolved boolean NOT NULL DEFAULT FALSE,
+            note character varying(1000) NULL,
+            logged_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_support_touches_tenant_occurred ON support_touches (tenant_id, occurred_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS go_live_reviews (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            requested_by_user_id uuid NULL,
+            requested_at_utc timestamp with time zone NOT NULL,
+            decision character varying(32) NOT NULL DEFAULT 'Pending',
+            decided_by_user_id uuid NULL,
+            decided_at_utc timestamp with time zone NULL,
+            note character varying(2000) NULL,
+            gate_mode_applied character varying(40) NOT NULL,
+            checklist_snapshot_json jsonb NOT NULL DEFAULT '{{}}'::jsonb
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_go_live_reviews_tenant_requested ON go_live_reviews (tenant_id, requested_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS setup_audit_entries (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            actor_user_id uuid NULL,
+            actor_role character varying(32) NOT NULL,
+            is_admin_assist boolean NOT NULL DEFAULT FALSE,
+            action character varying(80) NOT NULL,
+            target_type character varying(60) NOT NULL,
+            target_key character varying(120) NULL,
+            summary character varying(500) NOT NULL,
+            metadata_json jsonb NOT NULL DEFAULT '{{}}'::jsonb,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_setup_audit_entries_tenant_created ON setup_audit_entries (tenant_id, created_at_utc);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -677,9 +890,15 @@ public static partial class DatabaseInitializer
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
+
+            foreach (var statement in NpgsqlSelfServeSetupSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
         }
 
         await LocalizationSeeder.SeedDefaultLanguagesAsync(dbContext, timeProvider, cancellationToken);
+        await SelfServeSetupSeeder.SeedDefaultStepDefinitionsAsync(dbContext, timeProvider, cancellationToken);
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         await IdentitySeeder.SeedRolesAsync(roleManager, cancellationToken);
@@ -766,6 +985,7 @@ public static partial class DatabaseInitializer
         }
 
         await VenueMembershipBackfiller.BackfillFromLegacyUsersAsync(dbContext, timeProvider, cancellationToken);
+        await SelfServeSetupSeeder.BackfillExistingLiveVenuesAsync(dbContext, timeProvider, cancellationToken);
     }
 
     private static bool IsInMemorySqlite(AppDbContext dbContext)

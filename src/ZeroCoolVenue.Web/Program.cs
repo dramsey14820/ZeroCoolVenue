@@ -16,6 +16,7 @@ using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Platform;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Portal;
+using ZeroCoolVenue.Shared.UI.Features.Setup;
 using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
@@ -101,6 +102,8 @@ public class Program
             builder.Configuration.GetSection(MultiVenueOptions.SectionName));
         builder.Services.Configure<SaasBillingOptions>(
             builder.Configuration.GetSection(SaasBillingOptions.SectionName));
+        builder.Services.Configure<SelfServeSetupPolicyOptions>(
+            builder.Configuration.GetSection(SelfServeSetupPolicyOptions.SectionName));
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
