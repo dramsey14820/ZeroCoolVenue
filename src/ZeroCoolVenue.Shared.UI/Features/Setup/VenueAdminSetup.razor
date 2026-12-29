@@ -3,6 +3,7 @@
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @inject ISetupChecklistService ChecklistService
 @inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Setup Checklist | @(_summary?.VenueName ?? "Setup")</PageTitle>
 
@@ -96,6 +97,20 @@
                 </a>
             </div>
 
+            @if (_reminderPreference is not null && !_summary.IsSitePublished)
+            {
+                <div class="setup-reminder-row" data-testid="setup-reminder-row">
+                    <label class="setup-reminder-toggle">
+                        <input type="checkbox"
+                               checked="@_reminderPreference.RemindersOptedOut"
+                               disabled="@(_isBusy || !_summary.CanEdit)"
+                               data-testid="setup-reminder-optout-toggle"
+                               @onchange="HandleToggleReminderOptOutAsync" />
+                        <span>Opt out of setup stall reminder emails (max 2 automatic nudges)</span>
+                    </label>
+                </div>
+            }
+
             @if (!_summary.CanEdit)
             {
                 <p class="setup-readonly-notice" data-testid="setup-readonly-notice">
@@ -118,6 +133,7 @@
 
 @code {
     private SetupChecklistSummaryDto? _summary;
+    private VenueReminderPreferenceDto? _reminderPreference;
     private string? _statusMessage;
     private string? _errorMessage;
     private bool _isBusy;
@@ -142,6 +158,72 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadChecklistAsync();
+        await LoadReminderPreferenceAsync();
+        await RecordChecklistActivityAsync();
+    }
+
+    private async Task LoadReminderPreferenceAsync()
+    {
+        var reminderService = ServiceProvider.GetService(typeof(ISetupStallReminderService)) as ISetupStallReminderService;
+        if (reminderService is null)
+        {
+            return;
+        }
+
+        var prefResult = await reminderService.GetCurrentVenueReminderPreferenceAsync(CancellationToken.None);
+        if (prefResult.Succeeded && prefResult.Value is not null)
+        {
+            _reminderPreference = prefResult.Value;
+        }
+    }
+
+    private async Task RecordChecklistActivityAsync()
+    {
+        var metricsService = ServiceProvider.GetService(typeof(IOnboardingMetricsService)) as IOnboardingMetricsService;
+        if (metricsService is null)
+        {
+            return;
+        }
+
+        await metricsService.RecordOwnerStepActivityAsync(
+            new RecordOwnerActivityRequest(_summary?.RecommendedNextStepKey),
+            CancellationToken.None);
+    }
+
+    private async Task HandleToggleReminderOptOutAsync(ChangeEventArgs args)
+    {
+        var reminderService = ServiceProvider.GetService(typeof(ISetupStallReminderService)) as ISetupStallReminderService;
+        if (reminderService is null)
+        {
+            return;
+        }
+
+        var optOut = args.Value is bool b && b;
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await reminderService.UpdateCurrentVenueReminderPreferenceAsync(
+                new UpdateReminderPreferenceRequest(optOut),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _reminderPreference = result.Value;
+                _statusMessage = optOut
+                    ? "Setup stall reminder emails have been paused for this venue."
+                    : "Setup stall reminder emails have been re-enabled for this venue.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update setup reminder preference.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async Task LoadChecklistAsync()

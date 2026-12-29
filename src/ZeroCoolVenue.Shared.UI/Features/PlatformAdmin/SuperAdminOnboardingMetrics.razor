@@ -1,0 +1,611 @@
+@page "/superadmin/onboarding-metrics"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Setup
+@inject IOnboardingMetricsService MetricsService
+@inject ISupportTouchService SupportTouchService
+@inject ISetupStallReminderService StallReminderService
+
+<PageTitle>Onboarding Metrics &amp; Support Touches | Platform Administration</PageTitle>
+
+<section class="saom-page" aria-labelledby="saom-heading">
+    <header class="saom-header" data-testid="superadmin-metrics-hero">
+        <div class="saom-header__intro">
+            <p class="saom-eyebrow">Platform Administration</p>
+            <h1 id="saom-heading">Onboarding Metrics &amp; Stall Reminders</h1>
+            <p class="saom-subtitle">
+                Track self-serve platform minutes against the target ceiling, keep paid Done-For-You time strictly separate, log support touches, and manage stall reminders.
+            </p>
+        </div>
+        <div class="saom-header__actions">
+            <a class="btn-luxury"
+               href="/api/superadmin/onboarding-metrics/export.csv"
+               data-testid="metrics-csv-export">
+                Export CSV
+            </a>
+            <button type="button"
+                    class="btn-luxury btn-luxury--outline"
+                    disabled="@_isBusy"
+                    data-testid="metrics-run-reminders"
+                    @onclick="HandleRunStallRemindersAsync">
+                Run Stall Reminder Sweep
+            </button>
+            <a class="btn-luxury btn-luxury--outline" href="/superadmin" data-testid="metrics-back-link">
+                Back to Platform Admin
+            </a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="saom-banner saom-banner--success" role="status" data-testid="metrics-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="saom-banner saom-banner--error" role="alert" data-testid="metrics-error">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="saom-panel">
+            <p class="saom-muted">Loading onboarding instrumentation metrics...</p>
+        </section>
+    }
+    else if (_dashboard is not null)
+    {
+        <section class="saom-kpis" aria-label="Cross-venue onboarding KPIs">
+            <article class="saom-kpi" data-testid="metrics-target-kpi">
+                <span class="saom-kpi__label">Self-Serve Target Ceiling</span>
+                <strong>&lt; @_dashboard.TargetPlatformMinutesPerVenue min / venue</strong>
+                <span class="saom-kpi__meta">@_dashboard.VenuesMeetingTarget of @_dashboard.TotalVenues venues under target</span>
+            </article>
+            <article class="saom-kpi">
+                <span class="saom-kpi__label">Avg / Median David Time</span>
+                <strong>@_dashboard.AverageSelfServePlatformMinutes.ToString("0.0", CultureInfo.InvariantCulture) / @_dashboard.MedianSelfServePlatformMinutes.ToString("0.0", CultureInfo.InvariantCulture) min</strong>
+                <span class="saom-kpi__meta">Excludes paid Done-For-You minutes</span>
+            </article>
+            <article class="saom-kpi">
+                <span class="saom-kpi__label">Avg Days to Go-Live</span>
+                <strong>@(_dashboard.AverageWallClockDaysToGoLive.HasValue ? _dashboard.AverageWallClockDaysToGoLive.Value.ToString("0.0", CultureInfo.InvariantCulture) + " d" : "N/A")</strong>
+                <span class="saom-kpi__meta">@_dashboard.LiveVenues live &middot; @_dashboard.ActiveInSetupVenues active</span>
+            </article>
+            <article class="saom-kpi">
+                <span class="saom-kpi__label">Stalled / Abandoned</span>
+                <strong>@_dashboard.StalledVenues / @_dashboard.AbandonedVenues</strong>
+                <span class="saom-kpi__meta">Idle &gt;@_dashboard.IdleGapExclusionMinutes m excluded &middot; Abandoned &ge;@_dashboard.AbandonedAfterDays d</span>
+            </article>
+        </section>
+
+        @if (_dashboard.ActiveAdminTimer is not null)
+        {
+            var timer = _dashboard.ActiveAdminTimer;
+            <section class="saom-panel saom-panel--active-timer" data-testid="metrics-active-timer" aria-label="Active admin timer">
+                <div class="saom-timer-head">
+                    <div>
+                        <p class="saom-eyebrow">Active Onboarding Timer Running</p>
+                        <h2>@timer.VenueName (@(timer.IsDoneForYou ? "Paid Done-For-You" : "Self-Serve Support"))</h2>
+                        <p class="saom-muted">
+                            Started @timer.StartedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                            &middot; ~@timer.ActiveMinutes min elapsed
+                            @if (!string.IsNullOrWhiteSpace(timer.StepKey))
+                            {
+                                <span> &middot; Step: @timer.StepKey</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="saom-timer-stop">
+                        <label class="saom-sr-only" for="timer-stop-note">Stop note</label>
+                        <input id="timer-stop-note"
+                               type="text"
+                               maxlength="500"
+                               placeholder="Optional wrap-up note"
+                               @bind="_stopTimerNote" />
+                        <button type="button"
+                                class="btn-luxury"
+                                disabled="@_isBusy"
+                                data-testid="metrics-stop-timer-btn"
+                                @onclick="() => HandleStopTimerAsync(timer.Id)">
+                            Stop &amp; Save Timer
+                        </button>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <section class="saom-tools-grid" aria-label="Time and support logging">
+            <article class="saom-panel">
+                <h2>David Time Tracker &amp; Quick Log</h2>
+                <div class="saom-form-grid">
+                    <div class="saom-field">
+                        <label for="time-venue">Venue</label>
+                        <select id="time-venue" @bind="_selectedTimeTenantId" data-testid="metrics-time-venue">
+                            <option value="">Select a venue</option>
+                            @foreach (var venue in _dashboard.Venues)
+                            {
+                                <option value="@venue.TenantId">@venue.VenueName (@venue.HealthStatus)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="time-step">Setup Step (optional)</label>
+                        <select id="time-step" @bind="_selectedTimeStepKey">
+                            <option value="">General onboarding</option>
+                            @foreach (var stepKey in SetupStepKeys.DefaultOrder)
+                            {
+                                <option value="@stepKey">@SetupStepCatalog.GetMetadata(stepKey).Title</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="time-minutes">Manual Minutes (1–1440)</label>
+                        <input id="time-minutes" type="number" min="1" max="1440" @bind="_manualMinutes" />
+                    </div>
+                    <div class="saom-field">
+                        <label for="time-note">Short Note</label>
+                        <input id="time-note" type="text" maxlength="500" placeholder="Optional context" @bind="_timeNote" />
+                    </div>
+                </div>
+                <label class="saom-checkbox">
+                    <input type="checkbox" @bind="_timeIsDoneForYou" />
+                    <span>Paid Done-For-You work (tracked separately from self-serve 120-min target)</span>
+                </label>
+                <div class="saom-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@(_isBusy || _dashboard.ActiveAdminTimer is not null)"
+                            data-testid="metrics-start-timer-btn"
+                            @onclick="HandleStartTimerAsync">
+                        Start Live Timer
+                    </button>
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            disabled="@_isBusy"
+                            data-testid="metrics-log-time-btn"
+                            @onclick="HandleLogManualTimeAsync">
+                        Log Manual Minutes
+                    </button>
+                </div>
+            </article>
+
+            <article class="saom-panel">
+                <h2>Log Support Touch</h2>
+                <div class="saom-form-grid">
+                    <div class="saom-field">
+                        <label for="touch-venue">Venue</label>
+                        <select id="touch-venue" @bind="_touchTenantId" data-testid="metrics-touch-venue">
+                            <option value="">Select a venue</option>
+                            @foreach (var venue in _dashboard.Venues)
+                            {
+                                <option value="@venue.TenantId">@venue.VenueName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="touch-channel">Channel</label>
+                        <select id="touch-channel" @bind="_touchChannel">
+                            @foreach (var channel in SupportTouchChannels.All)
+                            {
+                                <option value="@channel">@channel</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="touch-initiator">Initiated By</label>
+                        <select id="touch-initiator" @bind="_touchInitiatedBy">
+                            <option value="@SupportTouchInitiators.Owner">Owner</option>
+                            <option value="@SupportTouchInitiators.Platform">Platform</option>
+                            <option value="@SupportTouchInitiators.System">System</option>
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="touch-step">Step (optional)</label>
+                        <select id="touch-step" @bind="_touchStepKey">
+                            <option value="">General</option>
+                            @foreach (var stepKey in SetupStepKeys.DefaultOrder)
+                            {
+                                <option value="@stepKey">@SetupStepCatalog.GetMetadata(stepKey).Title</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="saom-field">
+                        <label for="touch-minutes">Minutes</label>
+                        <input id="touch-minutes" type="number" min="0" max="1440" @bind="_touchMinutes" />
+                    </div>
+                    <div class="saom-field">
+                        <label for="touch-topic">Topic</label>
+                        <input id="touch-topic" type="text" maxlength="200" placeholder="e.g., Stripe bank verification" @bind="_touchTopic" />
+                    </div>
+                </div>
+                <label class="saom-checkbox">
+                    <input type="checkbox" @bind="_touchResolved" />
+                    <span>Mark resolved immediately</span>
+                </label>
+                <div class="saom-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_isBusy"
+                            data-testid="metrics-log-touch-btn"
+                            @onclick="HandleLogSupportTouchAsync">
+                        Save Support Touch
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <section class="saom-panel" aria-labelledby="saom-venues-heading">
+            <h2 id="saom-venues-heading">Per-Venue Onboarding Rollup (@_dashboard.Venues.Count)</h2>
+            @if (_dashboard.Venues.Count == 0)
+            {
+                <p class="saom-muted">No active venues found.</p>
+            }
+            else
+            {
+                <div class="saom-venue-list">
+                    @foreach (var venue in _dashboard.Venues)
+                    {
+                        <article class="saom-venue-card" data-testid="@($"metrics-venue-{venue.TenantId}")">
+                            <div class="saom-venue-card__top">
+                                <div>
+                                    <h3>@venue.VenueName</h3>
+                                    <p class="saom-muted">
+                                        @venue.VenueSlug &middot; @venue.SetupState (@venue.ProgressPercent%)
+                                        @if (venue.WallClockDaysToGoLive.HasValue)
+                                        {
+                                            <span> &middot; Go-Live in @venue.WallClockDaysToGoLive.Value.ToString("0.0", CultureInfo.InvariantCulture) d</span>
+                                        }
+                                        else
+                                        {
+                                            <span> &middot; Inactive @venue.InactiveDays d</span>
+                                        }
+                                    </p>
+                                </div>
+                                <div class="saom-badges">
+                                    <span class="saom-pill @GetHealthModifier(venue.HealthStatus)">@venue.HealthStatus</span>
+                                    <span class="saom-pill @(venue.MeetsPlatformTarget ? "saom-pill--ok" : "saom-pill--warn")">
+                                        @(venue.MeetsPlatformTarget ? "Under Target" : "Over Target")
+                                    </span>
+                                </div>
+                            </div>
+
+                            <dl class="saom-stat-grid">
+                                <div>
+                                    <dt>Owner Active</dt>
+                                    <dd>@venue.OwnerActiveMinutes min</dd>
+                                </div>
+                                <div>
+                                    <dt>David Self-Serve</dt>
+                                    <dd>@venue.SelfServeAdminMinutes min</dd>
+                                </div>
+                                <div>
+                                    <dt>Support Touches</dt>
+                                    <dd>@venue.SupportTouchCount (@venue.SupportTouchMinutes min)</dd>
+                                </div>
+                                <div>
+                                    <dt>Total Self-Serve</dt>
+                                    <dd>@venue.TotalSelfServePlatformMinutes min</dd>
+                                </div>
+                                <div>
+                                    <dt>Paid DFY (Separate)</dt>
+                                    <dd>@venue.DoneForYouMinutes min</dd>
+                                </div>
+                                <div>
+                                    <dt>Reminders</dt>
+                                    <dd>@venue.RemindersSentCount sent @(venue.RemindersOptedOut ? "(Opted Out)" : string.Empty)</dd>
+                                </div>
+                            </dl>
+
+                            @if (venue.StepBreakdown.Count > 0)
+                            {
+                                <div class="saom-breakdown">
+                                    <strong>Step Time Breakdown:</strong>
+                                    <ul>
+                                        @foreach (var step in venue.StepBreakdown.Take(5))
+                                        {
+                                            <li>
+                                                @step.StepTitle: Owner @step.OwnerActiveMinutes m &middot; David @step.SelfServeAdminMinutes m &middot; Support @step.SupportTouchMinutes m
+                                                @if (step.DoneForYouMinutes > 0)
+                                                {
+                                                    <span> &middot; DFY @step.DoneForYouMinutes m</span>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        @if (_dashboard.RecentSupportTouches.Count > 0)
+        {
+            <section class="saom-panel" aria-labelledby="saom-touches-heading">
+                <h2 id="saom-touches-heading">Recent Support Touches</h2>
+                <div class="saom-touch-list">
+                    @foreach (var touch in _dashboard.RecentSupportTouches)
+                    {
+                        <article class="saom-touch-card" data-testid="@($"metrics-touch-{touch.Id}")">
+                            <div class="saom-venue-card__top">
+                                <div>
+                                    <h3>@touch.VenueName &middot; @touch.Topic</h3>
+                                    <p class="saom-muted">
+                                        @touch.Channel &middot; @touch.Minutes min &middot; Initiated by @touch.InitiatedBy
+                                        &middot; @touch.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                <button type="button"
+                                        class="saom-toggle-btn"
+                                        disabled="@_isBusy"
+                                        @onclick="() => HandleToggleTouchResolvedAsync(touch.Id, !touch.IsResolved)">
+                                    @(touch.IsResolved ? "Resolved (Reopen)" : "Mark Resolved")
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    private OnboardingMetricsDashboardDto? _dashboard;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string _selectedTimeTenantId = string.Empty;
+    private string _selectedTimeStepKey = string.Empty;
+    private int _manualMinutes = 15;
+    private string _timeNote = string.Empty;
+    private bool _timeIsDoneForYou;
+    private string _stopTimerNote = string.Empty;
+
+    private string _touchTenantId = string.Empty;
+    private string _touchChannel = SupportTouchChannels.Call;
+    private string _touchInitiatedBy = SupportTouchInitiators.Owner;
+    private string _touchStepKey = string.Empty;
+    private int _touchMinutes = 10;
+    private string _touchTopic = string.Empty;
+    private bool _touchResolved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardAsync();
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await MetricsService.GetDashboardAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _dashboard = result.Value;
+                if (string.IsNullOrWhiteSpace(_selectedTimeTenantId) && _dashboard.Venues.Count > 0)
+                {
+                    _selectedTimeTenantId = _dashboard.Venues[0].TenantId.ToString("D", CultureInfo.InvariantCulture);
+                    _touchTenantId = _selectedTimeTenantId;
+                }
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load onboarding metrics.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task HandleStartTimerAsync()
+    {
+        if (!Guid.TryParse(_selectedTimeTenantId, out var tenantId))
+        {
+            _errorMessage = "Select a venue before starting a timer.";
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await MetricsService.StartAdminTimerAsync(
+                new StartAdminTimerRequest(
+                    tenantId,
+                    string.IsNullOrWhiteSpace(_selectedTimeStepKey) ? null : _selectedTimeStepKey,
+                    _timeIsDoneForYou,
+                    _timeNote),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _timeNote = string.Empty;
+                _statusMessage = "Started onboarding timer.";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to start timer.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleStopTimerAsync(Guid entryId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await MetricsService.StopAdminTimerAsync(
+                entryId,
+                new StopAdminTimerRequest(_stopTimerNote),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _stopTimerNote = string.Empty;
+                _statusMessage = $"Saved {result.Value.ActiveMinutes} minute(s) for '{result.Value.VenueName}'.";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to stop timer.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleLogManualTimeAsync()
+    {
+        if (!Guid.TryParse(_selectedTimeTenantId, out var tenantId))
+        {
+            _errorMessage = "Select a venue before logging minutes.";
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await MetricsService.LogAdminTimeAsync(
+                new LogAdminTimeRequest(
+                    tenantId,
+                    _manualMinutes,
+                    string.IsNullOrWhiteSpace(_selectedTimeStepKey) ? null : _selectedTimeStepKey,
+                    _timeIsDoneForYou,
+                    _timeNote),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _timeNote = string.Empty;
+                _statusMessage = $"Logged {result.Value.ActiveMinutes} minute(s) for '{result.Value.VenueName}'.";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to log manual time.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleLogSupportTouchAsync()
+    {
+        if (!Guid.TryParse(_touchTenantId, out var tenantId))
+        {
+            _errorMessage = "Select a venue before logging a support touch.";
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SupportTouchService.LogSupportTouchAsync(
+                new LogSupportTouchRequest(
+                    tenantId,
+                    _touchChannel,
+                    _touchTopic,
+                    _touchMinutes,
+                    _touchInitiatedBy,
+                    string.IsNullOrWhiteSpace(_touchStepKey) ? null : _touchStepKey,
+                    _touchResolved),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _touchTopic = string.Empty;
+                _statusMessage = $"Saved support touch for '{result.Value.VenueName}'.";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save support touch.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleToggleTouchResolvedAsync(Guid supportTouchId, bool isResolved)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SupportTouchService.MarkResolvedAsync(supportTouchId, isResolved, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                _statusMessage = isResolved ? "Support touch marked resolved." : "Support touch reopened.";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update support touch.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleRunStallRemindersAsync()
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await StallReminderService.RunDueRemindersSweepAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _statusMessage = $"Sweep complete: {result.Value.RemindersSent} reminder(s) sent across {result.Value.VenuesInspected} unpublished venue(s) ({result.Value.AbandonedCount} abandoned).";
+                await LoadDashboardAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to run stall reminder sweep.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string GetHealthModifier(string healthStatus) => healthStatus switch
+    {
+        OnboardingHealthStatuses.Live => "saom-pill--ok",
+        OnboardingHealthStatuses.Stalled => "saom-pill--stalled",
+        OnboardingHealthStatuses.Abandoned => "saom-pill--warn",
+        _ => "saom-pill--active"
+    };
+}

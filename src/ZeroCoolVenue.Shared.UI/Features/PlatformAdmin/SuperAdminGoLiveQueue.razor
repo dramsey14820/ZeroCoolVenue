@@ -5,6 +5,7 @@
 @using ZeroCoolVenue.Shared.UI.Features.Auth
 @using ZeroCoolVenue.Shared.UI.Features.Setup
 @inject IPlatformGoLiveReviewService ReviewService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Go-Live Review Queue | Platform Administration</PageTitle>
 
@@ -212,6 +213,7 @@
     private readonly Dictionary<Guid, string> _gateOverrideByTenant = new();
 
     private PlatformGoLiveQueueResponse? _queue;
+    private DateTimeOffset _queueOpenedAtUtc = DateTimeOffset.UtcNow;
     private bool _loading = true;
     private bool _isBusy;
     private string? _statusMessage;
@@ -219,6 +221,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var timeProvider = ServiceProvider.GetService(typeof(TimeProvider)) as TimeProvider;
+        _queueOpenedAtUtc = timeProvider?.GetUtcNow() ?? DateTimeOffset.UtcNow;
         await LoadQueueAsync();
     }
 
@@ -273,6 +277,7 @@
             if (result.Succeeded && result.Value is not null)
             {
                 _notesByReview.Remove(reviewId);
+                await RecordReviewDecisionTimeAsync(result.Value.TenantId, "Go-live approved from review queue");
                 _statusMessage = $"Approved and published '{result.Value.VenueName}'.";
                 await LoadQueueAsync();
             }
@@ -302,6 +307,7 @@
             if (result.Succeeded && result.Value is not null)
             {
                 _notesByReview.Remove(reviewId);
+                await RecordReviewDecisionTimeAsync(result.Value.TenantId, "Go-live changes requested from review queue");
                 _statusMessage = $"Requested changes for '{result.Value.VenueName}' and notified the owner.";
                 await LoadQueueAsync();
             }
@@ -343,5 +349,21 @@
         {
             _isBusy = false;
         }
+    }
+
+    private async Task RecordReviewDecisionTimeAsync(Guid tenantId, string note)
+    {
+        var metricsService = ServiceProvider.GetService(typeof(IOnboardingMetricsService)) as IOnboardingMetricsService;
+        if (metricsService is null)
+        {
+            return;
+        }
+
+        var timeProvider = ServiceProvider.GetService(typeof(TimeProvider)) as TimeProvider;
+        var nowUtc = timeProvider?.GetUtcNow() ?? DateTimeOffset.UtcNow;
+        await metricsService.RecordReviewQueueTimeAsync(
+            new RecordReviewQueueTimeRequest(tenantId, _queueOpenedAtUtc, nowUtc, note),
+            CancellationToken.None);
+        _queueOpenedAtUtc = nowUtc;
     }
 }

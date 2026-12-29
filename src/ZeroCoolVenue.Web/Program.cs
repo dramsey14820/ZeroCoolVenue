@@ -268,6 +268,9 @@ public class Program
         builder.Services.AddScoped<ISetupDoneForYouService, SetupDoneForYouService>();
         builder.Services.AddScoped<IPlatformDoneForYouService, PlatformDoneForYouService>();
         builder.Services.AddScoped<IAdminAssistService, AdminAssistService>();
+        builder.Services.AddScoped<IOnboardingMetricsService, OnboardingMetricsService>();
+        builder.Services.AddScoped<ISupportTouchService, SupportTouchService>();
+        builder.Services.AddScoped<ISetupStallReminderService, SetupStallReminderService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -308,6 +311,7 @@ public class Program
         builder.Services.AddScoped<IVendorBookingRequestService, VendorBookingRequestService>();
         builder.Services.AddHostedService<VendorHoldExpiryBackgroundService>();
         builder.Services.AddHostedService<VendorDocumentReminderBackgroundService>();
+        builder.Services.AddHostedService<SetupStallReminderBackgroundService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -347,6 +351,7 @@ public class Program
         app.MapSetupVendorsEndpoints();
         app.MapSetupGoLiveEndpoints();
         app.MapSetupDoneForYouEndpoints();
+        app.MapSetupOnboardingMetricsEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

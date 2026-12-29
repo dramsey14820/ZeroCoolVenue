@@ -39,6 +39,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.SetupGoLiveApproved => RenderSetupGoLiveApproved(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupGoLiveChangesRequested => RenderSetupGoLiveChangesRequested(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupDoneForYouRequested => RenderSetupDoneForYouRequested(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.SetupStallReminder => RenderSetupStallReminder(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -559,6 +560,35 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             $"<p>Manage this request in the Platform Admin Done-For-You Queue: {WebUtility.HtmlEncode(queueUrlPlain)}</p>");
 
         var sms = TruncateSms($"Done-For-You setup requested by {requestedVenuePlain} ({scopeSummaryPlain}).");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderSetupStallReminder(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var progressPlain = GetToken(tokens, "ProgressPercent", "0");
+        var nextStepPlain = GetToken(tokens, "NextStepTitle", "Continue your Venue Setup Checklist");
+        var setupUrlPlain = GetToken(tokens, "SetupUrl", "/admin/setup");
+        var reminderNumberPlain = GetToken(tokens, "ReminderNumber", "1");
+        var totalRemindersPlain = GetToken(tokens, "TotalReminders", "2");
+
+        var subject = SanitizeHeader($"Continue Setting Up {venuePlain} ({progressPlain}% Complete)");
+        var plain = $"Hello {venuePlain} team,\n\n" +
+            $"Your venue website setup is {progressPlain}% complete. Your next recommended step is: {nextStepPlain}.\n\n" +
+            $"Sign in to pick up right where you left off: {setupUrlPlain}\n\n" +
+            $"This is reminder {reminderNumberPlain} of {totalRemindersPlain}. Reminders stop automatically after {totalRemindersPlain} messages, or you can opt out anytime on your Setup Checklist.";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Continue Setting Up {venueHtml}",
+            $"<p>Your venue website setup for <strong>{venueHtml}</strong> is currently <strong>{WebUtility.HtmlEncode(progressPlain)}% complete</strong>.</p>" +
+            $"<p><strong>Next Recommended Step:</strong> {WebUtility.HtmlEncode(nextStepPlain)}</p>" +
+            $"<p>Sign in to continue where you left off: <a href=\"{WebUtility.HtmlEncode(setupUrlPlain)}\">{WebUtility.HtmlEncode(setupUrlPlain)}</a></p>" +
+            $"<p>This is reminder {WebUtility.HtmlEncode(reminderNumberPlain)} of {WebUtility.HtmlEncode(totalRemindersPlain)}. Reminders stop automatically after {WebUtility.HtmlEncode(totalRemindersPlain)} messages, or you can opt out anytime on your Setup Checklist.</p>");
+
+        var sms = TruncateSms($"{venuePlain}: Your setup is {progressPlain}% complete. Sign in at {setupUrlPlain} to continue.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 
