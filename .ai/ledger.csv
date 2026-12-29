@@ -634,3 +634,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T18:09:57,slice-109,Review2,gemma4:e4b,12666,2,74.5,slice:UI
 2026-12-28T18:11:24,slice-109,Review,qwen3:8b,9617,241,56.9,slice:UI
 2026-12-28T18:12:45,slice-109,Review2,gemma4:e4b,11012,2,74.4,slice:UI
+2026-12-28T19:15:00,slice-110,Stage2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,user-override:gemini-high-for-slice-110-ui-high-risk-spec
+2026-12-28T19:14:03,slice-110,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T19:14:45,slice-110,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T19:15:27,slice-110,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T19:17:55,slice-110,Tests,qwen2.5-coder:7b,4405,3072,106,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T19:19:00,slice-110,Tests,gemini-high,0,0,0,manual-fix:local-7b-hallucinated-types-aligned-sqlite-and-bunit-tests
+2026-12-28T19:22:00,slice-110,Implement,DEGRADED:claude-sonnet-5.5>gemini-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-high
+2026-12-28T19:32:14,slice-110,Review,qwen3:8b,9676,1024,77.6,slice:UI
+2026-12-28T19:33:36,slice-110,Review2,gemma4:e4b,10787,2,75.9,slice:UI
+2026-12-28T19:34:38,slice-110,Review3,llama3.1:8b,9410,303,55.7,slice:UI
+2026-12-28T19:36:24,slice-110,Review,qwen3:8b,12234,60,53.9,slice:UI
+2026-12-28T19:37:45,slice-110,Review2,gemma4:e4b,13907,2,75.2,slice:UI
+2026-12-28T19:38:43,slice-110,Review,qwen3:8b,7615,71,51.3,slice:UI
+2026-12-28T19:40:30,slice-110,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-tenant-isolated-sample-draft-nonbookable-across-4-surfaces-overflow-guards-added-636-tests-green

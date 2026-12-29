@@ -1,0 +1,817 @@
+@page "/admin/setup/packages"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Vendors
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupPackagesService SetupPackagesService
+
+<PageTitle>Setup | Packages &amp; Extras</PageTitle>
+
+<section class="packages-page" aria-labelledby="setup-packages-heading">
+    <header class="packages-header" data-testid="setup-packages-header">
+        <div class="packages-header__intro">
+            <p class="packages-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-packages-heading">Packages, Pricing &amp; Venue Extras</h1>
+            <p class="packages-subtitle">
+                Set up at least one real, bookable event package, confirm your venue deposit rules, and optionally list venue-owned extras like linens, lighting, or extra hours.
+            </p>
+        </div>
+        <div class="packages-header__actions">
+            <a class="packages-link-btn" href="/admin/setup" data-testid="setup-packages-back-link">Back to Checklist</a>
+            <a class="packages-link-btn" href="/admin/catalog" data-testid="setup-packages-catalog-link">Full Catalog</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="packages-banner packages-banner--success" role="status" data-testid="setup-packages-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="packages-banner packages-banner--error" role="alert" data-testid="setup-packages-error">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <p class="packages-muted" data-testid="setup-packages-loading">Loading packages and pricing...</p>
+    }
+    else if (_overview is not null)
+    {
+        @if (!_overview.CanEdit)
+        {
+            <p class="packages-readonly-notice" data-testid="setup-packages-readonly-notice">
+                You have read-only access to this venue. Ask a venue owner or manager to edit packages, pricing, or extras.
+            </p>
+        }
+
+        <aside class="fee-disclosure" aria-labelledby="fee-disclosure-heading" data-testid="setup-fee-disclosure">
+            <p class="fee-disclosure__eyebrow">Direct Venue Payouts · Zero Commission</p>
+            <h2 id="fee-disclosure-heading">@_overview.FeeDisclosureTitle</h2>
+            <p class="packages-muted">@_overview.FeeDisclosureBody</p>
+        </aside>
+
+        <article class="packages-card" aria-labelledby="deposit-rules-heading" data-testid="setup-payment-rules-card">
+            <div class="packages-card__header">
+                <h2 id="deposit-rules-heading">Venue Deposit &amp; Balance Policy</h2>
+                <p class="packages-muted">
+                    Applies across all packages at @_overview.VenueName. Couples pay this deposit online to hold their date; the remaining balance is due prior to the event.
+                </p>
+            </div>
+
+            <div class="packages-grid">
+                <div class="packages-field">
+                    <label for="setup-deposit-dollars">Date-Hold Deposit (USD)</label>
+                    <input id="setup-deposit-dollars"
+                           class="packages-input"
+                           type="number"
+                           min="0"
+                           step="25"
+                           disabled="@(!_overview.CanEdit || _busy)"
+                           data-testid="setup-deposit-dollars-input"
+                           @bind="_depositDollars" />
+                    <span class="packages-hint">Example: 500 for a $500 date-hold deposit.</span>
+                </div>
+
+                <div class="packages-field">
+                    <label for="setup-balance-days">Final Balance Due (Days Before Event)</label>
+                    <input id="setup-balance-days"
+                           class="packages-input"
+                           type="number"
+                           min="0"
+                           max="365"
+                           disabled="@(!_overview.CanEdit || _busy)"
+                           data-testid="setup-balance-days-input"
+                           @bind="_balanceDueDays" />
+                    <span class="packages-hint">Standard venue policy is 30 days prior to the event date.</span>
+                </div>
+            </div>
+
+            <label class="packages-checkbox">
+                <input type="checkbox"
+                       disabled="@(!_overview.CanEdit || _busy)"
+                       data-testid="setup-deposit-nonrefundable-checkbox"
+                       @bind="_depositNonRefundable" />
+                <span>Require customers to acknowledge that the date-hold deposit is non-refundable before checkout.</span>
+            </label>
+
+            <div class="packages-actions">
+                <button type="button"
+                        class="packages-btn-primary"
+                        disabled="@(!_overview.CanEdit || _busy)"
+                        data-testid="save-payment-rules-btn"
+                        @onclick="SavePaymentRulesAsync">
+                    Save Deposit Rules
+                </button>
+            </div>
+        </article>
+
+        <article class="packages-card" aria-labelledby="event-packages-heading" data-testid="setup-packages-card">
+            <div class="packages-card__header">
+                <div class="packages-title-row">
+                    <h2 id="event-packages-heading">Event Packages (Required)</h2>
+                    <span class="packages-pill @(_overview.IsPackagesStepComplete ? "packages-pill--complete" : "packages-pill--progress")"
+                          data-testid="setup-packages-step-pill">
+                        @(_overview.IsPackagesStepComplete ? $"{_overview.RealActivePackageCount} Bookable Ready" : "Needs 1 Real Package")
+                    </span>
+                </div>
+                <p class="packages-muted">
+                    Save works-in-progress as drafts anytime, then publish at least one real package so visitors can request and hold dates.
+                </p>
+            </div>
+
+            @if (_overview.DraftOrSamplePackageCount > 0)
+            {
+                <p class="packages-warning-box" data-testid="setup-packages-sample-warning">
+                    You have @_overview.DraftOrSamplePackageCount draft or sample package(s). Sample and draft packages are hidden from your public storefront and cannot be booked until you publish them as real packages.
+                </p>
+            }
+
+            <div class="examples-section" data-testid="setup-package-examples">
+                <p class="examples-section__label">Quick Starter Examples (click to pre-fill the form below):</p>
+                <div class="examples-grid">
+                    @foreach (var example in _overview.PackageExamples)
+                    {
+                        <div class="example-card">
+                            <div class="example-card__head">
+                                <strong>@example.Name</strong>
+                                <span class="packages-hint">@FormatDollars(example.PriceCents) · @example.DurationLabel</span>
+                            </div>
+                            <p class="packages-hint">@example.GuestTierLabel</p>
+                            <button type="button"
+                                    class="packages-btn-secondary"
+                                    disabled="@(!_overview.CanEdit || _busy)"
+                                    data-testid="use-package-example-@example.Key"
+                                    @onclick="() => ApplyPackageExample(example)">
+                                Use Example
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (_overview.Packages.Count > 0)
+            {
+                <div class="items-list" data-testid="setup-packages-list">
+                    @foreach (var pkg in _overview.Packages)
+                    {
+                        <div class="item-row" data-testid="setup-package-row-@pkg.Id">
+                            <div class="item-row__info">
+                                <div class="item-row__title-line">
+                                    <strong>@pkg.Name</strong>
+                                    @if (pkg.IsBookable)
+                                    {
+                                        <span class="packages-pill packages-pill--complete">Bookable</span>
+                                    }
+                                    else if (pkg.IsSample)
+                                    {
+                                        <span class="packages-pill packages-pill--warning">Sample · Not Bookable</span>
+                                    }
+                                    else if (pkg.IsDraft)
+                                    {
+                                        <span class="packages-pill packages-pill--progress">Draft</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="packages-pill packages-pill--progress">Inactive</span>
+                                    }
+                                </div>
+                                <p class="packages-hint">
+                                    @pkg.PriceDisplay · @pkg.GuestTierLabel@(!string.IsNullOrWhiteSpace(pkg.DurationLabel) ? $" · {pkg.DurationLabel}" : string.Empty)
+                                </p>
+                                @if (!string.IsNullOrWhiteSpace(pkg.Description))
+                                {
+                                    <p class="packages-muted">@pkg.Description</p>
+                                }
+                            </div>
+                            <div class="item-row__actions">
+                                <button type="button"
+                                        class="packages-btn-secondary"
+                                        disabled="@(!_overview.CanEdit || _busy)"
+                                        data-testid="edit-pkg-btn-@pkg.Id"
+                                        @onclick="() => BeginEditPackage(pkg)">
+                                    Edit
+                                </button>
+                                <button type="button"
+                                        class="packages-btn-danger"
+                                        disabled="@(!_overview.CanEdit || _busy)"
+                                        data-testid="delete-pkg-btn-@pkg.Id"
+                                        @onclick="() => DeletePackageAsync(pkg.Id)">
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="form-panel" data-testid="setup-package-form">
+                <h3>@(_editingPackageId.HasValue ? "Edit Event Package" : "Add an Event Package")</h3>
+
+                <div class="packages-grid">
+                    <div class="packages-field">
+                        <label for="pkg-name">Package Name</label>
+                        <input id="pkg-name"
+                               class="packages-input"
+                               type="text"
+                               maxlength="150"
+                               placeholder="e.g. Full-Day Wedding & Reception"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="pkg-name-input"
+                               @bind="_pkgName" />
+                    </div>
+
+                    <div class="packages-field">
+                        <label for="pkg-guest-tier">Guest Capacity Tier</label>
+                        <input id="pkg-guest-tier"
+                               class="packages-input"
+                               type="text"
+                               maxlength="100"
+                               placeholder="e.g. Up to 200 guests"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="pkg-guest-tier-input"
+                               @bind="_pkgGuestTier" />
+                    </div>
+
+                    <div class="packages-field">
+                        <label for="pkg-duration">Duration</label>
+                        <input id="pkg-duration"
+                               class="packages-input"
+                               type="text"
+                               maxlength="100"
+                               placeholder="e.g. 10 hours or Fri–Sun"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="pkg-duration-input"
+                               @bind="_pkgDuration" />
+                    </div>
+
+                    <div class="packages-field">
+                        <label for="pkg-price-dollars">Package Price (USD)</label>
+                        <input id="pkg-price-dollars"
+                               class="packages-input"
+                               type="number"
+                               min="0"
+                               step="50"
+                               placeholder="e.g. 5500"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="pkg-price-dollars-input"
+                               @bind="_pkgPriceDollars" />
+                        <span class="packages-hint">Leave blank while saving a draft; required before publishing.</span>
+                    </div>
+                </div>
+
+                <div class="packages-field">
+                    <label for="pkg-description">Plain-Language Summary</label>
+                    <textarea id="pkg-description"
+                              class="packages-textarea"
+                              rows="2"
+                              maxlength="2000"
+                              placeholder="Describe what makes this package ideal for hosts."
+                              disabled="@(!_overview.CanEdit || _busy)"
+                              data-testid="pkg-description-input"
+                              @bind="_pkgDescription"></textarea>
+                </div>
+
+                <div class="packages-field">
+                    <label for="pkg-features">Included Highlights (one per line)</label>
+                    <textarea id="pkg-features"
+                              class="packages-textarea"
+                              rows="3"
+                              placeholder="Tables and chairs included&#10;Private bridal and groom suites"
+                              disabled="@(!_overview.CanEdit || _busy)"
+                              data-testid="pkg-features-input"
+                              @bind="_pkgFeaturesText"></textarea>
+                </div>
+
+                <div class="packages-actions">
+                    <button type="button"
+                            class="packages-btn-secondary"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="save-pkg-draft-btn"
+                            @onclick="() => SavePackageAsync(isDraft: true, isSample: false)">
+                        Save Draft
+                    </button>
+                    <button type="button"
+                            class="packages-btn-primary"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="publish-pkg-btn"
+                            @onclick="() => SavePackageAsync(isDraft: false, isSample: false)">
+                        @(_editingPackageId.HasValue ? "Save & Publish Bookable" : "Publish Bookable Package")
+                    </button>
+                    @if (_editingPackageId.HasValue)
+                    {
+                        <button type="button"
+                                class="packages-btn-secondary"
+                                disabled="@_busy"
+                                data-testid="cancel-pkg-edit-btn"
+                                @onclick="ResetPackageForm">
+                            Cancel Edit
+                        </button>
+                    }
+                </div>
+            </div>
+        </article>
+
+        <article class="packages-card" aria-labelledby="venue-addons-heading" data-testid="setup-addons-card">
+            <div class="packages-card__header">
+                <div class="packages-title-row">
+                    <h2 id="venue-addons-heading">Venue-Owned Extras &amp; Add-Ons (Recommended)</h2>
+                    <span class="packages-pill @(_overview.IsAddOnsStepComplete ? "packages-pill--complete" : "packages-pill--progress")"
+                          data-testid="setup-addons-step-pill">
+                        @(_overview.IsAddOnsStepComplete ? $"{_overview.RealActiveAddOnCount} Active" : "Optional / Recommended")
+                    </span>
+                </div>
+                <p class="packages-muted">
+                    Add extras supplied directly by your venue (linens, tables, uplighting, extra hours). Outside caterers, DJs, and florists are managed separately in the Preferred Vendors step.
+                </p>
+            </div>
+
+            <div class="examples-section" data-testid="setup-addon-examples">
+                <p class="examples-section__label">Common Venue Extras (click to pre-fill):</p>
+                <div class="examples-grid">
+                    @foreach (var example in _overview.AddOnExamples)
+                    {
+                        <div class="example-card">
+                            <div class="example-card__head">
+                                <strong>@example.Name</strong>
+                                <span class="packages-hint">@FormatAddOnPrice(example.UnitPriceCents, example.PricingModel)</span>
+                            </div>
+                            <button type="button"
+                                    class="packages-btn-secondary"
+                                    disabled="@(!_overview.CanEdit || _busy)"
+                                    data-testid="use-addon-example-@example.Key"
+                                    @onclick="() => ApplyAddOnExample(example)">
+                                Use Example
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (_overview.AddOns.Count > 0)
+            {
+                <div class="items-list" data-testid="setup-addons-list">
+                    @foreach (var addOn in _overview.AddOns)
+                    {
+                        <div class="item-row" data-testid="setup-addon-row-@addOn.Id">
+                            <div class="item-row__info">
+                                <div class="item-row__title-line">
+                                    <strong>@addOn.Name</strong>
+                                    @if (addOn.IsActive && !addOn.IsDraft && !addOn.IsSample)
+                                    {
+                                        <span class="packages-pill packages-pill--complete">Active</span>
+                                    }
+                                    else if (addOn.IsSample)
+                                    {
+                                        <span class="packages-pill packages-pill--warning">Sample</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="packages-pill packages-pill--progress">Draft</span>
+                                    }
+                                </div>
+                                <p class="packages-hint">@FormatAddOnPrice(addOn.UnitPriceCents, addOn.PricingModel)</p>
+                                @if (!string.IsNullOrWhiteSpace(addOn.Description))
+                                {
+                                    <p class="packages-muted">@addOn.Description</p>
+                                }
+                            </div>
+                            <div class="item-row__actions">
+                                <button type="button"
+                                        class="packages-btn-secondary"
+                                        disabled="@(!_overview.CanEdit || _busy)"
+                                        data-testid="edit-addon-btn-@addOn.Id"
+                                        @onclick="() => BeginEditAddOn(addOn)">
+                                    Edit
+                                </button>
+                                <button type="button"
+                                        class="packages-btn-danger"
+                                        disabled="@(!_overview.CanEdit || _busy)"
+                                        data-testid="delete-addon-btn-@addOn.Id"
+                                        @onclick="() => DeleteAddOnAsync(addOn.Id)">
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="form-panel" data-testid="setup-addon-form">
+                <h3>@(_editingAddOnId.HasValue ? "Edit Venue Extra" : "Add a Venue Extra")</h3>
+
+                <div class="packages-grid">
+                    <div class="packages-field">
+                        <label for="addon-name">Extra Name</label>
+                        <input id="addon-name"
+                               class="packages-input"
+                               type="text"
+                               maxlength="200"
+                               placeholder="e.g. Additional Event Hour"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="addon-name-input"
+                               @bind="_addOnName" />
+                    </div>
+
+                    <div class="packages-field">
+                        <label for="addon-pricing-model">Pricing Model</label>
+                        <select id="addon-pricing-model"
+                                class="packages-select"
+                                disabled="@(!_overview.CanEdit || _busy)"
+                                data-testid="addon-pricing-model-select"
+                                @bind="_addOnPricingModel">
+                            <option value="@VendorPricingModels.Flat">Flat Fee</option>
+                            <option value="@VendorPricingModels.PerHour">Per Hour</option>
+                            <option value="@VendorPricingModels.PerGuest">Per Guest</option>
+                            <option value="@VendorPricingModels.Quantity">Per Item / Quantity</option>
+                        </select>
+                    </div>
+
+                    <div class="packages-field">
+                        <label for="addon-price-dollars">Unit Price (USD)</label>
+                        <input id="addon-price-dollars"
+                               class="packages-input"
+                               type="number"
+                               min="0"
+                               step="5"
+                               disabled="@(!_overview.CanEdit || _busy)"
+                               data-testid="addon-price-dollars-input"
+                               @bind="_addOnPriceDollars" />
+                    </div>
+                </div>
+
+                <div class="packages-field">
+                    <label for="addon-description">Description</label>
+                    <textarea id="addon-description"
+                              class="packages-textarea"
+                              rows="2"
+                              maxlength="1000"
+                              placeholder="What is included with this extra?"
+                              disabled="@(!_overview.CanEdit || _busy)"
+                              data-testid="addon-description-input"
+                              @bind="_addOnDescription"></textarea>
+                </div>
+
+                <div class="packages-actions">
+                    <button type="button"
+                            class="packages-btn-secondary"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="save-addon-draft-btn"
+                            @onclick="() => SaveAddOnAsync(isDraft: true)">
+                        Save Draft
+                    </button>
+                    <button type="button"
+                            class="packages-btn-primary"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="publish-addon-btn"
+                            @onclick="() => SaveAddOnAsync(isDraft: false)">
+                        @(_editingAddOnId.HasValue ? "Save Venue Extra" : "Publish Venue Extra")
+                    </button>
+                    @if (_editingAddOnId.HasValue)
+                    {
+                        <button type="button"
+                                class="packages-btn-secondary"
+                                disabled="@_busy"
+                                data-testid="cancel-addon-edit-btn"
+                                @onclick="ResetAddOnForm">
+                            Cancel Edit
+                        </button>
+                    }
+                </div>
+            </div>
+        </article>
+    }
+</section>
+
+@code {
+    private SetupPackagesOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private decimal _depositDollars = 500m;
+    private bool _depositNonRefundable = true;
+    private int _balanceDueDays = 30;
+
+    private Guid? _editingPackageId;
+    private string _pkgName = string.Empty;
+    private string _pkgGuestTier = string.Empty;
+    private string _pkgDuration = string.Empty;
+    private decimal? _pkgPriceDollars;
+    private string _pkgDescription = string.Empty;
+    private string _pkgFeaturesText = string.Empty;
+
+    private Guid? _editingAddOnId;
+    private string _addOnName = string.Empty;
+    private string _addOnDescription = string.Empty;
+    private string _addOnPricingModel = VendorPricingModels.Flat;
+    private decimal _addOnPriceDollars;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        var result = await SetupPackagesService.GetOverviewAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load guided packages and add-ons.";
+        }
+
+        _loading = false;
+    }
+
+    private async Task SavePaymentRulesAsync()
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (!TryDollarsToCents(_depositDollars, out var depositCents))
+        {
+            _errorMessage = "Deposit amount must be between $0 and $1,000,000.";
+            return;
+        }
+
+        _busy = true;
+        var result = await SetupPackagesService.UpdatePaymentRulesAsync(
+            new UpdateSetupPaymentRulesRequest(depositCents, _depositNonRefundable, _balanceDueDays),
+            CancellationToken.None);
+
+        if (result.Succeeded)
+        {
+            _statusMessage = "Venue deposit and balance rules saved.";
+            await ReloadSilentlyAsync();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save deposit rules.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task SavePackageAsync(bool isDraft, bool isSample)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        int? priceCents = null;
+        if (_pkgPriceDollars.HasValue)
+        {
+            if (!TryDollarsToCents(_pkgPriceDollars.Value, out var convertedCents))
+            {
+                _errorMessage = "Package price must be between $0 and $1,000,000.";
+                return;
+            }
+
+            priceCents = convertedCents;
+        }
+
+        _busy = true;
+
+        var features = (_pkgFeaturesText ?? string.Empty)
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var request = new SaveSetupPackageRequest(
+            Name: _pkgName,
+            GuestTierLabel: _pkgGuestTier,
+            DurationLabel: _pkgDuration,
+            Description: _pkgDescription,
+            PriceCents: priceCents,
+            Features: features,
+            IsActive: true,
+            IsSample: isSample,
+            IsDraft: isDraft);
+
+        var result = _editingPackageId.HasValue
+            ? await SetupPackagesService.UpdatePackageAsync(_editingPackageId.Value, request, CancellationToken.None)
+            : await SetupPackagesService.CreatePackageAsync(request, CancellationToken.None);
+
+        if (result.Succeeded)
+        {
+            _statusMessage = isDraft
+                ? "Package draft saved. Publish it when ready to make it bookable."
+                : "Bookable event package published.";
+            ResetPackageForm();
+            await ReloadSilentlyAsync();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save event package.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task DeletePackageAsync(Guid packageId)
+    {
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SetupPackagesService.DeletePackageAsync(packageId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            if (_editingPackageId == packageId)
+            {
+                ResetPackageForm();
+            }
+
+            ApplyOverview(result.Value);
+            _statusMessage = "Event package deleted.";
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to delete event package.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task SaveAddOnAsync(bool isDraft)
+    {
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (!TryDollarsToCents(_addOnPriceDollars, out var unitPriceCents))
+        {
+            _errorMessage = "Add-on unit price must be between $0 and $1,000,000.";
+            return;
+        }
+
+        _busy = true;
+        var request = new SaveSetupAddOnRequest(
+            Name: _addOnName,
+            Description: _addOnDescription,
+            PricingModel: _addOnPricingModel,
+            UnitPriceCents: unitPriceCents,
+            IsActive: true,
+            IsSample: false,
+            IsDraft: isDraft);
+
+        var result = _editingAddOnId.HasValue
+            ? await SetupPackagesService.UpdateAddOnAsync(_editingAddOnId.Value, request, CancellationToken.None)
+            : await SetupPackagesService.CreateAddOnAsync(request, CancellationToken.None);
+
+        if (result.Succeeded)
+        {
+            _statusMessage = isDraft ? "Venue extra saved as draft." : "Venue extra published.";
+            ResetAddOnForm();
+            await ReloadSilentlyAsync();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to save venue extra.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task DeleteAddOnAsync(Guid addOnId)
+    {
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SetupPackagesService.DeleteAddOnAsync(addOnId, CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            if (_editingAddOnId == addOnId)
+            {
+                ResetAddOnForm();
+            }
+
+            ApplyOverview(result.Value);
+            _statusMessage = "Venue extra deleted.";
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to delete venue extra.";
+        }
+
+        _busy = false;
+    }
+
+    private void ApplyPackageExample(SetupPackageExampleDto example)
+    {
+        _editingPackageId = null;
+        _pkgName = example.Name;
+        _pkgGuestTier = example.GuestTierLabel;
+        _pkgDuration = example.DurationLabel;
+        _pkgPriceDollars = example.PriceCents / 100m;
+        _pkgDescription = example.Description;
+        _pkgFeaturesText = string.Join(Environment.NewLine, example.Features);
+    }
+
+    private void BeginEditPackage(SetupPackageItemDto pkg)
+    {
+        _editingPackageId = pkg.Id;
+        _pkgName = pkg.Name;
+        _pkgGuestTier = pkg.GuestTierLabel;
+        _pkgDuration = pkg.DurationLabel ?? string.Empty;
+        _pkgPriceDollars = pkg.PriceCents.HasValue ? pkg.PriceCents.Value / 100m : null;
+        _pkgDescription = pkg.Description ?? string.Empty;
+        _pkgFeaturesText = string.Join(Environment.NewLine, pkg.Features);
+    }
+
+    private void ResetPackageForm()
+    {
+        _editingPackageId = null;
+        _pkgName = string.Empty;
+        _pkgGuestTier = string.Empty;
+        _pkgDuration = string.Empty;
+        _pkgPriceDollars = null;
+        _pkgDescription = string.Empty;
+        _pkgFeaturesText = string.Empty;
+    }
+
+    private void ApplyAddOnExample(SetupAddOnExampleDto example)
+    {
+        _editingAddOnId = null;
+        _addOnName = example.Name;
+        _addOnDescription = example.Description;
+        _addOnPricingModel = example.PricingModel;
+        _addOnPriceDollars = example.UnitPriceCents / 100m;
+    }
+
+    private void BeginEditAddOn(SetupAddOnItemDto addOn)
+    {
+        _editingAddOnId = addOn.Id;
+        _addOnName = addOn.Name;
+        _addOnDescription = addOn.Description;
+        _addOnPricingModel = addOn.PricingModel;
+        _addOnPriceDollars = addOn.UnitPriceCents / 100m;
+    }
+
+    private void ResetAddOnForm()
+    {
+        _editingAddOnId = null;
+        _addOnName = string.Empty;
+        _addOnDescription = string.Empty;
+        _addOnPricingModel = VendorPricingModels.Flat;
+        _addOnPriceDollars = 0m;
+    }
+
+    private async Task ReloadSilentlyAsync()
+    {
+        var result = await SetupPackagesService.GetOverviewAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+        }
+    }
+
+    private void ApplyOverview(SetupPackagesOverviewDto overview)
+    {
+        _overview = overview;
+        _depositDollars = overview.PaymentRules.DepositAmountCents / 100m;
+        _depositNonRefundable = overview.PaymentRules.DepositNonRefundable;
+        _balanceDueDays = overview.PaymentRules.BalanceDueDaysBeforeEvent;
+    }
+
+    private static bool TryDollarsToCents(decimal dollars, out int cents)
+    {
+        if (dollars is < 0m or > 1_000_000m)
+        {
+            cents = 0;
+            return false;
+        }
+
+        cents = (int)Math.Round(dollars * 100m, MidpointRounding.AwayFromZero);
+        return true;
+    }
+
+    private static string FormatDollars(int cents)
+    {
+        var dollars = cents / 100m;
+        return cents % 100 == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"${dollars:N0}")
+            : string.Create(CultureInfo.InvariantCulture, $"${dollars:N2}");
+    }
+
+    private static string FormatAddOnPrice(int unitPriceCents, string pricingModel)
+    {
+        var amount = FormatDollars(unitPriceCents);
+        return pricingModel switch
+        {
+            VendorPricingModels.PerHour => $"{amount} / hour",
+            VendorPricingModels.PerGuest => $"{amount} / guest",
+            VendorPricingModels.Quantity => $"{amount} / unit",
+            _ => $"{amount} flat"
+        };
+    }
+}

@@ -366,22 +366,40 @@ public sealed partial class PaymentService : IPaymentService
                 EventPackage? selectedPackage = null;
                 if (request.PackageId.HasValue)
                 {
-                    selectedPackage = await prepContext.EventPackages
+                    var candidatePackage = await prepContext.EventPackages
                         .AsNoTracking()
-                        .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value && p.IsActive, cancellationToken);
-                    if (selectedPackage is null)
+                        .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value, cancellationToken);
+                    if (candidatePackage is null || !candidatePackage.IsActive)
                     {
                         return PaymentResult.Fail<CheckoutSessionResponse>(
                             StatusCodes.Status400BadRequest,
                             "Selected event package is not available for this venue.");
                     }
+
+                    if (candidatePackage.IsSample || candidatePackage.IsDraft)
+                    {
+                        return PaymentResult.Fail<CheckoutSessionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "Sample or draft event packages cannot be booked.");
+                    }
+
+                    selectedPackage = candidatePackage;
                 }
                 else if (!string.IsNullOrWhiteSpace(request.PackageName))
                 {
                     var trimmedPkgName = request.PackageName.Trim();
-                    selectedPackage = await prepContext.EventPackages
+                    var namedPackages = await prepContext.EventPackages
                         .AsNoTracking()
-                        .FirstOrDefaultAsync(p => p.IsActive && p.Name == trimmedPkgName, cancellationToken);
+                        .Where(p => p.Name == trimmedPkgName)
+                        .ToListAsync(cancellationToken);
+
+                    selectedPackage = namedPackages.FirstOrDefault(p => p.IsActive && !p.IsSample && !p.IsDraft);
+                    if (selectedPackage is null && namedPackages.Any(p => p.IsSample || p.IsDraft))
+                    {
+                        return PaymentResult.Fail<CheckoutSessionResponse>(
+                            StatusCodes.Status400BadRequest,
+                            "Sample or draft event packages cannot be booked.");
+                    }
                 }
 
                 var resolvedPackageName = selectedPackage?.Name

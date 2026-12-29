@@ -136,14 +136,14 @@ public static class SetupStepCatalog
             SetupStepKeys.Packages,
             "Packages & Pricing",
             "Create at least one real, bookable event package with clear pricing.",
-            "/admin/catalog",
+            "/admin/setup/packages",
             "Configure Packages",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.AddOns] = new(
             SetupStepKeys.AddOns,
             "Optional Extras & Add-Ons",
             "List venue-owned extras like linens, tables, lighting, or extra hours.",
-            "/admin/catalog",
+            "/admin/setup/packages",
             "Manage Extras",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.Contract] = new(

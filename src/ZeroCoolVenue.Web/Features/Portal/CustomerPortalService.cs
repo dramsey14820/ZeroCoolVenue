@@ -107,7 +107,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
 
         var packages = await dbContext.EventPackages
             .AsNoTracking()
-            .Where(p => p.IsActive)
+            .Where(p => p.IsActive && !p.IsSample && !p.IsDraft)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
             .Select(p => new PortalPackageOptionDto(p.Id, p.Name, p.GuestTierLabel, p.PriceDisplay, p.PriceCents))
@@ -269,13 +269,15 @@ public sealed class CustomerPortalService : ICustomerPortalService
         {
             var package = await dbContext.EventPackages
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value && p.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(
+                    p => p.Id == request.PackageId.Value && p.IsActive && !p.IsSample && !p.IsDraft,
+                    cancellationToken);
 
             if (package is null)
             {
                 return PortalResult.Fail<CustomerReservationDto>(
                     StatusCodes.Status400BadRequest,
-                    "Selected event package is invalid for this venue.");
+                    "Selected event package is invalid or not bookable for this venue.");
             }
 
             reservation.PackageId = package.Id;

@@ -179,13 +179,15 @@ public sealed class PackageModelerService : IPackageModelerService
         {
             var package = await dbContext.EventPackages
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == request.PackageId.Value && p.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(
+                    p => p.Id == request.PackageId.Value && p.IsActive && !p.IsSample && !p.IsDraft,
+                    cancellationToken);
 
             if (package is null)
             {
                 return PackageModelerResult.Fail<SavedPackageModelResponse>(
                     StatusCodes.Status400BadRequest,
-                    "Selected event package is invalid for this venue.");
+                    "Selected event package is invalid or not bookable for this venue.");
             }
 
             resolvedPackageId = package.Id;

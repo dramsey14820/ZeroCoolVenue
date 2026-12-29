@@ -255,6 +255,7 @@ public class Program
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
         builder.Services.AddScoped<ISetupDesignService, SetupDesignService>();
+        builder.Services.AddScoped<ISetupPackagesService, SetupPackagesService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -327,6 +328,7 @@ public class Program
         app.MapSetupChecklistEndpoints();
         app.MapSetupGuidedMediaEndpoints();
         app.MapSetupDesignEndpoints();
+        app.MapSetupPackagesEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

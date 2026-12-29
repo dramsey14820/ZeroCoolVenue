@@ -79,7 +79,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
 
         var packages = await dbContext.EventPackages
             .AsNoTracking()
-            .Where(p => p.IsActive)
+            .Where(p => p.IsActive && !p.IsSample && !p.IsDraft)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
@@ -139,7 +139,7 @@ public sealed partial class StorefrontCatalogService : IStorefrontCatalogService
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var packages = await dbContext.EventPackages
             .AsNoTracking()
-            .Where(p => p.IsActive)
+            .Where(p => p.IsActive && !p.IsSample && !p.IsDraft)
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
