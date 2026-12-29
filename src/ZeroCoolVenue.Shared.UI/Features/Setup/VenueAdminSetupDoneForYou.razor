@@ -1,0 +1,375 @@
+@page "/admin/setup/done-for-you"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Setup
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupDoneForYouService DoneForYouService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Done-For-You Setup Help | @(_overview?.VenueName ?? "Setup")</PageTitle>
+
+<section class="dfy-page" aria-labelledby="dfy-heading">
+    <header class="dfy-header" data-testid="dfy-header">
+        <div class="dfy-header__intro">
+            <p class="dfy-eyebrow">Hands-On Setup Assistance</p>
+            <h1 id="dfy-heading">Done-For-You Setup Help</h1>
+            <p class="dfy-subtitle">
+                Prefer help getting your venue photos, packages, or full site configured? Request hands-on setup assistance and our team will reach out directly.
+            </p>
+        </div>
+        <div class="dfy-header__actions">
+            <a class="btn-luxury btn-luxury--outline"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="dfy-back-checklist">
+                Back to Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="dfy-banner dfy-banner--success" role="status" data-testid="dfy-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="dfy-banner dfy-banner--error" role="alert" data-testid="dfy-error-banner">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="dfy-card">
+            <p class="dfy-muted">Loading Done-For-You options...</p>
+        </section>
+    }
+    else if (_overview is not null)
+    {
+        <section class="dfy-card dfy-callout" data-testid="dfy-never-locked-notice">
+            <h2>You Stay in Full Control</h2>
+            <p>
+                Requesting Done-For-You help does not charge your card in the app and you are never locked out of your setup checklist.
+                You and your team can keep editing pages, photos, and packages at any time. Any changes made by our platform team are clearly logged under Audited Admin Assist Mode.
+            </p>
+            @if (_overview.DisplayPriceCents.HasValue)
+            {
+                <p class="dfy-price-note" data-testid="dfy-price-banner">
+                    Typical starting rate: <strong>@FormatCurrency(_overview.DisplayPriceCents.Value)</strong> (quoted and billed separately outside this screen).
+                </p>
+            }
+        </section>
+
+        @if (_overview.ActiveRequest is not null)
+        {
+            var active = _overview.ActiveRequest;
+            <section class="dfy-card" aria-labelledby="dfy-active-heading" data-testid="dfy-active-card">
+                <div class="dfy-card__head">
+                    <h2 id="dfy-active-heading">Active Done-For-You Request</h2>
+                    <span class="dfy-pill dfy-pill--active" data-testid="dfy-active-status">@active.Status</span>
+                </div>
+
+                <dl class="dfy-summary-grid">
+                    <div>
+                        <dt>Scope</dt>
+                        <dd>@FormatScope(active.Scope, active.StepKeys)</dd>
+                    </div>
+                    <div>
+                        <dt>Preferred Contact</dt>
+                        <dd>@active.ContactPreference &middot; @active.ContactValue</dd>
+                    </div>
+                    <div>
+                        <dt>Requested</dt>
+                        <dd>@active.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</dd>
+                    </div>
+                    @if (active.QuoteAmountCents.HasValue)
+                    {
+                        <div>
+                            <dt>Quoted Amount</dt>
+                            <dd>@FormatCurrency(active.QuoteAmountCents.Value)</dd>
+                        </div>
+                    }
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(active.QuoteNote))
+                {
+                    <p class="dfy-note"><strong>Quote Note:</strong> @active.QuoteNote</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(active.PlatformNotes))
+                {
+                    <p class="dfy-note"><strong>Notes:</strong> @active.PlatformNotes</p>
+                }
+
+                @if (_overview.IsOwner && DoneForYouStatusHelper.CanOwnerWithdraw(active.Status))
+                {
+                    <div class="dfy-actions">
+                        <button type="button"
+                                class="dfy-secondary-btn"
+                                disabled="@_isBusy"
+                                data-testid="dfy-withdraw-btn"
+                                @onclick="() => HandleWithdrawAsync(active.Id)">
+                            Withdraw Request
+                        </button>
+                    </div>
+                }
+            </section>
+        }
+        else if (!_overview.DoneForYouEnabled)
+        {
+            <section class="dfy-card" data-testid="dfy-disabled-notice">
+                <h2>Done-For-You Currently Unavailable</h2>
+                <p class="dfy-muted">Hands-on setup requests are currently paused. Please continue with your self-serve checklist steps.</p>
+            </section>
+        }
+        else if (!_overview.IsOwner && !_overview.CanSubmitRequest)
+        {
+            <section class="dfy-card" data-testid="dfy-owner-only-notice">
+                <h2>Venue Owner Required</h2>
+                <p class="dfy-muted">@(_overview.CannotSubmitReason ?? "Only a Venue Owner can submit a Done-For-You setup request.")</p>
+            </section>
+        }
+        else if (_overview.CanSubmitRequest)
+        {
+            <section class="dfy-card" aria-labelledby="dfy-form-heading" data-testid="dfy-request-form">
+                <h2 id="dfy-form-heading">Request Done-For-You Setup Help</h2>
+
+                <div class="dfy-field">
+                    <label for="dfy-scope">What would you like help with?</label>
+                    <select id="dfy-scope"
+                            value="@_scope"
+                            data-testid="dfy-scope-select"
+                            @onchange="e => _scope = e.Value?.ToString() ?? DoneForYouScopes.WholeSetup">
+                        <option value="@DoneForYouScopes.WholeSetup">Whole venue setup</option>
+                        <option value="@DoneForYouScopes.SpecificSteps">Specific checklist steps</option>
+                    </select>
+                </div>
+
+                @if (string.Equals(_scope, DoneForYouScopes.SpecificSteps, StringComparison.Ordinal))
+                {
+                    <fieldset class="dfy-steps-fieldset" data-testid="dfy-steps-picker">
+                        <legend>Select steps you need help with</legend>
+                        <div class="dfy-steps-grid">
+                            @foreach (var step in _overview.AvailableSteps)
+                            {
+                                var isChecked = _selectedSteps.Contains(step.StepKey);
+                                <label class="dfy-step-option">
+                                    <input type="checkbox"
+                                           checked="@isChecked"
+                                           data-testid="@($"dfy-step-check-{step.StepKey}")"
+                                           @onchange="e => ToggleStep(step.StepKey, e.Value is true)" />
+                                    <span>@step.Title <small>(@step.Classification)</small></span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                <div class="dfy-form-row">
+                    <div class="dfy-field">
+                        <label for="dfy-contact-pref">Preferred Contact Method</label>
+                        <select id="dfy-contact-pref"
+                                value="@_contactPreference"
+                                data-testid="dfy-contact-pref"
+                                @onchange="e => _contactPreference = e.Value?.ToString() ?? SupportTouchChannels.Call">
+                            <option value="@SupportTouchChannels.Call">Phone Call</option>
+                            <option value="@SupportTouchChannels.Text">Text Message</option>
+                            <option value="@SupportTouchChannels.Email">Email</option>
+                            <option value="@SupportTouchChannels.InPerson">In Person</option>
+                        </select>
+                    </div>
+
+                    <div class="dfy-field">
+                        <label for="dfy-contact-value">Best Phone or Email</label>
+                        <input id="dfy-contact-value"
+                               type="text"
+                               maxlength="254"
+                               placeholder="e.g. (512) 555-0199 or owner@yourvenue.com"
+                               value="@_contactValue"
+                               data-testid="dfy-contact-value"
+                               @oninput="e => _contactValue = e.Value?.ToString() ?? string.Empty" />
+                    </div>
+                </div>
+
+                <div class="dfy-field">
+                    <label for="dfy-notes">Notes (optional)</label>
+                    <textarea id="dfy-notes"
+                              rows="3"
+                              maxlength="1000"
+                              placeholder="Share links to existing photos, pricing PDFs, or timing preferences..."
+                              value="@_notes"
+                              data-testid="dfy-notes"
+                              @oninput="e => _notes = e.Value?.ToString() ?? string.Empty"></textarea>
+                </div>
+
+                <div class="dfy-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_isBusy"
+                            data-testid="dfy-submit-btn"
+                            @onclick="HandleSubmitAsync">
+                        Request Done-For-You Help
+                    </button>
+                </div>
+            </section>
+        }
+
+        <section class="dfy-card" aria-labelledby="dfy-audit-heading">
+            <h2 id="dfy-audit-heading">Setup Activity &amp; Admin Assist Audit Log</h2>
+            <p class="dfy-muted">
+                Every setup change and Audited Admin Assist session is recorded below with clear attribution.
+            </p>
+
+            @if (_overview.RecentAuditEntries.Count == 0)
+            {
+                <p class="dfy-muted" data-testid="dfy-audit-empty">No setup audit entries recorded yet.</p>
+            }
+            else
+            {
+                <ul class="dfy-audit-list" data-testid="dfy-audit-list">
+                    @foreach (var entry in _overview.RecentAuditEntries)
+                    {
+                        <li class="dfy-audit-item">
+                            <div class="dfy-audit-item__head">
+                                <span class="dfy-pill @(entry.IsAdminAssist ? "dfy-pill--assist" : "dfy-pill--owner")">
+                                    @(entry.IsAdminAssist ? "Admin Assist" : entry.ActorRole)
+                                </span>
+                                <span class="dfy-muted">@entry.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</span>
+                            </div>
+                            <p class="dfy-audit-item__summary"><strong>@entry.Action:</strong> @entry.Summary</p>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</section>
+
+@code {
+    private readonly HashSet<string> _selectedSteps = new(StringComparer.Ordinal);
+
+    private SetupDoneForYouOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string _scope = DoneForYouScopes.WholeSetup;
+    private string _contactPreference = SupportTouchChannels.Call;
+    private string _contactValue = string.Empty;
+    private string _notes = string.Empty;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await DoneForYouService.GetOverviewAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value;
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load Done-For-You status.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ToggleStep(string stepKey, bool selected)
+    {
+        if (selected)
+        {
+            _selectedSteps.Add(stepKey);
+        }
+        else
+        {
+            _selectedSteps.Remove(stepKey);
+        }
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var stepList = string.Equals(_scope, DoneForYouScopes.SpecificSteps, StringComparison.Ordinal)
+                ? _selectedSteps.ToList()
+                : null;
+
+            var result = await DoneForYouService.CreateRequestAsync(
+                new CreateDoneForYouRequest(_scope, stepList, _contactPreference, _contactValue, _notes),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _notes = string.Empty;
+                _selectedSteps.Clear();
+                _statusMessage = "Your Done-For-You request has been received. You can continue working on your setup anytime.";
+                await LoadOverviewAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to submit Done-For-You request.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleWithdrawAsync(Guid requestId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await DoneForYouService.WithdrawRequestAsync(requestId, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                _statusMessage = "Your Done-For-You request has been withdrawn.";
+                await LoadOverviewAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to withdraw Done-For-You request.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private static string FormatScope(string scope, IReadOnlyList<string> stepKeys) =>
+        string.Equals(scope, DoneForYouScopes.SpecificSteps, StringComparison.Ordinal) && stepKeys.Count > 0
+            ? $"Specific Steps ({string.Join(", ", stepKeys)})"
+            : "Whole Venue Setup";
+
+    private static string FormatCurrency(int cents) =>
+        string.Create(CultureInfo.InvariantCulture, $"${cents / 100m:N2}");
+}

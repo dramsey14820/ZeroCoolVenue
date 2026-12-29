@@ -265,6 +265,9 @@ public class Program
         builder.Services.AddScoped<ISetupVendorsService, SetupVendorsService>();
         builder.Services.AddScoped<ISetupGoLiveService, SetupGoLiveService>();
         builder.Services.AddScoped<IPlatformGoLiveReviewService, PlatformGoLiveReviewService>();
+        builder.Services.AddScoped<ISetupDoneForYouService, SetupDoneForYouService>();
+        builder.Services.AddScoped<IPlatformDoneForYouService, PlatformDoneForYouService>();
+        builder.Services.AddScoped<IAdminAssistService, AdminAssistService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -343,6 +346,7 @@ public class Program
         app.MapSetupPaymentsEndpoints();
         app.MapSetupVendorsEndpoints();
         app.MapSetupGoLiveEndpoints();
+        app.MapSetupDoneForYouEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

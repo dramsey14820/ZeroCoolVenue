@@ -1,6 +1,56 @@
+@using System.Globalization
 @using Microsoft.AspNetCore.Components.Routing
 @inject NavigationManager NavigationManager
 @inject IServiceProvider ServiceProvider
+
+@if (_assistState?.IsPlatformAdministrator == true && _assistState.HasActiveSession && _assistState.ActiveSession is not null)
+{
+    var session = _assistState.ActiveSession;
+    <div class="admin-assist-banner" data-testid="admin-assist-banner" role="region" aria-label="Audited Admin Assist Mode">
+        <div class="admin-assist-banner__info">
+            <span class="admin-assist-banner__badge">Audited Admin Assist Mode</span>
+            <p class="admin-assist-banner__text">
+                Acting as <strong>@session.AdminName</strong> (Platform Administrator) on <strong>@session.VenueName</strong>
+                since @session.StartedAtUtc.ToString("HH:mm 'UTC'", CultureInfo.InvariantCulture).
+                All setup edits are attributed to you in the venue audit log.
+                @if (!string.IsNullOrWhiteSpace(session.Reason))
+                {
+                    <span> Reason: @session.Reason</span>
+                }
+            </p>
+        </div>
+        <div class="admin-assist-banner__actions">
+            <button type="button"
+                    class="admin-assist-banner__btn"
+                    disabled="@_assistBusy"
+                    data-testid="admin-assist-exit-btn"
+                    @onclick="HandleExitAssistAsync">
+                Exit Assist Mode
+            </button>
+        </div>
+    </div>
+}
+else if (_assistState?.IsPlatformAdministrator == true && _assistState.CurrentTenantId.HasValue)
+{
+    <div class="admin-assist-banner admin-assist-banner--inactive" data-testid="admin-assist-inactive-banner" role="region" aria-label="Admin Assist Notice">
+        <div class="admin-assist-banner__info">
+            <span class="admin-assist-banner__badge admin-assist-banner__badge--warn">Assist Mode Not Active</span>
+            <p class="admin-assist-banner__text">
+                You are viewing <strong>@(_assistState.CurrentVenueName ?? "this venue")</strong> as a Platform Administrator.
+                Start an explicit Audited Admin Assist session before making hands-on setup changes.
+            </p>
+        </div>
+        <div class="admin-assist-banner__actions">
+            <button type="button"
+                    class="admin-assist-banner__btn"
+                    disabled="@_assistBusy"
+                    data-testid="admin-assist-start-btn"
+                    @onclick="HandleStartAssistAsync">
+                Start Audited Assist Mode
+            </button>
+        </div>
+    </div>
+}
 
 @if (_contextState?.CurrentVenue is not null)
 {
@@ -96,6 +146,8 @@
 
 @code {
     private AdminVenueContextState? _contextState;
+    private AdminAssistBannerStateDto? _assistState;
+    private bool _assistBusy;
 
     private string? ActiveVenueSlug =>
         AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
@@ -121,6 +173,79 @@
         if (ServiceProvider.GetService(typeof(IAdminVenueContextService)) is IAdminVenueContextService contextService)
         {
             _contextState = await contextService.GetAdminVenueContextAsync(CancellationToken.None);
+        }
+
+        if (ServiceProvider.GetService(typeof(IAdminAssistService)) is IAdminAssistService assistService)
+        {
+            var assistResult = await assistService.GetCurrentVenueAssistStatusAsync(CancellationToken.None);
+            if (assistResult.Succeeded)
+            {
+                _assistState = assistResult.Value;
+            }
+        }
+    }
+
+    private async Task HandleStartAssistAsync()
+    {
+        if (_assistState?.CurrentTenantId is null
+            || ServiceProvider.GetService(typeof(IAdminAssistService)) is not IAdminAssistService assistService)
+        {
+            return;
+        }
+
+        _assistBusy = true;
+        try
+        {
+            var started = await assistService.StartAssistSessionAsync(
+                _assistState.CurrentTenantId.Value,
+                new StartAdminAssistRequest("Started from venue admin banner"),
+                CancellationToken.None);
+
+            if (started.Succeeded && started.Value is not null)
+            {
+                _assistState = _assistState with
+                {
+                    HasActiveSession = true,
+                    ActiveSession = started.Value
+                };
+            }
+        }
+        finally
+        {
+            _assistBusy = false;
+        }
+    }
+
+    private async Task HandleExitAssistAsync()
+    {
+        var tenantId = _assistState?.ActiveSession?.TenantId ?? _assistState?.CurrentTenantId;
+        if (!tenantId.HasValue
+            || ServiceProvider.GetService(typeof(IAdminAssistService)) is not IAdminAssistService assistService)
+        {
+            return;
+        }
+
+        _assistBusy = true;
+        try
+        {
+            var ended = await assistService.EndAssistSessionAsync(
+                tenantId.Value,
+                new EndAdminAssistRequest("Exited from venue admin banner"),
+                CancellationToken.None);
+
+            if (ended.Succeeded)
+            {
+                _assistState = _assistState! with
+                {
+                    HasActiveSession = false,
+                    ActiveSession = null
+                };
+                NavigationManager.NavigateTo("/superadmin/done-for-you");
+            }
+        }
+        finally
+        {
+            _assistBusy = false;
         }
     }
 

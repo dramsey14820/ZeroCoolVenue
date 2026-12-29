@@ -726,3 +726,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-29T00:50:26,slice-115,Review2,gemma4:e4b,15504,2,74.8,slice:UI
 2026-12-29T00:25:00,slice-115,Stage3,manual-fix:qwen2.5-coder:7b>session,0,0,0,aligned-sqlite-and-bunit-tests
 2026-12-29T00:51:00,slice-115,Stage6Pass2,session-frontier-audit,0,0,0,pass-risk-high-ui
+2026-12-29T01:02:52,slice-116,Tests,qwen2.5-coder:7b,4558,3072,106.1,slice:UI
+2026-12-29T01:14:32,slice-116,Review,qwen3:8b,12251,72,54.5,slice:UI
+2026-12-29T01:15:53,slice-116,Review2,gemma4:e4b,13766,2,74.8,slice:UI
+2026-12-29T01:17:15,slice-116,Review3,llama3.1:8b,12106,1024,75.4,slice:UI
+2026-12-29T01:18:54,slice-116,Review,qwen3:8b,11608,619,68.6,slice:UI
+2026-12-29T01:20:15,slice-116,Review2,gemma4:e4b,13128,2,74.5,slice:UI
+2026-12-29T01:21:16,slice-116,Review3,llama3.1:8b,11474,242,55.1,slice:UI
+2026-12-29T01:23:04,slice-116,Review,qwen3:8b,10827,1024,78.2,slice:UI
+2026-12-29T01:24:29,slice-116,Review2,gemma4:e4b,12112,2,77.8,slice:UI
+2026-12-29T01:26:17,slice-116,Review,qwen3:8b,12701,1024,80.5,slice:UI
+2026-12-29T01:27:39,slice-116,Review2,gemma4:e4b,14540,2,74.9,slice:UI
+
+2026-12-29T01:04:00,slice-116,Stage3,manual-fix:qwen2.5-coder:7b>session,0,0,0,aligned-sqlite-and-bunit-tests
+2026-12-29T01:28:30,slice-116,Stage6Pass2,session-frontier-audit,0,0,0,pass-risk-high-ui-with-quote-overflow-guard

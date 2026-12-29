@@ -52,7 +52,8 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.MfaVerificationCode,
         NotificationTemplates.SetupGoLiveRequested,
         NotificationTemplates.SetupGoLiveApproved,
-        NotificationTemplates.SetupGoLiveChangesRequested
+        NotificationTemplates.SetupGoLiveChangesRequested,
+        NotificationTemplates.SetupDoneForYouRequested
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;

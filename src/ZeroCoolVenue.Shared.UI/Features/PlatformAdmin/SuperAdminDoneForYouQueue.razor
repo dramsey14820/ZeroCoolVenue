@@ -1,0 +1,413 @@
+@page "/superadmin/done-for-you"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Setup
+@inject IPlatformDoneForYouService PlatformDoneForYouService
+@inject IAdminAssistService AdminAssistService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Done-For-You Queue &amp; Admin Assist | Platform Administration</PageTitle>
+
+<section class="sadfy-page" aria-labelledby="sadfy-heading">
+    <header class="sadfy-header" data-testid="superadmin-dfy-hero">
+        <div class="sadfy-header__intro">
+            <p class="sadfy-eyebrow">Platform Administration</p>
+            <h1 id="sadfy-heading">Done-For-You Queue &amp; Audited Admin Assist</h1>
+            <p class="sadfy-subtitle">
+                Track venue Done-For-You setup requests from inquiry through completion and launch explicitly audited Admin Assist sessions without silent impersonation.
+            </p>
+        </div>
+        <div class="sadfy-header__actions">
+            <a class="btn-luxury btn-luxury--outline" href="/superadmin" data-testid="sadfy-back-link">Back to Platform Admin</a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="sadfy-banner sadfy-banner--success" role="status" data-testid="sadfy-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="sadfy-banner sadfy-banner--error" role="alert" data-testid="sadfy-error">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="sadfy-panel">
+            <p class="sadfy-muted">Loading Done-For-You queue...</p>
+        </section>
+    }
+    else if (_queue is not null)
+    {
+        <section class="sadfy-metrics" aria-label="Done-For-You metrics">
+            <div class="sadfy-metric">
+                <span class="sadfy-metric__label">Active Requests</span>
+                <strong data-testid="sadfy-active-count">@_queue.ActiveCount</strong>
+            </div>
+            <div class="sadfy-metric">
+                <span class="sadfy-metric__label">Quoted</span>
+                <strong>@_queue.QuotedCount</strong>
+            </div>
+            <div class="sadfy-metric">
+                <span class="sadfy-metric__label">In Progress</span>
+                <strong>@_queue.InProgressCount</strong>
+            </div>
+            <div class="sadfy-metric">
+                <span class="sadfy-metric__label">Completed</span>
+                <strong>@_queue.CompletedCount</strong>
+            </div>
+            <div class="sadfy-metric">
+                <span class="sadfy-metric__label">Active Assist Sessions</span>
+                <strong data-testid="sadfy-assist-count">@_queue.ActiveAssistSessions.Count</strong>
+            </div>
+        </section>
+
+        @if (_queue.ActiveAssistSessions.Count > 0)
+        {
+            <section class="sadfy-panel" aria-labelledby="sadfy-sessions-heading" data-testid="sadfy-active-sessions">
+                <h2 id="sadfy-sessions-heading">Your Active Audited Admin Assist Sessions</h2>
+                <div class="sadfy-list">
+                    @foreach (var session in _queue.ActiveAssistSessions)
+                    {
+                        <article class="sadfy-card sadfy-card--assist">
+                            <div class="sadfy-card__top">
+                                <div>
+                                    <h3>@session.VenueName</h3>
+                                    <p class="sadfy-muted">
+                                        @session.VenueSlug &middot; Started @session.StartedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                <span class="sadfy-pill sadfy-pill--assist">Assist Active</span>
+                            </div>
+                            <div class="sadfy-actions">
+                                <a class="btn-luxury" href="@session.AdminSetupUrl">Open Venue Setup</a>
+                                <button type="button"
+                                        class="sadfy-secondary-btn"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"sadfy-assist-end-{session.TenantId}")"
+                                        @onclick="() => HandleEndAssistAsync(session.TenantId)">
+                                    End Assist Session
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="sadfy-panel" aria-labelledby="sadfy-active-heading">
+            <h2 id="sadfy-active-heading">Active Done-For-You Requests (@_queue.ActiveRequests.Count)</h2>
+
+            @if (_queue.ActiveRequests.Count == 0)
+            {
+                <p class="sadfy-muted" data-testid="sadfy-empty-active">No active Done-For-You requests right now.</p>
+            }
+            else
+            {
+                <div class="sadfy-list">
+                    @foreach (var item in _queue.ActiveRequests)
+                    {
+                        var edit = GetOrCreateEdit(item);
+                        <article class="sadfy-card" data-testid="@($"sadfy-item-{item.Id}")">
+                            <div class="sadfy-card__top">
+                                <div>
+                                    <h3>@item.VenueName</h3>
+                                    <p class="sadfy-muted">
+                                        @item.VenueSlug &middot; Setup State: @item.SetupState &middot;
+                                        Requested @item.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                <span class="sadfy-pill sadfy-pill--active">@item.Status</span>
+                            </div>
+
+                            <dl class="sadfy-details">
+                                <div>
+                                    <dt>Scope</dt>
+                                    <dd>@FormatScope(item.Scope, item.StepKeys)</dd>
+                                </div>
+                                <div>
+                                    <dt>Preferred Contact</dt>
+                                    <dd>@item.ContactPreference &middot; @item.ContactValue</dd>
+                                </div>
+                            </dl>
+
+                            <div class="sadfy-form-grid">
+                                <div class="sadfy-field">
+                                    <label for="@($"status-{item.Id}")">Lifecycle Status</label>
+                                    <select id="@($"status-{item.Id}")"
+                                            value="@edit.Status"
+                                            data-testid="@($"sadfy-status-select-{item.Id}")"
+                                            @onchange="e => edit.Status = e.Value?.ToString() ?? item.Status">
+                                        @foreach (var status in DoneForYouStatuses.All)
+                                        {
+                                            <option value="@status">@status</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="sadfy-field">
+                                    <label for="@($"quote-{item.Id}")">Quote Amount (USD, optional)</label>
+                                    <input id="@($"quote-{item.Id}")"
+                                           type="text"
+                                           inputmode="decimal"
+                                           placeholder="e.g. 495.00"
+                                           value="@edit.QuoteDollars"
+                                           data-testid="@($"sadfy-quote-input-{item.Id}")"
+                                           @oninput="e => edit.QuoteDollars = e.Value?.ToString() ?? string.Empty" />
+                                </div>
+                            </div>
+
+                            <div class="sadfy-field">
+                                <label for="@($"quote-note-{item.Id}")">Quote Note (visible to venue owner)</label>
+                                <input id="@($"quote-note-{item.Id}")"
+                                       type="text"
+                                       maxlength="1000"
+                                       value="@edit.QuoteNote"
+                                       @oninput="e => edit.QuoteNote = e.Value?.ToString() ?? string.Empty" />
+                            </div>
+
+                            <div class="sadfy-field">
+                                <label for="@($"platform-notes-{item.Id}")">Notes &amp; Handoff Log</label>
+                                <textarea id="@($"platform-notes-{item.Id}")"
+                                          rows="2"
+                                          maxlength="2000"
+                                          value="@edit.PlatformNotes"
+                                          @oninput="e => edit.PlatformNotes = e.Value?.ToString() ?? string.Empty"></textarea>
+                            </div>
+
+                            <div class="sadfy-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"sadfy-save-{item.Id}")"
+                                        @onclick="() => HandleSaveAsync(item.Id)">
+                                    Save Update
+                                </button>
+
+                                @if (item.HasActiveAssistSession)
+                                {
+                                    <a class="sadfy-link-btn" href="@item.AdminSetupUrl">Resume Audited Assist</a>
+                                    <button type="button"
+                                            class="sadfy-secondary-btn"
+                                            disabled="@_isBusy"
+                                            @onclick="() => HandleEndAssistAsync(item.TenantId)">
+                                        End Assist
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="sadfy-link-btn"
+                                            disabled="@_isBusy"
+                                            data-testid="@($"sadfy-assist-start-{item.Id}")"
+                                            @onclick="() => HandleStartAssistAsync(item)">
+                                        Start Audited Assist Mode
+                                    </button>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        @if (_queue.ClosedRequests.Count > 0)
+        {
+            <section class="sadfy-panel" aria-labelledby="sadfy-closed-heading">
+                <h2 id="sadfy-closed-heading">Completed &amp; Declined Requests</h2>
+                <div class="sadfy-list">
+                    @foreach (var item in _queue.ClosedRequests)
+                    {
+                        <article class="sadfy-card sadfy-card--compact" data-testid="@($"sadfy-closed-{item.Id}")">
+                            <div class="sadfy-card__top">
+                                <div>
+                                    <h3>@item.VenueName</h3>
+                                    <p class="sadfy-muted">
+                                        @item.VenueSlug &middot; @FormatScope(item.Scope, item.StepKeys) &middot;
+                                        Updated @item.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                <span class="sadfy-pill sadfy-pill--closed">@item.Status</span>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    private readonly Dictionary<Guid, EditState> _edits = new();
+
+    private PlatformDoneForYouQueueResponse? _queue;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadQueueAsync();
+    }
+
+    private async Task LoadQueueAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await PlatformDoneForYouService.GetQueueAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _queue = result.Value;
+                _edits.Clear();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load Done-For-You queue.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private EditState GetOrCreateEdit(PlatformDoneForYouQueueItemDto item)
+    {
+        if (!_edits.TryGetValue(item.Id, out var edit))
+        {
+            edit = new EditState
+            {
+                Status = item.Status,
+                QuoteDollars = item.QuoteAmountCents.HasValue
+                    ? (item.QuoteAmountCents.Value / 100m).ToString("0.00", CultureInfo.InvariantCulture)
+                    : string.Empty,
+                QuoteNote = item.QuoteNote ?? string.Empty,
+                PlatformNotes = item.PlatformNotes ?? string.Empty
+            };
+            _edits[item.Id] = edit;
+        }
+
+        return edit;
+    }
+
+    private async Task HandleSaveAsync(Guid requestId)
+    {
+        if (!_edits.TryGetValue(requestId, out var edit))
+        {
+            return;
+        }
+
+        int? quoteCents = null;
+        if (!string.IsNullOrWhiteSpace(edit.QuoteDollars))
+        {
+            if (!decimal.TryParse(edit.QuoteDollars.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var dollars)
+                || dollars < 0
+                || dollars > 10_000_000m)
+            {
+                _errorMessage = "Quote amount must be a valid non-negative dollar amount up to $10,000,000.00.";
+                return;
+            }
+
+            quoteCents = (int)Math.Round(dollars * 100m, MidpointRounding.AwayFromZero);
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await PlatformDoneForYouService.UpdateRequestAsync(
+                requestId,
+                new UpdateDoneForYouRequest(edit.Status, quoteCents, edit.QuoteNote, edit.PlatformNotes),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _statusMessage = $"Updated '{result.Value.VenueName}' Done-For-You request to '{result.Value.Status}'.";
+                await LoadQueueAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update Done-For-You request.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleStartAssistAsync(PlatformDoneForYouQueueItemDto item)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await AdminAssistService.StartAssistSessionAsync(
+                item.TenantId,
+                new StartAdminAssistRequest($"Done-For-You assistance ({item.Scope})", item.Id),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                NavigationManager.NavigateTo(result.Value.AdminSetupUrl);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to start Audited Admin Assist Mode.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleEndAssistAsync(Guid tenantId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await AdminAssistService.EndAssistSessionAsync(
+                tenantId,
+                new EndAdminAssistRequest("Ended from Done-For-You queue"),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _statusMessage = "Audited Admin Assist session ended.";
+                await LoadQueueAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to end Audited Admin Assist session.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string FormatScope(string scope, IReadOnlyList<string> stepKeys) =>
+        string.Equals(scope, DoneForYouScopes.SpecificSteps, StringComparison.Ordinal) && stepKeys.Count > 0
+            ? $"Specific Steps ({string.Join(", ", stepKeys)})"
+            : "Whole Venue Setup";
+
+    private sealed class EditState
+    {
+        public string Status { get; set; } = DoneForYouStatuses.Requested;
+        public string QuoteDollars { get; set; } = string.Empty;
+        public string QuoteNote { get; set; } = string.Empty;
+        public string PlatformNotes { get; set; } = string.Empty;
+    }
+}

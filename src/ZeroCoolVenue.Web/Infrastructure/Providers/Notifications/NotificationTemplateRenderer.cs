@@ -38,6 +38,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.SetupGoLiveRequested => RenderSetupGoLiveRequested(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupGoLiveApproved => RenderSetupGoLiveApproved(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupGoLiveChangesRequested => RenderSetupGoLiveChangesRequested(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.SetupDoneForYouRequested => RenderSetupDoneForYouRequested(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -525,6 +526,39 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             $"<p>Once you have made these updates, resubmit from your Go-Live page ({WebUtility.HtmlEncode(setupUrlPlain)}).</p>");
 
         var sms = TruncateSms($"{venuePlain}: Go-live changes requested. Check your email or Setup Checklist for details.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderSetupDoneForYouRequested(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var requestedVenuePlain = GetToken(tokens, "VenueName", venuePlain);
+        var scopeSummaryPlain = GetToken(tokens, "ScopeSummary", "WholeSetup");
+        var contactSummaryPlain = GetToken(tokens, "ContactSummary", "See queue");
+        var notesPlain = GetToken(tokens, "Notes", string.Empty);
+        var queueUrlPlain = GetToken(tokens, "QueueUrl", "/superadmin/done-for-you");
+
+        var subject = SanitizeHeader($"Done-For-You Setup Requested: {requestedVenuePlain}");
+        var plain = $"{requestedVenuePlain} requested Done-For-You setup assistance.\n\n" +
+            $"Scope: {scopeSummaryPlain}\n" +
+            $"Preferred Contact: {contactSummaryPlain}" +
+            (string.IsNullOrWhiteSpace(notesPlain) ? string.Empty : $"\nOwner Notes: {notesPlain}") +
+            $"\nQueue: {queueUrlPlain}";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Done-For-You Requested: {WebUtility.HtmlEncode(requestedVenuePlain)}",
+            $"<p><strong>{WebUtility.HtmlEncode(requestedVenuePlain)}</strong> has requested Done-For-You setup assistance.</p>" +
+            $"<p><strong>Scope:</strong> {WebUtility.HtmlEncode(scopeSummaryPlain)}</p>" +
+            $"<p><strong>Preferred Contact:</strong> {WebUtility.HtmlEncode(contactSummaryPlain)}</p>" +
+            (string.IsNullOrWhiteSpace(notesPlain)
+                ? string.Empty
+                : $"<p><strong>Owner Notes:</strong> {WebUtility.HtmlEncode(notesPlain)}</p>") +
+            $"<p>Manage this request in the Platform Admin Done-For-You Queue: {WebUtility.HtmlEncode(queueUrlPlain)}</p>");
+
+        var sms = TruncateSms($"Done-For-You setup requested by {requestedVenuePlain} ({scopeSummaryPlain}).");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 
