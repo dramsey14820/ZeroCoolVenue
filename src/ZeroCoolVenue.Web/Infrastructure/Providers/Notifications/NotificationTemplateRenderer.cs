@@ -35,6 +35,9 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.VenueMarketplaceInvite => RenderVenueMarketplaceInvite(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.VendorConnectionDecision => RenderVendorConnectionDecision(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.MfaVerificationCode => RenderMfaVerificationCode(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.SetupGoLiveRequested => RenderSetupGoLiveRequested(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.SetupGoLiveApproved => RenderSetupGoLiveApproved(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.SetupGoLiveChangesRequested => RenderSetupGoLiveChangesRequested(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -440,6 +443,88 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             $"<p>This code expires in <strong>{WebUtility.HtmlEncode(expiresMinutesPlain)} minutes</strong>. If you did not request it, ignore this message.</p>");
 
         var sms = TruncateSms($"{venuePlain}: Your security code is {codePlain}. Expires in {expiresMinutesPlain} min.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderSetupGoLiveRequested(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var submittedVenuePlain = GetToken(tokens, "VenueName", venuePlain);
+        var warningsSummaryPlain = GetToken(tokens, "WarningsSummary", "No warnings");
+        var submissionNotePlain = GetToken(tokens, "SubmissionNote", string.Empty);
+        var reviewUrlPlain = GetToken(tokens, "ReviewQueueUrl", "/superadmin/go-live");
+
+        var subject = SanitizeHeader($"Go-Live Review Requested: {submittedVenuePlain}");
+        var plain = $"{submittedVenuePlain} has submitted their venue website for go-live review.\n\n" +
+            $"Warnings Summary: {warningsSummaryPlain}" +
+            (string.IsNullOrWhiteSpace(submissionNotePlain) ? string.Empty : $"\nOwner Note: {submissionNotePlain}") +
+            $"\nReview Queue: {reviewUrlPlain}";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            $"Go-Live Review Requested: {WebUtility.HtmlEncode(submittedVenuePlain)}",
+            $"<p><strong>{WebUtility.HtmlEncode(submittedVenuePlain)}</strong> is ready for go-live review.</p>" +
+            $"<p><strong>Warnings Summary:</strong> {WebUtility.HtmlEncode(warningsSummaryPlain)}</p>" +
+            (string.IsNullOrWhiteSpace(submissionNotePlain)
+                ? string.Empty
+                : $"<p><strong>Owner Note:</strong> {WebUtility.HtmlEncode(submissionNotePlain)}</p>") +
+            $"<p>Open the Platform Admin Go-Live Review Queue: {WebUtility.HtmlEncode(reviewUrlPlain)}</p>");
+
+        var sms = TruncateSms($"Go-live review requested for {submittedVenuePlain}.");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderSetupGoLiveApproved(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var reviewerNotePlain = GetToken(tokens, "ReviewerNote", string.Empty);
+        var siteUrlPlain = GetToken(tokens, "SiteUrl", string.Empty);
+
+        var subject = SanitizeHeader($"Your Venue Website Is Live — {venuePlain}");
+        var plain = $"Congratulations!\n\n{venuePlain} has been approved and is now live for public visitors and bookings." +
+            (string.IsNullOrWhiteSpace(siteUrlPlain) ? string.Empty : $"\nLive Site: {siteUrlPlain}") +
+            (string.IsNullOrWhiteSpace(reviewerNotePlain) ? string.Empty : $"\nReviewer Note: {reviewerNotePlain}");
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "Your Venue Website Is Live",
+            $"<p>Congratulations! <strong>{venueHtml}</strong> has been approved and is now live for public visitors, tours, and bookings.</p>" +
+            (string.IsNullOrWhiteSpace(siteUrlPlain)
+                ? string.Empty
+                : $"<p>Live Site: <a href=\"{WebUtility.HtmlEncode(siteUrlPlain)}\">{WebUtility.HtmlEncode(siteUrlPlain)}</a></p>") +
+            (string.IsNullOrWhiteSpace(reviewerNotePlain)
+                ? string.Empty
+                : $"<p><strong>Reviewer Note:</strong> {WebUtility.HtmlEncode(reviewerNotePlain)}</p>"));
+
+        var sms = TruncateSms($"{venuePlain}: Your venue website is approved and now live!");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderSetupGoLiveChangesRequested(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var reviewerNotePlain = GetToken(tokens, "ReviewerNote", "Please review the requested updates in your Setup Checklist.");
+        var setupUrlPlain = GetToken(tokens, "SetupUrl", "/admin/setup/go-live");
+
+        var subject = SanitizeHeader($"Go-Live Review Feedback — {venuePlain}");
+        var plain = $"Before {venuePlain} goes live, please address the following feedback from your reviewer:\n\n" +
+            $"{reviewerNotePlain}\n\n" +
+            $"Once updated, resubmit from your Go-Live step: {setupUrlPlain}";
+
+        var html = BuildHtmlShell(
+            venueHtml,
+            "Go-Live Review Feedback",
+            $"<p>Before <strong>{venueHtml}</strong> goes live, please address the reviewer feedback below:</p>" +
+            $"<p><strong>Reviewer Notes:</strong> {WebUtility.HtmlEncode(reviewerNotePlain)}</p>" +
+            $"<p>Once you have made these updates, resubmit from your Go-Live page ({WebUtility.HtmlEncode(setupUrlPlain)}).</p>");
+
+        var sms = TruncateSms($"{venuePlain}: Go-live changes requested. Check your email or Setup Checklist for details.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

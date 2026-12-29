@@ -713,4 +713,16 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T22:39:42,slice-114,Review,qwen3:8b,9851,2,50.9,slice:UI
 2026-12-28T22:41:03,slice-114,Review2,gemma4:e4b,10998,2,74.4,slice:UI
 
-2026-12-28T22:42:00,slice-114,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-reuses-vendor-services-owner-approval-403-captured-invite-expiry-utc-661-tests-green
+2026-12-28T22:42:00,slice-114,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-reuses-vendor-services-owner-approval-403-captured-invite-expiry-utc-661-tests-green2026-12-29T00:24:37,slice-115,Tests,qwen2.5-coder:7b,4353,3072,106.1,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T00:38:05,slice-115,Review,qwen3:8b,12321,57,54.7,slice:UI
+2026-12-29T00:39:28,slice-115,Review2,gemma4:e4b,14008,2,77.1,slice:UI
+2026-12-29T00:40:26,slice-115,Review3,llama3.1:8b,12213,79,51.9,slice:UI
+2026-12-29T00:42:15,slice-115,Review,qwen3:8b,12519,1024,80.4,slice:UI
+2026-12-29T00:43:36,slice-115,Review2,gemma4:e4b,14274,2,75.3,slice:UI
+2026-12-29T00:44:46,slice-115,Review3,llama3.1:8b,12378,557,63.7,slice:UI
+2026-12-29T00:46:43,slice-115,Review,qwen3:8b,12542,430,64.3,slice:UI
+2026-12-29T00:48:04,slice-115,Review2,gemma4:e4b,13936,2,74.7,slice:UI
+2026-12-29T00:49:05,slice-115,Review,qwen3:8b,13910,61,54.8,slice:UI
+2026-12-29T00:50:26,slice-115,Review2,gemma4:e4b,15504,2,74.8,slice:UI
+2026-12-29T00:25:00,slice-115,Stage3,manual-fix:qwen2.5-coder:7b>session,0,0,0,aligned-sqlite-and-bunit-tests
+2026-12-29T00:51:00,slice-115,Stage6Pass2,session-frontier-audit,0,0,0,pass-risk-high-ui

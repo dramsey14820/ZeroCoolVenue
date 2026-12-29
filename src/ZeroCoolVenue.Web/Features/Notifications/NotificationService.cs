@@ -49,7 +49,10 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.VendorMarketplaceApplication,
         NotificationTemplates.VenueMarketplaceInvite,
         NotificationTemplates.VendorConnectionDecision,
-        NotificationTemplates.MfaVerificationCode
+        NotificationTemplates.MfaVerificationCode,
+        NotificationTemplates.SetupGoLiveRequested,
+        NotificationTemplates.SetupGoLiveApproved,
+        NotificationTemplates.SetupGoLiveChangesRequested
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;

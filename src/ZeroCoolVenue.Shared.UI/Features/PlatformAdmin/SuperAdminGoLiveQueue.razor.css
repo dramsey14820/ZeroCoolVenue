@@ -1,0 +1,256 @@
+.sagl-page {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(var(--container-max), calc(100% - (var(--space-md) * 2)));
+  margin: 0 auto;
+  padding: var(--space-xl) 0;
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.sagl-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.sagl-header__intro {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 48rem;
+}
+
+.sagl-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-accent-dark);
+}
+
+.sagl-header h1,
+.sagl-panel h2,
+.sagl-card h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.sagl-subtitle,
+.sagl-muted,
+.sagl-owner-note {
+  margin: 0;
+  color: var(--brand-text-soft);
+}
+
+.sagl-owner-note {
+  color: var(--brand-text);
+}
+
+.sagl-banner {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  font-size: 0.92rem;
+}
+
+.sagl-banner--success {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--brand-secondary));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
+}
+
+.sagl-banner--error {
+  background: color-mix(in srgb, var(--brand-error) 10%, var(--brand-secondary));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 40%, transparent);
+}
+
+.sagl-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-md);
+}
+
+.sagl-metric {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.sagl-metric__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-text-soft);
+}
+
+.sagl-metric strong {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  color: var(--brand-primary);
+}
+
+.sagl-panel {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.sagl-list {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.sagl-card {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: calc(var(--card-radius) * 0.7);
+  background: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
+}
+
+.sagl-card--compact {
+  gap: var(--space-xs);
+  padding: var(--space-md);
+}
+
+.sagl-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.sagl-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--btn-radius);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sagl-pill--pending {
+  background: color-mix(in srgb, var(--brand-accent) 25%, var(--brand-secondary));
+  color: var(--brand-accent-dark);
+}
+
+.sagl-pill--approved {
+  background: color-mix(in srgb, var(--brand-primary) 15%, var(--brand-secondary));
+  color: var(--brand-primary);
+}
+
+.sagl-pill--changes {
+  background: color-mix(in srgb, var(--brand-error) 14%, var(--brand-secondary));
+  color: var(--brand-error);
+}
+
+.sagl-links,
+.sagl-actions,
+.sagl-gate-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.sagl-link-btn,
+.sagl-danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.sagl-link-btn {
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 50%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-primary);
+}
+
+.sagl-danger-btn {
+  border: 1px solid color-mix(in srgb, var(--brand-error) 50%, transparent);
+  background: color-mix(in srgb, var(--brand-error) 8%, var(--brand-secondary));
+  color: var(--brand-error);
+}
+
+.sagl-warnings {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--surface-warm);
+}
+
+.sagl-warning-list {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.sagl-gate-row,
+.sagl-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.sagl-gate-row label,
+.sagl-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.sagl-gate-controls select,
+.sagl-field textarea {
+  min-height: 2.75rem;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: calc(var(--card-radius) * 0.4);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+}
+
+.sagl-field textarea {
+  width: 100%;
+  min-height: 4.5rem;
+}
+
+.sagl-empty {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--brand-secondary);
+  border: 1px dashed color-mix(in srgb, var(--brand-accent) 34%, transparent);
+  color: var(--brand-text-soft);
+}

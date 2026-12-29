@@ -38,6 +38,9 @@ public static class NotificationTemplates
     public const string VenueMarketplaceInvite = "VenueMarketplaceInvite";
     public const string VendorConnectionDecision = "VendorConnectionDecision";
     public const string MfaVerificationCode = "MfaVerificationCode";
+    public const string SetupGoLiveRequested = "SetupGoLiveRequested";
+    public const string SetupGoLiveApproved = "SetupGoLiveApproved";
+    public const string SetupGoLiveChangesRequested = "SetupGoLiveChangesRequested";
 }
 
 public sealed record NotificationConfigResponse(

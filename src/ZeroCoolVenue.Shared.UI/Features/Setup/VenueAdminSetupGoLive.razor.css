@@ -1,0 +1,264 @@
+.golive-page {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+}
+
+.golive-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.golive-header__intro {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 48rem;
+}
+
+.golive-header__actions,
+.golive-actions,
+.golive-preview-controls,
+.golive-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.golive-preview-controls {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.golive-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-accent-dark);
+}
+
+.golive-header h1,
+.golive-card h2,
+.golive-status-card h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--brand-primary);
+}
+
+.golive-subtitle,
+.golive-muted,
+.golive-hint,
+.golive-note {
+  margin: 0;
+  color: var(--brand-text-soft);
+}
+
+.golive-hint {
+  font-size: 0.85rem;
+}
+
+.golive-note {
+  color: var(--brand-text);
+  font-size: 0.92rem;
+}
+
+.golive-link-btn,
+.golive-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 50%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-primary);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.golive-toggle-btn--active {
+  background: var(--brand-primary);
+  color: var(--brand-secondary);
+  border-color: var(--brand-primary);
+}
+
+.golive-status-card,
+.golive-card {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.golive-card--blocker {
+  border-color: color-mix(in srgb, var(--brand-error) 45%, transparent);
+}
+
+.golive-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.golive-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--btn-radius);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.golive-pill--live {
+  background: color-mix(in srgb, var(--brand-primary) 15%, var(--brand-secondary));
+  color: var(--brand-primary);
+}
+
+.golive-pill--review {
+  background: color-mix(in srgb, var(--brand-accent) 25%, var(--brand-secondary));
+  color: var(--brand-accent-dark);
+}
+
+.golive-pill--changes {
+  background: color-mix(in srgb, var(--brand-error) 14%, var(--brand-secondary));
+  color: var(--brand-error);
+}
+
+.golive-pill--neutral {
+  background: var(--surface-warm);
+  color: var(--brand-text-soft);
+}
+
+.golive-banner,
+.golive-notice,
+.golive-feedback-box {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.5);
+  font-size: 0.92rem;
+}
+
+.golive-banner--success {
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--brand-secondary));
+  color: var(--brand-primary);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 35%, transparent);
+}
+
+.golive-banner--info,
+.golive-notice {
+  background: var(--surface-warm);
+  color: var(--brand-text);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 40%, transparent);
+}
+
+.golive-banner--error,
+.golive-feedback-box {
+  display: grid;
+  gap: var(--space-xs);
+  background: color-mix(in srgb, var(--brand-error) 10%, var(--brand-secondary));
+  color: var(--brand-error);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 40%, transparent);
+}
+
+.golive-feedback-box p {
+  margin: 0;
+  color: var(--brand-text);
+}
+
+.golive-preview-stage {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.6);
+  background: var(--surface-warm);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  overflow-x: auto;
+}
+
+.golive-preview-frame {
+  height: 32rem;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  border-radius: calc(var(--card-radius) * 0.5);
+  background: var(--brand-secondary);
+}
+
+.golive-preview-frame--desktop {
+  width: 100%;
+}
+
+.golive-preview-frame--mobile {
+  width: 24rem;
+  max-width: 100%;
+}
+
+.golive-items {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.golive-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.6);
+  background: var(--brand-secondary);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+}
+
+.golive-item--blocker {
+  border-color: color-mix(in srgb, var(--brand-error) 42%, transparent);
+}
+
+.golive-item--warning {
+  border-color: color-mix(in srgb, var(--brand-accent-dark) 45%, transparent);
+}
+
+.golive-item__text {
+  display: grid;
+  gap: var(--space-xs);
+  flex: 1 1 18rem;
+}
+
+.golive-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.golive-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.golive-field textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}

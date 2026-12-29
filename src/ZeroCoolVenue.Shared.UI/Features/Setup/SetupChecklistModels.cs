@@ -178,7 +178,7 @@ public static class SetupStepCatalog
             SetupStepKeys.ReviewGoLive,
             "Preview & Request Go-Live",
             "Review your finished draft site and submit it to go live for public visitors.",
-            "/admin/versions",
+            "/admin/setup/go-live",
             "Preview & Go Live",
             IsOwnerOnlyCommit: true)
     };

@@ -1,0 +1,347 @@
+@page "/superadmin/go-live"
+@attribute [Authorize(Policy = AppPolicies.RequireAdministrator)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Setup
+@inject IPlatformGoLiveReviewService ReviewService
+
+<PageTitle>Go-Live Review Queue | Platform Administration</PageTitle>
+
+<section class="sagl-page" aria-labelledby="sagl-heading">
+    <header class="sagl-header" data-testid="superadmin-golive-hero">
+        <div class="sagl-header__intro">
+            <p class="sagl-eyebrow">Platform Administration</p>
+            <h1 id="sagl-heading">Go-Live Review Queue</h1>
+            <p class="sagl-subtitle">
+                Review venue launch submissions, inspect explicit pre-launch warnings, configure per-venue gate overrides, and approve or request changes with clear feedback.
+            </p>
+        </div>
+        <div class="sagl-header__actions">
+            <a class="btn-luxury btn-luxury--outline" href="/superadmin" data-testid="sagl-back-link">Back to Platform Admin</a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="sagl-banner sagl-banner--success" role="status" data-testid="sagl-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="sagl-banner sagl-banner--error" role="alert" data-testid="sagl-error">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="sagl-panel">
+            <p class="sagl-muted">Loading go-live review queue...</p>
+        </section>
+    }
+    else if (_queue is not null)
+    {
+        <section class="sagl-metrics" aria-label="Review queue metrics">
+            <div class="sagl-metric">
+                <span class="sagl-metric__label">Pending Review</span>
+                <strong data-testid="sagl-pending-count">@_queue.PendingCount</strong>
+            </div>
+            <div class="sagl-metric">
+                <span class="sagl-metric__label">Changes Requested</span>
+                <strong>@_queue.ChangesRequestedCount</strong>
+            </div>
+            <div class="sagl-metric">
+                <span class="sagl-metric__label">Approved Launches</span>
+                <strong>@_queue.ApprovedCount</strong>
+            </div>
+            <div class="sagl-metric">
+                <span class="sagl-metric__label">Platform Default Gate</span>
+                <strong>@_queue.PlatformDefaultGateMode</strong>
+            </div>
+        </section>
+
+        <section class="sagl-panel" aria-labelledby="sagl-pending-heading">
+            <h2 id="sagl-pending-heading">Pending Go-Live Submissions (@_queue.PendingReviews.Count)</h2>
+
+            @if (_queue.PendingReviews.Count == 0)
+            {
+                <p class="sagl-empty" data-testid="sagl-empty-pending">No venues are currently waiting for go-live review.</p>
+            }
+            else
+            {
+                <div class="sagl-list">
+                    @foreach (var item in _queue.PendingReviews)
+                    {
+                        var noteValue = GetNote(item.ReviewId);
+                        var selectedGate = GetGateOverride(item.TenantId, item.TenantGateModeOverride);
+
+                        <article class="sagl-card" data-testid="@($"queue-item-{item.ReviewId}")">
+                            <div class="sagl-card__top">
+                                <div>
+                                    <h3>@item.VenueName</h3>
+                                    <p class="sagl-muted">
+                                        @item.VenueSlug
+                                        @if (!string.IsNullOrWhiteSpace(item.PrimaryHostName))
+                                        {
+                                            <span> &middot; @item.PrimaryHostName</span>
+                                        }
+                                        &middot; Submitted @item.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                <span class="sagl-pill sagl-pill--pending">Pending &middot; @item.ProgressPercent%</span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(item.Note))
+                            {
+                                <p class="sagl-owner-note"><strong>Owner Note:</strong> @item.Note</p>
+                            }
+
+                            <div class="sagl-links">
+                                <a class="sagl-link-btn" href="@item.PreviewUrl" target="_blank" rel="noopener noreferrer">
+                                    Open Draft Preview
+                                </a>
+                                <a class="sagl-link-btn" href="/superadmin/tenants/@item.TenantId">
+                                    Manage Tenant
+                                </a>
+                            </div>
+
+                            <div class="sagl-warnings" data-testid="@($"queue-warnings-{item.ReviewId}")">
+                                <strong>Warnings Snapshot (@item.WarningCount)</strong>
+                                @if (item.WarningsSnapshot.Count == 0)
+                                {
+                                    <p class="sagl-muted">No warnings recorded at submission.</p>
+                                }
+                                else
+                                {
+                                    <ul class="sagl-warning-list">
+                                        @foreach (var warning in item.WarningsSnapshot)
+                                        {
+                                            <li><strong>@warning.Title:</strong> @warning.Detail</li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+
+                            <div class="sagl-gate-row">
+                                <label for="@($"gate-{item.TenantId}")">Per-Venue Gate Override</label>
+                                <div class="sagl-gate-controls">
+                                    <select id="@($"gate-{item.TenantId}")"
+                                            value="@selectedGate"
+                                            data-testid="@($"queue-gate-select-{item.TenantId}")"
+                                            @onchange="e => SetGateOverride(item.TenantId, e.Value?.ToString())">
+                                        <option value="">Use Platform Default (@_queue.PlatformDefaultGateMode)</option>
+                                        <option value="@GoLiveGateModes.FirstGoLiveOnly">First Go-Live Only</option>
+                                        <option value="@GoLiveGateModes.ReviewRequired">Review Always Required</option>
+                                        <option value="@GoLiveGateModes.AutoApprove">Auto-Approve</option>
+                                    </select>
+                                    <button type="button"
+                                            class="sagl-link-btn"
+                                            disabled="@_isBusy"
+                                            data-testid="@($"queue-gate-save-{item.TenantId}")"
+                                            @onclick="() => HandleSaveGateOverrideAsync(item.TenantId)">
+                                        Save Gate
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="sagl-field">
+                                <label for="@($"note-{item.ReviewId}")">Reviewer Notes (required when requesting changes)</label>
+                                <textarea id="@($"note-{item.ReviewId}")"
+                                          rows="2"
+                                          maxlength="2000"
+                                          value="@noteValue"
+                                          data-testid="@($"queue-note-{item.ReviewId}")"
+                                          @oninput="e => SetNote(item.ReviewId, e.Value?.ToString())"></textarea>
+                            </div>
+
+                            <div class="sagl-actions">
+                                <button type="button"
+                                        class="btn-luxury"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"queue-approve-{item.ReviewId}")"
+                                        @onclick="() => HandleApproveAsync(item.ReviewId)">
+                                    Approve &amp; Publish Live
+                                </button>
+                                <button type="button"
+                                        class="sagl-danger-btn"
+                                        disabled="@_isBusy"
+                                        data-testid="@($"queue-request-changes-{item.ReviewId}")"
+                                        @onclick="() => HandleRequestChangesAsync(item.ReviewId)">
+                                    Request Changes
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        @if (_queue.RecentDecisions.Count > 0)
+        {
+            <section class="sagl-panel" aria-labelledby="sagl-history-heading">
+                <h2 id="sagl-history-heading">Recent Go-Live Decisions</h2>
+                <div class="sagl-list">
+                    @foreach (var item in _queue.RecentDecisions)
+                    {
+                        <article class="sagl-card sagl-card--compact" data-testid="@($"queue-history-{item.ReviewId}")">
+                            <div class="sagl-card__top">
+                                <div>
+                                    <h3>@item.VenueName</h3>
+                                    <p class="sagl-muted">
+                                        @item.VenueSlug &middot; Gate: @item.GateModeApplied &middot;
+                                        Decided @((item.DecidedAtUtc ?? item.RequestedAtUtc).ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture))
+                                    </p>
+                                </div>
+                                <span class="sagl-pill @(string.Equals(item.Decision, GoLiveReviewDecisions.Approved, StringComparison.Ordinal) ? "sagl-pill--approved" : "sagl-pill--changes")">
+                                    @item.Decision
+                                </span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.Note))
+                            {
+                                <p class="sagl-muted">@item.Note</p>
+                            }
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    private readonly Dictionary<Guid, string> _notesByReview = new();
+    private readonly Dictionary<Guid, string> _gateOverrideByTenant = new();
+
+    private PlatformGoLiveQueueResponse? _queue;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadQueueAsync();
+    }
+
+    private async Task LoadQueueAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await ReviewService.GetReviewQueueAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _queue = result.Value;
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load go-live review queue.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetNote(Guid reviewId) =>
+        _notesByReview.TryGetValue(reviewId, out var note) ? note : string.Empty;
+
+    private void SetNote(Guid reviewId, string? note) =>
+        _notesByReview[reviewId] = note ?? string.Empty;
+
+    private string GetGateOverride(Guid tenantId, string? existingOverride) =>
+        _gateOverrideByTenant.TryGetValue(tenantId, out var value)
+            ? value
+            : (existingOverride ?? string.Empty);
+
+    private void SetGateOverride(Guid tenantId, string? value) =>
+        _gateOverrideByTenant[tenantId] = value ?? string.Empty;
+
+    private async Task HandleApproveAsync(Guid reviewId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await ReviewService.ApproveReviewAsync(
+                reviewId,
+                new DecideGoLiveReviewRequest(GetNote(reviewId)),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _notesByReview.Remove(reviewId);
+                _statusMessage = $"Approved and published '{result.Value.VenueName}'.";
+                await LoadQueueAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to approve go-live review.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleRequestChangesAsync(Guid reviewId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await ReviewService.RequestChangesAsync(
+                reviewId,
+                new DecideGoLiveReviewRequest(GetNote(reviewId)),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _notesByReview.Remove(reviewId);
+                _statusMessage = $"Requested changes for '{result.Value.VenueName}' and notified the owner.";
+                await LoadQueueAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to request changes.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleSaveGateOverrideAsync(Guid tenantId)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var value = _gateOverrideByTenant.TryGetValue(tenantId, out var selected) ? selected : null;
+            var result = await ReviewService.UpdateTenantGateModeOverrideAsync(
+                tenantId,
+                new UpdateVenueGoLiveGateModeRequest(string.IsNullOrWhiteSpace(value) ? null : value),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _statusMessage = $"Updated venue go-live gate mode to effective mode '{result.Value}'.";
+                await LoadQueueAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update go-live gate mode.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

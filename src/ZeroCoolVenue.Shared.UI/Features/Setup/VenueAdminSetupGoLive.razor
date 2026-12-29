@@ -1,0 +1,392 @@
+@page "/admin/setup/go-live"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupGoLiveService SetupGoLiveService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Setup | Preview &amp; Go-Live</PageTitle>
+
+<section class="golive-page" aria-labelledby="golive-heading">
+    <header class="golive-header" data-testid="golive-header">
+        <div class="golive-header__intro">
+            <p class="golive-eyebrow">Guided Venue Setup</p>
+            <h1 id="golive-heading">Preview &amp; Request Go-Live</h1>
+            <p class="golive-subtitle">
+                Preview your draft venue site across desktop, mobile, and enabled languages, check any non-blocking warnings, and launch when ready.
+            </p>
+        </div>
+        <div class="golive-header__actions">
+            <a class="golive-link-btn"
+               href="@BuildAdminHref("/admin/setup/payments")"
+               data-testid="golive-back-payments">
+                &larr; Connect Stripe
+            </a>
+            <a class="golive-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="golive-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="golive-banner golive-banner--success" role="status" data-testid="golive-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="golive-banner golive-banner--error" role="alert" data-testid="golive-error-banner">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="golive-card">
+            <p class="golive-muted" data-testid="golive-loading">Loading go-live readiness summary...</p>
+        </section>
+    }
+    else if (_overview is not null)
+    {
+        <section class="golive-status-card" aria-labelledby="golive-state-heading" data-testid="golive-state-card">
+            <div class="golive-title-row">
+                <div>
+                    <h2 id="golive-state-heading">@_overview.VenueName</h2>
+                    <p class="golive-muted">
+                        Checklist Progress: <strong>@_overview.ProgressPercent%</strong> (@_overview.CompletedApplicableCount / @_overview.TotalApplicableCount steps)
+                        &middot; Active Gate: <strong>@FormatGateMode(_overview.EffectiveGateMode)</strong>
+                    </p>
+                </div>
+                <span class="golive-pill @GetStateModifier(_overview.SetupState)" data-testid="golive-state-badge">
+                    @FormatStateLabel(_overview.SetupState)
+                </span>
+            </div>
+
+            @if (_overview.IsSitePublished)
+            {
+                <p class="golive-banner golive-banner--success" data-testid="golive-live-banner">
+                    Your venue website is live and accepting public visitors, tours, and bookings.
+                </p>
+            }
+            else if (_overview.HasPendingReview)
+            {
+                <p class="golive-banner golive-banner--info" data-testid="golive-pending-banner">
+                    Your go-live submission is in the Platform Admin review queue. We will email you as soon as it is approved or if any tweaks are needed.
+                </p>
+            }
+            else if (string.Equals(_overview.SetupState, SetupProgressStates.ChangesRequested, StringComparison.Ordinal)
+                     && _overview.LatestReview is not null)
+            {
+                <aside class="golive-feedback-box" role="region" aria-label="Reviewer feedback" data-testid="golive-changes-feedback">
+                    <strong>Changes Requested Before Go-Live</strong>
+                    <p>@(string.IsNullOrWhiteSpace(_overview.LatestReview.Note) ? "Please review the requested items and resubmit when ready." : _overview.LatestReview.Note)</p>
+                </aside>
+            }
+        </section>
+
+        <section class="golive-card" aria-labelledby="golive-preview-heading" data-testid="golive-preview-section">
+            <div class="golive-title-row">
+                <div>
+                    <h2 id="golive-preview-heading">Full Draft Site Preview</h2>
+                    <p class="golive-muted">Switch between desktop, mobile, and enabled storefront languages before going live.</p>
+                </div>
+                <a class="golive-link-btn"
+                   href="@ActivePreviewUrl"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   data-testid="golive-open-preview-tab">
+                    Open Preview in New Tab
+                </a>
+            </div>
+
+            <div class="golive-preview-controls">
+                <div class="golive-toggle-group" role="group" aria-label="Preview viewport">
+                    <button type="button"
+                            class="golive-toggle-btn @(_mobilePreview ? string.Empty : "golive-toggle-btn--active")"
+                            data-testid="golive-preview-desktop"
+                            @onclick="() => _mobilePreview = false">
+                        Desktop View
+                    </button>
+                    <button type="button"
+                            class="golive-toggle-btn @(_mobilePreview ? "golive-toggle-btn--active" : string.Empty)"
+                            data-testid="golive-preview-mobile"
+                            @onclick="() => _mobilePreview = true">
+                        Mobile View
+                    </button>
+                </div>
+
+                <div class="golive-toggle-group" role="group" aria-label="Preview language">
+                    @foreach (var lang in _overview.PreviewLinks)
+                    {
+                        var isSelected = string.Equals(_selectedPreviewCulture, lang.CultureCode, StringComparison.OrdinalIgnoreCase);
+                        <button type="button"
+                                class="golive-toggle-btn @(isSelected ? "golive-toggle-btn--active" : string.Empty)"
+                                data-testid="@($"golive-preview-lang-{lang.CultureCode}")"
+                                @onclick="() => SelectPreviewLanguage(lang)">
+                            @lang.LanguageName (@lang.CultureCode)
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="golive-preview-stage">
+                <iframe class="golive-preview-frame @(_mobilePreview ? "golive-preview-frame--mobile" : "golive-preview-frame--desktop")"
+                        src="@ActivePreviewUrl"
+                        title="Draft venue site preview"
+                        data-testid="golive-preview-iframe"></iframe>
+            </div>
+        </section>
+
+        @if (_overview.Blockers.Count > 0)
+        {
+            <section class="golive-card golive-card--blocker" aria-labelledby="golive-blockers-heading" data-testid="golive-blockers-list">
+                <h2 id="golive-blockers-heading">Required Before Go-Live (@_overview.Blockers.Count)</h2>
+                <p class="golive-muted">Finish these required items to unlock go-live submission:</p>
+                <div class="golive-items">
+                    @foreach (var blocker in _overview.Blockers)
+                    {
+                        <article class="golive-item golive-item--blocker">
+                            <div class="golive-item__text">
+                                <strong>@blocker.Title</strong>
+                                <p class="golive-muted">@blocker.Reason</p>
+                            </div>
+                            <a class="golive-link-btn" href="@BuildAdminHref(blocker.RouteHref)">Fix Step</a>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="golive-card" aria-labelledby="golive-warnings-heading" data-testid="golive-warnings-list">
+            <h2 id="golive-warnings-heading">Pre-Launch Warnings Summary (@_overview.Warnings.Count)</h2>
+            @if (_overview.Warnings.Count == 0)
+            {
+                <p class="golive-muted">No open warnings—all optional and recommended checks look clean.</p>
+            }
+            else
+            {
+                <p class="golive-muted">These items are explicitly recorded with your submission so both you and your reviewer have full visibility. They do not block go-live.</p>
+                <div class="golive-items">
+                    @foreach (var warning in _overview.Warnings)
+                    {
+                        <article class="golive-item golive-item--warning">
+                            <div class="golive-item__text">
+                                <strong>@warning.Title</strong>
+                                <p class="golive-muted">@warning.Detail</p>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(warning.RouteHref))
+                            {
+                                <a class="golive-link-btn" href="@BuildAdminHref(warning.RouteHref)">Review</a>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="golive-card" aria-labelledby="golive-submit-heading" data-testid="golive-action-card">
+            <h2 id="golive-submit-heading">Submit for Go-Live</h2>
+
+            @if (!_overview.IsOwner)
+            {
+                <p class="golive-notice" data-testid="golive-owner-only-notice">
+                    Only a Venue Owner can submit the final go-live request. You can preview the draft site and check warnings above.
+                </p>
+            }
+            else
+            {
+                <p class="golive-muted">
+                    @if (_overview.RequiresPlatformReviewOnNextGoLive)
+                    {
+                        <span>Submitting sends a snapshot of your readiness checklist and warnings to our Platform Admin team for review before your site becomes public.</span>
+                    }
+                    else
+                    {
+                        <span>Auto-approve is active for your venue—clicking below publishes your site live immediately and logs a launch snapshot.</span>
+                    }
+                </p>
+
+                <div class="golive-field">
+                    <label for="golive-submission-note">Optional Note for Reviewer</label>
+                    <textarea id="golive-submission-note"
+                              rows="3"
+                              maxlength="2000"
+                              placeholder="Share any launch timing notes, special questions, or items you plan to finish right after launch."
+                              @bind="_submissionNote"
+                              disabled="@(_isBusy || !_overview.CanRequestGoLive)"></textarea>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_overview.CannotRequestReason))
+                {
+                    <p class="golive-hint" data-testid="golive-cannot-request-reason">@_overview.CannotRequestReason</p>
+                }
+
+                <div class="golive-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@(_isBusy || !_overview.CanRequestGoLive)"
+                            data-testid="golive-submit-btn"
+                            @onclick="HandleRequestGoLiveAsync">
+                        @(_overview.RequiresPlatformReviewOnNextGoLive ? "Request Go-Live Review" : "Publish Site Now")
+                    </button>
+                </div>
+            }
+        </section>
+
+        @if (_overview.ReviewHistory.Count > 0)
+        {
+            <section class="golive-card" aria-labelledby="golive-history-heading" data-testid="golive-history-list">
+                <h2 id="golive-history-heading">Go-Live Review Log</h2>
+                <div class="golive-items">
+                    @foreach (var item in _overview.ReviewHistory)
+                    {
+                        <article class="golive-item">
+                            <div class="golive-item__text">
+                                <div class="golive-title-row">
+                                    <strong>@FormatDecisionLabel(item.Decision)</strong>
+                                    <span class="golive-hint">@item.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)</span>
+                                </div>
+                                <p class="golive-muted">
+                                    Gate: @FormatGateMode(item.GateModeApplied) &middot; Snapshot: @item.ProgressPercentAtSubmission% &middot; @item.WarningCountAtSubmission warning(s)
+                                </p>
+                                @if (!string.IsNullOrWhiteSpace(item.Note))
+                                {
+                                    <p class="golive-note">@item.Note</p>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    private SetupGoLiveOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _isBusy;
+    private bool _mobilePreview;
+    private string _selectedPreviewCulture = "en-US";
+    private string _selectedPreviewPath = "/?preview=true";
+    private string _submissionNote = string.Empty;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    private string ActivePreviewUrl => string.IsNullOrWhiteSpace(_selectedPreviewPath)
+        ? "/?preview=true"
+        : _selectedPreviewPath;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupGoLiveService.GetOverviewAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value;
+                var firstLink = _overview.PreviewLinks.FirstOrDefault();
+                if (firstLink is not null)
+                {
+                    _selectedPreviewCulture = firstLink.CultureCode;
+                    _selectedPreviewPath = firstLink.PreviewPath;
+                }
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load go-live summary.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void SelectPreviewLanguage(SetupGoLivePreviewLinkDto link)
+    {
+        _selectedPreviewCulture = link.CultureCode;
+        _selectedPreviewPath = link.PreviewPath;
+    }
+
+    private async Task HandleRequestGoLiveAsync()
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupGoLiveService.RequestGoLiveAsync(
+                new RequestGoLiveRequest(_submissionNote),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value.Overview;
+                _submissionNote = string.Empty;
+                _statusMessage = result.Value.WentLiveImmediately
+                    ? "Your venue website is now live!"
+                    : "Go-live review requested! Our team has been notified and will review your draft site shortly.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to submit go-live request.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private static string FormatGateMode(string gateMode) => gateMode switch
+    {
+        GoLiveGateModes.ReviewRequired => "Platform Review Required",
+        GoLiveGateModes.FirstGoLiveOnly => "First Go-Live Review Required",
+        GoLiveGateModes.AutoApprove => "Auto-Approve",
+        _ => gateMode
+    };
+
+    private static string FormatStateLabel(string state) => state switch
+    {
+        SetupProgressStates.Live => "Live",
+        SetupProgressStates.AwaitingReview => "Awaiting Review",
+        SetupProgressStates.ChangesRequested => "Changes Requested",
+        SetupProgressStates.InSetup => "In Setup",
+        _ => "Not Started"
+    };
+
+    private static string GetStateModifier(string state) => state switch
+    {
+        SetupProgressStates.Live => "golive-pill--live",
+        SetupProgressStates.AwaitingReview => "golive-pill--review",
+        SetupProgressStates.ChangesRequested => "golive-pill--changes",
+        _ => "golive-pill--neutral"
+    };
+
+    private static string FormatDecisionLabel(string decision) => decision switch
+    {
+        GoLiveReviewDecisions.Approved => "Approved",
+        GoLiveReviewDecisions.ChangesRequested => "Changes Requested",
+        _ => "Pending Review"
+    };
+}
