@@ -150,7 +150,7 @@ public static class SetupStepCatalog
             SetupStepKeys.Contract,
             "Rental Contract Template",
             "Upload your venue rental agreement PDF/DOCX, or defer this step until after launch.",
-            "/admin",
+            "/admin/setup/contract",
             "Review Contract Step",
             IsOwnerOnlyCommit: true),
         [SetupStepKeys.Vendors] = new(

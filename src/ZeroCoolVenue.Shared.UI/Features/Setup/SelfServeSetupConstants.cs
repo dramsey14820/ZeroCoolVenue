@@ -223,4 +223,5 @@ public sealed class SelfServeSetupPolicyOptions
     public int AbandonedAfterDays { get; set; } = 14;
     public int IdleGapExclusionMinutes { get; set; } = 15;
     public int TargetPlatformMinutesPerVenue { get; set; } = 120;
+    public string? PrivateContractRootPath { get; set; }
 }

@@ -648,3 +648,16 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T19:37:45,slice-110,Review2,gemma4:e4b,13907,2,75.2,slice:UI
 2026-12-28T19:38:43,slice-110,Review,qwen3:8b,7615,71,51.3,slice:UI
 2026-12-28T19:40:30,slice-110,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-tenant-isolated-sample-draft-nonbookable-across-4-surfaces-overflow-guards-added-636-tests-green
+2026-12-28T20:24:00,slice-111,Stage2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,user-override:gemini-high-for-slice-111-ui-high-risk-spec
+2026-12-28T20:24:30,slice-111,Tests,qwen2.5-coder:7b,3957,3072,106.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T20:26:47,slice-111,Tests,qwen2.5-coder:7b,3957,3072,106,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T20:28:00,slice-111,Tests,gemini-high,0,0,0,manual-fix:local-7b-hallucinated-types-aligned-sqlite-and-bunit-tests
+2026-12-28T20:32:00,slice-111,Implement,DEGRADED:claude-sonnet-5.5>gemini-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-high
+2026-12-28T20:34:50,slice-111,Review,qwen3:8b,9167,1024,78.2,slice:UI
+2026-12-28T20:36:14,slice-111,Review2,gemma4:e4b,10077,2,76.6,slice:UI
+2026-12-28T20:37:18,slice-111,Review3,llama3.1:8b,8990,408,57.6,slice:UI
+2026-12-28T20:38:44,slice-111,Review,qwen3:8b,12042,60,54.5,slice:UI
+2026-12-28T20:40:06,slice-111,Review2,gemma4:e4b,13487,2,75.3,slice:UI
+2026-12-28T20:41:07,slice-111,Review,qwen3:8b,12100,78,54.7,slice:UI
+2026-12-28T20:42:29,slice-111,Review2,gemma4:e4b,13667,2,75.8,slice:UI
+2026-12-28T20:44:00,slice-111,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-private-storage-outside-wwwroot-pdf-docx-magic-and-zip-validation-owner-only-replace-multivenue-download-href-fix-643-tests-green

@@ -1,0 +1,461 @@
+@page "/admin/setup/contract"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupContractService SetupContractService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Setup | Rental Contract Template</PageTitle>
+
+<section class="contract-page" aria-labelledby="setup-contract-heading">
+    <header class="contract-header" data-testid="setup-contract-header">
+        <div class="contract-header__intro">
+            <p class="contract-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-contract-heading">Rental Contract Template</h1>
+            <p class="contract-subtitle">
+                Upload your venue's private PDF or Word (.docx) rental agreement, or explicitly defer this step until after launch. Previous versions are always retained for your records.
+            </p>
+        </div>
+        <div class="contract-header__actions">
+            <a class="contract-link-btn"
+               href="@BuildAdminHref("/admin/setup/packages")"
+               data-testid="contract-back-packages">
+                &larr; Packages &amp; Extras
+            </a>
+            <a class="contract-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="contract-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="contract-banner contract-banner--success" role="status" data-testid="contract-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="contract-banner contract-banner--error" role="alert" data-testid="contract-error-banner">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="contract-card">
+            <p class="contract-muted" data-testid="contract-loading">Loading rental contract template settings...</p>
+        </section>
+    }
+    else if (_overview is not null)
+    {
+        @if (!_overview.CanEdit)
+        {
+            <p class="contract-readonly-notice" data-testid="contract-readonly-notice">
+                You have read-only access to this venue. Ask a Venue Owner or Manager to upload or defer the rental contract template.
+            </p>
+        }
+
+        <aside class="contract-disclaimer" aria-labelledby="contract-disclaimer-heading" data-testid="contract-legal-disclaimer">
+            <p class="contract-disclaimer__eyebrow">Important Notice</p>
+            <h2 id="contract-disclaimer-heading">@_overview.LegalDisclaimerTitle</h2>
+            <p class="contract-muted">@_overview.LegalDisclaimerBody</p>
+            <p class="contract-hint" data-testid="contract-booking-note">@_overview.BookingAttachmentNote</p>
+        </aside>
+
+        @if (_overview.IsDeferred)
+        {
+            <section class="contract-deferred-banner" aria-labelledby="contract-deferred-heading" data-testid="contract-deferred-banner">
+                <div class="contract-title-row">
+                    <h2 id="contract-deferred-heading">Contract Upload Deferred</h2>
+                    <span class="contract-pill contract-pill--progress">Deferred</span>
+                </div>
+                <p class="contract-muted">
+                    This step is explicitly deferred until after launch and will not block your venue from going live.
+                    @if (_overview.DeferredAtUtc.HasValue)
+                    {
+                        <span> Recorded on @_overview.DeferredAtUtc.Value.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture).</span>
+                    }
+                </p>
+                @if (!string.IsNullOrWhiteSpace(_overview.DeferredNote))
+                {
+                    <p class="contract-hint">Note: @_overview.DeferredNote</p>
+                }
+                @if (_overview.CanEdit)
+                {
+                    <div class="contract-actions">
+                        <button type="button"
+                                class="contract-btn-secondary"
+                                disabled="@_isBusy"
+                                data-testid="contract-clear-defer-btn"
+                                @onclick="HandleClearDeferralAsync">
+                            Clear Deferral
+                        </button>
+                    </div>
+                }
+            </section>
+        }
+
+        <article class="contract-card" aria-labelledby="contract-upload-heading" data-testid="contract-upload-card">
+            <div class="contract-card__header">
+                <div class="contract-title-row">
+                    <h2 id="contract-upload-heading">
+                        @(_overview.CurrentTemplate is null
+                            ? "Upload Initial Contract Template"
+                            : "Current Active Contract Template")
+                    </h2>
+                    <span class="contract-pill @GetStatusPillClass(_overview)">
+                        @GetStatusLabel(_overview)
+                    </span>
+                </div>
+                <p class="contract-muted">
+                    Files are stored privately outside your public website and are only accessible to authorized venue team members.
+                </p>
+            </div>
+
+            @if (_overview.CurrentTemplate is not null)
+            {
+                <div class="contract-current-box" data-testid="contract-current-summary">
+                    <div class="contract-current-box__meta">
+                        <div class="contract-title-row">
+                            <strong>@_overview.CurrentTemplate.FileName</strong>
+                            <span class="contract-pill contract-pill--complete">Version @_overview.CurrentTemplate.VersionNumber (Current)</span>
+                        </div>
+                        <p class="contract-hint">
+                            @FormatFileSize(_overview.CurrentTemplate.FileSizeBytes) &middot; Uploaded @_overview.CurrentTemplate.UploadedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                        </p>
+                    </div>
+                    <div class="contract-actions">
+                        <a class="contract-link-btn"
+                           href="@BuildAdminHref(_overview.CurrentTemplate.DownloadUrl)"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           data-testid="contract-current-download">
+                            Download Current Version
+                        </a>
+                    </div>
+                </div>
+            }
+
+            @if (_overview.CurrentTemplate is null)
+            {
+                @if (_overview.CanUploadInitial)
+                {
+                    <div class="contract-upload-box" data-testid="contract-initial-upload-box">
+                        <label class="contract-upload-label" for="contract-file-input">
+                            Choose a PDF (.pdf) or Word (.docx) file (max 10 MB)
+                        </label>
+                        <InputFile id="contract-file-input"
+                                   OnChange="HandleFileSelectedAsync"
+                                   accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                   disabled="@_isBusy" />
+                        <p class="contract-hint">Uploading a template automatically completes this setup step and clears any deferral.</p>
+                    </div>
+                }
+            }
+            else if (_overview.CanReplaceContract)
+            {
+                <div class="contract-upload-box" data-testid="contract-replace-upload-box">
+                    <label class="contract-upload-label" for="contract-replace-input">
+                        Replace Active Contract (Owner Action — creates Version @(_overview.CurrentTemplate.VersionNumber + 1))
+                    </label>
+                    <InputFile id="contract-replace-input"
+                               OnChange="HandleFileSelectedAsync"
+                               accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                               disabled="@_isBusy" />
+                    <p class="contract-hint">
+                        Uploading a replacement creates a new current version while keeping Version @_overview.CurrentTemplate.VersionNumber archived and downloadable below.
+                    </p>
+                </div>
+            }
+            else if (_overview.CanEdit)
+            {
+                <p class="contract-owner-notice" data-testid="contract-owner-replace-notice">
+                    Replacing an existing active contract template is an owner-only commitment. Ask a Venue Owner to upload a new version.
+                </p>
+            }
+        </article>
+
+        @if (_overview.CanDefer && !_overview.IsDeferred)
+        {
+            <article class="contract-card" aria-labelledby="contract-defer-heading" data-testid="contract-defer-card">
+                <div class="contract-card__header">
+                    <h2 id="contract-defer-heading">Not Ready Yet? Defer Until After Launch</h2>
+                    <p class="contract-muted">
+                        A rental contract template is recommended, not required to launch. Deferring records your choice for go-live review so you can keep moving.
+                    </p>
+                </div>
+
+                <div class="contract-field">
+                    <label for="contract-defer-note">Optional Note (for your setup record)</label>
+                    <textarea id="contract-defer-note"
+                              class="contract-textarea"
+                              rows="2"
+                              maxlength="@SetupContractCopy.MaxDeferralNoteLength"
+                              placeholder="Example: Waiting on final attorney review before uploading."
+                              disabled="@_isBusy"
+                              @bind="_deferNote"></textarea>
+                </div>
+
+                <div class="contract-actions">
+                    <button type="button"
+                            class="contract-btn-secondary"
+                            disabled="@_isBusy"
+                            data-testid="contract-defer-btn"
+                            @onclick="HandleDeferAsync">
+                        Defer Contract Until After Launch
+                    </button>
+                </div>
+            </article>
+        }
+
+        <article class="contract-card" aria-labelledby="contract-history-heading" data-testid="contract-version-history">
+            <div class="contract-card__header">
+                <h2 id="contract-history-heading">Retained Version History</h2>
+                <p class="contract-muted">
+                    Every uploaded version is retained in private storage so you always have an audit trail of prior agreements.
+                </p>
+            </div>
+
+            @if (_overview.Versions.Count == 0)
+            {
+                <p class="contract-muted" data-testid="contract-history-empty">No contract template versions have been uploaded yet.</p>
+            }
+            else
+            {
+                <div class="contract-version-list">
+                    @foreach (var version in _overview.Versions)
+                    {
+                        <div class="contract-version-row" data-testid="@($"contract-version-{version.VersionNumber}")">
+                            <div class="contract-version-row__info">
+                                <div class="contract-title-row">
+                                    <strong>v@version.VersionNumber &mdash; @version.FileName</strong>
+                                    @if (version.IsCurrent)
+                                    {
+                                        <span class="contract-pill contract-pill--complete">Current</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="contract-pill contract-pill--archived">Superseded</span>
+                                    }
+                                </div>
+                                <p class="contract-hint">
+                                    @FormatFileSize(version.FileSizeBytes) &middot; Uploaded @version.UploadedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                </p>
+                            </div>
+                            <div class="contract-actions">
+                                <a class="contract-link-btn"
+                                   href="@BuildAdminHref(version.DownloadUrl)"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   data-testid="@($"contract-download-v{version.VersionNumber}")">
+                                    Download
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    private SetupContractOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private string _deferNote = string.Empty;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupContractService.GetOverviewAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value;
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load rental contract settings.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task HandleFileSelectedAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            if (file.Size == 0)
+            {
+                _errorMessage = "Uploaded contract file is empty.";
+                return;
+            }
+
+            if (file.Size > SetupContractCopy.MaxContractBytes)
+            {
+                _errorMessage = "Contract template exceeds the 10 MB size limit.";
+                return;
+            }
+
+            byte[] bytes;
+            await using (var stream = file.OpenReadStream(SetupContractCopy.MaxContractBytes))
+            await using (var ms = new MemoryStream((int)file.Size))
+            {
+                await stream.CopyToAsync(ms, CancellationToken.None);
+                bytes = ms.ToArray();
+            }
+
+            var result = await SetupContractService.UploadContractTemplateAsync(
+                new UploadContractTemplateRequest(
+                    OriginalFileName: file.Name,
+                    ContentType: file.ContentType,
+                    FileBytes: bytes),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                await LoadOverviewAsync();
+                _statusMessage = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Uploaded contract template Version {result.Value.VersionNumber} ({result.Value.FileName}).");
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to upload contract template.";
+            }
+        }
+        catch (IOException)
+        {
+            _errorMessage = "Unable to read the selected file. Please verify the file is under 10 MB and try again.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleDeferAsync()
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupContractService.DeferContractAsync(
+                new DeferContractTemplateRequest(_deferNote),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value;
+                _deferNote = string.Empty;
+                _statusMessage = "Contract template upload deferred until after launch.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to defer the contract step.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleClearDeferralAsync()
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupContractService.ClearDeferralAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _overview = result.Value;
+                _statusMessage = "Contract deferral cleared. You can upload your rental agreement below.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to clear contract deferral.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string GetStatusLabel(SetupContractOverviewDto overview)
+    {
+        if (overview.IsStepComplete)
+        {
+            return "Uploaded";
+        }
+
+        return overview.IsDeferred ? "Deferred" : "Not Uploaded";
+    }
+
+    private static string GetStatusPillClass(SetupContractOverviewDto overview)
+    {
+        if (overview.IsStepComplete)
+        {
+            return "contract-pill--complete";
+        }
+
+        return overview.IsDeferred ? "contract-pill--progress" : "contract-pill--archived";
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{bytes} B");
+        }
+
+        if (bytes < 1024 * 1024)
+        {
+            var kb = bytes / 1024d;
+            return string.Create(CultureInfo.InvariantCulture, $"{kb:0.0} KB");
+        }
+
+        var mb = bytes / (1024d * 1024d);
+        return string.Create(CultureInfo.InvariantCulture, $"{mb:0.00} MB");
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+}
