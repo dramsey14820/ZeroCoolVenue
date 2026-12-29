@@ -136,6 +136,10 @@ else if (_assistState?.IsPlatformAdministrator == true && _assistState.CurrentTe
     <NavLink href="@AdminHref("/admin/payments")">Payments</NavLink>
     <NavLink href="@AdminHref("/admin/calendar")">Calendar Sync</NavLink>
     <NavLink href="@AdminHref("/admin/notifications")">Email &amp; SMS</NavLink>
+    @if (HasReviewSettingsService)
+    {
+        <NavLink href="@AdminHref("/admin/reviews/settings")" data-testid="reviews-nav-link">Reviews</NavLink>
+    }
     @if (HasSitePublishingService)
     {
         <NavLink href="@AdminHref("/admin/versions")">Draft &amp; Versions</NavLink>
@@ -164,6 +168,9 @@ else if (_assistState?.IsPlatformAdministrator == true && _assistState.CurrentTe
 
     private bool HasSetupChecklistService =>
         ServiceProvider.GetService(typeof(ISetupChecklistService)) is not null;
+
+    private bool HasReviewSettingsService =>
+        ServiceProvider.GetService(typeof(IReviewSettingsService)) is not null;
 
     private bool HasSitePublishingService =>
         ServiceProvider.GetService(typeof(ISitePublishingService)) is not null;

@@ -1,0 +1,331 @@
+@page "/admin/reviews/settings"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
+@using System.Globalization
+@inject IReviewSettingsService ReviewSettingsService
+@implements IDisposable
+
+<PageTitle>Venue Admin | Post-Event Review Settings</PageTitle>
+
+<section class="rset-page" aria-labelledby="rset-heading">
+    <header class="rset-hero" data-testid="venue-admin-reviews-settings-hero">
+        <div class="rset-hero__intro">
+            <p class="rset-eyebrow">Venue Administration</p>
+            <h1 id="rset-heading">Post-Event Review Settings</h1>
+            <p class="rset-subtitle">
+                Configure automatic post-event review invitations, single-reminder timing, moderation defaults, optional customer photos, and public display options for this venue.
+            </p>
+        </div>
+
+        @if (_settings is not null)
+        {
+            <div class="rset-status-card" aria-label="Post-event review collection status">
+                <span class="rset-status-card__label">Collection Status</span>
+                <strong class="rset-status-card__value @(_settings.Enabled ? "rset-status-card__value--enabled" : "rset-status-card__value--disabled")"
+                        data-testid="reviews-status-badge">
+                    @(_settings.Enabled ? "Enabled" : "Disabled (Default)")
+                </strong>
+            </div>
+        }
+    </header>
+
+    <VenueAdminNav />
+
+    <aside class="rset-notice" data-testid="reviews-honesty-notice" role="note">
+        <strong>Honest Review Policy &amp; Notice (Not Legal Advice):</strong>
+        Every eligible booking receives the exact same review request, form, and path to publication — there is <strong>no review gating</strong> or selective pre-screening.
+        Customer words, star ratings, and photos are <strong>never edited</strong> by venue staff or platform administrators, and every approved verified-booking review (1★ through 5★) displays and counts equally.
+        <strong>Manual testimonials</strong> are source-labeled and excluded from verified aggregate ratings, counts, distributions, and structured markup by default.
+        Search engines treat reviews a business displays on its own site as self-serving and <strong>do not guarantee</strong> star rich results.
+        This software supports honest review practices and is <strong>not legal advice</strong> — it does not certify legal compliance; have your review policies and copy reviewed by your attorney before launch.
+    </aside>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="rset-banner rset-banner--success" data-testid="reviews-status-banner" role="status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="rset-banner rset-banner--error" data-testid="reviews-error-banner" role="alert">@_errorMessage</p>
+    }
+
+    @if (_settings is not null && FormInput is not null)
+    {
+        <section class="rset-panel" aria-labelledby="rset-form-heading">
+            <div class="rset-panel__header">
+                <h2 id="rset-form-heading">Collection, Moderation &amp; Display Settings</h2>
+                <p class="rset-panel__hint">
+                    Off by default for every venue. Changes apply only to this venue and are recorded in the venue audit log.
+                </p>
+            </div>
+
+            <EditForm Model="FormInput"
+                      FormName="venue-review-settings"
+                      OnValidSubmit="HandleSaveAsync"
+                      method="post"
+                      class="rset-form"
+                      data-testid="reviews-settings-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <fieldset class="rset-fieldset">
+                    <legend class="rset-legend">Collection &amp; Timing</legend>
+
+                    <label class="rset-toggle" for="rev-enabled">
+                        <InputCheckbox id="rev-enabled" @bind-Value="FormInput.Enabled" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Enable post-event review collection</span>
+                            <span class="rset-toggle__desc">
+                                When disabled, no review requests or reminders are sent and no public reviews section or aggregate is shown.
+                            </span>
+                        </span>
+                    </label>
+
+                    <div class="rset-grid">
+                        <div class="rset-field">
+                            <label for="rev-request-delay">First Request Delay (Days After Event)</label>
+                            <InputNumber id="rev-request-delay"
+                                         @bind-Value="FormInput.RequestDelayDays"
+                                         min="@_settings.MinRequestDelayDays"
+                                         max="@_settings.MaxRequestDelayDays" />
+                            <span class="rset-field__hint">
+                                Policy range: @_settings.MinRequestDelayDays–@_settings.MaxRequestDelayDays days after the event date (default: 2 days).
+                            </span>
+                        </div>
+
+                        <div class="rset-field">
+                            <label for="rev-reminder-delay">Reminder Delay (Days After Event)</label>
+                            <InputNumber id="rev-reminder-delay"
+                                         @bind-Value="FormInput.ReminderDelayDays"
+                                         min="@(_settings.MinRequestDelayDays + 1)"
+                                         max="@(_settings.MaxTokenExpiryDays - 1)" />
+                            <span class="rset-field__hint">
+                                Must be greater than the first request delay and less than token expiry (default: 7 days). At most one reminder is sent.
+                            </span>
+                        </div>
+
+                        <div class="rset-field">
+                            <label for="rev-token-expiry">Review Link Expiry (Days After Event)</label>
+                            <InputNumber id="rev-token-expiry"
+                                         @bind-Value="FormInput.TokenExpiryDays"
+                                         min="@_settings.MinTokenExpiryDays"
+                                         max="@_settings.MaxTokenExpiryDays" />
+                            <span class="rset-field__hint">
+                                Policy range: @_settings.MinTokenExpiryDays–@_settings.MaxTokenExpiryDays days after the event date (default: 30 days).
+                            </span>
+                        </div>
+                    </div>
+
+                    <label class="rset-toggle" for="rev-reminder-enabled">
+                        <InputCheckbox id="rev-reminder-enabled" @bind-Value="FormInput.ReminderEnabled" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Send one follow-up reminder</span>
+                            <span class="rset-toggle__desc">
+                                Sends at most one reminder to customers who have not submitted or opted out while their link is still valid.
+                            </span>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <fieldset class="rset-fieldset">
+                    <legend class="rset-legend">Moderation &amp; Customer Photos</legend>
+
+                    <label class="rset-toggle" for="rev-auto-publish">
+                        <InputCheckbox id="rev-auto-publish" @bind-Value="FormInput.AutoPublish" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Auto-publish submitted verified reviews (optional)</span>
+                            <span class="rset-toggle__desc">
+                                Off by default: submissions wait in Pending for moderation. Even when enabled, spam-flagged submissions still wait for human review.
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="rset-toggle" for="rev-photos-allowed">
+                        <InputCheckbox id="rev-photos-allowed" @bind-Value="FormInput.PhotosAllowed" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Allow optional customer photos</span>
+                            <span class="rset-toggle__desc">
+                                Off by default. Accepted photos require explicit publication consent and have all EXIF/GPS metadata stripped before storage.
+                            </span>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <fieldset class="rset-fieldset">
+                    <legend class="rset-legend">Public Site Display</legend>
+
+                    <label class="rset-toggle" for="rev-hide-empty">
+                        <InputCheckbox id="rev-hide-empty" @bind-Value="FormInput.HideWhenEmpty" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Hide reviews section when there are no approved reviews</span>
+                            <span class="rset-toggle__desc">
+                                On by default so the public site never shows a placeholder aggregate before real reviews arrive. When off, an honest empty state is shown with no aggregate.
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="rset-toggle" for="rev-show-aggregate">
+                        <InputCheckbox id="rev-show-aggregate" @bind-Value="FormInput.ShowAggregateRating" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Show verified aggregate rating and count</span>
+                            <span class="rset-toggle__desc">
+                                Computed exclusively from approved verified-booking reviews at this venue.
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="rset-toggle" for="rev-show-distribution">
+                        <InputCheckbox id="rev-show-distribution" @bind-Value="FormInput.ShowRatingDistribution" />
+                        <span class="rset-toggle__body">
+                            <span class="rset-toggle__title">Show 5★ to 1★ rating distribution</span>
+                            <span class="rset-toggle__desc">
+                                Displays the full distribution across every star rating without filtering or hiding lower ratings.
+                            </span>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <div class="rset-policy-meta" data-testid="reviews-policy-meta">
+                    <div class="rset-policy-meta__item">
+                        <span class="rset-policy-meta__label">Request Delay Bounds</span>
+                        <strong>@_settings.MinRequestDelayDays–@_settings.MaxRequestDelayDays days</strong>
+                    </div>
+                    <div class="rset-policy-meta__item">
+                        <span class="rset-policy-meta__label">Token Expiry Bounds</span>
+                        <strong>@_settings.MinTokenExpiryDays–@_settings.MaxTokenExpiryDays days</strong>
+                    </div>
+                    <div class="rset-policy-meta__item">
+                        <span class="rset-policy-meta__label">Purge Retention (Expired / Rejected)</span>
+                        <strong>@_settings.RetentionMonths months</strong>
+                    </div>
+                    <div class="rset-policy-meta__item">
+                        <span class="rset-policy-meta__label">Last Saved</span>
+                        <strong>
+                            @(_settings.UpdatedAtUtc.HasValue
+                                ? _settings.UpdatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                                : "Using policy defaults")
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="rset-actions">
+                    <button type="submit"
+                            class="btn-luxury"
+                            disabled="@_saving"
+                            data-testid="reviews-save-btn">
+                        @(_saving ? "Saving..." : "Save Review Settings")
+                    </button>
+                </div>
+            </EditForm>
+        </section>
+    }
+</section>
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private VenueReviewSettingsResponse? _settings;
+    private bool _saving;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    [SupplyParameterFromForm(FormName = "venue-review-settings")]
+    private ReviewSettingsFormModel? FormInput { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await ReviewSettingsService.GetSettingsAsync(_disposeCts.Token);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _settings = result.Value;
+            FormInput ??= ReviewSettingsFormModel.FromResponse(_settings);
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue review settings.";
+        }
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        if (FormInput is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await ReviewSettingsService.UpdateSettingsAsync(
+                new UpdateVenueReviewSettingsRequest(
+                    Enabled: FormInput.Enabled,
+                    RequestDelayDays: FormInput.RequestDelayDays,
+                    ReminderEnabled: FormInput.ReminderEnabled,
+                    ReminderDelayDays: FormInput.ReminderDelayDays,
+                    TokenExpiryDays: FormInput.TokenExpiryDays,
+                    AutoPublish: FormInput.AutoPublish,
+                    PhotosAllowed: FormInput.PhotosAllowed,
+                    HideWhenEmpty: FormInput.HideWhenEmpty,
+                    ShowAggregateRating: FormInput.ShowAggregateRating,
+                    ShowRatingDistribution: FormInput.ShowRatingDistribution),
+                _disposeCts.Token);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save venue review settings.";
+                return;
+            }
+
+            _settings = result.Value;
+            FormInput = ReviewSettingsFormModel.FromResponse(_settings);
+            _statusMessage = _settings.Enabled
+                ? "Review settings saved. Post-event review collection is enabled for this venue."
+                : "Review settings saved. Post-event review collection remains disabled for this venue.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (!_disposeCts.IsCancellationRequested)
+        {
+            _disposeCts.Cancel();
+        }
+
+        _disposeCts.Dispose();
+    }
+
+    private sealed class ReviewSettingsFormModel
+    {
+        public bool Enabled { get; set; }
+        public int RequestDelayDays { get; set; } = 2;
+        public bool ReminderEnabled { get; set; } = true;
+        public int ReminderDelayDays { get; set; } = 7;
+        public int TokenExpiryDays { get; set; } = 30;
+        public bool AutoPublish { get; set; }
+        public bool PhotosAllowed { get; set; }
+        public bool HideWhenEmpty { get; set; } = true;
+        public bool ShowAggregateRating { get; set; } = true;
+        public bool ShowRatingDistribution { get; set; } = true;
+
+        public static ReviewSettingsFormModel FromResponse(VenueReviewSettingsResponse response) =>
+            new()
+            {
+                Enabled = response.Enabled,
+                RequestDelayDays = response.RequestDelayDays,
+                ReminderEnabled = response.ReminderEnabled,
+                ReminderDelayDays = response.ReminderDelayDays,
+                TokenExpiryDays = response.TokenExpiryDays,
+                AutoPublish = response.AutoPublish,
+                PhotosAllowed = response.PhotosAllowed,
+                HideWhenEmpty = response.HideWhenEmpty,
+                ShowAggregateRating = response.ShowAggregateRating,
+                ShowRatingDistribution = response.ShowRatingDistribution
+            };
+    }
+}
