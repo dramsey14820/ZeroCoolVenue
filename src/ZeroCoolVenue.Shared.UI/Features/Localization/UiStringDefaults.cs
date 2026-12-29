@@ -138,7 +138,30 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewStateOptedOutHeading] = "You have opted out of review requests",
         [UiStringKeys.ReviewStateOptedOutBody] = "You previously opted out of review invitations from this venue, so this link is inactive.",
         [UiStringKeys.ReviewStateInvalidHeading] = "We could not verify this review link",
-        [UiStringKeys.ReviewStateInvalidBody] = "This review link is invalid or does not belong to this venue website. Please check the link from your email."
+        [UiStringKeys.ReviewStateInvalidBody] = "This review link is invalid or does not belong to this venue website. Please check the link from your email.",
+
+        // Post-Event Review Emails & Signed Opt-Out Page
+        [UiStringKeys.ReviewEmailRequestSubjectFormat] = "Share your experience at {0}",
+        [UiStringKeys.ReviewEmailRequestHeadingFormat] = "How was your event at {0}?",
+        [UiStringKeys.ReviewEmailGreetingFormat] = "Hello {0},",
+        [UiStringKeys.ReviewEmailRequestBodyFormat] = "Thank you for hosting your event on {1} at {0}. If you have a moment, we would appreciate your honest review to help future guests.",
+        [UiStringKeys.ReviewEmailPackageLineFormat] = "Booking package: {0}",
+        [UiStringKeys.ReviewEmailCtaLabel] = "Leave a Verified Review",
+        [UiStringKeys.ReviewEmailExpiryNoteFormat] = "This private single-use link does not require a login and remains active through {0}.",
+        [UiStringKeys.ReviewEmailOptOutIntro] = "Prefer not to receive review requests from this venue?",
+        [UiStringKeys.ReviewEmailOptOutLinkLabel] = "Opt out of review requests",
+        [UiStringKeys.ReviewEmailReminderSubjectFormat] = "Reminder: Share your experience at {0}",
+        [UiStringKeys.ReviewEmailReminderHeadingFormat] = "A quick reminder to share your review for {0}",
+        [UiStringKeys.ReviewEmailReminderBodyFormat] = "Following up on your event on {1} at {0}. You can still share your honest feedback using the single-use link below.",
+        [UiStringKeys.ReviewEmailReminderFooterNote] = "This is our only reminder for this booking. You will not receive further follow-ups.",
+        [UiStringKeys.ReviewOptOutEyebrow] = "Review Preferences",
+        [UiStringKeys.ReviewOptOutLoading] = "Updating your review preferences...",
+        [UiStringKeys.ReviewOptOutConfirmedHeading] = "You have opted out of review requests",
+        [UiStringKeys.ReviewOptOutConfirmedBodyFormat] = "You will no longer receive review invitations or reminders from {0}. Any active review links for your bookings with this venue have been deactivated.",
+        [UiStringKeys.ReviewOptOutAlreadyHeading] = "Already opted out",
+        [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "You are already opted out of review invitations from {0}. No further action is needed.",
+        [UiStringKeys.ReviewOptOutInvalidHeading] = "We could not verify this opt-out link",
+        [UiStringKeys.ReviewOptOutInvalidBody] = "This opt-out link is invalid or does not belong to this venue website."
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -277,7 +300,30 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewStateOptedOutHeading] = "Has cancelado las solicitudes de reseña",
         [UiStringKeys.ReviewStateOptedOutBody] = "Anteriormente elegiste no recibir solicitudes de reseña de este lugar, por lo que este enlace está inactivo.",
         [UiStringKeys.ReviewStateInvalidHeading] = "No pudimos verificar este enlace de reseña",
-        [UiStringKeys.ReviewStateInvalidBody] = "Este enlace no es válido o no corresponde al sitio web de este lugar. Revisa el enlace de tu correo electrónico."
+        [UiStringKeys.ReviewStateInvalidBody] = "Este enlace no es válido o no corresponde al sitio web de este lugar. Revisa el enlace de tu correo electrónico.",
+
+        // Post-Event Review Emails & Signed Opt-Out Page
+        [UiStringKeys.ReviewEmailRequestSubjectFormat] = "Comparte tu experiencia en {0}",
+        [UiStringKeys.ReviewEmailRequestHeadingFormat] = "¿Cómo fue tu evento en {0}?",
+        [UiStringKeys.ReviewEmailGreetingFormat] = "Hola {0},",
+        [UiStringKeys.ReviewEmailRequestBodyFormat] = "Gracias por celebrar tu evento el {1} en {0}. Si tienes un momento, agradeceríamos tu opinión honesta para ayudar a futuros clientes.",
+        [UiStringKeys.ReviewEmailPackageLineFormat] = "Paquete reservado: {0}",
+        [UiStringKeys.ReviewEmailCtaLabel] = "Dejar una reseña verificada",
+        [UiStringKeys.ReviewEmailExpiryNoteFormat] = "Este enlace privado de un solo uso no requiere iniciar sesión y estará activo hasta el {0}.",
+        [UiStringKeys.ReviewEmailOptOutIntro] = "¿Prefieres no recibir solicitudes de reseña de este lugar?",
+        [UiStringKeys.ReviewEmailOptOutLinkLabel] = "Cancelar solicitudes de reseña",
+        [UiStringKeys.ReviewEmailReminderSubjectFormat] = "Recordatorio: Comparte tu experiencia en {0}",
+        [UiStringKeys.ReviewEmailReminderHeadingFormat] = "Un breve recordatorio para dejar tu reseña de {0}",
+        [UiStringKeys.ReviewEmailReminderBodyFormat] = "En seguimiento a tu evento del {1} en {0}, todavía puedes compartir tu opinión honesta usando el enlace de un solo uso.",
+        [UiStringKeys.ReviewEmailReminderFooterNote] = "Este es nuestro único recordatorio para esta reserva. No recibirás más mensajes de seguimiento.",
+        [UiStringKeys.ReviewOptOutEyebrow] = "Preferencias de reseñas",
+        [UiStringKeys.ReviewOptOutLoading] = "Actualizando tus preferencias...",
+        [UiStringKeys.ReviewOptOutConfirmedHeading] = "Has cancelado las solicitudes de reseña",
+        [UiStringKeys.ReviewOptOutConfirmedBodyFormat] = "Ya no recibirás invitaciones ni recordatorios de reseña de {0}. Se desactivaron los enlaces activos de tus reservas con este lugar.",
+        [UiStringKeys.ReviewOptOutAlreadyHeading] = "Preferencia ya registrada",
+        [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "Ya cancelaste las solicitudes de reseña de {0}. No necesitas hacer nada más.",
+        [UiStringKeys.ReviewOptOutInvalidHeading] = "No pudimos verificar este enlace",
+        [UiStringKeys.ReviewOptOutInvalidBody] = "Este enlace para cancelar solicitudes no es válido o no corresponde a este lugar."
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -416,7 +462,30 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewStateOptedOutHeading] = "আপনি রিভিউ অনুরোধ বন্ধ করেছেন",
         [UiStringKeys.ReviewStateOptedOutBody] = "আপনি পূর্বে এই ভেন্যু থেকে রিভিউ অনুরোধ না পাওয়ার সিদ্ধান্ত নিয়েছেন, তাই এই লিংকটি নিষ্ক্রিয়।",
         [UiStringKeys.ReviewStateInvalidHeading] = "এই রিভিউ লিংকটি যাচাই করা যায়নি",
-        [UiStringKeys.ReviewStateInvalidBody] = "লিংকটি সঠিক নয় বা এই ভেন্যু ওয়েবসাইটের সাথে মেলে না। অনুগ্রহ করে আপনার ইমেইলের লিংকটি পরীক্ষা করুন।"
+        [UiStringKeys.ReviewStateInvalidBody] = "লিংকটি সঠিক নয় বা এই ভেন্যু ওয়েবসাইটের সাথে মেলে না। অনুগ্রহ করে আপনার ইমেইলের লিংকটি পরীক্ষা করুন।",
+
+        // Post-Event Review Emails & Signed Opt-Out Page
+        [UiStringKeys.ReviewEmailRequestSubjectFormat] = "{0}-এ আপনার অভিজ্ঞতা শেয়ার করুন",
+        [UiStringKeys.ReviewEmailRequestHeadingFormat] = "{0}-এ আপনার অনুষ্ঠান কেমন ছিল?",
+        [UiStringKeys.ReviewEmailGreetingFormat] = "প্রিয় {0},",
+        [UiStringKeys.ReviewEmailRequestBodyFormat] = "{1} তারিখে {0}-এ আপনার অনুষ্ঠান আয়োজনের জন্য ধন্যবাদ। সময় থাকলে ভবিষ্যৎ অতিথিদের সহায়তার জন্য আপনার সৎ মতামত জানাতে পারেন।",
+        [UiStringKeys.ReviewEmailPackageLineFormat] = "বুকিং প্যাকেজ: {0}",
+        [UiStringKeys.ReviewEmailCtaLabel] = "যাচাইকৃত রিভিউ লিখুন",
+        [UiStringKeys.ReviewEmailExpiryNoteFormat] = "এই ব্যক্তিগত এককালীন লিংকের জন্য লগইন প্রয়োজন নেই এবং এটি {0} পর্যন্ত সক্রিয় থাকবে।",
+        [UiStringKeys.ReviewEmailOptOutIntro] = "এই ভেন্যু থেকে রিভিউ অনুরোধ পেতে চান না?",
+        [UiStringKeys.ReviewEmailOptOutLinkLabel] = "রিভিউ অনুরোধ বন্ধ করুন",
+        [UiStringKeys.ReviewEmailReminderSubjectFormat] = "অনুস্মারক: {0}-এ আপনার অভিজ্ঞতা শেয়ার করুন",
+        [UiStringKeys.ReviewEmailReminderHeadingFormat] = "{0}-এর জন্য রিভিউ দেওয়ার সংক্ষিপ্ত অনুস্মারক",
+        [UiStringKeys.ReviewEmailReminderBodyFormat] = "{1} তারিখে {0}-এ আপনার অনুষ্ঠান সম্পর্কে এখনো নিচের এককালীন লিংকের মাধ্যমে আপনার সৎ মতামত শেয়ার করতে পারেন।",
+        [UiStringKeys.ReviewEmailReminderFooterNote] = "এই বুকিংয়ের জন্য এটিই আমাদের একমাত্র অনুস্মারক। আর কোনো বার্তা পাঠানো হবে না।",
+        [UiStringKeys.ReviewOptOutEyebrow] = "রিভিউ পছন্দসমূহ",
+        [UiStringKeys.ReviewOptOutLoading] = "আপনার রিভিউ পছন্দ আপডেট করা হচ্ছে...",
+        [UiStringKeys.ReviewOptOutConfirmedHeading] = "আপনি রিভিউ অনুরোধ বন্ধ করেছেন",
+        [UiStringKeys.ReviewOptOutConfirmedBodyFormat] = "আপনি আর {0} থেকে রিভিউ আমন্ত্রণ বা অনুস্মারক পাবেন না। এই ভেন্যুর সক্রিয় রিভিউ লিংকগুলো নিষ্ক্রিয় করা হয়েছে।",
+        [UiStringKeys.ReviewOptOutAlreadyHeading] = "ইতিমধ্যেই বন্ধ করা হয়েছে",
+        [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "আপনি ইতিমধ্যেই {0} থেকে রিভিউ অনুরোধ বন্ধ করেছেন। আর কোনো পদক্ষেপের প্রয়োজন নেই।",
+        [UiStringKeys.ReviewOptOutInvalidHeading] = "এই অপ্ট-আউট লিংকটি যাচাই করা যায়নি",
+        [UiStringKeys.ReviewOptOutInvalidBody] = "এই লিংকটি সঠিক নয় বা এই ভেন্যু ওয়েবসাইটের সাথে মেলে না।"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -555,7 +624,30 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewStateOptedOutHeading] = "तपाईंले समीक्षा अनुरोध बन्द गर्नुभएको छ",
         [UiStringKeys.ReviewStateOptedOutBody] = "तपाईंले पहिले नै यस स्थानबाट समीक्षा अनुरोध नलिने छनौट गर्नुभएकोले यो लिङ्क निष्क्रिय छ।",
         [UiStringKeys.ReviewStateInvalidHeading] = "यो समीक्षा लिङ्क प्रमाणित गर्न सकिएन",
-        [UiStringKeys.ReviewStateInvalidBody] = "यो लिङ्क अमान्य छ वा यस स्थानको वेबसाइटसँग मेल खाँदैन। कृपया इमेलको लिङ्क जाँच गर्नुहोस्।"
+        [UiStringKeys.ReviewStateInvalidBody] = "यो लिङ्क अमान्य छ वा यस स्थानको वेबसाइटसँग मेल खाँदैन। कृपया इमेलको लिङ्क जाँच गर्नुहोस्।",
+
+        // Post-Event Review Emails & Signed Opt-Out Page
+        [UiStringKeys.ReviewEmailRequestSubjectFormat] = "{0} मा तपाईंको अनुभव साझा गर्नुहोस्",
+        [UiStringKeys.ReviewEmailRequestHeadingFormat] = "{0} मा तपाईंको कार्यक्रम कस्तो रह्यो?",
+        [UiStringKeys.ReviewEmailGreetingFormat] = "नमस्ते {0},",
+        [UiStringKeys.ReviewEmailRequestBodyFormat] = "{1} मा {0} मा कार्यक्रम आयोजना गर्नुभएकोमा धन्यवाद। समय मिलेमा भावी पाहुनालाई मद्दत गर्न आफ्नो इमानदार समीक्षा दिनुहोस्।",
+        [UiStringKeys.ReviewEmailPackageLineFormat] = "बुकिङ प्याकेज: {0}",
+        [UiStringKeys.ReviewEmailCtaLabel] = "प्रमाणित समीक्षा लेख्नुहोस्",
+        [UiStringKeys.ReviewEmailExpiryNoteFormat] = "यो निजी एक-पटक प्रयोग हुने लिङ्कलाई लगइन आवश्यक पर्दैन र {0} सम्म सक्रिय रहनेछ।",
+        [UiStringKeys.ReviewEmailOptOutIntro] = "यस स्थानबाट समीक्षा अनुरोध प्राप्त गर्न चाहनुहुन्न?",
+        [UiStringKeys.ReviewEmailOptOutLinkLabel] = "समीक्षा अनुरोध बन्द गर्नुहोस्",
+        [UiStringKeys.ReviewEmailReminderSubjectFormat] = "स्मरणपत्र: {0} मा तपाईंको अनुभव साझा गर्नुहोस्",
+        [UiStringKeys.ReviewEmailReminderHeadingFormat] = "{0} को समीक्षा साझा गर्ने सानो स्मरणपत्र",
+        [UiStringKeys.ReviewEmailReminderBodyFormat] = "{1} मा {0} मा भएको तपाईंको कार्यक्रमबारे अझै तलको एक-पटक प्रयोग हुने लिङ्कमार्फत इमानदार प्रतिक्रिया दिन सक्नुहुन्छ।",
+        [UiStringKeys.ReviewEmailReminderFooterNote] = "यो बुकिङका लागि यो हाम्रो एकमात्र स्मरणपत्र हो। थप सन्देश पठाइने छैन।",
+        [UiStringKeys.ReviewOptOutEyebrow] = "समीक्षा प्राथमिकता",
+        [UiStringKeys.ReviewOptOutLoading] = "तपाईंको समीक्षा प्राथमिकता अद्यावधिक गरिँदैछ...",
+        [UiStringKeys.ReviewOptOutConfirmedHeading] = "तपाईंले समीक्षा अनुरोध बन्द गर्नुभएको छ",
+        [UiStringKeys.ReviewOptOutConfirmedBodyFormat] = "अब तपाईंलाई {0} बाट समीक्षा निमन्त्रणा वा स्मरणपत्र आउने छैन। यस स्थानका सक्रिय समीक्षा लिङ्कहरू निष्क्रिय गरिएका छन्।",
+        [UiStringKeys.ReviewOptOutAlreadyHeading] = "पहिले नै बन्द गरिएको छ",
+        [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "तपाईंले पहिले नै {0} बाट समीक्षा अनुरोध बन्द गरिसक्नुभएको छ। थप केही गर्नुपर्दैन।",
+        [UiStringKeys.ReviewOptOutInvalidHeading] = "यो अप्ट-आउट लिङ्क प्रमाणित गर्न सकिएन",
+        [UiStringKeys.ReviewOptOutInvalidBody] = "यो लिङ्क अमान्य छ वा यस स्थानको वेबसाइटसँग मेल खाँदैन।"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

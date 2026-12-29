@@ -2,6 +2,7 @@
 @using System.Globalization
 @attribute [Authorize(Policy = AppPolicies.RequireVenueAdmin)]
 @inject IPipelineService PipelineService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Venue Admin | Leads &amp; Pipeline</PageTitle>
 
@@ -115,6 +116,33 @@
                                     <span> &middot; <strong>Balance Due:</strong> @res.BalanceDueDate.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
                                 }
                             </p>
+
+                            @if (_reviewStatuses.TryGetValue(res.Id, out var reviewStatus))
+                            {
+                                <div class="review-action-bar">
+                                    @if (reviewStatus.IsOptedOut)
+                                    {
+                                        <span class="status-badge status-badge--optedout" data-testid="@($"booking-review-opted-out-{res.Id}")">Opted out</span>
+                                    }
+                                    else if (!string.Equals(reviewStatus.Status, "NotSent", StringComparison.Ordinal))
+                                    {
+                                        <span class="status-badge" data-testid="@($"booking-review-status-{res.Id}")">Review: @reviewStatus.Status</span>
+                                    }
+
+                                    @if (reviewStatus.CanManualSend)
+                                    {
+                                        <button type="button"
+                                                class="btn-luxury btn-luxury--outline"
+                                                disabled="@(_sendingReservationId == res.Id)"
+                                                data-testid="@($"booking-review-send-btn-{res.Id}")"
+                                                @onclick="() => HandleManualReviewSendAsync(res.Id)">
+                                            @(_sendingReservationId == res.Id
+                                                ? "Sending..."
+                                                : (reviewStatus.IsResend ? "Resend Review Link" : "Send Review Link"))
+                                        </button>
+                                    }
+                                </div>
+                            }
                         </article>
                     }
                 </div>
@@ -126,8 +154,13 @@
 @code {
     private IReadOnlyList<AdminLeadResponse> _leads = [];
     private IReadOnlyList<AdminReservationResponse> _reservations = [];
+    private Dictionary<Guid, BookingReviewStatusResponse> _reviewStatuses = new();
+    private Guid? _sendingReservationId;
     private string? _statusMessage;
     private string? _errorMessage;
+
+    private IReviewDispatchService? ReviewDispatchService =>
+        ServiceProvider.GetService(typeof(IReviewDispatchService)) as IReviewDispatchService;
 
     protected override async Task OnInitializedAsync()
     {
@@ -150,6 +183,53 @@
         if (reservationsResult.Succeeded && reservationsResult.Value is not null)
         {
             _reservations = reservationsResult.Value;
+            await LoadReviewStatusesAsync();
+        }
+    }
+
+    private async Task LoadReviewStatusesAsync()
+    {
+        _reviewStatuses.Clear();
+        if (ReviewDispatchService is null || _reservations.Count == 0)
+        {
+            return;
+        }
+
+        var ids = _reservations.Select(r => r.Id).ToList();
+        var result = await ReviewDispatchService.GetBookingReviewStatusesAsync(ids, CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _reviewStatuses = new Dictionary<Guid, BookingReviewStatusResponse>(result.Value);
+        }
+    }
+
+    private async Task HandleManualReviewSendAsync(Guid reservationId)
+    {
+        if (ReviewDispatchService is null || _sendingReservationId.HasValue)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        _errorMessage = null;
+        _sendingReservationId = reservationId;
+        try
+        {
+            var result = await ReviewDispatchService.ManualSendOrResendAsync(reservationId, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to send review link.";
+                return;
+            }
+
+            _statusMessage = result.Value.IsReminder
+                ? "Localized review reminder link sent."
+                : "Localized review request link sent.";
+            await LoadReviewStatusesAsync();
+        }
+        finally
+        {
+            _sendingReservationId = null;
         }
     }
 

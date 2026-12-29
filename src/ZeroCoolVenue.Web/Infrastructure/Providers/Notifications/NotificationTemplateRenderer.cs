@@ -40,6 +40,8 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.SetupGoLiveChangesRequested => RenderSetupGoLiveChangesRequested(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupDoneForYouRequested => RenderSetupDoneForYouRequested(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.SetupStallReminder => RenderSetupStallReminder(safeVenuePlain, safeVenueHtml, tokens),
+            NotificationTemplates.ReviewRequest => RenderReviewEmail(safeVenuePlain, safeVenueHtml, tokens, isReminder: false),
+            NotificationTemplates.ReviewReminder => RenderReviewEmail(safeVenuePlain, safeVenueHtml, tokens, isReminder: true),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -592,6 +594,103 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 
+    private static RenderedNotificationTemplate RenderReviewEmail(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens,
+        bool isReminder)
+    {
+        var localePlain = GetToken(tokens, "Locale", "en-US");
+        var dirPlain = string.Equals(GetToken(tokens, "Direction", "ltr"), "rtl", StringComparison.OrdinalIgnoreCase)
+            ? "rtl"
+            : "ltr";
+
+        var defaultSubject = isReminder
+            ? $"Reminder: Share your experience at {venuePlain}"
+            : $"Share your experience at {venuePlain}";
+        var defaultHeading = isReminder
+            ? $"A quick reminder to share your review for {venuePlain}"
+            : $"How was your event at {venuePlain}?";
+
+        var subject = SanitizeHeader(GetToken(tokens, "Subject", defaultSubject));
+        var headingPlain = GetToken(tokens, "Heading", defaultHeading);
+        var greetingPlain = GetToken(tokens, "Greeting", "Hello,");
+        var bodyPlain = GetToken(tokens, "BodyText", $"Thank you for celebrating with us at {venuePlain}.");
+        var packageLinePlain = GetToken(tokens, "PackageLine", string.Empty);
+        var ctaLabelPlain = GetToken(tokens, "CtaLabel", "Leave a Verified Review");
+        var reviewUrlPlain = SanitizeHttpUrl(GetToken(tokens, "ReviewUrl", string.Empty));
+        var expiryNotePlain = GetToken(tokens, "ExpiryNote", string.Empty);
+        var reminderFooterPlain = isReminder ? GetToken(tokens, "ReminderFooterNote", string.Empty) : string.Empty;
+        var optOutIntroPlain = GetToken(tokens, "OptOutIntro", "Prefer not to receive review requests from this venue?");
+        var optOutLinkLabelPlain = GetToken(tokens, "OptOutLinkLabel", "Opt out of review requests");
+        var optOutUrlPlain = SanitizeHttpUrl(GetToken(tokens, "OptOutUrl", string.Empty));
+
+        var plainParts = new List<string>
+        {
+            greetingPlain,
+            string.Empty,
+            bodyPlain
+        };
+        if (!string.IsNullOrWhiteSpace(packageLinePlain))
+        {
+            plainParts.Add(packageLinePlain);
+        }
+
+        if (!string.IsNullOrWhiteSpace(reviewUrlPlain))
+        {
+            plainParts.Add(string.Empty);
+            plainParts.Add($"{ctaLabelPlain}: {reviewUrlPlain}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(expiryNotePlain))
+        {
+            plainParts.Add(expiryNotePlain);
+        }
+
+        if (!string.IsNullOrWhiteSpace(reminderFooterPlain))
+        {
+            plainParts.Add(reminderFooterPlain);
+        }
+
+        if (!string.IsNullOrWhiteSpace(optOutUrlPlain))
+        {
+            plainParts.Add(string.Empty);
+            plainParts.Add($"{optOutIntroPlain} {optOutLinkLabelPlain}: {optOutUrlPlain}");
+        }
+
+        var plain = string.Join("\n", plainParts);
+
+        var htmlBody = $"<p>{WebUtility.HtmlEncode(greetingPlain)}</p>" +
+            $"<p>{WebUtility.HtmlEncode(bodyPlain)}</p>" +
+            (string.IsNullOrWhiteSpace(packageLinePlain)
+                ? string.Empty
+                : $"<p>{WebUtility.HtmlEncode(packageLinePlain)}</p>") +
+            (string.IsNullOrWhiteSpace(reviewUrlPlain)
+                ? string.Empty
+                : $"<p style=\"margin:20px 0;\"><a href=\"{WebUtility.HtmlEncode(reviewUrlPlain)}\" style=\"display:inline-block;padding:12px 20px;background:#093d2f;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;\">{WebUtility.HtmlEncode(ctaLabelPlain)}</a></p>" +
+                  $"<p style=\"font-size:13px;word-break:break-all;\">{WebUtility.HtmlEncode(reviewUrlPlain)}</p>") +
+            (string.IsNullOrWhiteSpace(expiryNotePlain)
+                ? string.Empty
+                : $"<p style=\"font-size:13px;color:#4b5563;\">{WebUtility.HtmlEncode(expiryNotePlain)}</p>") +
+            (string.IsNullOrWhiteSpace(reminderFooterPlain)
+                ? string.Empty
+                : $"<p style=\"font-size:13px;color:#4b5563;\">{WebUtility.HtmlEncode(reminderFooterPlain)}</p>") +
+            (string.IsNullOrWhiteSpace(optOutUrlPlain)
+                ? string.Empty
+                : $"<p style=\"font-size:12px;color:#6b7280;margin-top:20px;\">{WebUtility.HtmlEncode(optOutIntroPlain)} <a href=\"{WebUtility.HtmlEncode(optOutUrlPlain)}\">{WebUtility.HtmlEncode(optOutLinkLabelPlain)}</a></p>");
+
+        var html = $"<!DOCTYPE html><html lang=\"{WebUtility.HtmlEncode(localePlain)}\" dir=\"{dirPlain}\"><body style=\"font-family:sans-serif;color:#1f2421;line-height:1.55;\">" +
+            $"<div style=\"max-width:600px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;\">" +
+            $"<h2 style=\"margin-top:0;\">{WebUtility.HtmlEncode(headingPlain)}</h2>" +
+            $"{htmlBody}" +
+            $"<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0;\" />" +
+            $"<p style=\"font-size:12px;color:#6b7280;\">{venueHtml}</p>" +
+            $"</div></body></html>";
+
+        var sms = TruncateSms($"{venuePlain}: {headingPlain}");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
     private static string BuildHtmlShell(string venueHtml, string headingHtml, string bodyHtml) =>
         $"<!DOCTYPE html><html lang=\"en\"><body style=\"font-family:sans-serif;color:#1f2421;line-height:1.5;\">" +
         $"<div style=\"max-width:600px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;\">" +
@@ -605,6 +704,21 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
         tokens.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)
             ? value.Trim()
             : fallback;
+
+    private static string SanitizeHttpUrl(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var trimmed = value.Trim();
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+               && (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+            ? trimmed
+            : string.Empty;
+    }
 
     private static string SanitizeHeader(string value)
     {

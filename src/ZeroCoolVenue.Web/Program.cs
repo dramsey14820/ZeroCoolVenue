@@ -122,7 +122,9 @@ public class Program
             {
                 var path = httpContext.Request.Path;
                 var isReviewSubmitPath = path.StartsWithSegments("/api/reviews/submit", StringComparison.OrdinalIgnoreCase)
-                    || path.StartsWithSegments("/reviews/submit", StringComparison.OrdinalIgnoreCase);
+                    || path.StartsWithSegments("/reviews/submit", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/api/reviews/opt-out", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/reviews/opt-out", StringComparison.OrdinalIgnoreCase);
 
                 if (!isReviewSubmitPath)
                 {
@@ -376,6 +378,7 @@ public class Program
         builder.Services.AddScoped<IReviewSchedulerService, ReviewSchedulerService>();
         builder.Services.AddSingleton<IReviewCaptchaVerifier, NoOpReviewCaptchaVerifier>();
         builder.Services.AddScoped<IReviewSubmissionService, ReviewSubmissionService>();
+        builder.Services.AddScoped<IReviewDispatchService, ReviewDispatchService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
@@ -469,6 +472,7 @@ public class Program
         app.MapVenueAdminEndpoints();
         app.MapReviewSettingsEndpoints();
         app.MapReviewSubmissionEndpoints();
+        app.MapReviewDispatchEndpoints();
         app.MapSetupChecklistEndpoints();
         app.MapSetupGuidedMediaEndpoints();
         app.MapSetupDesignEndpoints();

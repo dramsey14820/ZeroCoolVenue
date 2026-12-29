@@ -139,6 +139,29 @@ public static class UiStringKeys
     public const string ReviewStateOptedOutBody = "review.state_opted_out_body";
     public const string ReviewStateInvalidHeading = "review.state_invalid_heading";
     public const string ReviewStateInvalidBody = "review.state_invalid_body";
+
+    // Post-Event Review Emails & Signed Opt-Out Page
+    public const string ReviewEmailRequestSubjectFormat = "review.email_request_subject";
+    public const string ReviewEmailRequestHeadingFormat = "review.email_request_heading";
+    public const string ReviewEmailGreetingFormat = "review.email_greeting";
+    public const string ReviewEmailRequestBodyFormat = "review.email_request_body";
+    public const string ReviewEmailPackageLineFormat = "review.email_package_line";
+    public const string ReviewEmailCtaLabel = "review.email_cta_label";
+    public const string ReviewEmailExpiryNoteFormat = "review.email_expiry_note";
+    public const string ReviewEmailOptOutIntro = "review.email_optout_intro";
+    public const string ReviewEmailOptOutLinkLabel = "review.email_optout_link_label";
+    public const string ReviewEmailReminderSubjectFormat = "review.email_reminder_subject";
+    public const string ReviewEmailReminderHeadingFormat = "review.email_reminder_heading";
+    public const string ReviewEmailReminderBodyFormat = "review.email_reminder_body";
+    public const string ReviewEmailReminderFooterNote = "review.email_reminder_footer_note";
+    public const string ReviewOptOutEyebrow = "review.optout_eyebrow";
+    public const string ReviewOptOutLoading = "review.optout_loading";
+    public const string ReviewOptOutConfirmedHeading = "review.optout_confirmed_heading";
+    public const string ReviewOptOutConfirmedBodyFormat = "review.optout_confirmed_body";
+    public const string ReviewOptOutAlreadyHeading = "review.optout_already_heading";
+    public const string ReviewOptOutAlreadyBodyFormat = "review.optout_already_body";
+    public const string ReviewOptOutInvalidHeading = "review.optout_invalid_heading";
+    public const string ReviewOptOutInvalidBody = "review.optout_invalid_body";
 }
 
 public sealed record UiStringEntryDto(

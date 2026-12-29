@@ -1,0 +1,127 @@
+@page "/reviews/opt-out/{Token}"
+@page "/{LangPrefix}/reviews/opt-out/{Token}"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@inject IReviewDispatchService DispatchService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@PageTitleText</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+</HeadContent>
+
+<section class="ropt-page"
+         lang="@EffectiveLocale"
+         dir="@EffectiveDirection"
+         data-testid="public-review-optout-page"
+         aria-labelledby="review-optout-heading">
+    @if (_isLoading)
+    {
+        <div class="ropt-card" role="status" data-testid="review-optout-state-loading">
+            <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
+            <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutLoading)</h1>
+        </div>
+    }
+    else if (_response is not null && string.Equals(_response.State, ReviewOptOutStates.OptedOut, StringComparison.Ordinal))
+    {
+        <div class="ropt-card ropt-card--confirmed" role="status" data-testid="review-optout-state-confirmed">
+            <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
+            <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutConfirmedHeading)</h1>
+            <p class="ropt-body">@UiFormat(UiStringKeys.ReviewOptOutConfirmedBodyFormat, VenueDisplayName)</p>
+            <div class="ropt-actions">
+                <a class="btn-luxury btn-luxury--outline" href="@HomeHref">@Ui(UiStringKeys.ReviewFormReturnHome)</a>
+            </div>
+        </div>
+    }
+    else if (_response is not null && string.Equals(_response.State, ReviewOptOutStates.AlreadyOptedOut, StringComparison.Ordinal))
+    {
+        <div class="ropt-card ropt-card--confirmed" role="status" data-testid="review-optout-state-already">
+            <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
+            <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutAlreadyHeading)</h1>
+            <p class="ropt-body">@UiFormat(UiStringKeys.ReviewOptOutAlreadyBodyFormat, VenueDisplayName)</p>
+            <div class="ropt-actions">
+                <a class="btn-luxury btn-luxury--outline" href="@HomeHref">@Ui(UiStringKeys.ReviewFormReturnHome)</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="ropt-card" data-testid="review-optout-state-invalid">
+            <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
+            <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutInvalidHeading)</h1>
+            <p class="ropt-body">@Ui(UiStringKeys.ReviewOptOutInvalidBody)</p>
+            <div class="ropt-actions">
+                <a class="btn-luxury btn-luxury--outline" href="@HomeHref">@Ui(UiStringKeys.ReviewFormReturnHome)</a>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private ReviewOptOutResponse? _response;
+    private string? _processedToken;
+    private bool _isLoading = true;
+
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private string EffectiveLocale
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(LangPrefix)
+                && !string.IsNullOrWhiteSpace(LanguageContext?.CurrentCultureCode))
+            {
+                return LanguageContext.CurrentCultureCode;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_response?.Locale))
+            {
+                return _response.Locale;
+            }
+
+            return !string.IsNullOrWhiteSpace(LanguageContext?.CurrentCultureCode)
+                ? LanguageContext.CurrentCultureCode
+                : LocalizationDefaults.DefaultCultureCode;
+        }
+    }
+
+    private string EffectiveDirection => LocalizationDirectionHelper.GetDirection(EffectiveLocale);
+
+    private string VenueDisplayName =>
+        !string.IsNullOrWhiteSpace(_response?.VenueName) ? _response.VenueName : "this venue";
+
+    private string HomeHref =>
+        LocalizationPathHelper.BuildLocalizedPath("/", LanguageContext?.CurrentUrlPrefix);
+
+    private string PageTitleText =>
+        !string.IsNullOrWhiteSpace(_response?.VenueName)
+            ? $"{Ui(UiStringKeys.ReviewOptOutEyebrow)} | {_response.VenueName}"
+            : Ui(UiStringKeys.ReviewOptOutEyebrow);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_processedToken, Token, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _processedToken = Token;
+        _isLoading = true;
+
+        var result = await DispatchService.OptOutByTokenAsync(Token, CancellationToken.None);
+        _response = result.Succeeded ? result.Value : null;
+        _isLoading = false;
+    }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key, EffectiveLocale);
+
+    private string UiFormat(string key, params object[] args) =>
+        ServiceProvider.LocalizeUiFormatForCulture(key, EffectiveLocale, args);
+}

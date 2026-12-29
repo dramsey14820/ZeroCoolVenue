@@ -43,6 +43,8 @@ public static class NotificationTemplates
     public const string SetupGoLiveChangesRequested = "SetupGoLiveChangesRequested";
     public const string SetupDoneForYouRequested = "SetupDoneForYouRequested";
     public const string SetupStallReminder = "SetupStallReminder";
+    public const string ReviewRequest = "ReviewRequest";
+    public const string ReviewReminder = "ReviewReminder";
 }
 
 public sealed record NotificationConfigResponse(

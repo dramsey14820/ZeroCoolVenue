@@ -1,0 +1,54 @@
+.ropt-page {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(var(--container-max), calc(100% - (var(--space-md) * 2)));
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: var(--space-xl) 0 calc(var(--space-xl) * 1.5);
+}
+
+.ropt-card {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--card-radius);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.ropt-card--confirmed {
+  border-color: color-mix(in srgb, var(--brand-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--brand-primary) 4%, var(--section-about-bg));
+}
+
+.ropt-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-accent-dark);
+}
+
+.ropt-card h1 {
+  margin: 0;
+  font-family: var(--font-heading), var(--font-script-heading);
+  font-size: clamp(1.75rem, 3.8vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--brand-primary);
+}
+
+.ropt-body {
+  margin: 0;
+  color: var(--brand-text-soft);
+  font-family: var(--font-body), var(--font-script-body);
+  line-height: 1.6;
+}
+
+.ropt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}

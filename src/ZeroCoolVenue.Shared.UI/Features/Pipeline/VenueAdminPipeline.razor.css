@@ -168,6 +168,22 @@
     margin-top: var(--space-xs);
 }
 
+.review-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+    padding-top: var(--space-sm);
+    border-top: 1px solid color-mix(in srgb, var(--brand-accent) 20%, transparent);
+}
+
+.status-badge--optedout {
+    background: color-mix(in srgb, var(--brand-text-soft) 12%, var(--section-about-bg));
+    color: var(--brand-text-soft);
+    border-color: color-mix(in srgb, var(--brand-text-soft) 28%, transparent);
+}
+
 .banner {
     margin: 0;
     padding: var(--space-md) var(--space-lg);

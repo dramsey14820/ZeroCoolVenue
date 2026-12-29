@@ -46,12 +46,25 @@ public sealed partial class ReviewSchedulerBackgroundService : BackgroundService
                 new ReviewRequestSweepOptions(DryRun: false),
                 cancellationToken);
 
-            if (result.RequestsCreated > 0 || result.SkippedCount > 0)
+            var dispatcher = scope.ServiceProvider.GetService<IReviewDispatchService>();
+            ReviewDispatchSweepResult? dispatchResult = null;
+            if (dispatcher is not null)
+            {
+                dispatchResult = await dispatcher.DispatchPendingAndRemindersAsync(
+                    new ReviewDispatchSweepOptions(DryRun: false),
+                    cancellationToken);
+            }
+
+            if (result.RequestsCreated > 0
+                || result.SkippedCount > 0
+                || (dispatchResult is not null && (dispatchResult.InitialEmailsSent > 0 || dispatchResult.ReminderEmailsSent > 0)))
             {
                 LogSweepSummary(
                     _logger,
                     result.RequestsCreated,
                     result.SkippedCount,
+                    dispatchResult?.InitialEmailsSent ?? 0,
+                    dispatchResult?.ReminderEmailsSent ?? 0,
                     result.VenuesEnabled,
                     result.ReservationsInspected);
             }
@@ -62,8 +75,8 @@ public sealed partial class ReviewSchedulerBackgroundService : BackgroundService
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Post-event review sweep created {RequestsCreated} request(s) and recorded {SkippedCount} skip(s) across {VenuesEnabled} enabled venue(s) ({ReservationsInspected} booking(s) inspected).")]
-    private static partial void LogSweepSummary(ILogger logger, int requestsCreated, int skippedCount, int venuesEnabled, int reservationsInspected);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Post-event review sweep created {RequestsCreated} request(s), recorded {SkippedCount} skip(s), sent {InitialEmailsSent} initial email(s) and {ReminderEmailsSent} reminder(s) across {VenuesEnabled} enabled venue(s) ({ReservationsInspected} booking(s) inspected).")]
+    private static partial void LogSweepSummary(ILogger logger, int requestsCreated, int skippedCount, int initialEmailsSent, int reminderEmailsSent, int venuesEnabled, int reservationsInspected);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Post-event review eligibility background sweep failed.")]
     private static partial void LogSweepFailed(ILogger logger, Exception ex);
