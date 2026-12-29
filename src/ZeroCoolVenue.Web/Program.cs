@@ -262,6 +262,7 @@ public class Program
         builder.Services.AddSingleton<ISetupExternalNavigationPolicy, DefaultSetupExternalNavigationPolicy>();
         builder.Services.AddSingleton<IStripeConnectClient, StripeConnectClient>();
         builder.Services.AddScoped<ISetupPaymentsService, SetupPaymentsService>();
+        builder.Services.AddScoped<ISetupVendorsService, SetupVendorsService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -338,6 +339,7 @@ public class Program
         app.MapSetupContractEndpoints();
         app.MapSetupLanguagesEndpoints();
         app.MapSetupPaymentsEndpoints();
+        app.MapSetupVendorsEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

@@ -1,0 +1,555 @@
+@page "/admin/setup/vendors"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@using ZeroCoolVenue.Shared.UI.Features.Vendors
+@inject ISetupVendorsService SetupVendorsService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Setup | Preferred Vendors</PageTitle>
+
+<section class="vendors-setup-page" aria-labelledby="setup-vendors-heading">
+    <header class="vendors-setup-header" data-testid="setup-vendors-header">
+        <div class="vendors-setup-header__intro">
+            <p class="vendors-setup-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-vendors-heading">Preferred Vendors</h1>
+            <p class="vendors-setup-subtitle">
+                Invite trusted caterers, bartenders, decorators, or other preferred partners directly from setup—or confirm if your venue does not list outside vendors.
+            </p>
+        </div>
+        <div class="vendors-setup-header__actions">
+            <a class="vendors-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup/contract")"
+               data-testid="vendors-back-contract">
+                &larr; Rental Contract
+            </a>
+            <a class="vendors-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="vendors-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="vendors-setup-banner vendors-setup-banner--success" role="status" data-testid="vendors-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="vendors-setup-banner vendors-setup-banner--error" role="alert" data-testid="vendors-error-banner">@_errorMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_lastInviteUrl))
+    {
+        <aside class="vendors-setup-invite-link" role="status" data-testid="vendors-invite-link-box">
+            <strong>Single-use vendor invite link ready</strong>
+            <p class="vendors-setup-muted">
+                Share this link if the vendor didn't receive the email
+                @if (_lastInviteExpiresAtUtc.HasValue)
+                {
+                    <span> (expires @_lastInviteExpiresAtUtc.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))</span>
+                }:
+            </p>
+            <code class="vendors-setup-code">@_lastInviteUrl</code>
+        </aside>
+    }
+
+    @if (_loading)
+    {
+        <section class="vendors-setup-card">
+            <p class="vendors-setup-muted" data-testid="vendors-loading">Loading preferred vendors summary...</p>
+        </section>
+    }
+    else if (_overview is not null)
+    {
+        <aside class="vendors-setup-policy" aria-label="Go-live vendor policy" data-testid="vendors-pending-policy-notice">
+            <div class="vendors-setup-title-row">
+                <strong>Step Readiness</strong>
+                <span class="vendors-setup-pill @(_overview.IsStepComplete ? "vendors-setup-pill--complete" : "vendors-setup-pill--neutral")" data-testid="vendors-step-badge">
+                    @(_overview.IsStepComplete ? "Complete" : "Not Started")
+                </span>
+            </div>
+            <p class="vendors-setup-muted">@_overview.StepCompletionNote</p>
+            @if (_overview.AllowPendingVendorsAtGoLive)
+            {
+                <p class="vendors-setup-hint">
+                    Pending vendor invitations and incomplete vendor profiles will not block your venue from going live.
+                </p>
+            }
+        </aside>
+
+        @if (!_overview.CanEdit)
+        {
+            <p class="vendors-setup-notice" data-testid="vendors-readonly-notice">
+                You have read-only access to this venue. Ask a Venue Owner or Manager to invite vendors or confirm vendor settings.
+            </p>
+        }
+        else if (!_overview.CanApproveVendors)
+        {
+            <p class="vendors-setup-notice" data-testid="vendors-owner-approval-notice">
+                You can invite preferred vendors from this step. Final storefront approval requires a Venue Owner.
+            </p>
+        }
+
+        <div class="vendors-setup-metrics" data-testid="vendors-metrics-grid">
+            <div class="vendors-setup-metric">
+                <span class="vendors-setup-metric__label">Total Vendors</span>
+                <strong>@_overview.TotalVendorCount</strong>
+            </div>
+            <div class="vendors-setup-metric">
+                <span class="vendors-setup-metric__label">Approved</span>
+                <strong>@_overview.ApprovedVendorCount</strong>
+            </div>
+            <div class="vendors-setup-metric">
+                <span class="vendors-setup-metric__label">Pending Onboarding</span>
+                <strong>@_overview.PendingVendorCount</strong>
+            </div>
+            <div class="vendors-setup-metric">
+                <span class="vendors-setup-metric__label">Offerings Listed</span>
+                <strong>@_overview.TotalOfferingsCount</strong>
+            </div>
+            <div class="vendors-setup-metric">
+                <span class="vendors-setup-metric__label">Verified Compliance Docs</span>
+                <strong>@_overview.VerifiedDocumentsCount</strong>
+            </div>
+        </div>
+
+        @if (_overview.CanEdit)
+        {
+            <article class="vendors-setup-card" aria-labelledby="invite-vendor-heading" data-testid="vendors-invite-card">
+                <div class="vendors-setup-card__header">
+                    <h2 id="invite-vendor-heading">Invite a Preferred Vendor</h2>
+                    <p class="vendors-setup-muted">
+                        Sends an expiring single-use onboarding link using the curated vendor portal. Your checklist completes right away—even while they finish setting up their profile and insurance documents.
+                    </p>
+                </div>
+
+                <form class="vendors-setup-form" data-testid="vendors-invite-form" @onsubmit="HandleInviteVendorAsync" @onsubmit:preventDefault="true">
+                    <div class="vendors-setup-form-grid">
+                        <div class="vendors-setup-field">
+                            <label for="setup-vendor-name">Business or Vendor Name</label>
+                            <input id="setup-vendor-name"
+                                   type="text"
+                                   class="vendors-setup-input"
+                                   required
+                                   maxlength="150"
+                                   placeholder="e.g. Golden Spoon Catering"
+                                   @bind="_inviteName" />
+                        </div>
+
+                        <div class="vendors-setup-field">
+                            <label for="setup-vendor-category">Category</label>
+                            <select id="setup-vendor-category"
+                                    class="vendors-setup-input"
+                                    @bind="_inviteCategory">
+                                @foreach (var category in VendorCategories.All)
+                                {
+                                    <option value="@category">@category</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="vendors-setup-field">
+                            <label for="setup-vendor-email">Contact Email</label>
+                            <input id="setup-vendor-email"
+                                   type="email"
+                                   class="vendors-setup-input"
+                                   required
+                                   maxlength="254"
+                                   placeholder="vendor@business.com"
+                                   @bind="_inviteEmail" />
+                        </div>
+
+                        <div class="vendors-setup-field">
+                            <label for="setup-vendor-expiry">Invite Expires (Days)</label>
+                            <input id="setup-vendor-expiry"
+                                   type="number"
+                                   min="1"
+                                   max="30"
+                                   class="vendors-setup-input"
+                                   @bind="_inviteExpiryDays" />
+                        </div>
+                    </div>
+
+                    <div class="vendors-setup-actions">
+                        <button type="submit"
+                                class="btn-luxury"
+                                disabled="@_isBusy"
+                                data-testid="vendors-invite-submit">
+                            Send Vendor Invite
+                        </button>
+                        <a class="vendors-setup-link-btn"
+                           href="@BuildAdminHref("/admin/vendors/marketplace")"
+                           data-testid="vendors-marketplace-link">
+                            Browse Vendor Marketplace
+                        </a>
+                    </div>
+                </form>
+            </article>
+        }
+
+        <article class="vendors-setup-card" aria-labelledby="vendors-list-heading" data-testid="vendors-list-card">
+            <div class="vendors-setup-title-row">
+                <h2 id="vendors-list-heading">Your Venue's Preferred Vendors (@_overview.Vendors.Count)</h2>
+                <div class="vendors-setup-actions">
+                    <a class="vendors-setup-link-btn"
+                       href="@BuildAdminHref("/admin/vendors")"
+                       data-testid="vendors-full-directory-link">
+                        Full Vendor Directory
+                    </a>
+                    <a class="vendors-setup-link-btn"
+                       href="@BuildAdminHref("/admin/vendors/compliance")"
+                       data-testid="vendors-compliance-link">
+                        Compliance Docs
+                    </a>
+                </div>
+            </div>
+
+            @if (_overview.Vendors.Count == 0)
+            {
+                <p class="vendors-setup-muted" data-testid="vendors-empty-state">
+                    No preferred vendors invited or connected yet. Invite a partner above, or confirm below if your venue handles everything in-house.
+                </p>
+            }
+            else
+            {
+                <div class="vendors-setup-list" data-testid="vendors-list">
+                    @foreach (var vendor in _overview.Vendors)
+                    {
+                        <section class="vendors-setup-item" data-testid="vendor-card-@vendor.VenueVendorId">
+                            <div class="vendors-setup-item__main">
+                                <div class="vendors-setup-title-row">
+                                    <strong>@vendor.DisplayName</strong>
+                                    <span class="vendors-setup-pill @GetApprovalPillClass(vendor.ApprovalStatus)">
+                                        @vendor.ApprovalStatus
+                                    </span>
+                                </div>
+                                <p class="vendors-setup-hint">
+                                    @vendor.PrimaryCategory &middot; @vendor.Email &middot; @vendor.SetupReadinessLabel
+                                </p>
+                                <div class="vendors-setup-badges">
+                                    <span class="vendors-setup-badge">
+                                        Offerings: @vendor.ActiveOfferingsCount active / @vendor.TotalOfferingsCount total
+                                    </span>
+                                    <span class="vendors-setup-badge @GetComplianceBadgeClass(vendor.Compliance.SummaryStatus)">
+                                        Compliance: @vendor.Compliance.SummaryLabel
+                                    </span>
+                                    @if (!string.IsNullOrWhiteSpace(vendor.LatestInviteStatus))
+                                    {
+                                        <span class="vendors-setup-badge">
+                                            Invite: @vendor.LatestInviteStatus
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="vendors-setup-item__actions">
+                                @if (_overview.CanApproveVendors
+                                     && !string.Equals(vendor.ApprovalStatus, VenueVendorApprovalStatuses.Approved, StringComparison.Ordinal))
+                                {
+                                    <button type="button"
+                                            class="btn-luxury"
+                                            disabled="@_isBusy"
+                                            data-testid="vendor-approve-btn-@vendor.VenueVendorId"
+                                            @onclick="() => HandleApproveVendorAsync(vendor.VenueVendorId)">
+                                        Approve for Storefront
+                                    </button>
+                                }
+                                <a class="vendors-setup-link-btn"
+                                   href="@BuildAdminHref("/admin/vendors/offerings")"
+                                   data-testid="vendor-offerings-link-@vendor.VenueVendorId">
+                                    Manage Offerings
+                                </a>
+                            </div>
+                        </section>
+                    }
+                </div>
+            }
+        </article>
+
+        @if (_overview.TotalVendorCount == 0)
+        {
+            <article class="vendors-setup-card" aria-labelledby="attest-none-heading" data-testid="vendors-attest-none-card">
+                <div class="vendors-setup-title-row">
+                    <h2 id="attest-none-heading">Don't Use Outside Preferred Vendors?</h2>
+                    @if (_overview.AttestedNoOutsideVendors)
+                    {
+                        <span class="vendors-setup-pill vendors-setup-pill--complete" data-testid="vendors-attested-badge">Confirmed</span>
+                    }
+                </div>
+
+                @if (_overview.AttestedNoOutsideVendors)
+                {
+                    <p class="vendors-setup-muted" data-testid="vendors-attested-summary">
+                        You confirmed that this venue does not list outside preferred vendors.
+                        @if (_overview.AttestedAtUtc.HasValue)
+                        {
+                            <span> Recorded @_overview.AttestedAtUtc.Value.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture).</span>
+                        }
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(_overview.AttestationNote))
+                    {
+                        <p class="vendors-setup-hint">Note: @_overview.AttestationNote</p>
+                    }
+                    @if (_overview.CanEdit)
+                    {
+                        <div class="vendors-setup-actions">
+                            <button type="button"
+                                    class="vendors-setup-btn-secondary"
+                                    disabled="@_isBusy"
+                                    data-testid="vendors-clear-attest-btn"
+                                    @onclick="HandleClearAttestationAsync">
+                                Clear Confirmation
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="vendors-setup-muted">
+                        If all services are handled in-house (or couples choose their own outside vendors independently), confirm below to mark this recommended step complete.
+                    </p>
+                    @if (_overview.CanEdit)
+                    {
+                        <div class="vendors-setup-field">
+                            <label for="setup-vendors-attest-note">Optional note</label>
+                            <input id="setup-vendors-attest-note"
+                                   type="text"
+                                   class="vendors-setup-input"
+                                   maxlength="500"
+                                   placeholder="e.g. All catering and bar packages are provided in-house"
+                                   @bind="_attestNote" />
+                        </div>
+                        <div class="vendors-setup-actions">
+                            <button type="button"
+                                    class="vendors-setup-btn-secondary"
+                                    disabled="@_isBusy"
+                                    data-testid="vendors-attest-none-btn"
+                                    @onclick="HandleAttestNoneAsync">
+                                Confirm No Outside Vendors
+                            </button>
+                        </div>
+                    }
+                }
+            </article>
+        }
+
+        <footer class="vendors-setup-footer">
+            <a class="vendors-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup/languages")"
+               data-testid="vendors-next-languages">
+                Next: Site Languages &rarr;
+            </a>
+            <a class="vendors-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="vendors-finish-checklist">
+                Return to Setup Checklist
+            </a>
+        </footer>
+    }
+</section>
+
+@code {
+    private SetupVendorsOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private string? _lastInviteUrl;
+    private DateTimeOffset? _lastInviteExpiresAtUtc;
+
+    private string _inviteName = string.Empty;
+    private string _inviteCategory = VendorCategories.Catering;
+    private string _inviteEmail = string.Empty;
+    private int _inviteExpiryDays = 7;
+    private string? _attestNote;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : _overview?.VenueSlug;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        var result = await SetupVendorsService.GetOverviewAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _overview = result.Value;
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load venue vendors setup status.";
+        }
+
+        _loading = false;
+    }
+
+    private async Task HandleInviteVendorAsync()
+    {
+        if (_overview is null || !_overview.CanEdit || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        _lastInviteUrl = null;
+        _lastInviteExpiresAtUtc = null;
+
+        try
+        {
+            var clampedDays = Math.Clamp(_inviteExpiryDays, 1, 30);
+            var result = await SetupVendorsService.InviteVendorFromSetupAsync(
+                new InviteVendorRequest(_inviteName.Trim(), _inviteCategory, _inviteEmail.Trim(), clampedDays),
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to send vendor invitation.";
+                return;
+            }
+
+            _overview = result.Value.Overview;
+            _lastInviteUrl = result.Value.Invite.InviteUrl;
+            _lastInviteExpiresAtUtc = result.Value.Invite.ExpiresAtUtc;
+            _statusMessage = $"Invitation sent to {result.Value.Invite.InviteeEmail}. Your vendors step is marked complete even while they finish onboarding.";
+            _inviteName = string.Empty;
+            _inviteEmail = string.Empty;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleApproveVendorAsync(Guid venueVendorId)
+    {
+        if (_overview is null || !_overview.CanApproveVendors || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SetupVendorsService.ApproveVendorFromSetupAsync(
+                venueVendorId,
+                visibleOnStorefront: true,
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to approve vendor.";
+                return;
+            }
+
+            _overview = result.Value;
+            _statusMessage = "Vendor approved and visible on your storefront.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleAttestNoneAsync()
+    {
+        if (_overview is null || !_overview.CanEdit || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SetupVendorsService.AttestNoOutsideVendorsAsync(
+                new AttestNoOutsideVendorsRequest(_attestNote),
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to record confirmation.";
+                return;
+            }
+
+            _overview = result.Value;
+            _attestNote = null;
+            _statusMessage = "Confirmed no outside preferred vendors—this setup step is complete.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleClearAttestationAsync()
+    {
+        if (_overview is null || !_overview.CanEdit || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SetupVendorsService.ClearNoOutsideVendorsAttestationAsync(CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to clear confirmation.";
+                return;
+            }
+
+            _overview = result.Value;
+            _statusMessage = "Confirmation cleared. Invite a vendor or re-confirm anytime.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private static string GetApprovalPillClass(string approvalStatus) =>
+        approvalStatus switch
+        {
+            VenueVendorApprovalStatuses.Approved => "vendors-setup-pill--complete",
+            VenueVendorApprovalStatuses.Invited or VenueVendorApprovalStatuses.PendingSetup => "vendors-setup-pill--warning",
+            VenueVendorApprovalStatuses.Suspended => "vendors-setup-pill--danger",
+            _ => "vendors-setup-pill--neutral"
+        };
+
+    private static string GetComplianceBadgeClass(string summaryStatus) =>
+        summaryStatus switch
+        {
+            "Verified" => "vendors-setup-badge--complete",
+            "NeedsAttention" => "vendors-setup-badge--danger",
+            "PendingReview" => "vendors-setup-badge--warning",
+            _ => string.Empty
+        };
+}

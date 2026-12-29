@@ -7,6 +7,7 @@ using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Setup;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -377,7 +378,10 @@ public sealed class SetupChecklistService : ISetupChecklistService
         var vendorCount = await dbContext.VenueVendors
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .CountAsync(v => v.TenantId == tenantId, cancellationToken);
+            .CountAsync(
+                v => v.TenantId == tenantId
+                     && v.ApprovalStatus != VenueVendorApprovalStatuses.Removed,
+                cancellationToken);
 
         var stripeConnection = await dbContext.VenueStripeConnections
             .IgnoreQueryFilters()

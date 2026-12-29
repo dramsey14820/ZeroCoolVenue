@@ -157,7 +157,7 @@ public static class SetupStepCatalog
             SetupStepKeys.Vendors,
             "Preferred Vendors",
             "Invite trusted caterers, photographers, or DJs—or note that you don't use outside vendors.",
-            "/admin/vendors",
+            "/admin/setup/vendors",
             "Manage Vendors",
             IsOwnerOnlyCommit: true),
         [SetupStepKeys.Languages] = new(

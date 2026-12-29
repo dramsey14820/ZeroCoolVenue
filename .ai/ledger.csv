@@ -700,3 +700,17 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T22:08:46,slice-113,Review2,gemma4:e4b,12574,2,75,slice:UI
 
 2026-12-28T22:11:00,slice-113,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-hardened-webhook-secret-fail-closed-return-url-host-allowlist-and-stripe-502-handling-655-tests-green
+
+2026-12-28T22:25:00,slice-114,Stage2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,user-override:gemini-high-for-slice-114-ui-high-risk-spec2026-12-28T22:25:43,slice-114,Tests,qwen2.5-coder:7b,3254,3072,104.2,trimmed:lessons+ui-rules;slice:UI
+
+2026-12-28T22:28:00,slice-114,Tests,gemini-high,0,0,0,manual-fix:local-7b-hallucinated-ctors-aligned-sqlite-and-bunit-tests
+
+2026-12-28T22:32:00,slice-114,Implement,DEGRADED:claude-sonnet-5.5>gemini-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-high2026-12-28T22:32:59,slice-114,Review,qwen3:8b,11716,70,53.8,slice:UI
+2026-12-28T22:34:20,slice-114,Review2,gemma4:e4b,13228,2,74.9,slice:UI
+2026-12-28T22:35:40,slice-114,Review3,llama3.1:8b,11557,1024,74.5,slice:UI
+2026-12-28T22:36:59,slice-114,Review,qwen3:8b,12595,59,54.1,slice:UI
+2026-12-28T22:38:19,slice-114,Review2,gemma4:e4b,14406,2,74.6,slice:UI
+2026-12-28T22:39:42,slice-114,Review,qwen3:8b,9851,2,50.9,slice:UI
+2026-12-28T22:41:03,slice-114,Review2,gemma4:e4b,10998,2,74.4,slice:UI
+
+2026-12-28T22:42:00,slice-114,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-reuses-vendor-services-owner-approval-403-captured-invite-expiry-utc-661-tests-green
