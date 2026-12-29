@@ -17,6 +17,7 @@ using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Platform;
 using ZeroCoolVenue.Shared.UI.Features.PlatformAdmin;
 using ZeroCoolVenue.Shared.UI.Features.Portal;
+using ZeroCoolVenue.Shared.UI.Features.Reviews;
 using ZeroCoolVenue.Shared.UI.Features.Setup;
 using ZeroCoolVenue.Shared.UI.Features.SitePublishing;
 using ZeroCoolVenue.Shared.UI.Features.Storefront;
@@ -40,6 +41,7 @@ using ZeroCoolVenue.Web.Features.Pipeline;
 using ZeroCoolVenue.Web.Features.Platform;
 using ZeroCoolVenue.Web.Features.PlatformAdmin;
 using ZeroCoolVenue.Web.Features.Portal;
+using ZeroCoolVenue.Web.Features.Reviews;
 using ZeroCoolVenue.Web.Features.Setup;
 using ZeroCoolVenue.Web.Features.SitePublishing;
 using ZeroCoolVenue.Web.Features.Storefront;
@@ -106,6 +108,8 @@ public class Program
             builder.Configuration.GetSection(SaasBillingOptions.SectionName));
         builder.Services.Configure<SelfServeSetupPolicyOptions>(
             builder.Configuration.GetSection(SelfServeSetupPolicyOptions.SectionName));
+        builder.Services.Configure<ReviewPolicyOptions>(
+            builder.Configuration.GetSection(ReviewPolicyOptions.SectionName));
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
@@ -252,6 +256,7 @@ public class Program
         builder.Services.AddScoped<IPlatformLanguageService, PlatformLanguageService>();
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+        builder.Services.AddScoped<IReviewSettingsService, ReviewSettingsService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
@@ -341,6 +346,7 @@ public class Program
         app.MapVenueSelfRegistrationEndpoints();
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
+        app.MapReviewSettingsEndpoints();
         app.MapSetupChecklistEndpoints();
         app.MapSetupGuidedMediaEndpoints();
         app.MapSetupDesignEndpoints();

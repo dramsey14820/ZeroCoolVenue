@@ -25,6 +25,7 @@ public sealed class EventReservation : ITenantEntity
     public int DepositPaidCents { get; set; }
     public DateOnly? BalanceDueDate { get; set; }
     public string? ExternalCalendarEventId { get; set; }
+    public string? BookingLocale { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public Tenant? Tenant { get; set; }

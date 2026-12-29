@@ -783,6 +783,145 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_setup_audit_entries_tenant_created ON setup_audit_entries (tenant_id, created_at_utc);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlPostEventReviewsSchemaStatements =
+    [
+        "ALTER TABLE event_reservations ADD COLUMN IF NOT EXISTS booking_locale character varying(20) NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS venue_review_settings (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            enabled boolean NOT NULL DEFAULT FALSE,
+            request_delay_days integer NOT NULL DEFAULT 2,
+            reminder_enabled boolean NOT NULL DEFAULT TRUE,
+            reminder_delay_days integer NOT NULL DEFAULT 7,
+            token_expiry_days integer NOT NULL DEFAULT 30,
+            auto_publish boolean NOT NULL DEFAULT FALSE,
+            photos_allowed boolean NOT NULL DEFAULT FALSE,
+            hide_when_empty boolean NOT NULL DEFAULT TRUE,
+            show_aggregate_rating boolean NOT NULL DEFAULT TRUE,
+            show_rating_distribution boolean NOT NULL DEFAULT TRUE,
+            updated_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_venue_review_settings_tenant ON venue_review_settings (tenant_id);",
+        """
+        CREATE TABLE IF NOT EXISTS review_requests (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            subject_type character varying(32) NOT NULL DEFAULT 'Venue',
+            subject_id uuid NOT NULL,
+            reservation_id uuid NOT NULL REFERENCES event_reservations(id) ON DELETE CASCADE,
+            customer_email_snapshot character varying(256) NOT NULL,
+            customer_email_hash character varying(64) NOT NULL,
+            locale character varying(20) NOT NULL DEFAULT 'en-US',
+            token_hash character varying(64) NULL,
+            reminder_token_hash character varying(64) NULL,
+            opt_out_token_hash character varying(64) NULL,
+            status character varying(32) NOT NULL DEFAULT 'Created',
+            skip_reason character varying(64) NULL,
+            failure_reason character varying(500) NULL,
+            is_manual_send boolean NOT NULL DEFAULT FALSE,
+            sent_at_utc timestamp with time zone NULL,
+            reminder_sent_at_utc timestamp with time zone NULL,
+            expires_at_utc timestamp with time zone NULL,
+            submitted_at_utc timestamp with time zone NULL,
+            revoked_at_utc timestamp with time zone NULL,
+            created_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_review_requests_tenant_live_reservation ON review_requests (tenant_id, reservation_id) WHERE status IN ('Created', 'Sent', 'Reminded');",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_review_requests_token_hash ON review_requests (token_hash) WHERE token_hash IS NOT NULL;",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_review_requests_reminder_token_hash ON review_requests (reminder_token_hash) WHERE reminder_token_hash IS NOT NULL;",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_review_requests_opt_out_token_hash ON review_requests (opt_out_token_hash) WHERE opt_out_token_hash IS NOT NULL;",
+        "CREATE INDEX IF NOT EXISTS ix_review_requests_tenant_status ON review_requests (tenant_id, status, expires_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS reviews (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            subject_type character varying(32) NOT NULL DEFAULT 'Venue',
+            subject_id uuid NOT NULL,
+            reservation_id uuid NULL REFERENCES event_reservations(id) ON DELETE SET NULL,
+            review_request_id uuid NULL,
+            source character varying(32) NOT NULL DEFAULT 'VerifiedBooking',
+            manual_source_label character varying(40) NULL,
+            manual_permission_attested boolean NOT NULL DEFAULT FALSE,
+            rating integer NULL,
+            review_text character varying(4000) NOT NULL,
+            author_display_name character varying(150) NOT NULL,
+            author_display_mode character varying(32) NOT NULL DEFAULT 'FirstAndLastInitial',
+            author_locale character varying(20) NULL,
+            event_date date NULL,
+            package_name_snapshot character varying(200) NULL,
+            space_label_snapshot character varying(200) NULL,
+            status character varying(32) NOT NULL DEFAULT 'Pending',
+            is_featured boolean NOT NULL DEFAULT FALSE,
+            is_spam_flagged boolean NOT NULL DEFAULT FALSE,
+            spam_signal_summary character varying(500) NULL,
+            internal_rejection_reason character varying(64) NULL,
+            internal_rejection_note character varying(1000) NULL,
+            consented_at_utc timestamp with time zone NULL,
+            submitted_at_utc timestamp with time zone NOT NULL,
+            moderated_by_user_id uuid NULL,
+            moderated_at_utc timestamp with time zone NULL,
+            created_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_reviews_tenant_reservation ON reviews (tenant_id, reservation_id) WHERE reservation_id IS NOT NULL AND status <> 'Withdrawn';",
+        "CREATE INDEX IF NOT EXISTS ix_reviews_tenant_status_featured ON reviews (tenant_id, status, is_featured, submitted_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS review_photos (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            review_id uuid NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+            storage_provider character varying(32) NOT NULL DEFAULT 'LocalDisk',
+            storage_key character varying(500) NOT NULL,
+            thumbnail_storage_key character varying(500) NULL,
+            public_url character varying(1000) NOT NULL,
+            thumbnail_url character varying(1000) NULL,
+            content_type character varying(64) NOT NULL,
+            file_size_bytes bigint NOT NULL,
+            sort_order integer NOT NULL DEFAULT 0,
+            exif_stripped boolean NOT NULL DEFAULT FALSE,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_review_photos_review_sort ON review_photos (tenant_id, review_id, sort_order);",
+        """
+        CREATE TABLE IF NOT EXISTS review_opt_outs (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            email_hash character varying(64) NOT NULL,
+            source character varying(32) NOT NULL DEFAULT 'EmailLink',
+            opted_out_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_review_opt_outs_tenant_email_hash ON review_opt_outs (tenant_id, email_hash);",
+        """
+        CREATE TABLE IF NOT EXISTS review_audit_entries (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            review_id uuid NULL,
+            review_request_id uuid NULL,
+            actor_user_id uuid NULL,
+            actor_role character varying(32) NOT NULL,
+            action character varying(64) NOT NULL,
+            from_status character varying(32) NULL,
+            to_status character varying(32) NULL,
+            reason_code character varying(64) NULL,
+            summary character varying(500) NOT NULL,
+            metadata_json jsonb NOT NULL DEFAULT '{{}}'::jsonb,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_review_audit_entries_tenant_created ON review_audit_entries (tenant_id, created_at_utc);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -892,6 +1031,11 @@ public static partial class DatabaseInitializer
             }
 
             foreach (var statement in NpgsqlSelfServeSetupSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
+
+            foreach (var statement in NpgsqlPostEventReviewsSchemaStatements)
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }

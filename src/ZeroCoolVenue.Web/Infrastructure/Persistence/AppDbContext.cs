@@ -65,6 +65,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<SupportTouch> SupportTouches => Set<SupportTouch>();
     public DbSet<GoLiveReview> GoLiveReviews => Set<GoLiveReview>();
     public DbSet<SetupAuditEntry> SetupAuditEntries => Set<SetupAuditEntry>();
+    public DbSet<VenueReviewSettings> VenueReviewSettings => Set<VenueReviewSettings>();
+    public DbSet<ReviewRequest> ReviewRequests => Set<ReviewRequest>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
+    public DbSet<ReviewOptOut> ReviewOptOuts => Set<ReviewOptOut>();
+    public DbSet<ReviewAuditEntry> ReviewAuditEntries => Set<ReviewAuditEntry>();
 
     private Guid? CurrentTenantId => _tenantContext.TenantId;
 
@@ -507,6 +513,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.TotalContractCents).HasColumnName("total_contract_cents").HasDefaultValue(0);
             entity.Property(e => e.DepositPaidCents).HasColumnName("deposit_paid_cents").HasDefaultValue(0);
             entity.Property(e => e.BalanceDueDate).HasColumnName("balance_due_date");
+            entity.Property(e => e.BookingLocale).HasColumnName("booking_locale").HasMaxLength(20);
             entity.Property(e => e.ExternalCalendarEventId).HasColumnName("external_calendar_event_id").HasMaxLength(200);
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
 
@@ -1547,6 +1554,218 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
 
             entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc }, "ix_setup_audit_entries_tenant_created");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VenueReviewSettings>(entity =>
+        {
+            entity.ToTable("venue_review_settings");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.Enabled).HasColumnName("enabled").HasDefaultValue(false);
+            entity.Property(e => e.RequestDelayDays).HasColumnName("request_delay_days").HasDefaultValue(2);
+            entity.Property(e => e.ReminderEnabled).HasColumnName("reminder_enabled").HasDefaultValue(true);
+            entity.Property(e => e.ReminderDelayDays).HasColumnName("reminder_delay_days").HasDefaultValue(7);
+            entity.Property(e => e.TokenExpiryDays).HasColumnName("token_expiry_days").HasDefaultValue(30);
+            entity.Property(e => e.AutoPublish).HasColumnName("auto_publish").HasDefaultValue(false);
+            entity.Property(e => e.PhotosAllowed).HasColumnName("photos_allowed").HasDefaultValue(false);
+            entity.Property(e => e.HideWhenEmpty).HasColumnName("hide_when_empty").HasDefaultValue(true);
+            entity.Property(e => e.ShowAggregateRating).HasColumnName("show_aggregate_rating").HasDefaultValue(true);
+            entity.Property(e => e.ShowRatingDistribution).HasColumnName("show_rating_distribution").HasDefaultValue(true);
+            entity.Property(e => e.UpdatedByUserId).HasColumnName("updated_by_user_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => e.TenantId, "ux_venue_review_settings_tenant").IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReviewRequest>(entity =>
+        {
+            entity.ToTable("review_requests");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.SubjectType).HasColumnName("subject_type").HasMaxLength(32).HasDefaultValue("Venue").IsRequired();
+            entity.Property(e => e.SubjectId).HasColumnName("subject_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id").IsRequired();
+            entity.Property(e => e.CustomerEmailSnapshot).HasColumnName("customer_email_snapshot").HasMaxLength(256).IsRequired();
+            entity.Property(e => e.CustomerEmailHash).HasColumnName("customer_email_hash").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Locale).HasColumnName("locale").HasMaxLength(20).HasDefaultValue("en-US").IsRequired();
+            entity.Property(e => e.TokenHash).HasColumnName("token_hash").HasMaxLength(64);
+            entity.Property(e => e.ReminderTokenHash).HasColumnName("reminder_token_hash").HasMaxLength(64);
+            entity.Property(e => e.OptOutTokenHash).HasColumnName("opt_out_token_hash").HasMaxLength(64);
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.SkipReason).HasColumnName("skip_reason").HasMaxLength(64);
+            entity.Property(e => e.FailureReason).HasColumnName("failure_reason").HasMaxLength(500);
+            entity.Property(e => e.IsManualSend).HasColumnName("is_manual_send").HasDefaultValue(false);
+            entity.Property(e => e.SentAtUtc).HasColumnName("sent_at_utc");
+            entity.Property(e => e.ReminderSentAtUtc).HasColumnName("reminder_sent_at_utc");
+            entity.Property(e => e.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            entity.Property(e => e.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            entity.Property(e => e.RevokedAtUtc).HasColumnName("revoked_at_utc");
+            entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReservationId }, "ux_review_requests_tenant_live_reservation")
+                .IsUnique()
+                .HasFilter("status IN ('Created', 'Sent', 'Reminded')");
+            entity.HasIndex(e => e.TokenHash, "ux_review_requests_token_hash")
+                .IsUnique()
+                .HasFilter("token_hash IS NOT NULL");
+            entity.HasIndex(e => e.ReminderTokenHash, "ux_review_requests_reminder_token_hash")
+                .IsUnique()
+                .HasFilter("reminder_token_hash IS NOT NULL");
+            entity.HasIndex(e => e.OptOutTokenHash, "ux_review_requests_opt_out_token_hash")
+                .IsUnique()
+                .HasFilter("opt_out_token_hash IS NOT NULL");
+            entity.HasIndex(e => new { e.TenantId, e.Status, e.ExpiresAtUtc }, "ix_review_requests_tenant_status");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany()
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Review>(entity =>
+        {
+            entity.ToTable("reviews");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.SubjectType).HasColumnName("subject_type").HasMaxLength(32).HasDefaultValue("Venue").IsRequired();
+            entity.Property(e => e.SubjectId).HasColumnName("subject_id").IsRequired();
+            entity.Property(e => e.ReservationId).HasColumnName("reservation_id");
+            entity.Property(e => e.ReviewRequestId).HasColumnName("review_request_id");
+            entity.Property(e => e.Source).HasColumnName("source").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.ManualSourceLabel).HasColumnName("manual_source_label").HasMaxLength(40);
+            entity.Property(e => e.ManualPermissionAttested).HasColumnName("manual_permission_attested").HasDefaultValue(false);
+            entity.Property(e => e.Rating).HasColumnName("rating");
+            entity.Property(e => e.ReviewText).HasColumnName("review_text").HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.AuthorDisplayName).HasColumnName("author_display_name").HasMaxLength(150).IsRequired();
+            entity.Property(e => e.AuthorDisplayMode).HasColumnName("author_display_mode").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AuthorLocale).HasColumnName("author_locale").HasMaxLength(20);
+            entity.Property(e => e.EventDate).HasColumnName("event_date");
+            entity.Property(e => e.PackageNameSnapshot).HasColumnName("package_name_snapshot").HasMaxLength(200);
+            entity.Property(e => e.SpaceLabelSnapshot).HasColumnName("space_label_snapshot").HasMaxLength(200);
+            entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.IsFeatured).HasColumnName("is_featured").HasDefaultValue(false);
+            entity.Property(e => e.IsSpamFlagged).HasColumnName("is_spam_flagged").HasDefaultValue(false);
+            entity.Property(e => e.SpamSignalSummary).HasColumnName("spam_signal_summary").HasMaxLength(500);
+            entity.Property(e => e.InternalRejectionReason).HasColumnName("internal_rejection_reason").HasMaxLength(64);
+            entity.Property(e => e.InternalRejectionNote).HasColumnName("internal_rejection_note").HasMaxLength(1000);
+            entity.Property(e => e.ConsentedAtUtc).HasColumnName("consented_at_utc");
+            entity.Property(e => e.SubmittedAtUtc).HasColumnName("submitted_at_utc").IsRequired();
+            entity.Property(e => e.ModeratedByUserId).HasColumnName("moderated_by_user_id");
+            entity.Property(e => e.ModeratedAtUtc).HasColumnName("moderated_at_utc");
+            entity.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(e => e.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReservationId }, "ux_reviews_tenant_reservation")
+                .IsUnique()
+                .HasFilter("reservation_id IS NOT NULL AND status <> 'Withdrawn'");
+            entity.HasIndex(e => new { e.TenantId, e.Status, e.IsFeatured, e.SubmittedAtUtc }, "ix_reviews_tenant_status_featured");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Reservation)
+                .WithMany()
+                .HasForeignKey(e => e.ReservationId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<ReviewPhoto>(entity =>
+        {
+            entity.ToTable("review_photos");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReviewId).HasColumnName("review_id").IsRequired();
+            entity.Property(e => e.StorageProvider).HasColumnName("storage_provider").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.StorageKey).HasColumnName("storage_key").HasMaxLength(500).IsRequired();
+            entity.Property(e => e.ThumbnailStorageKey).HasColumnName("thumbnail_storage_key").HasMaxLength(500);
+            entity.Property(e => e.PublicUrl).HasColumnName("public_url").HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.ThumbnailUrl).HasColumnName("thumbnail_url").HasMaxLength(1000);
+            entity.Property(e => e.ContentType).HasColumnName("content_type").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.FileSizeBytes).HasColumnName("file_size_bytes").IsRequired();
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.ExifStripped).HasColumnName("exif_stripped").HasDefaultValue(false);
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.ReviewId, e.SortOrder }, "ix_review_photos_review_sort");
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Review)
+                .WithMany(r => r.Photos)
+                .HasForeignKey(e => e.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReviewOptOut>(entity =>
+        {
+            entity.ToTable("review_opt_outs");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.EmailHash).HasColumnName("email_hash").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Source).HasColumnName("source").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.OptedOutAtUtc).HasColumnName("opted_out_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.EmailHash }, "ux_review_opt_outs_tenant_email_hash").IsUnique();
+
+            entity.HasOne(e => e.Tenant)
+                .WithMany()
+                .HasForeignKey(e => e.TenantId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReviewAuditEntry>(entity =>
+        {
+            entity.ToTable("review_audit_entries");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(e => e.ReviewId).HasColumnName("review_id");
+            entity.Property(e => e.ReviewRequestId).HasColumnName("review_request_id");
+            entity.Property(e => e.ActorUserId).HasColumnName("actor_user_id");
+            entity.Property(e => e.ActorRole).HasColumnName("actor_role").HasMaxLength(32).IsRequired();
+            entity.Property(e => e.Action).HasColumnName("action").HasMaxLength(64).IsRequired();
+            entity.Property(e => e.FromStatus).HasColumnName("from_status").HasMaxLength(32);
+            entity.Property(e => e.ToStatus).HasColumnName("to_status").HasMaxLength(32);
+            entity.Property(e => e.ReasonCode).HasColumnName("reason_code").HasMaxLength(64);
+            entity.Property(e => e.Summary).HasColumnName("summary").HasMaxLength(500).IsRequired();
+            var metadataProp = entity.Property(e => e.MetadataJson).HasColumnName("metadata_json").IsRequired();
+            if (isNpgsql)
+            {
+                metadataProp.HasColumnType("jsonb");
+            }
+
+            entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(e => new { e.TenantId, e.CreatedAtUtc }, "ix_review_audit_entries_tenant_created");
 
             entity.HasOne(e => e.Tenant)
                 .WithMany()
