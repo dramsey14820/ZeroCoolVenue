@@ -133,6 +133,11 @@ public sealed class LanguageResolutionMiddleware
         }
 
         var trimmed = rawPath.Trim('/');
+        if (trimmed.StartsWith("reviews/", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         return trimmed.Contains('/', StringComparison.Ordinal);
     }
 
@@ -159,6 +164,7 @@ public sealed class LanguageResolutionMiddleware
         || path.StartsWithSegments("/api/tours", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/pipeline", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/api/gallery", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/reviews", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/sitemap.xml", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/robots.txt", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/favicon.ico", StringComparison.OrdinalIgnoreCase)

@@ -170,6 +170,12 @@ public sealed class ReviewPolicyOptions
     // Policy default: captcha provider seam disabled by default.
     public bool CaptchaEnabled { get; set; }
 
+    // Policy default: built-in ASP.NET Core rate limiting on public review endpoints.
+    public bool RateLimitingEnabled { get; set; } = true;
+    public int PublicReadPermitLimitPerMinute { get; set; } = 30;
+    public int PublicSubmitPermitLimitPerMinute { get; set; } = 10;
+    public int PublicTokenPermitLimitPerMinute { get; set; } = 20;
+
     // Policy default: manual testimonials excluded from aggregate rating, count, distribution, and JSON-LD.
     public bool AllowManualTestimonialsInAggregate { get; set; }
 }

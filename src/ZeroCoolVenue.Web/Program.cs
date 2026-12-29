@@ -1,8 +1,11 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
@@ -110,6 +113,119 @@ public class Program
             builder.Configuration.GetSection(SelfServeSetupPolicyOptions.SectionName));
         builder.Services.Configure<ReviewPolicyOptions>(
             builder.Configuration.GetSection(ReviewPolicyOptions.SectionName));
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+            {
+                var path = httpContext.Request.Path;
+                var isReviewSubmitPath = path.StartsWithSegments("/api/reviews/submit", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/reviews/submit", StringComparison.OrdinalIgnoreCase);
+
+                if (!isReviewSubmitPath)
+                {
+                    return RateLimitPartition.GetNoLimiter("non-review");
+                }
+
+                var reviewPolicy = httpContext.RequestServices
+                    .GetRequiredService<IOptions<ReviewPolicyOptions>>()
+                    .Value;
+
+                if (!reviewPolicy.RateLimitingEnabled)
+                {
+                    return RateLimitPartition.GetNoLimiter("reviews-disabled");
+                }
+
+                var rawToken = httpContext.Request.RouteValues.TryGetValue("token", out var tokenVal)
+                    ? tokenVal?.ToString()
+                    : null;
+
+                if (string.IsNullOrWhiteSpace(rawToken))
+                {
+                    var segments = (path.Value ?? string.Empty).Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    if (segments.Length >= 3)
+                    {
+                        rawToken = segments[^1];
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(rawToken))
+                {
+                    return RateLimitPartition.GetNoLimiter("review-no-token");
+                }
+
+                var trimmedToken = rawToken.Trim();
+                if (trimmedToken.Length > 256)
+                {
+                    trimmedToken = trimmedToken[..256];
+                }
+
+                var tokenPartition = $"review-tok:{ReviewTokenUtility.HashToken(trimmedToken)[..16]}";
+                var limit = Math.Max(1, reviewPolicy.PublicTokenPermitLimitPerMinute);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    tokenPartition,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
+            options.AddPolicy(ReviewRateLimitPolicies.PublicRead, httpContext =>
+            {
+                var reviewPolicy = httpContext.RequestServices
+                    .GetRequiredService<IOptions<ReviewPolicyOptions>>()
+                    .Value;
+
+                if (!reviewPolicy.RateLimitingEnabled)
+                {
+                    return RateLimitPartition.GetNoLimiter("review-read-disabled");
+                }
+
+                var ipKey = $"review-read-ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+                var limit = Math.Max(1, reviewPolicy.PublicReadPermitLimitPerMinute);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    ipKey,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
+            options.AddPolicy(ReviewRateLimitPolicies.PublicSubmit, httpContext =>
+            {
+                var reviewPolicy = httpContext.RequestServices
+                    .GetRequiredService<IOptions<ReviewPolicyOptions>>()
+                    .Value;
+
+                if (!reviewPolicy.RateLimitingEnabled)
+                {
+                    return RateLimitPartition.GetNoLimiter("review-submit-disabled");
+                }
+
+                var ipKey = $"review-submit-ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+                var limit = Math.Max(1, reviewPolicy.PublicSubmitPermitLimitPerMinute);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    ipKey,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+        });
 
         var paymentOptions = builder.Configuration
             .GetSection(PaymentOptions.SectionName)
@@ -258,6 +374,8 @@ public class Program
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddScoped<IReviewSettingsService, ReviewSettingsService>();
         builder.Services.AddScoped<IReviewSchedulerService, ReviewSchedulerService>();
+        builder.Services.AddSingleton<IReviewCaptchaVerifier, NoOpReviewCaptchaVerifier>();
+        builder.Services.AddScoped<IReviewSubmissionService, ReviewSubmissionService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
@@ -337,6 +455,7 @@ public class Program
         app.UseAuthentication();
         app.UseMiddleware<AdminVenueContextMiddleware>();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.UseMiddleware<SitePreviewMiddleware>();
         app.UseMiddleware<UnpublishedVenueGuardMiddleware>();
         app.UseAntiforgery();
@@ -349,6 +468,7 @@ public class Program
         app.MapPlatformMultiVenueEndpoints();
         app.MapVenueAdminEndpoints();
         app.MapReviewSettingsEndpoints();
+        app.MapReviewSubmissionEndpoints();
         app.MapSetupChecklistEndpoints();
         app.MapSetupGuidedMediaEndpoints();
         app.MapSetupDesignEndpoints();

@@ -101,6 +101,44 @@ public static class UiStringKeys
     public const string PricingInquireDate = "pricing.inquire_date";
     public const string PricingFindAnotherDate = "pricing.find_another_date";
     public const string PricingNearbyAvailable = "pricing.nearby_available";
+
+    // Post-Event Review Submission Form & Dead-Link States
+    public const string ReviewFormEyebrow = "review.form_eyebrow";
+    public const string ReviewFormHeadingFormat = "review.form_heading";
+    public const string ReviewFormSubtitle = "review.form_subtitle";
+    public const string ReviewFormEventDateLabel = "review.form_event_date";
+    public const string ReviewFormPackageLabel = "review.form_package";
+    public const string ReviewFormSpaceLabel = "review.form_space";
+    public const string ReviewFormRatingLegend = "review.form_rating_legend";
+    public const string ReviewFormRatingStarFormat = "review.form_rating_star";
+    public const string ReviewFormRatingRequiredError = "review.form_rating_required";
+    public const string ReviewFormTextLabel = "review.form_text_label";
+    public const string ReviewFormTextPlaceholder = "review.form_text_placeholder";
+    public const string ReviewFormTextRequiredError = "review.form_text_required";
+    public const string ReviewFormCharactersFormat = "review.form_characters";
+    public const string ReviewFormDisplayNameLegend = "review.form_display_name_legend";
+    public const string ReviewFormDisplayInitialOptionFormat = "review.form_display_initial_option";
+    public const string ReviewFormDisplayFullOptionFormat = "review.form_display_full_option";
+    public const string ReviewFormDisplayAnonymousOption = "review.form_display_anonymous_option";
+    public const string ReviewFormConsentLabel = "review.form_consent_label";
+    public const string ReviewFormConsentRequiredError = "review.form_consent_required";
+    public const string ReviewFormSubmitBtn = "review.form_submit_btn";
+    public const string ReviewFormSubmittingBtn = "review.form_submitting_btn";
+    public const string ReviewFormLoading = "review.form_loading";
+    public const string ReviewFormReturnHome = "review.form_return_home";
+    public const string ReviewSubmittedHeading = "review.submitted_heading";
+    public const string ReviewSubmittedPendingBody = "review.submitted_pending_body";
+    public const string ReviewSubmittedPublishedBody = "review.submitted_published_body";
+    public const string ReviewStateAlreadySubmittedHeading = "review.state_already_submitted_heading";
+    public const string ReviewStateAlreadySubmittedBody = "review.state_already_submitted_body";
+    public const string ReviewStateExpiredHeading = "review.state_expired_heading";
+    public const string ReviewStateExpiredBody = "review.state_expired_body";
+    public const string ReviewStateRevokedHeading = "review.state_revoked_heading";
+    public const string ReviewStateRevokedBody = "review.state_revoked_body";
+    public const string ReviewStateOptedOutHeading = "review.state_opted_out_heading";
+    public const string ReviewStateOptedOutBody = "review.state_opted_out_body";
+    public const string ReviewStateInvalidHeading = "review.state_invalid_heading";
+    public const string ReviewStateInvalidBody = "review.state_invalid_body";
 }
 
 public sealed record UiStringEntryDto(
@@ -140,26 +178,61 @@ public interface IUiStringLocalizer
 
 public static class UiStringServiceProviderExtensions
 {
-    public static string LocalizeUi(this IServiceProvider? serviceProvider, string key)
+    public static string LocalizeUi(this IServiceProvider? serviceProvider, string key, string? cultureCode = null)
     {
         if (serviceProvider?.GetService(typeof(IUiStringLocalizer)) is IUiStringLocalizer localizer)
         {
-            return localizer[key];
+            return string.IsNullOrWhiteSpace(cultureCode)
+                ? localizer[key]
+                : localizer.Get(key, cultureCode);
+        }
+
+        if (!string.IsNullOrWhiteSpace(cultureCode)
+            && UiStringDefaults.TryGetBuiltIn(cultureCode, key, out var builtIn))
+        {
+            return builtIn;
         }
 
         return UiStringDefaults.GetEnglishDefault(key);
     }
 
-    public static string LocalizeUiFormat(this IServiceProvider? serviceProvider, string key, params object[] args)
+    public static string LocalizeUiFormat(this IServiceProvider? serviceProvider, string key, params object[] args) =>
+        LocalizeUiFormatForCulture(serviceProvider, key, cultureCode: null, args);
+
+    public static string LocalizeUiFormatForCulture(
+        this IServiceProvider? serviceProvider,
+        string key,
+        string? cultureCode,
+        params object[] args)
     {
-        if (serviceProvider?.GetService(typeof(IUiStringLocalizer)) is IUiStringLocalizer localizer)
+        var template = serviceProvider.LocalizeUi(key, cultureCode);
+        if (args.Length == 0)
         {
-            return localizer.Format(key, args);
+            return template;
         }
 
-        var template = UiStringDefaults.GetEnglishDefault(key);
-        return args.Length == 0
-            ? template
-            : string.Format(CultureInfo.CurrentCulture, template, args);
+        try
+        {
+            var formatProvider = string.IsNullOrWhiteSpace(cultureCode)
+                ? CultureInfo.CurrentCulture
+                : TryGetCulture(cultureCode);
+            return string.Format(formatProvider, template, args);
+        }
+        catch (FormatException)
+        {
+            return template;
+        }
+    }
+
+    private static CultureInfo TryGetCulture(string cultureCode)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(cultureCode.Trim());
+        }
+        catch (CultureNotFoundException)
+        {
+            return CultureInfo.InvariantCulture;
+        }
     }
 }

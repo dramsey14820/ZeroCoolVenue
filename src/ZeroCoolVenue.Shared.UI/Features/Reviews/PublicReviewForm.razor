@@ -1,0 +1,392 @@
+@page "/reviews/submit/{Token}"
+@page "/{LangPrefix}/reviews/submit/{Token}"
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@inject IReviewSubmissionService SubmissionService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@PageTitleText</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+</HeadContent>
+
+<section class="rev-page"
+         lang="@EffectiveLocale"
+         dir="@EffectiveDirection"
+         data-testid="public-review-page"
+         aria-labelledby="public-review-heading">
+    @if (_isLoading)
+    {
+        <div class="rev-card rev-state" role="status" data-testid="review-state-loading">
+            <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
+            <h1 id="public-review-heading">@Ui(UiStringKeys.ReviewFormLoading)</h1>
+        </div>
+    }
+    else if (_submittedResult is not null)
+    {
+        <div class="rev-card rev-state rev-state--success" role="status" data-testid="review-state-submitted">
+            <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
+            <h1 id="public-review-heading">@Ui(UiStringKeys.ReviewSubmittedHeading)</h1>
+            <p class="rev-body">
+                @(_submittedResult.IsPublishedImmediately
+                    ? Ui(UiStringKeys.ReviewSubmittedPublishedBody)
+                    : Ui(UiStringKeys.ReviewSubmittedPendingBody))
+            </p>
+            <div class="rev-actions">
+                <a class="btn-luxury btn-luxury--outline" href="@HomeHref">@Ui(UiStringKeys.ReviewFormReturnHome)</a>
+            </div>
+        </div>
+    }
+    else if (_formContext is null || !string.Equals(_formContext.State, ReviewTokenLookupStates.Valid, StringComparison.Ordinal))
+    {
+        <div class="rev-card rev-state" data-testid="@DeadLinkTestId">
+            <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
+            <h1 id="public-review-heading">@DeadLinkHeading</h1>
+            <p class="rev-body">@DeadLinkBody</p>
+            <div class="rev-actions">
+                <a class="btn-luxury btn-luxury--outline" href="@HomeHref">@Ui(UiStringKeys.ReviewFormReturnHome)</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <header class="rev-hero">
+            <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
+            <h1 id="public-review-heading">@UiFormat(UiStringKeys.ReviewFormHeadingFormat, _formContext.VenueName)</h1>
+            <p class="rev-subtitle">@Ui(UiStringKeys.ReviewFormSubtitle)</p>
+
+            <dl class="rev-summary" data-testid="review-booking-summary">
+                @if (_formContext.EventDate.HasValue)
+                {
+                    <div class="rev-summary__item">
+                        <dt>@Ui(UiStringKeys.ReviewFormEventDateLabel)</dt>
+                        <dd>@FormatEventDate(_formContext.EventDate.Value)</dd>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_formContext.PackageName))
+                {
+                    <div class="rev-summary__item">
+                        <dt>@Ui(UiStringKeys.ReviewFormPackageLabel)</dt>
+                        <dd>@_formContext.PackageName</dd>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_formContext.SpaceLabel))
+                {
+                    <div class="rev-summary__item">
+                        <dt>@Ui(UiStringKeys.ReviewFormSpaceLabel)</dt>
+                        <dd>@_formContext.SpaceLabel</dd>
+                    </div>
+                }
+            </dl>
+        </header>
+
+        <section class="rev-card">
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <p class="rev-banner rev-banner--error" role="alert" data-testid="review-error-banner">@_errorMessage</p>
+            }
+
+            <form class="rev-form" data-testid="review-submission-form" @onsubmit="HandleSubmitAsync" @onsubmit:preventDefault novalidate>
+                <fieldset class="rev-fieldset" data-testid="review-star-group">
+                    <legend class="rev-legend">@Ui(UiStringKeys.ReviewFormRatingLegend)</legend>
+                    <div class="rev-stars" role="radiogroup" aria-label="@Ui(UiStringKeys.ReviewFormRatingLegend)">
+                        @for (var star = 1; star <= 5; star++)
+                        {
+                            var starValue = star;
+                            <label class="@GetStarClass(starValue)" for="@($"rev-star-{starValue}")">
+                                <input id="@($"rev-star-{starValue}")"
+                                       class="rev-star__radio"
+                                       type="radio"
+                                       name="review-rating"
+                                       value="@starValue"
+                                       checked="@(_rating == starValue)"
+                                       aria-label="@UiFormat(UiStringKeys.ReviewFormRatingStarFormat, starValue)"
+                                       data-testid="@($"review-star-{starValue}")"
+                                       @onchange="() => _rating = starValue" />
+                                <span class="rev-star__glyph" aria-hidden="true">&#9733;</span>
+                                <span class="rev-star__num">@starValue</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+
+                <div class="rev-field">
+                    <label class="rev-label" for="rev-text">@Ui(UiStringKeys.ReviewFormTextLabel)</label>
+                    <textarea id="rev-text"
+                              class="rev-textarea"
+                              rows="5"
+                              maxlength="@_formContext.MaxReviewTextLength"
+                              placeholder="@Ui(UiStringKeys.ReviewFormTextPlaceholder)"
+                              data-testid="review-text-input"
+                              @bind="_reviewText"
+                              @bind:event="oninput"></textarea>
+                    <p class="rev-counter" data-testid="review-char-count">
+                        @UiFormat(UiStringKeys.ReviewFormCharactersFormat, _reviewText.Length, _formContext.MaxReviewTextLength)
+                    </p>
+                </div>
+
+                <fieldset class="rev-fieldset" data-testid="review-display-mode-group">
+                    <legend class="rev-legend">@Ui(UiStringKeys.ReviewFormDisplayNameLegend)</legend>
+                    <div class="rev-radio-stack">
+                        <label class="rev-choice" for="rev-mode-initial">
+                            <input id="rev-mode-initial"
+                                   type="radio"
+                                   name="author-display-mode"
+                                   value="@ReviewDisplayNameModes.FirstAndLastInitial"
+                                   checked="@string.Equals(_authorDisplayMode, ReviewDisplayNameModes.FirstAndLastInitial, StringComparison.Ordinal)"
+                                   data-testid="review-mode-initial"
+                                   @onchange="() => _authorDisplayMode = ReviewDisplayNameModes.FirstAndLastInitial" />
+                            <span>@UiFormat(UiStringKeys.ReviewFormDisplayInitialOptionFormat, _formContext.FirstAndLastInitialPreview ?? "Verified Guest")</span>
+                        </label>
+
+                        <label class="rev-choice" for="rev-mode-full">
+                            <input id="rev-mode-full"
+                                   type="radio"
+                                   name="author-display-mode"
+                                   value="@ReviewDisplayNameModes.FullName"
+                                   checked="@string.Equals(_authorDisplayMode, ReviewDisplayNameModes.FullName, StringComparison.Ordinal)"
+                                   data-testid="review-mode-full"
+                                   @onchange="() => _authorDisplayMode = ReviewDisplayNameModes.FullName" />
+                            <span>@UiFormat(UiStringKeys.ReviewFormDisplayFullOptionFormat, _formContext.FullNamePreview ?? "Verified Guest")</span>
+                        </label>
+
+                        <label class="rev-choice" for="rev-mode-anonymous">
+                            <input id="rev-mode-anonymous"
+                                   type="radio"
+                                   name="author-display-mode"
+                                   value="@ReviewDisplayNameModes.Anonymous"
+                                   checked="@string.Equals(_authorDisplayMode, ReviewDisplayNameModes.Anonymous, StringComparison.Ordinal)"
+                                   data-testid="review-mode-anonymous"
+                                   @onchange="() => _authorDisplayMode = ReviewDisplayNameModes.Anonymous" />
+                            <span>@Ui(UiStringKeys.ReviewFormDisplayAnonymousOption)</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="rev-hp" aria-hidden="true">
+                    <label for="rev-website">Website</label>
+                    <input id="rev-website"
+                           type="text"
+                           name="website"
+                           tabindex="-1"
+                           autocomplete="off"
+                           data-testid="review-honeypot-field"
+                           @bind="_websiteHoneypot" />
+                </div>
+
+                <label class="rev-consent" for="rev-consent">
+                    <input id="rev-consent"
+                           type="checkbox"
+                           data-testid="review-consent-checkbox"
+                           @bind="_consentAccepted" />
+                    <span>@Ui(UiStringKeys.ReviewFormConsentLabel)</span>
+                </label>
+
+                <div class="rev-actions">
+                    <button type="submit"
+                            class="btn-luxury"
+                            disabled="@_isSubmitting"
+                            data-testid="review-submit-btn">
+                        @(_isSubmitting ? Ui(UiStringKeys.ReviewFormSubmittingBtn) : Ui(UiStringKeys.ReviewFormSubmitBtn))
+                    </button>
+                </div>
+            </form>
+        </section>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string? LangPrefix { get; set; }
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private ReviewFormContextResponse? _formContext;
+    private SubmitPublicReviewResponse? _submittedResult;
+    private string? _loadedToken;
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+    private string? _errorMessage;
+
+    private int _rating;
+    private string _reviewText = string.Empty;
+    private string _authorDisplayMode = ReviewDisplayNameModes.FirstAndLastInitial;
+    private bool _consentAccepted;
+    private string _websiteHoneypot = string.Empty;
+
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private string EffectiveLocale
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(LangPrefix)
+                && !string.IsNullOrWhiteSpace(LanguageContext?.CurrentCultureCode))
+            {
+                return LanguageContext.CurrentCultureCode;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_formContext?.Locale))
+            {
+                return _formContext.Locale;
+            }
+
+            return !string.IsNullOrWhiteSpace(LanguageContext?.CurrentCultureCode)
+                ? LanguageContext.CurrentCultureCode
+                : LocalizationDefaults.DefaultCultureCode;
+        }
+    }
+
+    private string EffectiveDirection => LocalizationDirectionHelper.GetDirection(EffectiveLocale);
+
+    private string HomeHref =>
+        LocalizationPathHelper.BuildLocalizedPath("/", LanguageContext?.CurrentUrlPrefix);
+
+    private string PageTitleText =>
+        _formContext is not null && !string.IsNullOrWhiteSpace(_formContext.VenueName)
+            ? $"{Ui(UiStringKeys.ReviewFormEyebrow)} | {_formContext.VenueName}"
+            : Ui(UiStringKeys.ReviewFormEyebrow);
+
+    private string DeadLinkTestId => (_formContext?.State ?? ReviewTokenLookupStates.Invalid) switch
+    {
+        ReviewTokenLookupStates.AlreadySubmitted => "review-state-already-submitted",
+        ReviewTokenLookupStates.Expired => "review-state-expired",
+        ReviewTokenLookupStates.Revoked => "review-state-revoked",
+        ReviewTokenLookupStates.OptedOut => "review-state-opted-out",
+        _ => "review-state-invalid"
+    };
+
+    private string DeadLinkHeading => (_formContext?.State ?? ReviewTokenLookupStates.Invalid) switch
+    {
+        ReviewTokenLookupStates.AlreadySubmitted => Ui(UiStringKeys.ReviewStateAlreadySubmittedHeading),
+        ReviewTokenLookupStates.Expired => Ui(UiStringKeys.ReviewStateExpiredHeading),
+        ReviewTokenLookupStates.Revoked => Ui(UiStringKeys.ReviewStateRevokedHeading),
+        ReviewTokenLookupStates.OptedOut => Ui(UiStringKeys.ReviewStateOptedOutHeading),
+        _ => Ui(UiStringKeys.ReviewStateInvalidHeading)
+    };
+
+    private string DeadLinkBody => (_formContext?.State ?? ReviewTokenLookupStates.Invalid) switch
+    {
+        ReviewTokenLookupStates.AlreadySubmitted => Ui(UiStringKeys.ReviewStateAlreadySubmittedBody),
+        ReviewTokenLookupStates.Expired => Ui(UiStringKeys.ReviewStateExpiredBody),
+        ReviewTokenLookupStates.Revoked => Ui(UiStringKeys.ReviewStateRevokedBody),
+        ReviewTokenLookupStates.OptedOut => Ui(UiStringKeys.ReviewStateOptedOutBody),
+        _ => Ui(UiStringKeys.ReviewStateInvalidBody)
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_loadedToken, Token, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loadedToken = Token;
+        _isLoading = true;
+        _errorMessage = null;
+        _submittedResult = null;
+        _rating = 0;
+        _reviewText = string.Empty;
+        _authorDisplayMode = ReviewDisplayNameModes.FirstAndLastInitial;
+        _consentAccepted = false;
+        _websiteHoneypot = string.Empty;
+
+        var result = await SubmissionService.GetFormByTokenAsync(Token, CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _formContext = result.Value;
+        }
+        else
+        {
+            _formContext = null;
+            _errorMessage = result.ErrorMessage;
+        }
+
+        _isLoading = false;
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        if (_isSubmitting || _formContext is null)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+
+        if (_rating < 1 || _rating > 5)
+        {
+            _errorMessage = Ui(UiStringKeys.ReviewFormRatingRequiredError);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_reviewText))
+        {
+            _errorMessage = Ui(UiStringKeys.ReviewFormTextRequiredError);
+            return;
+        }
+
+        if (!_consentAccepted)
+        {
+            _errorMessage = Ui(UiStringKeys.ReviewFormConsentRequiredError);
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            var submitResult = await SubmissionService.SubmitByTokenAsync(
+                Token,
+                new SubmitPublicReviewRequest(
+                    Rating: _rating,
+                    ReviewText: _reviewText.Trim(),
+                    AuthorDisplayMode: _authorDisplayMode,
+                    ConsentAccepted: _consentAccepted,
+                    AuthorLocale: EffectiveLocale,
+                    WebsiteHoneypot: string.IsNullOrWhiteSpace(_websiteHoneypot) ? null : _websiteHoneypot),
+                remoteIp: null,
+                CancellationToken.None);
+
+            if (submitResult.Succeeded && submitResult.Value is not null)
+            {
+                _submittedResult = submitResult.Value;
+            }
+            else if (submitResult.StatusCode == 409)
+            {
+                _formContext = _formContext with { State = ReviewTokenLookupStates.AlreadySubmitted };
+            }
+            else
+            {
+                _errorMessage = submitResult.ErrorMessage ?? Ui(UiStringKeys.ReviewStateInvalidBody);
+            }
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key, EffectiveLocale);
+
+    private string UiFormat(string key, params object[] args) =>
+        ServiceProvider.LocalizeUiFormatForCulture(key, EffectiveLocale, args);
+
+    private string GetStarClass(int starValue) =>
+        starValue <= _rating ? "rev-star is-selected" : "rev-star";
+
+    private string FormatEventDate(DateOnly date)
+    {
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(EffectiveLocale);
+            return date.ToString("MMMM d, yyyy", culture);
+        }
+        catch (CultureNotFoundException)
+        {
+            return date.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
+        }
+    }
+}
