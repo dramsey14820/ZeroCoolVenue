@@ -9,6 +9,7 @@ using ZeroCoolVenue.Shared.UI.Features.Cms;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.Mobile;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.PackageModeler;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
@@ -258,6 +259,9 @@ public class Program
         builder.Services.AddScoped<ISetupPackagesService, SetupPackagesService>();
         builder.Services.AddScoped<ISetupContractService, SetupContractService>();
         builder.Services.AddScoped<ISetupLanguagesService, SetupLanguagesService>();
+        builder.Services.AddSingleton<ISetupExternalNavigationPolicy, DefaultSetupExternalNavigationPolicy>();
+        builder.Services.AddSingleton<IStripeConnectClient, StripeConnectClient>();
+        builder.Services.AddScoped<ISetupPaymentsService, SetupPaymentsService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -333,6 +337,7 @@ public class Program
         app.MapSetupPackagesEndpoints();
         app.MapSetupContractEndpoints();
         app.MapSetupLanguagesEndpoints();
+        app.MapSetupPaymentsEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

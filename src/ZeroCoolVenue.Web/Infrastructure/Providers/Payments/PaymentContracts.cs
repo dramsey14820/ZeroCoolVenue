@@ -17,6 +17,7 @@ public sealed class PaymentOptions
     public string StripeApiBaseUrl { get; set; } = "https://api.stripe.com/v1/";
     public string? PlatformStripeSecretKey { get; set; }
     public string? PlatformStripeWebhookSecret { get; set; }
+    public string? PlatformStripeConnectWebhookSecret { get; set; }
     public string StubWebhookSecret { get; set; } = "whsec_stub_zerocoolvenue_local";
     public string DefaultCurrency { get; set; } = "usd";
 }

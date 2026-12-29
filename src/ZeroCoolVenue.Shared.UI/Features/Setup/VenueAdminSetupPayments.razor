@@ -1,0 +1,429 @@
+@page "/admin/setup/payments"
+@page "/admin/setup/payments/callback"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupPaymentsService SetupPaymentsService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Setup | Connect Stripe Payments</PageTitle>
+
+<section class="payments-setup-page" aria-labelledby="setup-payments-heading">
+    <header class="payments-setup-header" data-testid="setup-payments-header">
+        <div class="payments-setup-header__intro">
+            <p class="payments-setup-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-payments-heading">Connect Stripe Payments</h1>
+            <p class="payments-setup-subtitle">
+                Connect your venue's own Stripe account through Stripe's secure hosted onboarding so customer deposits and balances flow directly to you.
+            </p>
+        </div>
+        <div class="payments-setup-header__actions">
+            <a class="payments-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup/languages")"
+               data-testid="payments-back-languages">
+                &larr; Site Languages
+            </a>
+            <a class="payments-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="payments-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="payments-setup-banner payments-setup-banner--success" role="status" data-testid="stripe-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="payments-setup-banner payments-setup-banner--error" role="alert" data-testid="stripe-error-banner">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="payments-setup-card">
+            <p class="payments-setup-muted" data-testid="stripe-loading">Loading Stripe connection status...</p>
+        </section>
+    }
+    else if (_status is not null)
+    {
+        <section class="payments-setup-mode-bar @GetModeBarClass(_status)"
+                 aria-label="Stripe environment mode"
+                 data-testid="stripe-mode-warning">
+            <div class="payments-setup-title-row">
+                <strong>Environment Clarity</strong>
+                <span class="payments-setup-pill @GetModePillClass(_status)" data-testid="stripe-env-badge">
+                    @_status.EnvironmentModeLabel
+                </span>
+            </div>
+            <p class="payments-setup-muted">@_status.EnvironmentWarning</p>
+        </section>
+
+        <aside class="payments-setup-disclosure" aria-labelledby="stripe-money-flow-heading" data-testid="stripe-money-flow-card">
+            <p class="payments-setup-eyebrow">Direct Payouts &amp; Zero Commission</p>
+            <h2 id="stripe-money-flow-heading">100% Venue Merchant of Record</h2>
+            <p class="payments-setup-muted">@_status.MoneyFlowDisclosure</p>
+        </aside>
+
+        @if (!_status.CanManageConnection)
+        {
+            <p class="payments-setup-owner-notice" data-testid="stripe-owner-only-notice">
+                Only a Venue Owner can connect, refresh, or disconnect your venue's Stripe account. You can review the current connection readiness below.
+            </p>
+        }
+
+        <article class="payments-setup-card" aria-labelledby="stripe-status-heading" data-testid="stripe-status-card">
+            <div class="payments-setup-card__header">
+                <div class="payments-setup-title-row">
+                    <h2 id="stripe-status-heading">Stripe Account Readiness</h2>
+                    <span class="payments-setup-pill @GetStatePillClass(_status)" data-testid="stripe-state-badge">
+                        @GetStateLabel(_status)
+                    </span>
+                </div>
+                <p class="payments-setup-muted">@_status.StatusGuidance</p>
+            </div>
+
+            <div class="payments-setup-metrics" data-testid="stripe-capabilities-grid">
+                <div class="payments-setup-metric">
+                    <span class="payments-setup-metric__label">Connected Account</span>
+                    <strong data-testid="stripe-account-id">@(string.IsNullOrWhiteSpace(_status.StripeAccountId) ? "Not connected" : _status.StripeAccountId)</strong>
+                </div>
+                <div class="payments-setup-metric">
+                    <span class="payments-setup-metric__label">Accepts Charges</span>
+                    <strong data-testid="stripe-charges-enabled">@(_status.ChargesEnabled ? "Enabled" : "Not enabled")</strong>
+                </div>
+                <div class="payments-setup-metric">
+                    <span class="payments-setup-metric__label">Bank Payouts</span>
+                    <strong data-testid="stripe-payouts-enabled">@(_status.PayoutsEnabled ? "Enabled" : "Pending")</strong>
+                </div>
+                <div class="payments-setup-metric">
+                    <span class="payments-setup-metric__label">Go-Live Status</span>
+                    <strong data-testid="stripe-golive-gate">@(_status.BlocksGoLive ? "Required before go-live" : "Ready for go-live")</strong>
+                </div>
+            </div>
+
+            @if (_status.RequirementsDue.Count > 0)
+            {
+                <section class="payments-setup-requirements" aria-labelledby="stripe-requirements-heading" data-testid="stripe-requirements-list">
+                    <h3 id="stripe-requirements-heading">Items Stripe Still Needs (@_status.RequirementsDue.Count)</h3>
+                    <ul class="payments-setup-req-items">
+                        @foreach (var requirement in _status.RequirementsDue)
+                        {
+                            <li>@requirement</li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (_status.LastRefreshedAtUtc.HasValue)
+            {
+                <p class="payments-setup-hint">
+                    Last checked: @_status.LastRefreshedAtUtc.Value.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                    @if (_status.ConnectedAtUtc.HasValue && string.Equals(_status.State, StripeConnectionStates.Connected, StringComparison.Ordinal))
+                    {
+                        <span> &middot; Connected @_status.ConnectedAtUtc.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                    }
+                </p>
+            }
+
+            @if (_status.CanManageConnection)
+            {
+                <div class="payments-setup-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_isBusy"
+                            data-testid="stripe-connect-btn"
+                            @onclick="HandleStartConnectAsync">
+                        @GetConnectButtonLabel(_status)
+                    </button>
+
+                    @if (!string.IsNullOrWhiteSpace(_status.StripeAccountId))
+                    {
+                        <button type="button"
+                                class="payments-setup-btn-secondary"
+                                disabled="@_isBusy"
+                                data-testid="stripe-refresh-btn"
+                                @onclick="HandleRefreshStatusAsync">
+                            Refresh Live Status
+                        </button>
+
+                        <button type="button"
+                                class="payments-setup-btn-danger"
+                                disabled="@_isBusy"
+                                data-testid="stripe-disconnect-btn"
+                                @onclick="ToggleDisconnectConfirm">
+                            Disconnect Stripe Account
+                        </button>
+                    }
+                </div>
+
+                @if (_showDisconnectConfirm && !string.IsNullOrWhiteSpace(_status.StripeAccountId))
+                {
+                    <div class="payments-setup-disconnect-box" data-testid="stripe-disconnect-confirm-box">
+                        <p class="payments-setup-muted">
+                            Disconnecting immediately pauses customer payments and re-blocks go-live until a Stripe account is reconnected. Your existing Stripe account and payout history stay safe in Stripe.
+                        </p>
+                        <div class="payments-setup-field">
+                            <label for="stripe-disconnect-reason">Optional reason (recorded in setup audit log)</label>
+                            <input id="stripe-disconnect-reason"
+                                   type="text"
+                                   class="payments-setup-input"
+                                   maxlength="400"
+                                   placeholder="e.g. Switching to new business entity Stripe account"
+                                   @bind="_disconnectReason" />
+                        </div>
+                        <div class="payments-setup-actions">
+                            <button type="button"
+                                    class="payments-setup-btn-danger"
+                                    disabled="@_isBusy"
+                                    data-testid="stripe-disconnect-confirm-btn"
+                                    @onclick="HandleConfirmDisconnectAsync">
+                                Confirm Disconnect
+                            </button>
+                            <button type="button"
+                                    class="payments-setup-btn-secondary"
+                                    disabled="@_isBusy"
+                                    @onclick="CancelDisconnectConfirm">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                }
+            }
+        </article>
+
+        <footer class="payments-setup-footer">
+            <a class="payments-setup-link-btn"
+               href="@BuildAdminHref("/admin/payments")"
+               data-testid="payments-history-link">
+                View Payment History
+            </a>
+            <a class="payments-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="payments-finish-checklist">
+                Return to Setup Checklist
+            </a>
+        </footer>
+    }
+</section>
+
+@code {
+    private SetupStripeStatusDto? _status;
+    private bool _loading = true;
+    private bool _isBusy;
+    private bool _showDisconnectConfirm;
+    private string? _disconnectReason;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : _status?.VenueSlug;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAndMaybeSyncCallbackAsync();
+    }
+
+    private async Task LoadAndMaybeSyncCallbackAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        var result = await SetupPaymentsService.GetStatusAsync(CancellationToken.None);
+        if (!result.Succeeded || result.Value is null)
+        {
+            _errorMessage = result.ErrorMessage ?? "Unable to load Stripe payment connection status.";
+            _loading = false;
+            return;
+        }
+
+        _status = result.Value;
+
+        if (IsCallbackRoute() && _status.CanManageConnection && !string.IsNullOrWhiteSpace(_status.StripeAccountId))
+        {
+            var syncResult = await SetupPaymentsService.SyncStatusAsync(fromCallback: true, CancellationToken.None);
+            if (syncResult.Succeeded && syncResult.Value is not null)
+            {
+                _status = syncResult.Value;
+                _statusMessage = _status.ChargesEnabled
+                    ? "Stripe account connected and verified for customer payments."
+                    : "Returned from Stripe. Check any remaining verification requirements below.";
+            }
+            else
+            {
+                _errorMessage = syncResult.ErrorMessage ?? "Returned from Stripe, but live status sync failed. Try Refresh Live Status.";
+            }
+        }
+
+        _loading = false;
+    }
+
+    private async Task HandleStartConnectAsync()
+    {
+        if (_status is null || !_status.CanManageConnection || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var currentBase = new Uri(NavigationManager.BaseUri, UriKind.Absolute)
+                .GetLeftPart(UriPartial.Authority);
+
+            var result = await SetupPaymentsService.StartOrContinueConnectAsync(
+                new StartStripeConnectRequest(ReturnBaseUrl: currentBase),
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to start Stripe Connect onboarding.";
+                return;
+            }
+
+            NavigationManager.NavigateTo(result.Value.OnboardingUrl, forceLoad: true);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleRefreshStatusAsync()
+    {
+        if (_status is null || !_status.CanManageConnection || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SetupPaymentsService.SyncStatusAsync(fromCallback: false, CancellationToken.None);
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to refresh Stripe account status.";
+                return;
+            }
+
+            _status = result.Value;
+            _statusMessage = _status.ChargesEnabled
+                ? "Stripe status refreshed—your account is ready to accept charges."
+                : "Stripe status refreshed. Complete any remaining verification items in Stripe.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void ToggleDisconnectConfirm()
+    {
+        _showDisconnectConfirm = !_showDisconnectConfirm;
+        _statusMessage = null;
+        _errorMessage = null;
+    }
+
+    private void CancelDisconnectConfirm()
+    {
+        _showDisconnectConfirm = false;
+        _disconnectReason = null;
+    }
+
+    private async Task HandleConfirmDisconnectAsync()
+    {
+        if (_status is null || !_status.CanManageConnection || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var result = await SetupPaymentsService.DisconnectAsync(
+                new DisconnectStripeRequest(_disconnectReason),
+                CancellationToken.None);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to disconnect Stripe account.";
+                return;
+            }
+
+            _status = result.Value;
+            _showDisconnectConfirm = false;
+            _disconnectReason = null;
+            _statusMessage = "Stripe account disconnected. Reconnect a Stripe account before going live.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private bool IsCallbackRoute()
+    {
+        if (!Uri.TryCreate(NavigationManager.Uri, UriKind.Absolute, out var currentUri))
+        {
+            return false;
+        }
+
+        return string.Equals(
+            currentUri.AbsolutePath.TrimEnd('/'),
+            SetupPaymentsCopy.CallbackPath,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+
+    private static string GetConnectButtonLabel(SetupStripeStatusDto status) =>
+        status.State switch
+        {
+            StripeConnectionStates.Connected when status.ChargesEnabled => "Manage Stripe Onboarding Details",
+            StripeConnectionStates.Incomplete or StripeConnectionStates.ActionNeeded => "Continue Stripe Setup",
+            _ => "Connect with Stripe"
+        };
+
+    private static string GetStateLabel(SetupStripeStatusDto status) =>
+        status.State switch
+        {
+            StripeConnectionStates.Connected when status.ChargesEnabled => "Connected",
+            StripeConnectionStates.ActionNeeded => "Action Needed",
+            StripeConnectionStates.Incomplete => "Onboarding Incomplete",
+            StripeConnectionStates.Disconnected => "Disconnected",
+            _ => "Not Connected"
+        };
+
+    private static string GetStatePillClass(SetupStripeStatusDto status) =>
+        status.State switch
+        {
+            StripeConnectionStates.Connected when status.ChargesEnabled => "payments-setup-pill--complete",
+            StripeConnectionStates.ActionNeeded => "payments-setup-pill--danger",
+            StripeConnectionStates.Incomplete => "payments-setup-pill--warning",
+            _ => "payments-setup-pill--neutral"
+        };
+
+    private static string GetModePillClass(SetupStripeStatusDto status) =>
+        status.IsLiveMode ? "payments-setup-pill--complete" : "payments-setup-pill--warning";
+
+    private static string GetModeBarClass(SetupStripeStatusDto status) =>
+        status.IsLiveMode ? "payments-setup-mode-bar--live" : "payments-setup-mode-bar--test";
+}

@@ -171,7 +171,7 @@ public static class SetupStepCatalog
             SetupStepKeys.Payments,
             "Connect Stripe Payments",
             "Connect your venue's Stripe account so 100% of customer deposits go directly to you.",
-            "/admin/payments",
+            "/admin/setup/payments",
             "Connect Stripe",
             IsOwnerOnlyCommit: true),
         [SetupStepKeys.ReviewGoLive] = new(

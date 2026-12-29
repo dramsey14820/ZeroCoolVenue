@@ -1,3 +1,5 @@
+using ZeroCoolVenue.Shared.UI.Features.Setup;
+
 namespace ZeroCoolVenue.Shared.UI.Features.Mobile;
 
 public enum WebViewNavigationDecision
@@ -5,6 +7,27 @@ public enum WebViewNavigationDecision
     AllowInWebView,
     OpenExternally,
     Block
+}
+
+public interface ISetupExternalNavigationPolicy
+{
+    WebViewNavigationDecision EvaluateExternalSetupUri(Uri? targetUri, Uri baseVenueUri);
+
+    bool IsStripeConnectCallbackUri(Uri? targetUri, Uri baseVenueUri);
+
+    string BuildReturnUrl(Uri baseVenueUri, string relativeCallbackPath, string? activeVenueSlug = null);
+}
+
+public sealed class DefaultSetupExternalNavigationPolicy : ISetupExternalNavigationPolicy
+{
+    public WebViewNavigationDecision EvaluateExternalSetupUri(Uri? targetUri, Uri baseVenueUri) =>
+        VenueWebViewPolicy.EvaluateNavigation(targetUri, baseVenueUri);
+
+    public bool IsStripeConnectCallbackUri(Uri? targetUri, Uri baseVenueUri) =>
+        VenueWebViewPolicy.IsStripeConnectCallbackUri(targetUri, baseVenueUri);
+
+    public string BuildReturnUrl(Uri baseVenueUri, string relativeCallbackPath, string? activeVenueSlug = null) =>
+        VenueWebViewPolicy.BuildSetupReturnUrl(baseVenueUri, relativeCallbackPath, activeVenueSlug);
 }
 
 public static class VenueWebViewPolicy
@@ -66,6 +89,45 @@ public static class VenueWebViewPolicy
         }
 
         return WebViewNavigationDecision.Block;
+    }
+
+    public static bool IsStripeConnectCallbackUri(Uri? targetUri, Uri baseVenueUri)
+    {
+        ArgumentNullException.ThrowIfNull(baseVenueUri);
+
+        if (EvaluateNavigation(targetUri, baseVenueUri) != WebViewNavigationDecision.AllowInWebView
+            || targetUri is null)
+        {
+            return false;
+        }
+
+        var normalizedPath = targetUri.AbsolutePath.TrimEnd('/');
+        return string.Equals(normalizedPath, SetupPaymentsCopy.CallbackPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string BuildSetupReturnUrl(Uri baseVenueUri, string relativeCallbackPath, string? activeVenueSlug = null)
+    {
+        ArgumentNullException.ThrowIfNull(baseVenueUri);
+
+        var safePath = string.IsNullOrWhiteSpace(relativeCallbackPath)
+            ? SetupPaymentsCopy.CallbackPath
+            : relativeCallbackPath.Trim();
+        if (!safePath.StartsWith('/'))
+        {
+            safePath = "/" + safePath;
+        }
+
+        var origin = baseVenueUri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+        var url = $"{origin}{safePath}";
+
+        if (!string.IsNullOrWhiteSpace(activeVenueSlug))
+        {
+            var encodedSlug = Uri.EscapeDataString(activeVenueSlug.Trim());
+            var separator = url.Contains('?', StringComparison.Ordinal) ? "&" : "?";
+            url = $"{url}{separator}venue={encodedSlug}";
+        }
+
+        return url;
     }
 
     private static bool IsAllowedBaseUri(Uri uri)
