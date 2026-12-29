@@ -5,7 +5,9 @@ public static class ReservationStatuses
     public const string PendingDeposit = "PendingDeposit";
     public const string DateHeld = "DateHeld";
     public const string Contracted = "Contracted";
+    public const string Completed = "Completed";
     public const string Cancelled = "Cancelled";
+    public const string NoShow = "NoShow";
 }
 
 public static class DateUnavailableReasons

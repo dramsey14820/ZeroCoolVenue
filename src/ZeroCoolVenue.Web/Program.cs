@@ -257,6 +257,7 @@ public class Program
         builder.Services.AddScoped<IDomainVerificationService, DomainVerificationService>();
         builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
         builder.Services.AddScoped<IReviewSettingsService, ReviewSettingsService>();
+        builder.Services.AddScoped<IReviewSchedulerService, ReviewSchedulerService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
@@ -317,6 +318,7 @@ public class Program
         builder.Services.AddHostedService<VendorHoldExpiryBackgroundService>();
         builder.Services.AddHostedService<VendorDocumentReminderBackgroundService>();
         builder.Services.AddHostedService<SetupStallReminderBackgroundService>();
+        builder.Services.AddHostedService<ReviewSchedulerBackgroundService>();
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();

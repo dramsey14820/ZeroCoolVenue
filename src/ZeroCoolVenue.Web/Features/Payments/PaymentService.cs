@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
@@ -58,6 +59,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly IVenueRequirementRuleService? _requirementRuleService;
     private readonly IVenueMembershipService? _membershipService;
     private readonly IVendorAvailabilityService? _vendorAvailabilityService;
+    private readonly ILanguageContext? _languageContext;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -76,7 +78,8 @@ public sealed partial class PaymentService : IPaymentService
         IVendorBookingRequestService? vendorBookingRequestService = null,
         IVenueRequirementRuleService? requirementRuleService = null,
         IVenueMembershipService? membershipService = null,
-        IVendorAvailabilityService? vendorAvailabilityService = null)
+        IVendorAvailabilityService? vendorAvailabilityService = null,
+        ILanguageContext? languageContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -99,6 +102,7 @@ public sealed partial class PaymentService : IPaymentService
         _requirementRuleService = requirementRuleService;
         _membershipService = membershipService;
         _vendorAvailabilityService = vendorAvailabilityService;
+        _languageContext = languageContext;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -671,6 +675,7 @@ public sealed partial class PaymentService : IPaymentService
                     RuleAcknowledgmentsJson = ruleAcknowledgmentsJson,
                     TotalContractCents = amountCents,
                     DepositPaidCents = 0,
+                    BookingLocale = NormalizeOptional(_languageContext?.CurrentCultureCode, 20),
                     CreatedAtUtc = nowUtc,
                     Lead = lead
                 };

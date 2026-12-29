@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
 using ZeroCoolVenue.Web.Features.Tours;
@@ -42,7 +43,9 @@ public sealed class PipelineService : IPipelineService
         ReservationStatuses.PendingDeposit,
         ReservationStatuses.DateHeld,
         ReservationStatuses.Contracted,
-        ReservationStatuses.Cancelled
+        ReservationStatuses.Completed,
+        ReservationStatuses.Cancelled,
+        ReservationStatuses.NoShow
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
@@ -50,13 +53,15 @@ public sealed class PipelineService : IPipelineService
     private readonly ICurrentUserService _currentUserService;
     private readonly ICalendarSyncService _calendarSyncService;
     private readonly TimeProvider _timeProvider;
+    private readonly ILanguageContext? _languageContext;
 
     public PipelineService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUserService,
         ICalendarSyncService calendarSyncService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILanguageContext? languageContext = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -69,6 +74,7 @@ public sealed class PipelineService : IPipelineService
         _currentUserService = currentUserService;
         _calendarSyncService = calendarSyncService;
         _timeProvider = timeProvider;
+        _languageContext = languageContext;
     }
 
     public async Task<PipelineResult<DateAvailabilityResponse>> CheckDateAvailabilityAsync(
@@ -391,7 +397,7 @@ public sealed class PipelineService : IPipelineService
         {
             return PipelineResult.Fail<AdminReservationResponse>(
                 StatusCodes.Status400BadRequest,
-                "Status must be PendingDeposit, DateHeld, Contracted, or Cancelled.");
+                "Status must be PendingDeposit, DateHeld, Contracted, Completed, Cancelled, or NoShow.");
         }
 
         if (request.TotalContractCents < 0 || request.DepositPaidCents < 0)
@@ -468,6 +474,7 @@ public sealed class PipelineService : IPipelineService
             TotalContractCents = request.TotalContractCents,
             DepositPaidCents = request.DepositPaidCents,
             BalanceDueDate = balanceDueDate,
+            BookingLocale = NormalizeOptional(_languageContext?.CurrentCultureCode, 20),
             CreatedAtUtc = _timeProvider.GetUtcNow(),
             Lead = lead
         };
@@ -514,7 +521,7 @@ public sealed class PipelineService : IPipelineService
         {
             return PipelineResult.Fail<AdminReservationResponse>(
                 StatusCodes.Status400BadRequest,
-                "Status must be PendingDeposit, DateHeld, Contracted, or Cancelled.");
+                "Status must be PendingDeposit, DateHeld, Contracted, Completed, Cancelled, or NoShow.");
         }
 
         var reservation = await dbContext.EventReservations
