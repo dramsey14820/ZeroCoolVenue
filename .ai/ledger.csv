@@ -625,3 +625,12 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T17:45:11,slice-108,Review2,gemma4:e4b,6957,2,73.4,slice:UI
 2026-12-28T17:46:11,slice-108,Review,qwen3:8b,9787,89,53.4,slice:UI
 2026-12-28T17:47:17,slice-108,Review,qwen3:8b,11877,318,59.8,slice:UI
+
+2026-12-28T17:55:00,slice-109,Stage2,DEGRADED:claude-opus-5.5>gemini-neon-medium,0,0,0,user-override:gemini-neon-medium-for-ui-low-risk-spec
+2026-12-28T18:01:01,slice-109,Tests,qwen2.5-coder:7b,3521,3072,104.8,slice:UI
+2026-12-28T18:02:00,slice-109,Tests,gemini-neon-medium,0,0,0,manual-fix:local-7b-hallucinated-types-aligned-sqlite-and-bunit-tests
+2026-12-28T18:02:01,slice-109,Implement,DEGRADED:claude-sonnet-5.5>gemini-neon-medium,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-neon-medium
+2026-12-28T18:08:36,slice-109,Review,qwen3:8b,11193,1024,78.5,slice:UI
+2026-12-28T18:09:57,slice-109,Review2,gemma4:e4b,12666,2,74.5,slice:UI
+2026-12-28T18:11:24,slice-109,Review,qwen3:8b,9617,241,56.9,slice:UI
+2026-12-28T18:12:45,slice-109,Review2,gemma4:e4b,11012,2,74.4,slice:UI

@@ -108,7 +108,7 @@ public static class SetupStepCatalog
             SetupStepKeys.StartingDesign,
             "Starting Design & Colors",
             "Pick your brand colors and typography or start cleanly from the default theme.",
-            "/admin/design",
+            "/admin/setup/design",
             "Customize Design",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.PhotosHero] = new(

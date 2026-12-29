@@ -1,0 +1,407 @@
+@page "/admin/setup/design"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Theming
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupDesignService SetupDesignService
+
+<PageTitle>Setup | Starting Design</PageTitle>
+
+<section class="design-page" aria-labelledby="setup-design-heading">
+    <header class="design-header" data-testid="setup-design-header">
+        <div class="design-header__intro">
+            <p class="design-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-design-heading">Starting Design &amp; Brand Style</h1>
+            <p class="design-subtitle">
+                Start cleanly from the default theme or pick a starter preset when available, then tune your venue's brand colors and curated font pairings.
+            </p>
+        </div>
+        <div class="design-header__actions">
+            <a class="design-link-btn" href="/admin/setup" data-testid="setup-design-back-link">Back to Checklist</a>
+            <a class="design-link-btn" href="/admin/design" data-testid="setup-design-studio-link">Full Design Studio</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="design-banner design-banner--success" role="status" data-testid="setup-design-status">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="design-banner design-banner--error" role="alert" data-testid="setup-design-error">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <p class="design-muted" data-testid="setup-design-loading">Loading starting design settings...</p>
+    }
+    else if (_overview is not null)
+    {
+        @if (!_overview.CanEdit)
+        {
+            <p class="design-readonly-notice" data-testid="setup-design-readonly-notice">
+                You have read-only access to this venue. Ask a venue owner or manager to update design settings.
+            </p>
+        }
+
+        <div class="design-status-row" data-testid="setup-design-completion">
+            <span class="design-pill @(_overview.IsDesignComplete ? "design-pill--complete" : "design-pill--progress")">
+                @(_overview.IsDesignComplete ? "Complete" : "Not Started")
+            </span>
+            @if (!string.IsNullOrWhiteSpace(_overview.SelectedPresetKey))
+            {
+                <span class="design-muted">Active preset: @_overview.SelectedPresetKey</span>
+            }
+            else if (_overview.BlankStartConfirmed)
+            {
+                <span class="design-muted">Clean blank start confirmed.</span>
+            }
+            else if (_overview.IsDesignComplete)
+            {
+                <span class="design-muted">Brand colors and fonts configured.</span>
+            }
+        </div>
+
+        <article class="design-card" aria-labelledby="presets-heading" data-testid="setup-presets-card">
+            <div class="design-card__header">
+                <h2 id="presets-heading">Starter Presets</h2>
+                <p class="design-muted">Full-site starter layouts designed specifically for wedding and event venues.</p>
+            </div>
+
+            @if (!_overview.PresetCatalog.IsAvailable || _overview.PresetCatalog.Presets.Count == 0)
+            {
+                <div class="design-unavailable-box" data-testid="setup-presets-unavailable">
+                    <p class="design-unavailable-box__title">Starter preset gallery coming soon</p>
+                    <p class="design-muted">
+                        @(_overview.PresetCatalog.UnavailableReason ?? "Starter preset gallery is not available yet. Start cleanly with the default theme and customize your brand colors below.")
+                    </p>
+                    <div class="design-actions">
+                        <button type="button"
+                                class="design-btn-primary"
+                                disabled="@(!_overview.CanEdit || _busy)"
+                                data-testid="confirm-blank-start-btn"
+                                @onclick="ConfirmBlankStartAsync">
+                            @(_overview.BlankStartConfirmed ? "Blank Start Confirmed" : "Confirm Clean Blank Start")
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="preset-grid" data-testid="setup-presets-grid">
+                    @foreach (var preset in _overview.PresetCatalog.Presets)
+                    {
+                        var isSelected = string.Equals(_overview.SelectedPresetKey, preset.Key, StringComparison.OrdinalIgnoreCase);
+                        <section class="preset-card @(isSelected ? "preset-card--selected" : string.Empty)"
+                                 data-testid="preset-card-@preset.Key">
+                            <div class="preset-card__meta">
+                                <span class="design-pill design-pill--progress">@preset.Category</span>
+                                @if (isSelected)
+                                {
+                                    <span class="design-pill design-pill--complete">Active</span>
+                                }
+                            </div>
+                            <h3>@preset.Name</h3>
+                            <p class="design-muted">@preset.Description</p>
+                            <p class="design-hint">
+                                Palette: @preset.PrimaryColor · @preset.SecondaryColor · @preset.AccentColor
+                            </p>
+                            <div class="design-actions">
+                                <button type="button"
+                                        class="design-btn-primary"
+                                        disabled="@(!_overview.CanEdit || _busy)"
+                                        data-testid="apply-preset-btn-@preset.Key"
+                                        @onclick="() => ApplyPresetAsync(preset.Key)">
+                                    @(isSelected ? "Re-apply Preset" : "Apply Preset")
+                                </button>
+                            </div>
+                        </section>
+                    }
+                </div>
+
+                <div class="design-actions">
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="confirm-blank-start-btn"
+                            @onclick="ConfirmBlankStartAsync">
+                        Or Confirm Clean Blank Start
+                    </button>
+                </div>
+            }
+        </article>
+
+        <article class="design-card" aria-labelledby="brand-style-heading" data-testid="setup-brand-style-card">
+            <div class="design-card__header">
+                <h2 id="brand-style-heading">Quick Brand Colors &amp; Fonts</h2>
+                <p class="design-muted">
+                    Choose your primary, background, and accent colors along with curated Google Font pairings. No custom CSS required.
+                </p>
+            </div>
+
+            <div class="design-grid">
+                <div class="design-field">
+                    <label for="setup-primary-color">Primary Brand Color</label>
+                    <input id="setup-primary-color"
+                           class="design-input"
+                           type="text"
+                           maxlength="7"
+                           disabled="@(!_overview.CanEdit || _busy)"
+                           data-testid="setup-primary-color-input"
+                           @bind="_primaryColor" />
+                    <span class="design-hint">6-digit hex (e.g. #4f5f4d) used for headings and primary buttons.</span>
+                </div>
+
+                <div class="design-field">
+                    <label for="setup-secondary-color">Page Background Color</label>
+                    <input id="setup-secondary-color"
+                           class="design-input"
+                           type="text"
+                           maxlength="7"
+                           disabled="@(!_overview.CanEdit || _busy)"
+                           data-testid="setup-secondary-color-input"
+                           @bind="_secondaryColor" />
+                    <span class="design-hint">6-digit hex (e.g. #f7f4ef) used for main page canvas.</span>
+                </div>
+
+                <div class="design-field">
+                    <label for="setup-accent-color">Accent Color</label>
+                    <input id="setup-accent-color"
+                           class="design-input"
+                           type="text"
+                           maxlength="7"
+                           disabled="@(!_overview.CanEdit || _busy)"
+                           data-testid="setup-accent-color-input"
+                           @bind="_accentColor" />
+                    <span class="design-hint">6-digit hex (e.g. #c5a365) used for subtle highlights and borders.</span>
+                </div>
+
+                <div class="design-field">
+                    <label for="setup-button-shape">Button Shape</label>
+                    <select id="setup-button-shape"
+                            class="design-select"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="setup-button-shape-select"
+                            @bind="_buttonShape">
+                        <option value="@ButtonShapes.Pill">Pill (Soft Rounded)</option>
+                        <option value="@ButtonShapes.Rounded">Rounded Rectangle</option>
+                        <option value="@ButtonShapes.Square">Crisp Square</option>
+                    </select>
+                </div>
+
+                <div class="design-field">
+                    <label for="setup-heading-font">Heading Font</label>
+                    <select id="setup-heading-font"
+                            class="design-select"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="setup-heading-font-select"
+                            @bind="_headingFont">
+                        @foreach (var font in FontCatalog.All)
+                        {
+                            <option value="@font.CssValue">@font.Label (@font.Category)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="design-field">
+                    <label for="setup-body-font">Body Font</label>
+                    <select id="setup-body-font"
+                            class="design-select"
+                            disabled="@(!_overview.CanEdit || _busy)"
+                            data-testid="setup-body-font-select"
+                            @bind="_bodyFont">
+                        @foreach (var font in FontCatalog.All)
+                        {
+                            <option value="@font.CssValue">@font.Label (@font.Category)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="design-actions">
+                <button type="button"
+                        class="design-btn-primary"
+                        disabled="@(!_overview.CanEdit || _busy)"
+                        data-testid="save-brand-style-btn"
+                        @onclick="SaveBrandStyleAsync">
+                    Save Brand Style
+                </button>
+            </div>
+        </article>
+
+        <article class="design-card" aria-labelledby="placeholder-summary-heading" data-testid="placeholder-summary">
+            <div class="design-card__header">
+                <h2 id="placeholder-summary-heading">Placeholder &amp; Sample Content Check</h2>
+                <p class="design-muted">
+                    Track any remaining sample photos, draft packages, or placeholder add-ons before requesting go-live.
+                </p>
+            </div>
+
+            @if (_overview.Placeholders.TotalPlaceholderCount == 0)
+            {
+                <p class="design-banner design-banner--success" data-testid="placeholder-summary-clean">
+                    No unconfirmed sample or draft placeholders remaining.
+                </p>
+            }
+            else
+            {
+                <div class="placeholder-stats">
+                    <div class="placeholder-stat">
+                        <span class="placeholder-stat__value">@_overview.Placeholders.UnconfirmedSamplePhotoCount</span>
+                        <span class="placeholder-stat__label">Unconfirmed Sample Photos</span>
+                    </div>
+                    <div class="placeholder-stat">
+                        <span class="placeholder-stat__value">@_overview.Placeholders.SampleOrDraftPackageCount</span>
+                        <span class="placeholder-stat__label">Sample / Draft Packages</span>
+                    </div>
+                    <div class="placeholder-stat">
+                        <span class="placeholder-stat__value">@_overview.Placeholders.SampleOrDraftAddOnCount</span>
+                        <span class="placeholder-stat__label">Sample / Draft Add-Ons</span>
+                    </div>
+                </div>
+
+                <ul class="placeholder-warnings" data-testid="placeholder-warnings-list">
+                    @foreach (var warning in _overview.Placeholders.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+
+                <div class="design-actions">
+                    <a class="design-link-btn" href="/admin/setup/photos">Review Photos</a>
+                    <a class="design-link-btn" href="/admin/catalog">Review Packages &amp; Extras</a>
+                </div>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    private SetupDesignOverviewDto? _overview;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string _primaryColor = "#4f5f4d";
+    private string _secondaryColor = "#f7f4ef";
+    private string _accentColor = "#c5a365";
+    private string _headingFont = FontCatalog.CormorantGaramond;
+    private string _bodyFont = FontCatalog.Inter;
+    private string _buttonShape = ButtonShapes.Pill;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        var result = await SetupDesignService.GetDesignOverviewAsync(CancellationToken.None);
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to load starting design settings.";
+        }
+
+        _loading = false;
+    }
+
+    private async Task ConfirmBlankStartAsync()
+    {
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SetupDesignService.ConfirmBlankStartAsync(
+            new ConfirmBlankDesignRequest(),
+            CancellationToken.None);
+
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+            _statusMessage = "Clean blank start confirmed. Your Starting Design step is complete.";
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to confirm blank start.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task ApplyPresetAsync(string presetKey)
+    {
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SetupDesignService.ApplyPresetAsync(
+            new ApplySetupPresetRequest(presetKey),
+            CancellationToken.None);
+
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+            _statusMessage = $"Applied starter preset '{presetKey}'.";
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to apply starter preset.";
+        }
+
+        _busy = false;
+    }
+
+    private async Task SaveBrandStyleAsync()
+    {
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        var result = await SetupDesignService.SaveQuickBrandStyleAsync(
+            new UpdateSetupBrandStyleRequest(
+                PrimaryColor: _primaryColor,
+                SecondaryColor: _secondaryColor,
+                AccentColor: _accentColor,
+                HeadingFont: _headingFont,
+                BodyFont: _bodyFont,
+                ButtonShape: _buttonShape),
+            CancellationToken.None);
+
+        if (result is { Succeeded: true, Value: not null })
+        {
+            ApplyOverview(result.Value);
+            _statusMessage = "Brand colors and fonts saved.";
+        }
+        else
+        {
+            _errorMessage = result?.ErrorMessage ?? "Unable to save brand style.";
+        }
+
+        _busy = false;
+    }
+
+    private void ApplyOverview(SetupDesignOverviewDto overview)
+    {
+        _overview = overview;
+        _primaryColor = overview.CurrentStyle.PrimaryColor;
+        _secondaryColor = overview.CurrentStyle.SecondaryColor;
+        _accentColor = overview.CurrentStyle.AccentColor;
+        _headingFont = FontCatalog.ResolveSelectedValue(overview.CurrentStyle.HeadingFont);
+        _bodyFont = FontCatalog.ResolveSelectedValue(overview.CurrentStyle.BodyFont);
+        _buttonShape = string.IsNullOrWhiteSpace(overview.CurrentStyle.ButtonShape)
+            ? ButtonShapes.Pill
+            : overview.CurrentStyle.ButtonShape;
+    }
+}
