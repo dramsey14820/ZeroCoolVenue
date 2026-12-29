@@ -164,7 +164,7 @@ public static class SetupStepCatalog
             SetupStepKeys.Languages,
             "Site Languages",
             "Choose which languages visitors can browse your venue website in.",
-            "/admin",
+            "/admin/setup/languages",
             "Configure Languages",
             IsOwnerOnlyCommit: false),
         [SetupStepKeys.Payments] = new(

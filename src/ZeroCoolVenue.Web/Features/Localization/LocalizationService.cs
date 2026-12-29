@@ -215,7 +215,8 @@ public sealed partial class LocalizationService : ILocalizationService
             }
         }
 
-        var config = new TenantLocalizationConfigDto(normalized);
+        var existingConfig = TryDeserialize<TenantLocalizationConfigDto>(tenant.LocalizationConfigJson);
+        var config = new TenantLocalizationConfigDto(normalized, existingConfig?.TranslationFlags);
         tenant.LocalizationConfigJson = JsonSerializer.Serialize(config, JsonOptions);
         await dbContext.SaveChangesAsync(cancellationToken);
 

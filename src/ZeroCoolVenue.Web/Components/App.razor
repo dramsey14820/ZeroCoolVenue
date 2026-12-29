@@ -2,7 +2,7 @@
 @inject ILanguageContext LanguageContext
 
 <!DOCTYPE html>
-<html lang="@LanguageContext.CurrentCultureCode" dir="ltr">
+<html lang="@LanguageContext.CurrentCultureCode" dir="@LocalizationDirectionHelper.GetDirection(LanguageContext.CurrentCultureCode)">
 
 <head>
     <meta charset="utf-8" />

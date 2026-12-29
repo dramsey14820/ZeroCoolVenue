@@ -661,3 +661,22 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-28T20:41:07,slice-111,Review,qwen3:8b,12100,78,54.7,slice:UI
 2026-12-28T20:42:29,slice-111,Review2,gemma4:e4b,13667,2,75.8,slice:UI
 2026-12-28T20:44:00,slice-111,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-private-storage-outside-wwwroot-pdf-docx-magic-and-zip-validation-owner-only-replace-multivenue-download-href-fix-643-tests-green
+2026-12-28T20:57:42,slice-112,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T20:58:24,slice-112,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T20:59:06,slice-112,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-28T21:01:39,slice-112,Tests,qwen2.5-coder:7b,3393,3072,104.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T21:13:56,slice-112,Review,qwen3:8b,9670,1024,77,slice:UI
+2026-12-28T21:15:17,slice-112,Review2,gemma4:e4b,10852,2,74.1,slice:UI
+2026-12-28T21:16:18,slice-112,Review3,llama3.1:8b,9497,276,54.6,slice:UI
+2026-12-28T21:19:55,slice-112,Review,qwen3:8b,10361,79,53.2,slice:UI
+2026-12-28T21:21:16,slice-112,Review2,gemma4:e4b,11637,2,74.6,slice:UI
+2026-12-28T21:22:50,slice-112,Review,qwen3:8b,13664,65,55,trimmed:lessons;slice:UI
+2026-12-28T21:24:15,slice-112,Review2,gemma4:e4b,15730,2,78.1,trimmed:lessons;slice:UI
+2026-12-28T21:25:42,slice-112,Review,qwen3:8b,13158,1024,81.1,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T21:27:04,slice-112,Review2,gemma4:e4b,15567,2,75.1,trimmed:lessons+ui-rules;slice:UI
+2026-12-28T21:28:28,slice-112,Review,qwen3:8b,10160,1024,77.5,slice:UI
+2026-12-28T21:29:49,slice-112,Review2,gemma4:e4b,11455,2,74.5,slice:UI
+2026-12-28T20:56:00,slice-112,Stage2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,user-override:gemini-high-for-slice-112-ui-high-risk-spec
+2026-12-28T21:02:00,slice-112,Tests,gemini-high,0,0,0,manual-fix:local-7b-hallucinated-types-aligned-sqlite-and-bunit-tests
+2026-12-28T21:06:00,slice-112,Implement,DEGRADED:claude-sonnet-5.5>gemini-high,0,0,0,slice:UI;stage4-in-chat;user-override:gemini-high
+2026-12-28T21:31:00,slice-112,ReviewPass2,DEGRADED:claude-opus-5.5>gemini-high,0,0,0,pass2-audit:PASS-tenant-isolated-rtl-logical-css-fixed-note-draft-capture-and-close-editor-on-disable-649-tests-green

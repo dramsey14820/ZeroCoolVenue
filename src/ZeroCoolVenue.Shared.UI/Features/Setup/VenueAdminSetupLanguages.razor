@@ -1,0 +1,680 @@
+@page "/admin/setup/languages"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
+@using System.Globalization
+@using ZeroCoolVenue.Shared.UI.Features.Auth
+@using ZeroCoolVenue.Shared.UI.Features.Localization
+@using ZeroCoolVenue.Shared.UI.Features.VenueAdmin
+@inject ISetupLanguagesService SetupLanguagesService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Setup | Site Languages &amp; Translations</PageTitle>
+
+<section class="lang-setup-page" aria-labelledby="setup-languages-heading">
+    <header class="lang-setup-header" data-testid="setup-languages-header">
+        <div class="lang-setup-header__intro">
+            <p class="lang-setup-eyebrow">Guided Venue Setup</p>
+            <h1 id="setup-languages-heading">Site Languages &amp; Translations</h1>
+            <p class="lang-setup-subtitle">
+                Choose which languages visitors can use on your venue website, track areas that still need translation, flag anything you want help with, or translate side-by-side against your English copy.
+            </p>
+        </div>
+        <div class="lang-setup-header__actions">
+            <a class="lang-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup/contract")"
+               data-testid="languages-back-contract">
+                &larr; Rental Contract
+            </a>
+            <a class="lang-setup-link-btn"
+               href="@BuildAdminHref("/admin/setup")"
+               data-testid="languages-back-checklist">
+                Setup Checklist
+            </a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="lang-setup-banner lang-setup-banner--success" role="status" data-testid="languages-status-banner">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="lang-setup-banner lang-setup-banner--error" role="alert" data-testid="languages-error-banner">@_errorMessage</p>
+    }
+
+    @if (_loading)
+    {
+        <section class="lang-setup-card">
+            <p class="lang-setup-muted" data-testid="languages-loading">Loading site language and translation status...</p>
+        </section>
+    }
+    else if (_overview is not null)
+    {
+        @if (!_overview.CanEdit)
+        {
+            <p class="lang-setup-readonly-notice" data-testid="languages-readonly-notice">
+                You have read-only access to this venue. Ask a Venue Owner or Manager to change site languages or translations.
+            </p>
+        }
+
+        <section class="lang-setup-summary-grid" aria-label="Translation progress counts">
+            <article class="lang-setup-stat">
+                <span class="lang-setup-stat__label">Translation Needed</span>
+                <strong class="lang-setup-stat__value" data-testid="languages-needed-count">@_overview.TotalTranslationNeededCount</strong>
+                <span class="lang-setup-stat__hint">Untranslated, draft, or stale areas</span>
+            </article>
+            <article class="lang-setup-stat">
+                <span class="lang-setup-stat__label">Flagged: Needs Help</span>
+                <strong class="lang-setup-stat__value" data-testid="languages-needs-help-count">@_overview.TotalNeedsHelpCount</strong>
+                <span class="lang-setup-stat__hint">Marked for review or translation help</span>
+            </article>
+            <article class="lang-setup-stat">
+                <span class="lang-setup-stat__label">I'll Do It</span>
+                <strong class="lang-setup-stat__value" data-testid="languages-owner-todo-count">@_overview.TotalOwnerTodoCount</strong>
+                <span class="lang-setup-stat__hint">Assigned to your venue team</span>
+            </article>
+            <article class="lang-setup-stat">
+                <span class="lang-setup-stat__label">Published Translations</span>
+                <strong class="lang-setup-stat__value" data-testid="languages-translated-count">@_overview.TotalTranslatedCount</strong>
+                <span class="lang-setup-stat__hint">Clean &amp; live area translations</span>
+            </article>
+        </section>
+
+        <aside class="lang-setup-policy" aria-label="Language fallback policy" data-testid="languages-fallback-note">
+            <p><strong>Automatic English Fallback:</strong> @_overview.FallbackPolicyNote</p>
+            <p class="lang-setup-muted">@_overview.NonBlockingPolicyNote</p>
+        </aside>
+
+        <article class="lang-setup-card" aria-labelledby="languages-picker-heading">
+            <div class="lang-setup-card__header">
+                <div class="lang-setup-title-row">
+                    <h2 id="languages-picker-heading">1. Choose Platform Languages</h2>
+                    <span class="lang-setup-pill @(_overview.IsStepComplete ? "lang-setup-pill--complete" : "lang-setup-pill--progress")">
+                        @(_overview.SingleLanguageConfirmed
+                            ? "English-Only Confirmed"
+                            : (_overview.EnabledNonDefaultCount > 0
+                                ? string.Create(CultureInfo.InvariantCulture, $"{_overview.EnabledNonDefaultCount + 1} Languages Active")
+                                : "Not Confirmed"))
+                    </span>
+                </div>
+                <p class="lang-setup-muted">
+                    English (en-US) is always enabled. Turn on any additional platform languages your guests speak, or confirm an English-only site.
+                </p>
+            </div>
+
+            <div class="lang-setup-options-grid">
+                @foreach (var lang in _overview.SupportedLanguages)
+                {
+                    var isChecked = lang.IsDefault || _selectedCultures.Contains(lang.CultureCode);
+                    <label class="lang-setup-option @(isChecked ? "lang-setup-option--active" : string.Empty)"
+                           for="setup-lang-@lang.CultureCode">
+                        <input id="setup-lang-@lang.CultureCode"
+                               type="checkbox"
+                               checked="@isChecked"
+                               disabled="@(lang.IsDefault || !_overview.CanEdit || _isBusy)"
+                               data-testid="setup-lang-toggle-@lang.CultureCode"
+                               @onchange="e => HandleToggleCulture(lang.CultureCode, e.Value is bool b && b)" />
+                        <span class="lang-setup-option__body">
+                            <span class="lang-setup-option__name">
+                                <strong>@lang.EnglishName</strong>
+                                @if (!string.Equals(lang.NativeName, lang.EnglishName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="lang-setup-option__native" dir="@lang.Direction" lang="@lang.CultureCode">@lang.NativeName</span>
+                                }
+                            </span>
+                            <span class="lang-setup-hint">
+                                <code>@lang.CultureCode</code>
+                                @(lang.IsRtl ? " · Right-to-left (RTL)" : string.Empty)
+                                @(lang.IsDefault ? " · Default source language" : string.Empty)
+                            </span>
+                            @if (!lang.IsDefault && lang.IsEnabled)
+                            {
+                                <span class="lang-setup-hint">
+                                    @lang.TranslatedAreaCount / @lang.TotalAreaCount translated · @lang.TranslationNeededCount needed · @lang.NeedsHelpCount needs help
+                                </span>
+                            }
+                        </span>
+                    </label>
+                }
+            </div>
+
+            @if (_overview.CanEdit)
+            {
+                <div class="lang-setup-actions">
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_isBusy"
+                            data-testid="setup-languages-save-btn"
+                            @onclick="HandleSaveLanguagesAsync">
+                        @(_isBusy ? "Saving..." : "Save Enabled Languages")
+                    </button>
+
+                    @if (_overview.EnabledNonDefaultCount == 0 && !_overview.SingleLanguageConfirmed)
+                    {
+                        <button type="button"
+                                class="lang-setup-btn-secondary"
+                                disabled="@_isBusy"
+                                data-testid="setup-languages-confirm-english-btn"
+                                @onclick="HandleConfirmSingleLanguageAsync">
+                            Confirm English-Only Site
+                        </button>
+                    }
+                </div>
+            }
+        </article>
+
+        @if (_overview.PlaceholderWarnings.Count > 0)
+        {
+            <section class="lang-setup-warning-box" aria-labelledby="languages-placeholders-heading" data-testid="languages-placeholder-warnings">
+                <div class="lang-setup-title-row">
+                    <h2 id="languages-placeholders-heading">Placeholder Copy Warnings (@_overview.PlaceholderCopyWarningCount)</h2>
+                    <span class="lang-setup-pill lang-setup-pill--warn">Review Recommended</span>
+                </div>
+                <p class="lang-setup-muted">
+                    Placeholder text warns across every enabled language just like English so nothing unfinished slips past review.
+                </p>
+                <ul class="lang-setup-warning-list">
+                    @foreach (var warning in _overview.PlaceholderWarnings)
+                    {
+                        <li>
+                            <strong>@warning.LanguageName</strong> &middot; @warning.AreaLabel: @warning.Message
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (_overview.EnabledNonDefaultCount > 0)
+        {
+            <article class="lang-setup-card" aria-labelledby="languages-areas-heading" data-testid="languages-areas-card">
+                <div class="lang-setup-card__header">
+                    <h2 id="languages-areas-heading">2. Per-Area Translation Status &amp; Flags</h2>
+                    <p class="lang-setup-muted">
+                        Decide whether your team will translate each area ("I'll do it") or flag it as "Needs help", or open the side-by-side editor directly.
+                    </p>
+                </div>
+
+                <div class="lang-setup-area-list">
+                    @foreach (var area in _overview.Areas)
+                    {
+                        <section class="lang-setup-area" data-testid="translation-area-@area.EntityId">
+                            <header class="lang-setup-area__header">
+                                <div>
+                                    <h3>@area.AreaLabel</h3>
+                                    <p class="lang-setup-hint">
+                                        @area.AreaCategory
+                                        @(area.IsSample ? " · Sample item" : string.Empty)
+                                        @(area.EnglishHasPlaceholder ? " · English contains placeholder copy" : string.Empty)
+                                    </p>
+                                </div>
+                            </header>
+
+                            <div class="lang-setup-area__langs">
+                                @foreach (var langStatus in area.Languages)
+                                {
+                                    var rowKey = BuildRowKey(area.EntityType, area.EntityId, langStatus.CultureCode);
+                                    var draftNote = GetNoteDraft(rowKey, langStatus.WorkflowNote);
+                                    <div class="lang-setup-area-row" data-testid="area-lang-@area.EntityId-@langStatus.CultureCode">
+                                        <div class="lang-setup-area-row__meta">
+                                            <div class="lang-setup-title-row">
+                                                <strong>@langStatus.LanguageName (<code>@langStatus.CultureCode</code>)</strong>
+                                                <span class="lang-setup-pill @GetStatusPillClass(langStatus.Status)">
+                                                    @GetStatusLabel(langStatus.Status)
+                                                </span>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(langStatus.WorkflowNote))
+                                            {
+                                                <p class="lang-setup-hint">Note: @langStatus.WorkflowNote</p>
+                                            }
+                                        </div>
+
+                                        <div class="lang-setup-area-row__controls">
+                                            @if (_overview.CanEdit)
+                                            {
+                                                <div class="lang-setup-mode-group" role="group" aria-label="Translation responsibility">
+                                                    <button type="button"
+                                                            class="lang-setup-mode-btn @(langStatus.WorkflowMode == TranslationWorkflowModes.OwnerSelf ? "lang-setup-mode-btn--active" : string.Empty)"
+                                                            disabled="@_isBusy"
+                                                            data-testid="flag-owner-@area.EntityId-@langStatus.CultureCode"
+                                                            @onclick="() => HandleSetFlagAsync(area.EntityType, area.EntityId, langStatus.CultureCode, TranslationWorkflowModes.OwnerSelf, null)">
+                                                        I'll do it
+                                                    </button>
+                                                    <button type="button"
+                                                            class="lang-setup-mode-btn @(langStatus.WorkflowMode == TranslationWorkflowModes.NeedsHelp ? "lang-setup-mode-btn--needs-help" : string.Empty)"
+                                                            disabled="@_isBusy"
+                                                            data-testid="flag-help-@area.EntityId-@langStatus.CultureCode"
+                                                            @onclick="() => HandleSetFlagAsync(area.EntityType, area.EntityId, langStatus.CultureCode, TranslationWorkflowModes.NeedsHelp, GetNoteDraft(rowKey, langStatus.WorkflowNote))">
+                                                        Needs help
+                                                    </button>
+                                                </div>
+
+                                                <input type="text"
+                                                       class="lang-setup-note-input"
+                                                       maxlength="300"
+                                                       placeholder="Optional note for translator..."
+                                                       value="@draftNote"
+                                                       disabled="@_isBusy"
+                                                       @oninput="e => _noteDrafts[rowKey] = e.Value?.ToString() ?? string.Empty" />
+                                            }
+
+                                            <button type="button"
+                                                    class="lang-setup-btn-secondary"
+                                                    disabled="@_isBusy"
+                                                    data-testid="open-editor-@area.EntityId-@langStatus.CultureCode"
+                                                    @onclick="() => HandleOpenEditorAsync(area.EntityType, area.EntityId, langStatus.CultureCode)">
+                                                Translate Side-by-Side
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
+            </article>
+        }
+
+        @if (_editor is not null)
+        {
+            <article class="lang-setup-card lang-setup-editor" aria-labelledby="side-by-side-heading" data-testid="languages-side-by-side-editor">
+                <div class="lang-setup-card__header">
+                    <div class="lang-setup-title-row">
+                        <h2 id="side-by-side-heading">Side-by-Side Editor: @_editor.AreaLabel — @_editor.LanguageDisplayName</h2>
+                        <button type="button"
+                                class="lang-setup-btn-secondary"
+                                disabled="@_isBusy"
+                                data-testid="close-editor-btn"
+                                @onclick="HandleCloseEditor">
+                            Close Editor
+                        </button>
+                    </div>
+                    <p class="lang-setup-muted">
+                        English source copy appears on the start side; enter translated copy beside it. Blank fields fall back to English automatically.
+                        @if (_editor.IsRtl)
+                        {
+                            <span> Right-to-left input direction (<code>dir="rtl"</code>) is active for this language.</span>
+                        }
+                    </p>
+                </div>
+
+                <div class="lang-setup-sbs-list">
+                    @foreach (var field in _editor.Fields)
+                    {
+                        var currentValue = _editorValues.TryGetValue(field.FieldKey, out var val) ? val : field.TranslatedValue;
+                        <div class="lang-setup-sbs-row">
+                            <div class="lang-setup-sbs-source">
+                                <span class="lang-setup-sbs-section">@field.SectionLabel</span>
+                                <strong class="lang-setup-sbs-label">@field.FieldLabel (English)</strong>
+                                <p class="lang-setup-sbs-english">@(string.IsNullOrWhiteSpace(field.EnglishValue) ? "(Empty in English)" : field.EnglishValue)</p>
+                            </div>
+
+                            <div class="lang-setup-sbs-target">
+                                <label class="lang-setup-sbs-label" for="trans-field-@field.FieldKey">
+                                    @field.FieldLabel (@_editor.CultureCode)
+                                </label>
+                                @if (field.IsMultiline)
+                                {
+                                    <textarea id="trans-field-@field.FieldKey"
+                                              class="lang-setup-textarea"
+                                              rows="3"
+                                              dir="@_editor.Direction"
+                                              lang="@_editor.CultureCode"
+                                              placeholder="@field.EnglishValue"
+                                              disabled="@(!_overview.CanEdit || _isBusy)"
+                                              data-testid="translation-input-@field.FieldKey"
+                                              value="@currentValue"
+                                              @onchange="e => _editorValues[field.FieldKey] = e.Value?.ToString() ?? string.Empty"></textarea>
+                                }
+                                else
+                                {
+                                    <input id="trans-field-@field.FieldKey"
+                                           type="text"
+                                           class="lang-setup-input"
+                                           dir="@_editor.Direction"
+                                           lang="@_editor.CultureCode"
+                                           placeholder="@field.EnglishValue"
+                                           disabled="@(!_overview.CanEdit || _isBusy)"
+                                           data-testid="translation-input-@field.FieldKey"
+                                           value="@currentValue"
+                                           @onchange="e => _editorValues[field.FieldKey] = e.Value?.ToString() ?? string.Empty" />
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (_overview.CanEdit)
+                {
+                    <div class="lang-setup-actions">
+                        <button type="button"
+                                class="lang-setup-btn-secondary"
+                                disabled="@_isBusy"
+                                data-testid="editor-save-draft-btn"
+                                @onclick="() => HandleSaveEditorAsync(publishImmediately: false)">
+                            Save Draft
+                        </button>
+                        <button type="button"
+                                class="btn-luxury"
+                                disabled="@_isBusy"
+                                data-testid="editor-save-publish-btn"
+                                @onclick="() => HandleSaveEditorAsync(publishImmediately: true)">
+                            @(_isBusy ? "Saving..." : "Save & Publish Translation")
+                        </button>
+                    </div>
+                }
+            </article>
+        }
+    }
+</section>
+
+@code {
+    private SetupLanguagesOverviewDto? _overview;
+    private SetupTranslationEditorDto? _editor;
+    private readonly HashSet<string> _selectedCultures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _noteDrafts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _editorValues = new(StringComparer.Ordinal);
+    private bool _loading = true;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private string? _errorMessage;
+
+    private string? ActiveVenueSlug =>
+        AdminVenueUrlHelper.TryGetRequestedVenueSlug(NavigationManager.Uri, out var slug)
+            ? slug
+            : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupLanguagesService.GetOverviewAsync(CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyOverview(result.Value);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to load site language settings.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ApplyOverview(SetupLanguagesOverviewDto overview)
+    {
+        _overview = overview;
+        _selectedCultures.Clear();
+        _selectedCultures.Add(LocalizationDefaults.DefaultCultureCode);
+        foreach (var lang in overview.SupportedLanguages.Where(l => l.IsEnabled))
+        {
+            _selectedCultures.Add(lang.CultureCode);
+        }
+    }
+
+    private void HandleToggleCulture(string cultureCode, bool isEnabled)
+    {
+        if (string.Equals(cultureCode, LocalizationDefaults.DefaultCultureCode, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (isEnabled)
+        {
+            _selectedCultures.Add(cultureCode);
+        }
+        else
+        {
+            _selectedCultures.Remove(cultureCode);
+        }
+    }
+
+    private async Task HandleSaveLanguagesAsync()
+    {
+        if (_overview is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var codes = _overview.SupportedLanguages
+                .Where(l => l.IsDefault || _selectedCultures.Contains(l.CultureCode))
+                .Select(l => l.CultureCode)
+                .ToList();
+
+            var result = await SetupLanguagesService.UpdateEnabledLanguagesAsync(
+                new UpdateSetupLanguagesRequest(codes),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyOverview(result.Value);
+                if (_editor is not null
+                    && !result.Value.SupportedLanguages.Any(l =>
+                        l.IsEnabled
+                        && string.Equals(l.CultureCode, _editor.CultureCode, StringComparison.OrdinalIgnoreCase)))
+                {
+                    HandleCloseEditor();
+                }
+
+                _statusMessage = result.Value.EnabledNonDefaultCount > 0
+                    ? string.Create(CultureInfo.InvariantCulture, $"Saved {result.Value.EnabledNonDefaultCount + 1} enabled site languages.")
+                    : "Saved English-only language configuration.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update enabled languages.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleConfirmSingleLanguageAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupLanguagesService.ConfirmSingleLanguageAsync(
+                new ConfirmSingleLanguageRequest(),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyOverview(result.Value);
+                _editor = null;
+                _statusMessage = "Confirmed English-only site. The Site Languages setup step is now complete.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to confirm single-language mode.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleSetFlagAsync(
+        string entityType,
+        Guid entityId,
+        string cultureCode,
+        string workflowMode,
+        string? note)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupLanguagesService.UpdateTranslationFlagAsync(
+                new UpdateTranslationFlagRequest(entityType, entityId, cultureCode, workflowMode, note),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplyOverview(result.Value);
+                _statusMessage = workflowMode == TranslationWorkflowModes.NeedsHelp
+                    ? "Flagged area as 'Needs help'."
+                    : "Marked area as 'I'll do it'.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update translation workflow flag.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleOpenEditorAsync(string entityType, Guid entityId, string cultureCode)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupLanguagesService.GetAreaTranslationEditorAsync(
+                entityType,
+                entityId,
+                cultureCode,
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                LoadEditorState(result.Value);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to open side-by-side translation editor.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task HandleSaveEditorAsync(bool publishImmediately)
+    {
+        if (_editor is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await SetupLanguagesService.SaveAreaTranslationAsync(
+                new SaveSetupAreaTranslationRequest(
+                    EntityType: _editor.EntityType,
+                    EntityId: _editor.EntityId,
+                    CultureCode: _editor.CultureCode,
+                    FieldValues: new Dictionary<string, string?>(_editorValues, StringComparer.Ordinal),
+                    PublishImmediately: publishImmediately),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                LoadEditorState(result.Value);
+                await LoadOverviewAsync();
+                _statusMessage = publishImmediately
+                    ? $"Saved and published {_editor.LanguageDisplayName} translation for {_editor.AreaLabel}."
+                    : $"Saved draft {_editor.LanguageDisplayName} translation for {_editor.AreaLabel}.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to save translation.";
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void HandleCloseEditor()
+    {
+        _editor = null;
+        _editorValues.Clear();
+    }
+
+    private void LoadEditorState(SetupTranslationEditorDto editor)
+    {
+        _editor = editor;
+        _editorValues.Clear();
+        foreach (var field in editor.Fields)
+        {
+            _editorValues[field.FieldKey] = field.TranslatedValue;
+        }
+    }
+
+    private string GetNoteDraft(string rowKey, string? persistedNote) =>
+        _noteDrafts.TryGetValue(rowKey, out var draft) ? draft : (persistedNote ?? string.Empty);
+
+    private static string BuildRowKey(string entityType, Guid entityId, string cultureCode) =>
+        $"{entityType}|{entityId:N}|{cultureCode}";
+
+    private static string GetStatusLabel(string status) =>
+        status switch
+        {
+            SetupTranslationAreaStatuses.Translated => "Translated",
+            SetupTranslationAreaStatuses.TranslatedWithPlaceholder => "Placeholder Copy",
+            SetupTranslationAreaStatuses.DraftOnly => "Draft Saved",
+            SetupTranslationAreaStatuses.NeedsRefresh => "Needs Refresh",
+            _ => "Translation Needed"
+        };
+
+    private static string GetStatusPillClass(string status) =>
+        status switch
+        {
+            SetupTranslationAreaStatuses.Translated => "lang-setup-pill--complete",
+            SetupTranslationAreaStatuses.TranslatedWithPlaceholder => "lang-setup-pill--warn",
+            SetupTranslationAreaStatuses.NeedsRefresh => "lang-setup-pill--warn",
+            SetupTranslationAreaStatuses.DraftOnly => "lang-setup-pill--progress",
+            _ => "lang-setup-pill--archived"
+        };
+
+    private string BuildAdminHref(string basePath) =>
+        AdminVenueUrlHelper.BuildAdminHref(basePath, ActiveVenueSlug);
+}

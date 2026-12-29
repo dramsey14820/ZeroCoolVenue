@@ -50,8 +50,17 @@ public sealed record SupportedLanguageDto(
     bool IsActive,
     int SortOrder);
 
+public sealed record TranslationFlagConfigDto(
+    string EntityType,
+    Guid EntityId,
+    string CultureCode,
+    string WorkflowMode,
+    string? Note = null,
+    DateTimeOffset? UpdatedAtUtc = null);
+
 public sealed record TenantLocalizationConfigDto(
-    IReadOnlyList<string> EnabledCultureCodes);
+    IReadOnlyList<string> EnabledCultureCodes,
+    IReadOnlyList<TranslationFlagConfigDto>? TranslationFlags = null);
 
 public sealed record UpdateTenantLanguagesRequest(
     IReadOnlyList<string> EnabledCultureCodes);

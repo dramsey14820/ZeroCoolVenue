@@ -257,6 +257,7 @@ public class Program
         builder.Services.AddScoped<ISetupDesignService, SetupDesignService>();
         builder.Services.AddScoped<ISetupPackagesService, SetupPackagesService>();
         builder.Services.AddScoped<ISetupContractService, SetupContractService>();
+        builder.Services.AddScoped<ISetupLanguagesService, SetupLanguagesService>();
         builder.Services.AddScoped<ISitePreviewContext, SitePreviewContext>();
         builder.Services.AddScoped<ISitePublishingService, SitePublishingService>();
         builder.Services.AddScoped<IAdminVenueContextService, AdminVenueContextService>();
@@ -331,6 +332,7 @@ public class Program
         app.MapSetupDesignEndpoints();
         app.MapSetupPackagesEndpoints();
         app.MapSetupContractEndpoints();
+        app.MapSetupLanguagesEndpoints();
         app.MapSitePublishingEndpoints();
         app.MapOwnerRollupEndpoints();
         app.MapSelfServeLocationEndpoints();

@@ -318,3 +318,50 @@ public static class LocalizationPathHelper
         return (value[..suffixIndex], value[suffixIndex..]);
     }
 }
+
+public static class LocalizationDirectionHelper
+{
+    private static readonly HashSet<string> RtlPrimarySubtags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ar",
+        "he",
+        "iw",
+        "fa",
+        "ur",
+        "ps",
+        "sd",
+        "yi",
+        "dv",
+        "ug",
+        "syr",
+        "nqo"
+    };
+
+    public static bool IsRightToLeft(string? cultureCode)
+    {
+        if (string.IsNullOrWhiteSpace(cultureCode))
+        {
+            return false;
+        }
+
+        var trimmed = cultureCode.Trim();
+        var sepIndex = trimmed.IndexOfAny(['-', '_']);
+        var primary = sepIndex > 0 ? trimmed[..sepIndex] : trimmed;
+        if (RtlPrimarySubtags.Contains(primary))
+        {
+            return true;
+        }
+
+        try
+        {
+            return System.Globalization.CultureInfo.GetCultureInfo(trimmed).TextInfo.IsRightToLeft;
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public static string GetDirection(string? cultureCode) =>
+        IsRightToLeft(cultureCode) ? "rtl" : "ltr";
+}

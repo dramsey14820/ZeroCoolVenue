@@ -773,6 +773,21 @@ public sealed class SetupChecklistService : ISetupChecklistService
 
             case SetupStepKeys.Languages:
             {
+                var enabledLanguageCount = CountEnabledLanguages(tenant.LocalizationConfigJson);
+                if (hasManualAttestation && enabledLanguageCount <= 1)
+                {
+                    return (SetupStepStatuses.Complete, SetupCompletionSources.ManualAttestation, null, "Single-language site confirmed.");
+                }
+
+                if (enabledLanguageCount > 1)
+                {
+                    return (
+                        SetupStepStatuses.Complete,
+                        SetupCompletionSources.Automatic,
+                        null,
+                        string.Create(CultureInfo.InvariantCulture, $"{enabledLanguageCount} site languages enabled."));
+                }
+
                 if (HasNonEmptyJsonObject(tenant.LocalizationConfigJson))
                 {
                     return (SetupStepStatuses.Complete, SetupCompletionSources.Automatic, null, "Language settings configured.");
@@ -1005,6 +1020,54 @@ public sealed class SetupChecklistService : ISetupChecklistService
         catch (JsonException)
         {
             return false;
+        }
+    }
+
+    private static int CountEnabledLanguages(string? localizationConfigJson)
+    {
+        if (string.IsNullOrWhiteSpace(localizationConfigJson))
+        {
+            return 1;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(localizationConfigJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return 1;
+            }
+
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                if (string.Equals(prop.Name, "EnabledCultureCodes", StringComparison.OrdinalIgnoreCase)
+                    && prop.Value.ValueKind == JsonValueKind.Array)
+                {
+                    var distinct = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ZeroCoolVenue.Shared.UI.Features.Localization.LocalizationDefaults.DefaultCultureCode
+                    };
+                    foreach (var item in prop.Value.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.String)
+                        {
+                            var code = item.GetString()?.Trim();
+                            if (!string.IsNullOrWhiteSpace(code))
+                            {
+                                distinct.Add(code);
+                            }
+                        }
+                    }
+
+                    return distinct.Count;
+                }
+            }
+
+            return 1;
+        }
+        catch (JsonException)
+        {
+            return 1;
         }
     }
 
