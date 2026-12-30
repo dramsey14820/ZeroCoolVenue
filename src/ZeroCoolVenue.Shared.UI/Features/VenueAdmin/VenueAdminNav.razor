@@ -133,6 +133,10 @@ else if (_assistState?.IsPlatformAdministrator == true && _assistState.CurrentTe
     <NavLink href="@AdminHref("/admin/gallery")">Gallery</NavLink>
     <NavLink href="@AdminHref("/admin/tours")">Tours</NavLink>
     <NavLink href="@AdminHref("/admin/pipeline")">Leads &amp; Pipeline</NavLink>
+    @if (HasEventSheetTemplateService)
+    {
+        <NavLink href="@AdminHref("/admin/event-templates")" data-testid="event-templates-nav-link">Event Templates</NavLink>
+    }
     <NavLink href="@AdminHref("/admin/payments")">Payments</NavLink>
     <NavLink href="@AdminHref("/admin/calendar")">Calendar Sync</NavLink>
     <NavLink href="@AdminHref("/admin/notifications")">Email &amp; SMS</NavLink>
@@ -172,6 +176,9 @@ else if (_assistState?.IsPlatformAdministrator == true && _assistState.CurrentTe
 
     private bool HasSetupChecklistService =>
         ServiceProvider.GetService(typeof(ISetupChecklistService)) is not null;
+
+    private bool HasEventSheetTemplateService =>
+        ServiceProvider.GetService(typeof(IEventSheetTemplateService)) is not null;
 
     private bool HasReviewModerationService =>
         ServiceProvider.GetService(typeof(IReviewModerationService)) is not null;

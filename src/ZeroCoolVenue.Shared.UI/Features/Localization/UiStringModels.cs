@@ -252,6 +252,46 @@ public static class UiStringKeys
     public const string EventSheetMoveUpBtn = "eventsheet.move_up_btn";
     public const string EventSheetMoveDownBtn = "eventsheet.move_down_btn";
     public const string EventSheetOpenBtn = "eventsheet.open_btn";
+
+    // Event-Type Templates (Slice 131)
+    public const string EventSheetTemplatesNavLabel = "eventsheet.templates_nav";
+    public const string EventSheetTemplatesHeading = "eventsheet.templates_heading";
+    public const string EventSheetTemplatesPlatformHeading = "eventsheet.templates_platform_heading";
+    public const string EventSheetTemplatesVenueHeading = "eventsheet.templates_venue_heading";
+    public const string EventSheetTemplatesCreateHeading = "eventsheet.templates_create_heading";
+    public const string EventSheetTemplatesCopyBtn = "eventsheet.templates_copy_btn";
+    public const string EventSheetTemplatesEditBtn = "eventsheet.templates_edit_btn";
+    public const string EventSheetTemplatesDuplicateBtn = "eventsheet.templates_duplicate_btn";
+    public const string EventSheetTemplatesApplyHeading = "eventsheet.templates_apply_heading";
+    public const string EventSheetTemplatesSelectLabel = "eventsheet.templates_select_label";
+    public const string EventSheetTemplatesEventStartLabel = "eventsheet.templates_event_start_label";
+    public const string EventSheetTemplatesModeLabel = "eventsheet.templates_mode_label";
+    public const string EventSheetTemplatesModeAppend = "eventsheet.templates_mode_append";
+    public const string EventSheetTemplatesModeReplace = "eventsheet.templates_mode_replace";
+    public const string EventSheetTemplatesConfirmReplaceLabel = "eventsheet.templates_confirm_replace_label";
+    public const string EventSheetTemplatesApplyBtn = "eventsheet.templates_apply_btn";
+    public const string EventSheetTemplateNameWedding = "eventsheet.tpl_name_wedding";
+    public const string EventSheetTemplateNameQuinceanera = "eventsheet.tpl_name_quinceanera";
+    public const string EventSheetTemplateNameCorporate = "eventsheet.tpl_name_corporate";
+    public const string EventSheetTemplateNameParty = "eventsheet.tpl_name_party";
+    public const string EventSheetTemplateNameBlank = "eventsheet.tpl_name_blank";
+    public const string EventSheetTemplateItemVenueOpensLoadIn = "eventsheet.tpl_item_venue_opens_load_in";
+    public const string EventSheetTemplateItemRoomSetupWalkthrough = "eventsheet.tpl_item_room_setup_walkthrough";
+    public const string EventSheetTemplateItemGuestArrivalSeating = "eventsheet.tpl_item_guest_arrival_seating";
+    public const string EventSheetTemplateItemCeremony = "eventsheet.tpl_item_ceremony";
+    public const string EventSheetTemplateItemCocktailHourPhotos = "eventsheet.tpl_item_cocktail_hour_photos";
+    public const string EventSheetTemplateItemDinnerService = "eventsheet.tpl_item_dinner_service";
+    public const string EventSheetTemplateItemToastsDancing = "eventsheet.tpl_item_toasts_dancing";
+    public const string EventSheetTemplateItemTeardownClearOut = "eventsheet.tpl_item_teardown_clear_out";
+    public const string EventSheetTemplateItemCourtPresentation = "eventsheet.tpl_item_court_presentation";
+    public const string EventSheetTemplateItemWaltzToast = "eventsheet.tpl_item_waltz_toast";
+    public const string EventSheetTemplateItemOpenDancing = "eventsheet.tpl_item_open_dancing";
+    public const string EventSheetTemplateItemAvLoadIn = "eventsheet.tpl_item_av_load_in";
+    public const string EventSheetTemplateItemRegistrationCheckIn = "eventsheet.tpl_item_registration_check_in";
+    public const string EventSheetTemplateItemKeynoteSession = "eventsheet.tpl_item_keynote_session";
+    public const string EventSheetTemplateItemNetworkingMeal = "eventsheet.tpl_item_networking_meal";
+    public const string EventSheetTemplateItemClosingRemarks = "eventsheet.tpl_item_closing_remarks";
+    public const string EventSheetTemplateItemWelcomeDrinks = "eventsheet.tpl_item_welcome_drinks";
 }
 
 public sealed record UiStringEntryDto(

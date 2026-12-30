@@ -768,3 +768,99 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-29T13:48:32,slice-118,Review2,gemma4:e4b,12046,2,76.3,
 2026-12-29T13:49:36,slice-118,Review3,llama3.1:8b,9957,393,57.6,
 2026-12-29T19:52:00,slice-118,Stage6-Pass2,gemini-high-audit,0,0,0,pass2-hardened-canread-guard-all-gates-green
+2026-12-29T15:54:33,slice-119,Tests,qwen2.5-coder:7b,4400,3072,106.7,trimmed:lessons;slice:UI
+2026-12-29T15:56:00,slice-119,Stage3,manual-fix:qwen2.5-coder:7b>session,0,0,0,align-bunit-test-context-and-honesty-assertions
+2026-12-29T16:02:31,slice-119,Review,qwen3:8b,13680,2,53.7,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T16:03:56,slice-119,Review2,gemma4:e4b,15430,2,77.7,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T16:09:26,slice-120,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-29T16:10:08,slice-120,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-29T16:12:13,slice-120,Tests,qwen2.5-coder:7b,4014,3072,105.6,
+2026-12-29T16:15:35,slice-120,Implement,qwen2.5-coder:7b,4001,3072,105.1,
+2026-12-29T16:22:51,slice-120,Review,qwen3:8b,11379,1024,79.4,
+2026-12-29T16:23:20,slice-120,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-29T16:23:20,slice-120,Review2,qwen3.5:9b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-29T16:24:11,slice-120,Review2,qwen3.5:4b,12222,532,50.7,fallback-of:gemma4:e4b
+2026-12-29T16:25:00,slice-120,manual-fix,gemini-pro-high,0,0,0,Aligned Stage 3/4 to AppDbContext/SQLite conventions and completed Pass-2 Risk:High audit
+2026-12-29T17:10:14,slice-121,Tests,qwen2.5-coder:7b,4624,3072,106.9,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T17:12:25,slice-121,Tests,qwen2.5-coder:7b,4637,2475,93.8,trimmed:lessons;slice:UI
+2026-12-29T17:25:06,slice-121,Review,qwen3:8b,12123,1024,80.7,slice:UI
+2026-12-29T17:26:30,slice-121,Review2,gemma4:e4b,13790,2,77.7,slice:UI
+2026-12-29T17:27:29,slice-121,Review3,llama3.1:8b,11943,98,52.2,slice:UI
+2026-12-29T17:29:12,slice-121,Review,qwen3:8b,12987,646,70.8,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T17:30:34,slice-121,Review2,gemma4:e4b,14835,2,75.3,trimmed:lessons+ui-rules;slice:UI
+2026-12-29T17:34:00,slice-121,Stage6-Pass2,gemini-high-audit,0,0,0,pass2-hardened-refund-eligibility-and-page-rate-limit-all-gates-green
+2026-12-29T17:39:56,slice-122,Tests,qwen2.5-coder:7b,4749,3072,106.4,trimmed:lessons;slice:UI
+2026-12-29T17:48:13,slice-122,Review,qwen3:8b,14336,65,55.6,trimmed:lessons;slice:UI
+2026-12-29T17:49:35,slice-122,Review2,gemma4:e4b,16348,2,75.4,trimmed:lessons;slice:UI
+2026-12-29T17:50:40,slice-122,Review3,llama3.1:8b,14213,314,58.9,trimmed:lessons;slice:UI
+2026-12-29T17:52:04,slice-122,Review,qwen3:8b,11879,237,58.6,slice:UI
+2026-12-29T17:53:25,slice-122,Review2,gemma4:e4b,13354,2,75.1,slice:UI
+2026-12-29T17:56:30,slice-122,Stage6-Pass2,gemini-high-audit,0,0,0,pass2-hardened-optout-audit-fromstatus-and-email-url-scheme-all-gates-green
+2026-12-29T18:15:49,slice-123,Tests,qwen2.5-coder:7b,4688,3072,106.6,trimmed:lessons;slice:UI
+2026-12-29T18:23:50,slice-123,Review,qwen3:8b,13064,1024,81.1,slice:UI
+2026-12-29T18:25:16,slice-123,Review2,gemma4:e4b,14879,2,75.4,slice:UI
+2026-12-29T18:26:19,slice-123,Review3,llama3.1:8b,12891,275,57.1,slice:UI
+2026-12-29T18:27:49,slice-123,Review,qwen3:8b,15469,338,64.5,trimmed:lessons;slice:UI
+2026-12-29T18:29:09,slice-123,Review2,gemma4:e4b,0,0,73.6,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-29T18:30:08,slice-123,Review2,qwen3.5:9b,0,0,58.6,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-29T18:30:43,slice-123,Review2,qwen3.5:4b,0,0,34.5,FAILED:http-400;the prompt is longer than the context length currently available to the model; shorten the prompt  adjust the context length in settings  or...
+2026-12-29T18:31:10,slice-123,Review2,phi4-mini:latest,4098,2,27.2,trimmed:lessons;fallback-of:gemma4:e4b;slice:UI
+2026-12-29T18:34:30,slice-123,Stage6-Pass2,gemini-high-audit,0,0,0,pass2-verified-zero-edit-guardrail-and-multi-venue-link-all-gates-green
+2026-12-29T18:47:46,slice-124,Tests,qwen2.5-coder:7b,4140,1663,76.7,slice:UI
+2026-12-29T18:56:30,slice-124,Review,qwen3:8b,12331,2,53.1,slice:UI
+2026-12-29T18:57:52,slice-124,Review2,gemma4:e4b,14064,2,75.4,slice:UI
+2026-12-29T19:13:52,slice-125,Tests,qwen2.5-coder:7b,3862,1426,72.8,slice:UI
+2026-12-29T19:24:51,slice-125,Review,qwen3:8b,10059,309,59.9,slice:UI
+2026-12-29T19:26:13,slice-125,Review2,gemma4:e4b,11414,2,74.9,slice:UI
+2026-12-29T19:27:38,slice-125,Review,qwen3:8b,9349,1024,77.3,slice:UI
+2026-12-29T19:29:01,slice-125,Review2,gemma4:e4b,10414,2,76.3,slice:UI
+2026-12-29T19:30:01,slice-125,Review,qwen3:8b,10387,81,54.2,slice:UI
+2026-12-29T19:31:22,slice-125,Review2,gemma4:e4b,11068,2,74.8,slice:UI
+2026-12-29T19:33:00,slice-125,ReviewPass2,frontier-audit,0,0,0,pass2-audit:hardened-jpeg-app1-app15-and-multipart-form-limit
+2026-12-29T19:43:59,slice-126,Tests,qwen2.5-coder:7b,6421,3072,110.6,trimmed:lessons;slice:UI
+2026-12-29T19:52:03,slice-126,Review,qwen3:8b,10838,301,60.7,slice:UI
+2026-12-29T19:52:24,slice-126,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-29T19:53:16,slice-126,Review2,qwen3.5:4b,11566,674,52.4,fallback-of:gemma4:e4b;slice:UI
+2026-12-29T19:54:41,slice-126,Review,qwen3:8b,10178,70,53.6,slice:UI
+2026-12-29T20:09:52,slice-127,Tests,qwen2.5-coder:7b,4378,2508,95.8,trimmed:lessons;slice:UI
+2026-12-29T20:19:17,slice-127,Review,qwen3:8b,13678,2,53.6,slice:UI
+2026-12-29T20:21:00,slice-127,Review2,gemma4:e4b,15386,2,76.3,slice:UI
+2026-12-29T20:42:54,slice-128,Tests,qwen2.5-coder:7b,6641,3072,109.1,trimmed:lessons
+2026-12-29T20:59:10,slice-128,Review,qwen3:8b,13622,533,68.8,
+2026-12-29T21:00:34,slice-128,Review2,gemma4:e4b,15225,2,77.8,
+2026-12-29T21:01:32,slice-128,Review3,llama3.1:8b,13363,69,52.1,
+2026-12-29T21:02:54,slice-128,Review,qwen3:8b,10869,59,53.2,
+2026-12-29T21:04:15,slice-128,Review2,gemma4:e4b,11923,2,74.6,
+2026-12-29T21:05:16,slice-128,Review3,llama3.1:8b,10520,261,54.9,
+2026-12-29T21:07:29,slice-128,Review,qwen3:8b,12828,77,55.2,
+2026-12-29T21:08:51,slice-128,Review2,gemma4:e4b,15254,2,75.8,
+2026-12-29T21:09:51,slice-128,Review,qwen3:8b,10374,72,53.3,
+2026-12-29T21:11:13,slice-128,Review2,gemma4:e4b,11517,2,75.3,
+2026-12-29T21:14:30,slice-128,ReviewPass2,gemini-high,0,0,0,pass2-audit:hardened-tenant-failfast-archived-immutability-and-reschedule-past-date-check
+2026-12-29T21:21:02,slice-129,Tests,qwen2.5-coder:7b,4952,2447,93.7,trimmed:lessons
+2026-12-29T21:23:31,slice-129,Implement,qwen2.5-coder:7b,5433,3072,107.2,
+2026-12-29T21:25:41,slice-129,Implement,qwen2.5-coder:7b,5433,3072,107.2,
+2026-12-30T00:13:30,slice-129,Review,qwen3:8b,9261,1024,83.1,
+2026-12-30T00:14:53,slice-129,Review2,gemma4:e4b,10447,2,76.6,
+2026-12-30T00:17:53,slice-129,Review,qwen3:8b,12176,447,64.4,
+2026-12-30T00:19:15,slice-129,Review2,gemma4:e4b,13883,2,75,
+2026-12-30T00:20:14,slice-129,Review3,llama3.1:8b,12022,111,52.7,
+2026-12-30T00:21:26,slice-129,Review,qwen3:8b,12876,471,66,trimmed:lessons
+2026-12-30T00:22:48,slice-129,Review2,gemma4:e4b,14906,2,75.2,trimmed:lessons
+2026-12-30T00:26:30,slice-129,ReviewPass2,gemini-high,0,0,0,pass2-audit:split-partial-service-hardened-multipart-413-settlement-guard-and-warning-ack-invalidation
+2026-12-30T00:41:17,slice-130,Tests,qwen2.5-coder:7b,4696,2898,103,trimmed:lessons;slice:UI
+2026-12-30T00:43:35,slice-130,Implement,qwen2.5-coder:7b,5202,2626,97.8,slice:UI
+2026-12-30T00:49:19,slice-130,Review,qwen3:8b,11034,406,62.2,slice:UI
+2026-12-30T00:50:40,slice-130,Review2,gemma4:e4b,12400,2,74.4,slice:UI
+2026-12-30T00:51:46,slice-130,Review,qwen3:8b,11820,273,59.2,slice:UI
+2026-12-30T00:53:08,slice-130,Review2,gemma4:e4b,13318,2,75.8,slice:UI
+2026-12-30T11:12:06,slice-131,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T11:12:48,slice-131,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T11:13:30,slice-131,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T11:15:57,slice-131,Tests,qwen2.5-coder:7b,4756,3072,106.9,trimmed:lessons+ui-rules;slice:UI
+2026-12-30T11:31:40,slice-131,Review,qwen3:8b,12062,675,71.3,slice:UI
+2026-12-30T11:33:04,slice-131,Review2,gemma4:e4b,13904,2,77.8,slice:UI
+2026-12-30T11:34:31,slice-131,Review,qwen3:8b,10480,355,60.6,slice:UI
+2026-12-30T11:35:52,slice-131,Review2,gemma4:e4b,11702,2,74.5,slice:UI
+2026-12-30T11:37:39,slice-131,Review,qwen3:8b,13379,1024,81.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-30T11:39:01,slice-131,Review2,gemma4:e4b,15495,2,75.4,trimmed:lessons+ui-rules;slice:UI

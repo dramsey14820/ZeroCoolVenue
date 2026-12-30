@@ -1,0 +1,256 @@
+@page "/admin/event-templates"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@inject IEventSheetTemplateService TemplateService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@T(UiStringKeys.EventSheetTemplatesHeading)</PageTitle>
+
+<section class="et-page" aria-labelledby="et-heading">
+    <header class="et-hero" data-testid="event-templates-hero">
+        <div class="et-hero__intro">
+            <p class="et-eyebrow">@T(UiStringKeys.EventSheetEyebrow)</p>
+            <h1 id="et-heading">@T(UiStringKeys.EventSheetTemplatesHeading)</h1>
+            <p class="et-meta">
+                Start from platform templates or maintain reusable venue timelines. Editing a venue template never changes existing bookings.
+            </p>
+        </div>
+        <div class="et-hero__actions">
+            @if (_canEditVenueTemplates)
+            {
+                <button type="button"
+                        class="btn-luxury"
+                        disabled="@_busy"
+                        data-testid="event-template-new-btn"
+                        @onclick="BeginCreateNew">
+                    + New Venue Template
+                </button>
+            }
+            <a class="btn-luxury btn-luxury--outline" href="/admin/pipeline">Pipeline</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="et-banner et-banner--success" data-testid="event-templates-status-banner" role="status" aria-live="polite">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="et-banner et-banner--error" data-testid="event-templates-error-banner" role="alert">@_errorMessage</p>
+    }
+
+    <div class="et-columns">
+        <section class="et-panel" aria-labelledby="et-seeds-heading">
+            <h2 id="et-seeds-heading">@T(UiStringKeys.EventSheetTemplatesPlatformHeading)</h2>
+            <ul class="et-list" data-testid="event-templates-seed-list">
+                @foreach (var seed in _platformSeeds)
+                {
+                    <li class="et-card" data-testid="@($"event-template-card-{seed.Id}")">
+                        <div class="et-card__info">
+                            <div class="et-card__top">
+                                <h3>@ResolveTemplateName(seed.Name, seed.NameLocalizationKey)</h3>
+                                <span class="et-pill">@seed.EventType</span>
+                                <span class="et-pill">@seed.ItemCount items</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(seed.DefaultLayoutNotes))
+                            {
+                                <p class="et-meta">@seed.DefaultLayoutNotes</p>
+                            }
+                        </div>
+                        <div class="et-card__actions">
+                            <button type="button"
+                                    class="et-btn-sm"
+                                    disabled="@_busy"
+                                    data-testid="@($"event-template-copy-btn-{seed.Id}")"
+                                    @onclick="() => HandleCopyAsync(seed)">
+                                @T(UiStringKeys.EventSheetTemplatesCopyBtn)
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="et-panel" aria-labelledby="et-venue-heading">
+            <h2 id="et-venue-heading">@T(UiStringKeys.EventSheetTemplatesVenueHeading) (@_venueTemplates.Count)</h2>
+            @if (_venueTemplates.Count == 0)
+            {
+                <p class="et-empty">No venue-specific templates yet. Copy a platform starter or create a new template below.</p>
+            }
+            else
+            {
+                <ul class="et-list" data-testid="event-templates-venue-list">
+                    @foreach (var tpl in _venueTemplates)
+                    {
+                        <li class="et-card" data-testid="@($"event-template-card-{tpl.Id}")">
+                            <div class="et-card__info">
+                                <div class="et-card__top">
+                                    <h3>@tpl.Name</h3>
+                                    <span class="et-pill">@tpl.EventType</span>
+                                    <span class="et-pill">@tpl.ItemCount items</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(tpl.DefaultLayoutNotes))
+                                {
+                                    <p class="et-meta">@tpl.DefaultLayoutNotes</p>
+                                }
+                            </div>
+                            @if (tpl.CanEdit)
+                            {
+                                <div class="et-card__actions">
+                                    <button type="button"
+                                            class="et-btn-sm"
+                                            disabled="@_busy"
+                                            data-testid="@($"event-template-edit-btn-{tpl.Id}")"
+                                            @onclick="() => HandleEditAsync(tpl.Id)">
+                                        @T(UiStringKeys.EventSheetTemplatesEditBtn)
+                                    </button>
+                                    <button type="button"
+                                            class="et-btn-sm"
+                                            disabled="@_busy"
+                                            data-testid="@($"event-template-copy-btn-{tpl.Id}")"
+                                            @onclick="() => HandleCopyAsync(tpl)">
+                                        @T(UiStringKeys.EventSheetTemplatesDuplicateBtn)
+                                    </button>
+                                    <button type="button"
+                                            class="et-btn-sm et-btn-sm--danger"
+                                            disabled="@_busy"
+                                            data-testid="@($"event-template-delete-btn-{tpl.Id}")"
+                                            @onclick="() => HandleDeleteAsync(tpl.Id)">
+                                        @T(UiStringKeys.EventSheetDeleteBtn)
+                                    </button>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    @if (_canEditVenueTemplates)
+    {
+        <section class="et-panel" aria-labelledby="et-editor-heading">
+            <h2 id="et-editor-heading">
+                @(_editingTemplateId.HasValue ? $"{T(UiStringKeys.EventSheetTemplatesEditBtn)}: {_editorName}" : T(UiStringKeys.EventSheetTemplatesCreateHeading))
+            </h2>
+
+            <form class="et-form" data-testid="event-templates-editor-form" @onsubmit="HandleSaveTemplateAsync" @onsubmit:preventDefault>
+                <div class="et-field-row">
+                    <div class="et-field">
+                        <label for="et-name">Template Name</label>
+                        <input id="et-name" type="text" maxlength="150" required @bind="_editorName" />
+                    </div>
+                    <div class="et-field">
+                        <label for="et-type">Event Type</label>
+                        <select id="et-type" @bind="_editorEventType">
+                            @foreach (var eventType in EventTemplateTypes.All)
+                            {
+                                <option value="@eventType">@eventType</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="et-field">
+                    <label for="et-layout-notes">Default Layout Notes</label>
+                    <textarea id="et-layout-notes" rows="2" maxlength="2000" @bind="_editorLayoutNotes"></textarea>
+                </div>
+
+                <div class="et-items-block">
+                    <div class="et-items-header">
+                        <h3>Relative Timeline Items (@_editorItems.Count)</h3>
+                        <button type="button" class="et-btn-sm" disabled="@_busy" @onclick="AddEditorItem">+ Add Item</button>
+                    </div>
+
+                    @if (_editorItems.Count > 0)
+                    {
+                        <ol class="et-item-rows">
+                            @for (var idx = 0; idx < _editorItems.Count; idx++)
+                            {
+                                var itemIndex = idx;
+                                var row = _editorItems[itemIndex];
+                                <li class="et-item-row">
+                                    <div class="et-field-row">
+                                        <div class="et-field">
+                                            <label>Anchor</label>
+                                            <select @bind="row.AnchorType">
+                                                @foreach (var anchor in TemplateAnchorTypes.All)
+                                                {
+                                                    <option value="@anchor">@anchor</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="et-field">
+                                            <label>Offset (min)</label>
+                                            <input type="number" min="-1440" max="1440" @bind="row.OffsetMinutes" />
+                                        </div>
+                                        <div class="et-field">
+                                            <label>Duration (min)</label>
+                                            <input type="number" min="1" max="1440" @bind="row.DurationMinutes" />
+                                        </div>
+                                        <div class="et-field">
+                                            <label>@T(UiStringKeys.EventSheetItemTitleLabel)</label>
+                                            <input type="text" maxlength="200" @bind="row.Title" />
+                                        </div>
+                                    </div>
+                                    <div class="et-field-row">
+                                        <div class="et-field">
+                                            <label>@T(UiStringKeys.EventSheetCategoryLabel)</label>
+                                            <select @bind="row.Category">
+                                                @foreach (var cat in TimelineCategories.All)
+                                                {
+                                                    <option value="@cat">@cat</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="et-field">
+                                            <label>@T(UiStringKeys.EventSheetOwnerLabel)</label>
+                                            <select @bind="row.DefaultOwnerType">
+                                                @foreach (var owner in TimelineOwnerTypes.All)
+                                                {
+                                                    <option value="@owner">@owner</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="et-field">
+                                            <label>@T(UiStringKeys.EventSheetVisibilityLabel)</label>
+                                            <select @bind="row.Visibility">
+                                                @foreach (var vis in TimelineVisibilities.All)
+                                                {
+                                                    <option value="@vis">@vis</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="et-field et-field--check">
+                                            <label class="et-check-label">
+                                                <input type="checkbox" @bind="row.IsExclusive" />
+                                                <span>@T(UiStringKeys.EventSheetExclusiveLabel)</span>
+                                            </label>
+                                            <button type="button" class="et-btn-sm et-btn-sm--danger" @onclick="() => RemoveEditorItem(itemIndex)">
+                                                @T(UiStringKeys.EventSheetDeleteBtn)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </div>
+
+                <div class="et-form-actions">
+                    <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="event-template-save-btn">
+                        @T(UiStringKeys.EventSheetSaveBtn)
+                    </button>
+                    @if (_editingTemplateId.HasValue)
+                    {
+                        <button type="button" class="btn-luxury btn-luxury--outline" disabled="@_busy" @onclick="BeginCreateNew">
+                            Cancel Edit
+                        </button>
+                    }
+                </div>
+            </form>
+        </section>
+    }
+</section>

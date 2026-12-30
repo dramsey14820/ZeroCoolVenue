@@ -1365,6 +1365,9 @@ public static partial class DatabaseInitializer
 
         var eventSheetPolicy = scope.ServiceProvider.GetService<IOptions<EventSheetPolicyOptions>>()?.Value;
         await EventSheetBackfiller.BackfillConfirmedReservationsAsync(dbContext, timeProvider, eventSheetPolicy, cancellationToken);
+
+        var templateSeedProvider = scope.ServiceProvider.GetService<IEventSheetTemplateSeedProvider>();
+        await EventSheetTemplateSeeder.SeedPlatformTemplatesAsync(dbContext, timeProvider, templateSeedProvider, cancellationToken);
     }
 
     private static bool IsInMemorySqlite(AppDbContext dbContext)

@@ -43,9 +43,21 @@ public partial class VenueAdminEventSheet
     private string? _newContactPhone;
     private string _newContactVisibility = SheetContactVisibilities.VenueAndCouple;
 
+    private readonly List<EventSheetTemplateSummaryDto> _templates = [];
+    private Guid _selectedTemplateId;
+    private TimeOnly _templateEventStart = new(16, 0);
+    private string _templateApplyMode = EventSheetTemplateApplyModes.Append;
+    private bool _confirmReplaceExistingItems;
+
+    private bool RequiresReplaceConfirmation =>
+        _sheet is not null
+        && _sheet.TimelineItems.Count > 0
+        && string.Equals(_templateApplyMode, EventSheetTemplateApplyModes.Replace, StringComparison.Ordinal);
+
     protected override async Task OnParametersSetAsync()
     {
         await LoadSheetAsync();
+        await LoadTemplatesAsync();
     }
 
     private async Task LoadSheetAsync()
@@ -426,6 +438,70 @@ public partial class VenueAdminEventSheet
     }
 
     private string T(string key) => ServiceProvider.LocalizeUi(key);
+
+    private async Task LoadTemplatesAsync()
+    {
+        if (ServiceProvider.GetService(typeof(IEventSheetTemplateService)) is not IEventSheetTemplateService templateService)
+        {
+            return;
+        }
+
+        var result = await templateService.GetTemplatesAsync(CancellationToken.None);
+        if (result.Succeeded && result.Value is not null)
+        {
+            _templates.Clear();
+            _templates.AddRange(result.Value);
+            if (_selectedTemplateId == Guid.Empty && _templates.Count > 0)
+            {
+                _selectedTemplateId = _templates[0].Id;
+            }
+        }
+    }
+
+    private async Task HandleApplyTemplateAsync()
+    {
+        if (_selectedTemplateId == Guid.Empty
+            || ServiceProvider.GetService(typeof(IEventSheetTemplateService)) is not IEventSheetTemplateService templateService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await templateService.ApplyTemplateToSheetAsync(
+                ReservationId,
+                new ApplyEventSheetTemplateRequest(
+                    TemplateId: _selectedTemplateId,
+                    EventStartLocal: _templateEventStart,
+                    Mode: _templateApplyMode,
+                    ConfirmReplaceExistingItems: _confirmReplaceExistingItems),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                ApplySheet(result.Value);
+                _confirmReplaceExistingItems = false;
+                _statusMessage = T(UiStringKeys.EventSheetTemplatesApplyBtn);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to apply event template.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string ResolveTemplateName(string fallbackName, string? localizationKey) =>
+        !string.IsNullOrWhiteSpace(localizationKey) ? T(localizationKey) : fallbackName;
+
+    private string ResolveTimelineTitle(EventSheetTimelineItemDto item) =>
+        !string.IsNullOrWhiteSpace(item.TitleLocalizationKey) ? T(item.TitleLocalizationKey) : item.Title;
 
     private string TFormat(string key, params object[] args) => ServiceProvider.LocalizeUiFormat(key, args);
 

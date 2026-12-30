@@ -155,6 +155,49 @@
         <section class="es-panel" aria-labelledby="es-timeline-heading">
             <h2 id="es-timeline-heading">@T(UiStringKeys.EventSheetTimelineHeading) (@_sheet.TimelineItems.Count)</h2>
 
+            @if (_sheet.CanEdit && _templates.Count > 0)
+            {
+                <div class="es-form es-form--sub" data-testid="eventsheet-template-panel">
+                    <h3>@T(UiStringKeys.EventSheetTemplatesApplyHeading)</h3>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-template-select">@T(UiStringKeys.EventSheetTemplatesSelectLabel)</label>
+                            <select id="es-template-select" data-testid="eventsheet-template-select" @bind="_selectedTemplateId">
+                                @foreach (var tpl in _templates)
+                                {
+                                    <option value="@tpl.Id">@ResolveTemplateName(tpl.Name, tpl.NameLocalizationKey) (@tpl.ItemCount)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-template-event-start">@T(UiStringKeys.EventSheetTemplatesEventStartLabel)</label>
+                            <input id="es-template-event-start" type="time" @bind="_templateEventStart" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-template-mode">@T(UiStringKeys.EventSheetTemplatesModeLabel)</label>
+                            <select id="es-template-mode" data-testid="eventsheet-template-mode-select" @bind="_templateApplyMode">
+                                <option value="@EventSheetTemplateApplyModes.Append">@T(UiStringKeys.EventSheetTemplatesModeAppend)</option>
+                                <option value="@EventSheetTemplateApplyModes.Replace">@T(UiStringKeys.EventSheetTemplatesModeReplace)</option>
+                            </select>
+                        </div>
+                    </div>
+                    @if (RequiresReplaceConfirmation)
+                    {
+                        <label class="es-check-label">
+                            <input type="checkbox" data-testid="eventsheet-template-confirm-replace" @bind="_confirmReplaceExistingItems" />
+                            <span>@T(UiStringKeys.EventSheetTemplatesConfirmReplaceLabel)</span>
+                        </label>
+                    }
+                    <button type="button"
+                            class="btn-luxury btn-luxury--outline"
+                            disabled="@(_busy || (RequiresReplaceConfirmation && !_confirmReplaceExistingItems))"
+                            data-testid="eventsheet-template-apply-btn"
+                            @onclick="HandleApplyTemplateAsync">
+                        @T(UiStringKeys.EventSheetTemplatesApplyBtn)
+                    </button>
+                </div>
+            }
+
             @if (_sheet.TimelineItems.Count == 0)
             {
                 <p class="es-empty">@T(UiStringKeys.EventSheetTimelineEmpty)</p>
@@ -175,7 +218,7 @@
                             </div>
                             <div class="es-timeline-item__body">
                                 <div class="es-timeline-item__top">
-                                    <h3>@item.Title</h3>
+                                    <h3>@ResolveTimelineTitle(item)</h3>
                                     <div class="es-pills">
                                         <span class="es-pill">@LocalizeCategory(item.Category)</span>
                                         <span class="es-pill">@LocalizeOwner(item.OwnerType)@(!string.IsNullOrWhiteSpace(item.OwnerLabel) ? $": {item.OwnerLabel}" : string.Empty)</span>
