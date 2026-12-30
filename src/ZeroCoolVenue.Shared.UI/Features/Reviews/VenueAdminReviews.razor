@@ -18,6 +18,16 @@
         </div>
 
         <div class="rmod-hero__actions">
+            @if (_queue?.CanModerate == true)
+            {
+                <button type="button"
+                        class="btn-luxury"
+                        data-testid="toggle-manual-testimonial-btn"
+                        aria-expanded="@_showManualForm"
+                        @onclick="ToggleManualForm">
+                    @(_showManualForm ? "Close Manual Form" : "Add Manual Testimonial")
+                </button>
+            }
             <a class="btn-luxury btn-luxury--outline" href="@SettingsHref">Review Settings</a>
         </div>
     </header>
@@ -36,6 +46,124 @@
 
     @if (_queue is not null)
     {
+        @if (_queue.CanModerate && _showManualForm)
+        {
+            <section class="rmod-panel" aria-labelledby="rmod-manual-heading" data-testid="manual-testimonial-panel">
+                <div class="rmod-panel__header">
+                    <div>
+                        <h2 id="rmod-manual-heading">Add Manual Testimonial</h2>
+                        <p class="rmod-panel__hint">
+                            Record an external customer testimonial with explicit permission. Manual testimonials display their source label (never a Verified Booking badge), are excluded from your verified average rating, count, distribution, and search-engine aggregate markup, and cannot be edited after saving — withdraw or delete and re-add if a correction is needed.
+                        </p>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_manualFormError))
+                {
+                    <p class="rmod-banner rmod-banner--error" role="alert" data-testid="manual-form-error">@_manualFormError</p>
+                }
+
+                <form class="rmod-manual-form" @onsubmit="HandleAddManualTestimonialAsync">
+                    <div class="rmod-manual-grid">
+                        <div class="rmod-field">
+                            <label class="rmod-field__label" for="manual-author-input">Author display name *</label>
+                            <input id="manual-author-input"
+                                   class="rmod-input"
+                                   type="text"
+                                   maxlength="150"
+                                   required
+                                   placeholder="e.g., Maria G."
+                                   data-testid="manual-author-input"
+                                   @bind="_manualAuthorName" />
+                        </div>
+
+                        <div class="rmod-field">
+                            <label class="rmod-field__label" for="manual-source-select">Source *</label>
+                            <select id="manual-source-select"
+                                    class="rmod-select"
+                                    data-testid="manual-source-select"
+                                    @bind="_manualSource">
+                                @foreach (var sourceOption in ManualSourceOptions)
+                                {
+                                    <option value="@sourceOption">@FormatManualSourceLabel(sourceOption)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="rmod-field">
+                            <label class="rmod-field__label" for="manual-rating-select">Rating (optional)</label>
+                            <select id="manual-rating-select"
+                                    class="rmod-select"
+                                    data-testid="manual-rating-select"
+                                    @bind="_manualRatingText">
+                                <option value="">No star rating</option>
+                                <option value="5">5 stars</option>
+                                <option value="4">4 stars</option>
+                                <option value="3">3 stars</option>
+                                <option value="2">2 stars</option>
+                                <option value="1">1 star</option>
+                            </select>
+                        </div>
+
+                        <div class="rmod-field">
+                            <label class="rmod-field__label" for="manual-date-input">Date received (optional)</label>
+                            <input id="manual-date-input"
+                                   class="rmod-input"
+                                   type="date"
+                                   data-testid="manual-date-input"
+                                   @bind="_manualDateReceived" />
+                        </div>
+                    </div>
+
+                    <div class="rmod-field">
+                        <label class="rmod-field__label" for="manual-text-input">Testimonial text (verbatim) *</label>
+                        <textarea id="manual-text-input"
+                                  class="rmod-textarea"
+                                  rows="4"
+                                  maxlength="4000"
+                                  required
+                                  placeholder="Enter the customer's exact words verbatim..."
+                                  data-testid="manual-text-input"
+                                  @bind="_manualReviewText"></textarea>
+                    </div>
+
+                    <div class="rmod-manual-checks">
+                        <label class="rmod-check" for="manual-permission-checkbox">
+                            <input id="manual-permission-checkbox"
+                                   type="checkbox"
+                                   data-testid="manual-permission-checkbox"
+                                   @bind="_manualPermissionAttested" />
+                            <span>I confirm we have explicit permission from the customer to publish this testimonial verbatim on our venue website. *</span>
+                        </label>
+
+                        <label class="rmod-check" for="manual-publish-checkbox">
+                            <input id="manual-publish-checkbox"
+                                   type="checkbox"
+                                   data-testid="manual-publish-checkbox"
+                                   @bind="_manualPublishImmediately" />
+                            <span>Publish immediately as Approved (uncheck to place in Pending queue first)</span>
+                        </label>
+                    </div>
+
+                    <div class="rmod-actions">
+                        <button type="submit"
+                                class="btn-luxury"
+                                disabled="@_isBusy"
+                                data-testid="manual-submit-btn">
+                            Save Manual Testimonial
+                        </button>
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                disabled="@_isBusy"
+                                data-testid="manual-cancel-btn"
+                                @onclick="CancelManualForm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </section>
+        }
+
         <section class="rmod-stats" aria-label="Review queue summary statistics" data-testid="reviews-header-stats">
             <article class="rmod-stat-card" data-testid="reviews-stat-pending">
                 <span class="rmod-stat-card__label">Pending Moderation</span>
@@ -82,7 +210,7 @@
                     </p>
                 </div>
 
-                <div class="rmod-filters" role="group" aria-label="Filter reviews">
+                <div class="rmod-filters" role="group" aria-label="Filter reviews by status">
                     @foreach (var statusOption in FilterStatuses)
                     {
                         var option = statusOption;
@@ -101,6 +229,19 @@
                                @onchange="HandleSpamToggleAsync" />
                         <span>Spam-flagged only</span>
                     </label>
+                </div>
+
+                <div class="rmod-filters" role="group" aria-label="Filter reviews by source">
+                    @foreach (var sourceOption in FilterSources)
+                    {
+                        var option = sourceOption;
+                        <button type="button"
+                                class="@GetSourceFilterClass(option)"
+                                data-testid="@($"reviews-source-filter-{option.ToLowerInvariant()}")"
+                                @onclick="() => ApplySourceFilterAsync(option)">
+                            @FormatSourceFilterLabel(option)
+                        </button>
+                    }
                 </div>
             </div>
 
@@ -124,6 +265,12 @@
                                                 ? "Verified Booking"
                                                 : $"Manual ({item.ManualSourceLabel ?? "External"})")
                                         </span>
+                                        @if (string.Equals(item.Source, ReviewSources.Manual, StringComparison.Ordinal) && item.ManualPermissionAttested)
+                                        {
+                                            <span class="rmod-badge rmod-badge--attested" data-testid="@($"review-permission-attested-badge-{reviewId}")">
+                                                Permission attested
+                                            </span>
+                                        }
                                         @if (item.IsFeatured)
                                         {
                                             <span class="rmod-badge rmod-badge--featured">Featured</span>
@@ -329,6 +476,22 @@
         ReviewStatuses.Withdrawn
     ];
 
+    private static readonly string[] FilterSources =
+    [
+        "All",
+        ReviewSources.VerifiedBooking,
+        ReviewSources.Manual
+    ];
+
+    private static readonly string[] ManualSourceOptions =
+    [
+        ManualTestimonialSources.Email,
+        ManualTestimonialSources.InPerson,
+        ManualTestimonialSources.Google,
+        ManualTestimonialSources.Facebook,
+        ManualTestimonialSources.Other
+    ];
+
     private static readonly string[] RejectionReasonOptions =
     [
         ReviewRejectionReasons.Spam,
@@ -341,10 +504,21 @@
     private ReviewModerationQueueResponse? _queue;
     private readonly Dictionary<Guid, string> _selectedRejectReasons = new();
     private string _selectedStatus = "All";
+    private string _selectedSource = "All";
     private bool _spamOnly;
     private bool _isBusy;
     private string? _statusMessage;
     private string? _errorMessage;
+
+    private bool _showManualForm;
+    private string _manualAuthorName = string.Empty;
+    private string _manualSource = ManualTestimonialSources.Email;
+    private string _manualRatingText = string.Empty;
+    private DateOnly? _manualDateReceived;
+    private string _manualReviewText = string.Empty;
+    private bool _manualPermissionAttested;
+    private bool _manualPublishImmediately = true;
+    private string? _manualFormError;
 
     private string SettingsHref =>
         AdminVenueUrlHelper.BuildAdminHref(
@@ -362,7 +536,7 @@
         var result = await ModerationService.GetModerationQueueAsync(
             new ReviewModerationFilterRequest(
                 Status: string.Equals(_selectedStatus, "All", StringComparison.Ordinal) ? null : _selectedStatus,
-                Source: null,
+                Source: string.Equals(_selectedSource, "All", StringComparison.Ordinal) ? null : _selectedSource,
                 SpamOnly: _spamOnly),
             CancellationToken.None);
 
@@ -377,9 +551,95 @@
         }
     }
 
+    private void ToggleManualForm()
+    {
+        _showManualForm = !_showManualForm;
+        _manualFormError = null;
+    }
+
+    private void CancelManualForm()
+    {
+        ResetManualForm();
+        _showManualForm = false;
+    }
+
+    private void ResetManualForm()
+    {
+        _manualAuthorName = string.Empty;
+        _manualSource = ManualTestimonialSources.Email;
+        _manualRatingText = string.Empty;
+        _manualDateReceived = null;
+        _manualReviewText = string.Empty;
+        _manualPermissionAttested = false;
+        _manualPublishImmediately = true;
+        _manualFormError = null;
+    }
+
+    private async Task HandleAddManualTestimonialAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _manualFormError = null;
+        _statusMessage = null;
+        _errorMessage = null;
+
+        if (!_manualPermissionAttested)
+        {
+            _manualFormError = "Please confirm you have explicit customer permission before saving.";
+            return;
+        }
+
+        int? parsedRating = null;
+        if (!string.IsNullOrWhiteSpace(_manualRatingText)
+            && int.TryParse(_manualRatingText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ratingVal))
+        {
+            parsedRating = ratingVal;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await ModerationService.AddManualTestimonialAsync(
+                new CreateManualTestimonialRequest(
+                    ReviewText: _manualReviewText,
+                    AuthorDisplayName: _manualAuthorName,
+                    ManualSourceLabel: _manualSource,
+                    PermissionAttested: _manualPermissionAttested,
+                    Rating: parsedRating,
+                    DateReceived: _manualDateReceived,
+                    AuthorLocale: null,
+                    PublishImmediately: _manualPublishImmediately),
+                CancellationToken.None);
+
+            if (!result.Succeeded)
+            {
+                _manualFormError = result.ErrorMessage ?? "Unable to save manual testimonial.";
+                return;
+            }
+
+            ResetManualForm();
+            _showManualForm = false;
+            _statusMessage = "Manual testimonial saved (excluded from verified aggregate; recorded in audit trail).";
+            await LoadQueueAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
     private async Task ApplyStatusFilterAsync(string status)
     {
         _selectedStatus = status;
+        await LoadQueueAsync();
+    }
+
+    private async Task ApplySourceFilterAsync(string source)
+    {
+        _selectedSource = source;
         await LoadQueueAsync();
     }
 
@@ -490,6 +750,24 @@
         string.Equals(_selectedStatus, option, StringComparison.Ordinal)
             ? "rmod-filter-btn is-active"
             : "rmod-filter-btn";
+
+    private string GetSourceFilterClass(string option) =>
+        string.Equals(_selectedSource, option, StringComparison.Ordinal)
+            ? "rmod-filter-btn is-active"
+            : "rmod-filter-btn";
+
+    private static string FormatSourceFilterLabel(string option) => option switch
+    {
+        ReviewSources.VerifiedBooking => "Verified Bookings",
+        ReviewSources.Manual => "Manual Testimonials",
+        _ => "All Sources"
+    };
+
+    private static string FormatManualSourceLabel(string option) => option switch
+    {
+        ManualTestimonialSources.InPerson => "In Person",
+        _ => option
+    };
 
     private static string RenderStars(int rating)
     {

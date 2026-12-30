@@ -60,6 +60,23 @@ public static class ReviewModerationEndpoints
             return Results.Ok(result.Value);
         });
 
+        writeGroup.MapPost("/manual", async (
+            CreateManualTestimonialRequest request,
+            IReviewModerationService moderationService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await moderationService.AddManualTestimonialAsync(request, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return Results.Problem(
+                    title: "Manual testimonial creation failed",
+                    detail: result.ErrorMessage,
+                    statusCode: result.StatusCode);
+            }
+
+            return Results.Created($"/api/admin/reviews/{result.Value!.Id}", result.Value);
+        });
+
         writeGroup.MapPost("/{reviewId:guid}/approve", async (
             Guid reviewId,
             IReviewModerationService moderationService,

@@ -254,6 +254,77 @@
   border-color: var(--brand-accent);
 }
 
+.rmod-badge--attested {
+  background: var(--section-about-bg);
+  color: var(--brand-primary);
+  border-color: color-mix(in srgb, var(--brand-primary) 26%, transparent);
+}
+
+.rmod-manual-form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.rmod-manual-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+.rmod-field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.rmod-field__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.rmod-input,
+.rmod-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 26%, transparent);
+  background: var(--brand-secondary);
+  color: var(--brand-text);
+  font-family: var(--font-body), var(--font-script-body);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.rmod-textarea {
+  resize: vertical;
+}
+
+.rmod-manual-checks {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.rmod-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-xs) 0;
+  color: var(--brand-text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.rmod-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: var(--space-xs);
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
 .rmod-rating-line {
   margin: 0;
   font-size: 0.92rem;
@@ -410,5 +481,9 @@
 @media (min-width: 768px) {
   .rmod-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .rmod-manual-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

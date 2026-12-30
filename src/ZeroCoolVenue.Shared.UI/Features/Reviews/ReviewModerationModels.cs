@@ -39,7 +39,8 @@ public sealed record ModerationReviewItemDto(
     DateTimeOffset? ConsentedAtUtc,
     DateTimeOffset SubmittedAtUtc,
     DateTimeOffset? ModeratedAtUtc,
-    IReadOnlyList<ReviewPhotoDto>? Photos = null);
+    IReadOnlyList<ReviewPhotoDto>? Photos = null,
+    bool ManualPermissionAttested = false);
 
 public sealed record ReviewAuditEntryDto(
     Guid Id,
@@ -60,6 +61,16 @@ public sealed record ReviewModerationQueueResponse(
     IReadOnlyList<ReviewAuditEntryDto> RecentAuditEntries,
     bool CanModerate);
 
+public sealed record CreateManualTestimonialRequest(
+    string ReviewText,
+    string AuthorDisplayName,
+    string ManualSourceLabel,
+    bool PermissionAttested,
+    int? Rating = null,
+    DateOnly? DateReceived = null,
+    string? AuthorLocale = null,
+    bool PublishImmediately = true);
+
 public sealed record RejectReviewRequest(string ReasonCode, string? InternalNote = null);
 
 public sealed record SetReviewFeaturedRequest(bool IsFeatured);
@@ -76,6 +87,10 @@ public interface IReviewModerationService
 {
     Task<ReviewResult<ReviewModerationQueueResponse>> GetModerationQueueAsync(
         ReviewModerationFilterRequest? filter = null,
+        CancellationToken cancellationToken = default);
+
+    Task<ReviewResult<ModerationReviewItemDto>> AddManualTestimonialAsync(
+        CreateManualTestimonialRequest request,
         CancellationToken cancellationToken = default);
 
     Task<ReviewResult<ModerationReviewItemDto>> ApproveReviewAsync(

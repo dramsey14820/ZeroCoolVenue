@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Reviews;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
@@ -17,6 +19,8 @@ namespace ZeroCoolVenue.Web.Features.Reviews;
 public sealed class ReviewModerationService : IReviewModerationService
 {
     private const int MaxNoteLength = 1000;
+    private const int MaxAuthorNameLength = 150;
+    private const int MaxLocaleLength = 20;
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITenantContext _tenantContext;
@@ -24,6 +28,7 @@ public sealed class ReviewModerationService : IReviewModerationService
     private readonly IVenueMembershipService _membershipService;
     private readonly TimeProvider _timeProvider;
     private readonly IReviewPhotoStorageService? _photoStorageService;
+    private readonly ReviewPolicyOptions _policyOptions;
 
     public ReviewModerationService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -31,7 +36,8 @@ public sealed class ReviewModerationService : IReviewModerationService
         ICurrentUserService currentUser,
         IVenueMembershipService membershipService,
         TimeProvider timeProvider,
-        IReviewPhotoStorageService? photoStorageService = null)
+        IReviewPhotoStorageService? photoStorageService = null,
+        IOptions<ReviewPolicyOptions>? policyOptions = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -45,6 +51,7 @@ public sealed class ReviewModerationService : IReviewModerationService
         _membershipService = membershipService;
         _timeProvider = timeProvider;
         _photoStorageService = photoStorageService;
+        _policyOptions = policyOptions?.Value ?? new ReviewPolicyOptions();
     }
 
     public async Task<ReviewResult<ReviewModerationQueueResponse>> GetModerationQueueAsync(
@@ -115,6 +122,155 @@ public sealed class ReviewModerationService : IReviewModerationService
             Items: items,
             RecentAuditEntries: recentAudits,
             CanModerate: auth.CanModerate));
+    }
+
+    public async Task<ReviewResult<ModerationReviewItemDto>> AddManualTestimonialAsync(
+        CreateManualTestimonialRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var auth = await AuthorizeAsync(requireWrite: true, cancellationToken);
+        if (!auth.Succeeded)
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(auth.StatusCode, auth.ErrorMessage!);
+        }
+
+        if (!request.PermissionAttested)
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                "Explicit customer permission attestation is required before recording a manual testimonial.");
+        }
+
+        if (!ManualTestimonialSources.IsValid(request.ManualSourceLabel))
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                "A valid testimonial source is required (Email, InPerson, Google, Facebook, or Other).");
+        }
+
+        var trimmedText = request.ReviewText?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedText))
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                "Testimonial text is required.");
+        }
+
+        var maxTextLength = Math.Max(100, _policyOptions.MaxReviewTextLength);
+        if (trimmedText.Length > maxTextLength)
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                $"Testimonial text cannot exceed {maxTextLength} characters.");
+        }
+
+        var trimmedAuthor = request.AuthorDisplayName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedAuthor))
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                "Author display name is required.");
+        }
+
+        if (trimmedAuthor.Length > MaxAuthorNameLength)
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                $"Author display name cannot exceed {MaxAuthorNameLength} characters.");
+        }
+
+        if (request.Rating.HasValue && request.Rating.Value is < 1 or > 5)
+        {
+            return ReviewResult.Fail<ModerationReviewItemDto>(
+                StatusCodes.Status400BadRequest,
+                "Optional star rating must be between 1 and 5.");
+        }
+
+        var nowUtc = _timeProvider.GetUtcNow();
+        var submittedAtUtc = nowUtc;
+        if (request.DateReceived.HasValue)
+        {
+            var latestAllowedDate = DateOnly.FromDateTime(nowUtc.UtcDateTime).AddDays(1);
+            if (request.DateReceived.Value > latestAllowedDate)
+            {
+                return ReviewResult.Fail<ModerationReviewItemDto>(
+                    StatusCodes.Status400BadRequest,
+                    "Date received cannot be in the future.");
+            }
+
+            submittedAtUtc = new DateTimeOffset(
+                request.DateReceived.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                TimeSpan.Zero);
+        }
+
+        var trimmedSource = request.ManualSourceLabel.Trim();
+        var normalizedLocale = NormalizeOptional(request.AuthorLocale, MaxLocaleLength)
+            ?? LocalizationDefaults.DefaultCultureCode;
+        var tenantId = _tenantContext.TenantId!.Value;
+        var status = request.PublishImmediately ? ReviewStatuses.Approved : ReviewStatuses.Pending;
+
+        var review = new Review
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            SubjectType = ReviewSubjectTypes.Venue,
+            SubjectId = tenantId,
+            ReservationId = null,
+            ReviewRequestId = null,
+            Source = ReviewSources.Manual,
+            ManualSourceLabel = trimmedSource,
+            ManualPermissionAttested = true,
+            Rating = request.Rating,
+            ReviewText = trimmedText,
+            AuthorDisplayName = trimmedAuthor,
+            AuthorDisplayMode = ReviewDisplayNameModes.FullName,
+            AuthorLocale = normalizedLocale,
+            EventDate = null,
+            PackageNameSnapshot = null,
+            SpaceLabelSnapshot = null,
+            Status = status,
+            IsFeatured = false,
+            IsSpamFlagged = false,
+            SpamSignalSummary = null,
+            ConsentedAtUtc = nowUtc,
+            SubmittedAtUtc = submittedAtUtc,
+            ModeratedByUserId = request.PublishImmediately ? _currentUser.UserId : null,
+            ModeratedAtUtc = request.PublishImmediately ? nowUtc : null,
+            CreatedByUserId = _currentUser.UserId,
+            CreatedAtUtc = nowUtc,
+            UpdatedAtUtc = nowUtc
+        };
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        dbContext.Reviews.Add(review);
+        dbContext.ReviewAuditEntries.Add(new ReviewAuditEntry
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ReviewId = review.Id,
+            ReviewRequestId = null,
+            ActorUserId = _currentUser.UserId,
+            ActorRole = auth.ActorRole!,
+            Action = ReviewAuditActions.ManualTestimonialAdded,
+            FromStatus = null,
+            ToStatus = status,
+            Summary = $"Recorded manual testimonial from {trimmedSource} (permission attested; excluded from verified aggregate).",
+            MetadataJson = JsonSerializer.Serialize(new
+            {
+                source = ReviewSources.Manual,
+                manualSourceLabel = trimmedSource,
+                rating = request.Rating,
+                permissionAttested = true,
+                dateReceived = request.DateReceived?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                publishImmediately = request.PublishImmediately
+            }),
+            CreatedAtUtc = nowUtc
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return ReviewResult.Ok(MapItem(review));
     }
 
     public async Task<ReviewResult<ModerationReviewItemDto>> ApproveReviewAsync(
@@ -587,7 +743,8 @@ public sealed class ReviewModerationService : IReviewModerationService
                     FileSizeBytes: p.FileSizeBytes,
                     SortOrder: p.SortOrder,
                     ExifStripped: p.ExifStripped))
-                .ToList());
+                .ToList(),
+            ManualPermissionAttested: review.ManualPermissionAttested);
 
     private static ReviewAuditEntryDto MapAudit(ReviewAuditEntry entry) =>
         new(
