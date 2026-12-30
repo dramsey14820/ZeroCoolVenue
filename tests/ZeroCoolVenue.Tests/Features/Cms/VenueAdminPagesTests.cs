@@ -281,13 +281,13 @@ public sealed class VenueAdminPagesTests : TestContext
         // Act
         var cut = RenderComponent<VenueAdminPageEditor>(parameters => parameters.Add(p => p.Id, pageId));
 
-        // Assert all 8 CmsBlockTypes exist in selector and preview link is wired
+        // Assert all CmsBlockTypes exist in selector and preview link is wired
         var blockTypeValues = cut.Find("[data-testid='new-block-type-select']")
             .QuerySelectorAll("option")
             .Select(o => o.GetAttribute("value"))
             .ToList();
         blockTypeValues.Should().Contain(CmsBlockTypes.All);
-        blockTypeValues.Should().HaveCount(8);
+        blockTypeValues.Should().HaveCount(CmsBlockTypes.All.Count);
 
         var previewLink = cut.Find("[data-testid='preview-page-link']");
         previewLink.GetAttribute("href").Should().Be("/corporate-events?preview=true");

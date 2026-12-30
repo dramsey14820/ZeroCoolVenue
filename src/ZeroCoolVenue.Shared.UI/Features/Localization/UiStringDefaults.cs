@@ -161,7 +161,22 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewOptOutAlreadyHeading] = "Already opted out",
         [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "You are already opted out of review invitations from {0}. No further action is needed.",
         [UiStringKeys.ReviewOptOutInvalidHeading] = "We could not verify this opt-out link",
-        [UiStringKeys.ReviewOptOutInvalidBody] = "This opt-out link is invalid or does not belong to this venue website."
+        [UiStringKeys.ReviewOptOutInvalidBody] = "This opt-out link is invalid or does not belong to this venue website.",
+
+        // Public Reviews CMS Section Chrome
+        [UiStringKeys.ReviewPublicDefaultEyebrow] = "Verified Guest Reviews",
+        [UiStringKeys.ReviewPublicDefaultHeading] = "What Our Guests Say",
+        [UiStringKeys.ReviewPublicVerifiedBadge] = "Verified Booking",
+        [UiStringKeys.ReviewPublicFeaturedBadge] = "Featured",
+        [UiStringKeys.ReviewPublicManualSourceFormat] = "Source: {0}",
+        [UiStringKeys.ReviewPublicAggregateSummaryFormat] = "{0} out of 5 based on {1} verified reviews",
+        [UiStringKeys.ReviewPublicAggregateSingleSummaryFormat] = "{0} out of 5 based on 1 verified review",
+        [UiStringKeys.ReviewPublicStarRowLabelFormat] = "{0} stars",
+        [UiStringKeys.ReviewPublicEmptyHeading] = "No verified reviews yet",
+        [UiStringKeys.ReviewPublicEmptyBody] = "Reviews from verified past event bookings will appear here once shared by our guests.",
+        [UiStringKeys.ReviewPublicPrevPage] = "Previous",
+        [UiStringKeys.ReviewPublicNextPage] = "Next",
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Page {0} of {1}"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -323,7 +338,22 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewOptOutAlreadyHeading] = "Preferencia ya registrada",
         [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "Ya cancelaste las solicitudes de reseña de {0}. No necesitas hacer nada más.",
         [UiStringKeys.ReviewOptOutInvalidHeading] = "No pudimos verificar este enlace",
-        [UiStringKeys.ReviewOptOutInvalidBody] = "Este enlace para cancelar solicitudes no es válido o no corresponde a este lugar."
+        [UiStringKeys.ReviewOptOutInvalidBody] = "Este enlace para cancelar solicitudes no es válido o no corresponde a este lugar.",
+
+        // Public Reviews CMS Section Chrome
+        [UiStringKeys.ReviewPublicDefaultEyebrow] = "Reseñas verificadas",
+        [UiStringKeys.ReviewPublicDefaultHeading] = "Lo que dicen nuestros clientes",
+        [UiStringKeys.ReviewPublicVerifiedBadge] = "Reserva verificada",
+        [UiStringKeys.ReviewPublicFeaturedBadge] = "Destacada",
+        [UiStringKeys.ReviewPublicManualSourceFormat] = "Fuente: {0}",
+        [UiStringKeys.ReviewPublicAggregateSummaryFormat] = "{0} de 5 basado en {1} reseñas verificadas",
+        [UiStringKeys.ReviewPublicAggregateSingleSummaryFormat] = "{0} de 5 basado en 1 reseña verificada",
+        [UiStringKeys.ReviewPublicStarRowLabelFormat] = "{0} estrellas",
+        [UiStringKeys.ReviewPublicEmptyHeading] = "Aún no hay reseñas verificadas",
+        [UiStringKeys.ReviewPublicEmptyBody] = "Las reseñas de reservas verificadas aparecerán aquí cuando nuestros clientes las compartan.",
+        [UiStringKeys.ReviewPublicPrevPage] = "Anterior",
+        [UiStringKeys.ReviewPublicNextPage] = "Siguiente",
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Página {0} de {1}"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -485,7 +515,22 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewOptOutAlreadyHeading] = "ইতিমধ্যেই বন্ধ করা হয়েছে",
         [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "আপনি ইতিমধ্যেই {0} থেকে রিভিউ অনুরোধ বন্ধ করেছেন। আর কোনো পদক্ষেপের প্রয়োজন নেই।",
         [UiStringKeys.ReviewOptOutInvalidHeading] = "এই অপ্ট-আউট লিংকটি যাচাই করা যায়নি",
-        [UiStringKeys.ReviewOptOutInvalidBody] = "এই লিংকটি সঠিক নয় বা এই ভেন্যু ওয়েবসাইটের সাথে মেলে না।"
+        [UiStringKeys.ReviewOptOutInvalidBody] = "এই লিংকটি সঠিক নয় বা এই ভেন্যু ওয়েবসাইটের সাথে মেলে না।",
+
+        // Public Reviews CMS Section Chrome
+        [UiStringKeys.ReviewPublicDefaultEyebrow] = "যাচাইকৃত অতিথির রিভিউ",
+        [UiStringKeys.ReviewPublicDefaultHeading] = "আমাদের অতিথিরা যা বলেছেন",
+        [UiStringKeys.ReviewPublicVerifiedBadge] = "যাচাইকৃত বুকিং",
+        [UiStringKeys.ReviewPublicFeaturedBadge] = "নির্বাচিত",
+        [UiStringKeys.ReviewPublicManualSourceFormat] = "উৎস: {0}",
+        [UiStringKeys.ReviewPublicAggregateSummaryFormat] = "{1}টি যাচাইকৃত রিভিউর ভিত্তিতে ৫ এর মধ্যে {0}",
+        [UiStringKeys.ReviewPublicAggregateSingleSummaryFormat] = "১টি যাচাইকৃত রিভিউর ভিত্তিতে ৫ এর মধ্যে {0}",
+        [UiStringKeys.ReviewPublicStarRowLabelFormat] = "{0} স্টার",
+        [UiStringKeys.ReviewPublicEmptyHeading] = "এখনো কোনো যাচাইকৃত রিভিউ নেই",
+        [UiStringKeys.ReviewPublicEmptyBody] = "অতিথিরা মতামত শেয়ার করলে যাচাইকৃত বুকিংয়ের রিভিউ এখানে প্রদর্শিত হবে।",
+        [UiStringKeys.ReviewPublicPrevPage] = "পূর্ববর্তী",
+        [UiStringKeys.ReviewPublicNextPage] = "পরবর্তী",
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "পৃষ্ঠা {0} / {1}"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -647,7 +692,22 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewOptOutAlreadyHeading] = "पहिले नै बन्द गरिएको छ",
         [UiStringKeys.ReviewOptOutAlreadyBodyFormat] = "तपाईंले पहिले नै {0} बाट समीक्षा अनुरोध बन्द गरिसक्नुभएको छ। थप केही गर्नुपर्दैन।",
         [UiStringKeys.ReviewOptOutInvalidHeading] = "यो अप्ट-आउट लिङ्क प्रमाणित गर्न सकिएन",
-        [UiStringKeys.ReviewOptOutInvalidBody] = "यो लिङ्क अमान्य छ वा यस स्थानको वेबसाइटसँग मेल खाँदैन।"
+        [UiStringKeys.ReviewOptOutInvalidBody] = "यो लिङ्क अमान्य छ वा यस स्थानको वेबसाइटसँग मेल खाँदैन।",
+
+        // Public Reviews CMS Section Chrome
+        [UiStringKeys.ReviewPublicDefaultEyebrow] = "प्रमाणित पाहुना समीक्षा",
+        [UiStringKeys.ReviewPublicDefaultHeading] = "हाम्रा पाहुनाहरूले के भन्नुहुन्छ",
+        [UiStringKeys.ReviewPublicVerifiedBadge] = "प्रमाणित बुकिङ",
+        [UiStringKeys.ReviewPublicFeaturedBadge] = "विशेष",
+        [UiStringKeys.ReviewPublicManualSourceFormat] = "स्रोत: {0}",
+        [UiStringKeys.ReviewPublicAggregateSummaryFormat] = "{1} प्रमाणित समीक्षाको आधारमा ५ मध्ये {0}",
+        [UiStringKeys.ReviewPublicAggregateSingleSummaryFormat] = "१ प्रमाणित समीक्षाको आधारमा ५ मध्ये {0}",
+        [UiStringKeys.ReviewPublicStarRowLabelFormat] = "{0} तारा",
+        [UiStringKeys.ReviewPublicEmptyHeading] = "अहिलेसम्म कुनै प्रमाणित समीक्षा छैन",
+        [UiStringKeys.ReviewPublicEmptyBody] = "पाहुनाहरूले प्रतिक्रिया साझा गरेपछि प्रमाणित बुकिङका समीक्षाहरू यहाँ देखिनेछन्।",
+        [UiStringKeys.ReviewPublicPrevPage] = "अघिल्लो",
+        [UiStringKeys.ReviewPublicNextPage] = "अर्को",
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "पृष्ठ {0} / {1}"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

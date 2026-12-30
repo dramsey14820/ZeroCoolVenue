@@ -1,0 +1,246 @@
+@using System.Globalization
+@inject IServiceProvider ServiceProvider
+
+@if (_data is not null && _data.IsEnabled && (_data.TotalDisplayedCount > 0 || !_data.HideWhenEmpty))
+{
+    <section class="cms-reviews @(InEditorialStack ? string.Empty : "cms-reviews--shell")"
+             aria-labelledby="@HeadingId"
+             dir="@EffectiveDirection"
+             data-testid="cms-block-reviews">
+        <div class="cms-reviews__panel">
+            <header class="cms-reviews__header">
+                <p class="cms-reviews__eyebrow">@EyebrowText</p>
+                <h2 id="@HeadingId">@HeadingText</h2>
+                @if (!string.IsNullOrWhiteSpace(Block.Subheading))
+                {
+                    <p class="cms-reviews__subheading">@Block.Subheading</p>
+                }
+            </header>
+
+            @if (_data.TotalDisplayedCount == 0)
+            {
+                <div class="cms-reviews__empty" data-testid="cms-reviews-empty">
+                    <h3>@Ui(UiStringKeys.ReviewPublicEmptyHeading)</h3>
+                    <p>@Ui(UiStringKeys.ReviewPublicEmptyBody)</p>
+                </div>
+            }
+            else
+            {
+                @if (_data.Aggregate is not null && (_data.ShowAggregateRating || _data.ShowRatingDistribution))
+                {
+                    <div class="cms-reviews__summary">
+                        @if (_data.ShowAggregateRating)
+                        {
+                            <div class="cms-reviews__aggregate" data-testid="cms-reviews-aggregate">
+                                <strong class="cms-reviews__score">@_data.Aggregate.AverageRating.ToString("0.0#", CultureInfo.InvariantCulture)</strong>
+                                <span class="cms-reviews__stars" aria-hidden="true">@RenderStars((int)Math.Round(_data.Aggregate.AverageRating, MidpointRounding.AwayFromZero))</span>
+                                <p class="cms-reviews__summary-copy">@AggregateSummaryText</p>
+                            </div>
+                        }
+
+                        @if (_data.ShowRatingDistribution)
+                        {
+                            <div class="cms-reviews__distribution" data-testid="cms-reviews-distribution">
+                                @foreach (var bucket in _data.Aggregate.Distribution)
+                                {
+                                    <div class="cms-reviews__dist-row">
+                                        <span class="cms-reviews__dist-label">@UiFormat(UiStringKeys.ReviewPublicStarRowLabelFormat, bucket.Stars)</span>
+                                        <progress class="cms-reviews__bar" max="100" value="@bucket.Percentage.ToString(CultureInfo.InvariantCulture)"></progress>
+                                        <span class="cms-reviews__dist-count">@bucket.Count</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="cms-reviews__grid" data-testid="cms-reviews-grid">
+                    @foreach (var item in _data.Items)
+                    {
+                        <article class="cms-rev-card" data-testid="@($"cms-review-card-{item.Id}")">
+                            <div class="cms-rev-card__top">
+                                <div class="cms-rev-card__badges">
+                                    @if (string.Equals(item.Source, ReviewSources.VerifiedBooking, StringComparison.Ordinal))
+                                    {
+                                        <span class="cms-rev-badge cms-rev-badge--verified" data-testid="cms-review-verified-badge">
+                                            @Ui(UiStringKeys.ReviewPublicVerifiedBadge)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="cms-rev-badge cms-rev-badge--manual" data-testid="cms-review-manual-source">
+                                            @UiFormat(UiStringKeys.ReviewPublicManualSourceFormat, item.ManualSourceLabel ?? ManualTestimonialSources.Other)
+                                        </span>
+                                    }
+
+                                    @if (item.IsFeatured)
+                                    {
+                                        <span class="cms-rev-badge cms-rev-badge--featured">@Ui(UiStringKeys.ReviewPublicFeaturedBadge)</span>
+                                    }
+                                </div>
+
+                                @if (item.Rating.HasValue)
+                                {
+                                    <span class="cms-rev-card__stars"
+                                          aria-label="@UiFormat(UiStringKeys.ReviewFormRatingStarFormat, item.Rating.Value)">
+                                        @RenderStars(item.Rating.Value)
+                                    </span>
+                                }
+                            </div>
+
+                            <blockquote class="cms-rev-card__quote" lang="@(item.AuthorLocale ?? "en-US")">@item.ReviewText</blockquote>
+
+                            <footer class="cms-rev-card__footer">
+                                <strong class="cms-rev-card__author">@item.AuthorDisplayName</strong>
+                                <div class="cms-rev-card__meta">
+                                    @if (item.EventDate.HasValue)
+                                    {
+                                        <span>@FormatEventMonthYear(item.EventDate.Value)</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.PackageName))
+                                    {
+                                        <span>@item.PackageName</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.SpaceLabel))
+                                    {
+                                        <span>@item.SpaceLabel</span>
+                                    }
+                                </div>
+                            </footer>
+                        </article>
+                    }
+                </div>
+
+                @if (_data.TotalPages > 1)
+                {
+                    <nav class="cms-reviews__pagination" aria-label="Reviews pagination" data-testid="cms-reviews-pagination">
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                disabled="@(_isLoading || _data.Page <= 1)"
+                                data-testid="cms-reviews-prev"
+                                @onclick="() => LoadPageAsync(_data.Page - 1)">
+                            @Ui(UiStringKeys.ReviewPublicPrevPage)
+                        </button>
+
+                        <span class="cms-reviews__page-info" data-testid="cms-reviews-page-info">
+                            @UiFormat(UiStringKeys.ReviewPublicPageIndicatorFormat, _data.Page, _data.TotalPages)
+                        </span>
+
+                        <button type="button"
+                                class="btn-luxury btn-luxury--outline"
+                                disabled="@(_isLoading || _data.Page >= _data.TotalPages)"
+                                data-testid="cms-reviews-next"
+                                @onclick="() => LoadPageAsync(_data.Page + 1)">
+                            @Ui(UiStringKeys.ReviewPublicNextPage)
+                        </button>
+                    </nav>
+                }
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private const int DefaultPageSize = 6;
+
+    [Parameter, EditorRequired]
+    public CmsBlockDto Block { get; set; } = default!;
+
+    [Parameter]
+    public bool InEditorialStack { get; set; }
+
+    private PublicReviewsPageResponse? _data;
+    private bool _isLoading;
+
+    private IPublicReviewsService? PublicReviewsService =>
+        ServiceProvider.GetService(typeof(IPublicReviewsService)) as IPublicReviewsService;
+
+    private ILanguageContext? LanguageContext =>
+        ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
+
+    private string EffectiveLocale =>
+        !string.IsNullOrWhiteSpace(LanguageContext?.CurrentCultureCode)
+            ? LanguageContext.CurrentCultureCode
+            : LocalizationDefaults.DefaultCultureCode;
+
+    private string EffectiveDirection => LocalizationDirectionHelper.GetDirection(EffectiveLocale);
+
+    private string HeadingId => $"{Block.Id}-heading";
+
+    private string EyebrowText =>
+        !string.IsNullOrWhiteSpace(Block.Eyebrow)
+            ? Block.Eyebrow
+            : Ui(UiStringKeys.ReviewPublicDefaultEyebrow);
+
+    private string HeadingText =>
+        !string.IsNullOrWhiteSpace(Block.Heading)
+            ? Block.Heading
+            : Ui(UiStringKeys.ReviewPublicDefaultHeading);
+
+    private string AggregateSummaryText
+    {
+        get
+        {
+            if (_data?.Aggregate is null)
+            {
+                return string.Empty;
+            }
+
+            var avgDisplay = _data.Aggregate.AverageRating.ToString("0.0#", CultureInfo.InvariantCulture);
+            return _data.Aggregate.VerifiedReviewCount == 1
+                ? UiFormat(UiStringKeys.ReviewPublicAggregateSingleSummaryFormat, avgDisplay)
+                : UiFormat(UiStringKeys.ReviewPublicAggregateSummaryFormat, avgDisplay, _data.Aggregate.VerifiedReviewCount);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPageAsync(1);
+    }
+
+    private async Task LoadPageAsync(int page)
+    {
+        if (PublicReviewsService is null)
+        {
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            var result = await PublicReviewsService.GetPublicReviewsAsync(page, DefaultPageSize, CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _data = result.Value;
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private string Ui(string key) => ServiceProvider.LocalizeUi(key, EffectiveLocale);
+
+    private string UiFormat(string key, params object[] args) =>
+        ServiceProvider.LocalizeUiFormatForCulture(key, EffectiveLocale, args);
+
+    private string FormatEventMonthYear(DateOnly eventDate)
+    {
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(EffectiveLocale);
+            return eventDate.ToString("MMMM yyyy", culture);
+        }
+        catch (CultureNotFoundException)
+        {
+            return eventDate.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static string RenderStars(int rating)
+    {
+        var clamped = Math.Clamp(rating, 1, 5);
+        return new string('★', clamped) + new string('☆', 5 - clamped);
+    }
+}

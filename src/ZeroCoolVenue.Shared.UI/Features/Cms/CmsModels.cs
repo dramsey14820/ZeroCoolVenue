@@ -16,6 +16,7 @@ public static class CmsBlockTypes
     public const string GalleryStrip = "GalleryStrip";
     public const string CtaBanner = "CtaBanner";
     public const string RichText = "RichText";
+    public const string Reviews = "Reviews";
 
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -26,7 +27,8 @@ public static class CmsBlockTypes
         VideoShowcase,
         GalleryStrip,
         CtaBanner,
-        RichText
+        RichText,
+        Reviews
     };
 }
 

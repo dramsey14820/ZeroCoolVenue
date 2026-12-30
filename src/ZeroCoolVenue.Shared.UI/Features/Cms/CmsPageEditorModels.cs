@@ -55,7 +55,8 @@ public static class CmsPageEditorLimits
         new(CmsBlockTypes.VideoShowcase, "Video Showcase", "YouTube/Vimeo embed or uploaded MP4/WebM video with optional poster."),
         new(CmsBlockTypes.GalleryStrip, "Gallery Strip", "Curated photo strip with captions and optional links."),
         new(CmsBlockTypes.CtaBanner, "CTA Banner", "Centered luxury call-to-action banner with primary and secondary buttons."),
-        new(CmsBlockTypes.RichText, "Rich Text", "Structured plain-text paragraphs and bullet lists (XSS-safe).")
+        new(CmsBlockTypes.RichText, "Rich Text", "Structured plain-text paragraphs and bullet lists (XSS-safe)."),
+        new(CmsBlockTypes.Reviews, "Verified Reviews", "Live approved guest reviews with verified aggregate rating, distribution, and pagination.")
     ];
 
     public static string GetBlockLabel(string? blockType) =>
@@ -380,6 +381,14 @@ public sealed class CmsBlockEditorModel
                 Body = "Meet our team, tour the spaces, and reserve your preferred date.",
                 CtaLabel = "Book a Tour",
                 CtaHref = "/book-a-tour"
+            },
+            CmsBlockTypes.Reviews => new CmsBlockEditorModel
+            {
+                Id = $"reviews-{idSuffix}",
+                Type = CmsBlockTypes.Reviews,
+                Eyebrow = "Verified Guest Reviews",
+                Heading = "What Our Guests Say",
+                Subheading = "Honest feedback from verified past celebrations at our venue."
             },
             _ => new CmsBlockEditorModel
             {

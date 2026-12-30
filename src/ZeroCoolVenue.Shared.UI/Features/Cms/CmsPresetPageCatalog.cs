@@ -260,31 +260,26 @@ public static class CmsPresetPageCatalog
             Slug: "testimonials",
             Title: "Testimonials & Reviews",
             Category: "Social Proof",
-            Summary: "Highlight glowing couple and host reviews alongside a call to action to book a private tour.",
-            MetaDescription: "Read reviews from couples, families, and corporate hosts who celebrated their milestones at our venue.",
+            Summary: "Display verified post-event guest reviews and honest venue ratings alongside a call to action to book a private tour.",
+            MetaDescription: "Read verified reviews from couples, families, and event hosts who celebrated their milestones at our venue.",
             Blocks:
             [
                 new(
                     Id: "preset-reviews-hero",
                     Type: CmsBlockTypes.PageHero,
                     SortOrder: 0,
-                    Eyebrow: "Kind Words",
+                    Eyebrow: "Guest Reviews",
                     Heading: "Stories from Our Couples & Hosts",
-                    Subheading: "See why families and event planners trust us with their most important celebrations.",
+                    Subheading: "Read honest feedback from verified celebrations hosted at our venue.",
                     CtaLabel: "Book a Private Tour",
                     CtaHref: "/book-a-tour"),
                 new(
-                    Id: "preset-reviews-cards",
-                    Type: CmsBlockTypes.FeatureCards,
+                    Id: "preset-reviews-live",
+                    Type: CmsBlockTypes.Reviews,
                     SortOrder: 1,
-                    Eyebrow: "Verified Celebrations",
-                    Heading: "Memorable Experiences",
-                    Items:
-                    [
-                        new("Effortless Wedding Day", "\"From our very first walkthrough to the last dance, the team made every detail feel calm and elevated.\"", Badge: "Wedding"),
-                        new("Stunning Ballroom & Suites", "\"Our guests are still talking about the lighting, spacious suites, and how smoothly dinner service flowed.\"", Badge: "Reception"),
-                        new("Seamless Corporate Gala", "\"Built-in AV, easy parking, and responsive staff made our annual fundraiser our best attended yet.\"", Badge: "Corporate Gala")
-                    ]),
+                    Eyebrow: "Verified Guest Reviews",
+                    Heading: "What Our Guests Say",
+                    Subheading: "Verified ratings and reviews appear automatically once post-event reviews are enabled and approved."),
                 new(
                     Id: "preset-reviews-cta",
                     Type: CmsBlockTypes.CtaBanner,

@@ -162,6 +162,21 @@ public static class UiStringKeys
     public const string ReviewOptOutAlreadyBodyFormat = "review.optout_already_body";
     public const string ReviewOptOutInvalidHeading = "review.optout_invalid_heading";
     public const string ReviewOptOutInvalidBody = "review.optout_invalid_body";
+
+    // Public Reviews CMS Section Chrome
+    public const string ReviewPublicDefaultEyebrow = "review.public_default_eyebrow";
+    public const string ReviewPublicDefaultHeading = "review.public_default_heading";
+    public const string ReviewPublicVerifiedBadge = "review.public_verified_badge";
+    public const string ReviewPublicFeaturedBadge = "review.public_featured_badge";
+    public const string ReviewPublicManualSourceFormat = "review.public_manual_source";
+    public const string ReviewPublicAggregateSummaryFormat = "review.public_aggregate_summary";
+    public const string ReviewPublicAggregateSingleSummaryFormat = "review.public_aggregate_single";
+    public const string ReviewPublicStarRowLabelFormat = "review.public_star_row";
+    public const string ReviewPublicEmptyHeading = "review.public_empty_heading";
+    public const string ReviewPublicEmptyBody = "review.public_empty_body";
+    public const string ReviewPublicPrevPage = "review.public_prev_page";
+    public const string ReviewPublicNextPage = "review.public_next_page";
+    public const string ReviewPublicPageIndicatorFormat = "review.public_page_indicator";
 }
 
 public sealed record UiStringEntryDto(
