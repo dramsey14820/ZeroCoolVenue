@@ -117,6 +117,20 @@
                                 }
                             </p>
 
+                            @if (res.Status is ReservationStatuses.DateHeld
+                                or ReservationStatuses.Contracted
+                                or ReservationStatuses.Completed
+                                or ReservationStatuses.Cancelled)
+                            {
+                                <div class="action-row">
+                                    <a class="btn-luxury btn-luxury--outline"
+                                       href="@($"/admin/bookings/{res.Id}/event-sheet")"
+                                       data-testid="@($"booking-event-sheet-link-{res.Id}")">
+                                        @ServiceProvider.LocalizeUi(UiStringKeys.EventSheetOpenBtn)
+                                    </a>
+                                </div>
+                            }
+
                             @if (_reviewStatuses.TryGetValue(res.Id, out var reviewStatus))
                             {
                                 <div class="review-action-bar">

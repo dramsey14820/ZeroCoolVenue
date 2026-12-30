@@ -1,0 +1,432 @@
+@page "/admin/bookings/{ReservationId:guid}/event-sheet"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVenueReadOnly)]
+@inject IEventSheetService EventSheetService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@T(UiStringKeys.EventSheetHeading)</PageTitle>
+
+<section class="es-page" aria-labelledby="es-heading">
+    <header class="es-hero" data-testid="eventsheet-hero">
+        <div class="es-hero__intro">
+            <p class="es-eyebrow">@T(UiStringKeys.EventSheetEyebrow)</p>
+            <h1 id="es-heading">@T(UiStringKeys.EventSheetHeading)</h1>
+            @if (_sheet is not null)
+            {
+                <p class="es-meta">
+                    <strong>@_sheet.CustomerName</strong> &middot;
+                    @_sheet.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.CurrentCulture) &middot;
+                    @_sheet.PackageNameSnapshot
+                </p>
+                <p class="es-tz-badge" data-testid="eventsheet-timezone-badge">
+                    @TFormat(UiStringKeys.EventSheetVenueTimeLabelFormat, _sheet.VenueTimeZoneId)
+                </p>
+            }
+        </div>
+
+        <div class="es-hero__actions">
+            @if (_sheet is not null)
+            {
+                <span class="es-state-badge es-state-badge--@_sheet.State.ToLowerInvariant()" data-testid="eventsheet-state-badge">
+                    @LocalizeState(_sheet.State)
+                </span>
+                @if (_sheet.CanEdit)
+                {
+                    <button type="button"
+                            class="btn-luxury"
+                            disabled="@_busy"
+                            data-testid="eventsheet-finalize-btn"
+                            @onclick="HandleToggleFinalizeAsync">
+                        @(string.Equals(_sheet.State, EventSheetStates.Finalized, StringComparison.Ordinal)
+                            ? T(UiStringKeys.EventSheetUnfinalizeBtn)
+                            : T(UiStringKeys.EventSheetFinalizeBtn))
+                    </button>
+                }
+            }
+            <a class="btn-luxury btn-luxury--outline" href="/admin/pipeline">Pipeline</a>
+        </div>
+    </header>
+
+    <VenueAdminNav />
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="es-banner es-banner--success" data-testid="eventsheet-status-banner" role="status" aria-live="polite">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="es-banner es-banner--error" data-testid="eventsheet-error-banner" role="alert">@_errorMessage</p>
+    }
+
+    @if (_sheet is not null)
+    {
+        @if (string.Equals(_sheet.State, EventSheetStates.Archived, StringComparison.Ordinal))
+        {
+            <aside class="es-notice es-notice--archived" data-testid="eventsheet-archived-notice" role="note">
+                @T(UiStringKeys.EventSheetArchivedNotice)
+                @if (!string.IsNullOrWhiteSpace(_sheet.ArchivedReason))
+                {
+                    <span> (@_sheet.ArchivedReason)</span>
+                }
+            </aside>
+        }
+        else if (!_sheet.CanEdit)
+        {
+            <aside class="es-notice" data-testid="eventsheet-readonly-notice" role="note">
+                @T(UiStringKeys.EventSheetReadOnlyNotice)
+            </aside>
+        }
+
+        @if (_sheet.ChairsBelowFinalGuestCount && _sheet.ChairsCount.HasValue && _sheet.FinalGuestCount.HasValue)
+        {
+            <aside class="es-warning" data-testid="eventsheet-chairs-warning" role="status">
+                @TFormat(UiStringKeys.EventSheetChairsWarningFormat, _sheet.ChairsCount.Value, _sheet.FinalGuestCount.Value)
+            </aside>
+        }
+
+        <div class="es-grid">
+            <section class="es-panel" aria-labelledby="es-window-heading">
+                <h2 id="es-window-heading">@T(UiStringKeys.EventSheetRentalWindowHeading)</h2>
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form" data-testid="eventsheet-header-form" @onsubmit="HandleSaveHeaderAsync" @onsubmit:preventDefault>
+                        <div class="es-field-row">
+                            <div class="es-field">
+                                <label for="es-rental-start">@T(UiStringKeys.EventSheetRentalStartLabel)</label>
+                                <input id="es-rental-start" type="time" @bind="_rentalStart" />
+                            </div>
+                            <div class="es-field">
+                                <label for="es-rental-end">@T(UiStringKeys.EventSheetRentalEndLabel)</label>
+                                <input id="es-rental-end" type="time" @bind="_rentalEnd" />
+                            </div>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-all-day-notes">@T(UiStringKeys.EventSheetAllDayNotesLabel)</label>
+                            <textarea id="es-all-day-notes" rows="3" @bind="_allDayNotes"></textarea>
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-header-save-btn">
+                            @T(UiStringKeys.EventSheetSaveBtn)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="es-meta">@_sheet.RentalStartLocal.ToString("HH:mm", CultureInfo.InvariantCulture) – @_sheet.RentalEndLocal.ToString("HH:mm", CultureInfo.InvariantCulture) (@_sheet.VenueTimeZoneId)</p>
+                    @if (!string.IsNullOrWhiteSpace(_sheet.AllDayNotes))
+                    {
+                        <p class="es-body-copy">@_sheet.AllDayNotes</p>
+                    }
+                }
+            </section>
+
+            <section class="es-panel" aria-labelledby="es-guests-heading">
+                <h2 id="es-guests-heading">@T(UiStringKeys.EventSheetGuestCountHeading)</h2>
+                <p class="es-meta">
+                    <strong>@T(UiStringKeys.EventSheetBookedGuestsLabel):</strong> @(_sheet.BookedGuestCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form" data-testid="eventsheet-guest-count-form" @onsubmit="HandleSaveFinalGuestCountAsync" @onsubmit:preventDefault>
+                        <div class="es-field">
+                            <label for="es-final-guests">@T(UiStringKeys.EventSheetFinalGuestsLabel)</label>
+                            <input id="es-final-guests" type="number" min="1" max="10000" @bind="_finalGuestCount" />
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-guest-save-btn">
+                            @T(UiStringKeys.EventSheetSaveBtn)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="es-meta">
+                        <strong>@T(UiStringKeys.EventSheetFinalGuestsLabel):</strong> @(_sheet.FinalGuestCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    </p>
+                }
+                @if (!string.IsNullOrWhiteSpace(_sheet.FinalGuestCountUpdatedByLabel) && _sheet.FinalGuestCountUpdatedAtUtc.HasValue)
+                {
+                    <p class="es-hint">
+                        @_sheet.FinalGuestCountUpdatedByLabel &middot; @_sheet.FinalGuestCountUpdatedAtUtc.Value.ToString("g", CultureInfo.CurrentCulture)
+                    </p>
+                }
+            </section>
+        </div>
+
+        <section class="es-panel" aria-labelledby="es-timeline-heading">
+            <h2 id="es-timeline-heading">@T(UiStringKeys.EventSheetTimelineHeading) (@_sheet.TimelineItems.Count)</h2>
+
+            @if (_sheet.TimelineItems.Count == 0)
+            {
+                <p class="es-empty">@T(UiStringKeys.EventSheetTimelineEmpty)</p>
+            }
+            else
+            {
+                <ol class="es-timeline" data-testid="eventsheet-timeline-list">
+                    @foreach (var item in _sheet.TimelineItems)
+                    {
+                        <li class="es-timeline-item" data-testid="@($"eventsheet-timeline-item-{item.Id}")">
+                            <div class="es-timeline-item__time">
+                                @if (item.DayOffset != 0)
+                                {
+                                    <span class="es-pill">@(item.DayOffset > 0 ? $"+{item.DayOffset}d" : $"{item.DayOffset}d")</span>
+                                }
+                                <strong>@item.StartTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture) – @item.EndTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</strong>
+                                <span class="es-hint">@item.DurationMinutes min</span>
+                            </div>
+                            <div class="es-timeline-item__body">
+                                <div class="es-timeline-item__top">
+                                    <h3>@item.Title</h3>
+                                    <div class="es-pills">
+                                        <span class="es-pill">@LocalizeCategory(item.Category)</span>
+                                        <span class="es-pill">@LocalizeOwner(item.OwnerType)@(!string.IsNullOrWhiteSpace(item.OwnerLabel) ? $": {item.OwnerLabel}" : string.Empty)</span>
+                                        @if (string.Equals(item.Visibility, TimelineVisibilities.VenueOnly, StringComparison.Ordinal))
+                                        {
+                                            <span class="es-pill es-pill--private">@T(UiStringKeys.EventSheetVisibilityVenueOnly)</span>
+                                        }
+                                        @if (item.IsExclusive)
+                                        {
+                                            <span class="es-pill es-pill--accent">@T(UiStringKeys.EventSheetExclusiveLabel)</span>
+                                        }
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <p class="es-meta">@item.Location</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <p class="es-body-copy">@item.Notes</p>
+                                }
+                            </div>
+                            @if (_sheet.CanEdit)
+                            {
+                                <div class="es-item-actions">
+                                    <button type="button" class="es-btn-sm" disabled="@_busy" @onclick='() => HandleReorderItemAsync(item.Id, "Up")'>@T(UiStringKeys.EventSheetMoveUpBtn)</button>
+                                    <button type="button" class="es-btn-sm" disabled="@_busy" @onclick='() => HandleReorderItemAsync(item.Id, "Down")'>@T(UiStringKeys.EventSheetMoveDownBtn)</button>
+                                    <button type="button" class="es-btn-sm" disabled="@_busy" @onclick="() => HandleDuplicateItemAsync(item.Id)">@T(UiStringKeys.EventSheetDuplicateBtn)</button>
+                                    <button type="button" class="es-btn-sm es-btn-sm--danger" disabled="@_busy" @onclick="() => HandleDeleteItemAsync(item.Id)">@T(UiStringKeys.EventSheetDeleteBtn)</button>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+
+            @if (_sheet.CanEdit)
+            {
+                <form class="es-form es-form--sub" data-testid="eventsheet-timeline-form" @onsubmit="HandleAddTimelineItemAsync" @onsubmit:preventDefault>
+                    <h3>@T(UiStringKeys.EventSheetAddTimelineItemBtn)</h3>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-item-day">@T(UiStringKeys.EventSheetDayOffsetLabel)</label>
+                            <input id="es-item-day" type="number" min="-7" max="7" @bind="_newItemDayOffset" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-item-start">@T(UiStringKeys.EventSheetStartTimeLabel)</label>
+                            <input id="es-item-start" type="time" @bind="_newItemStart" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-item-duration">@T(UiStringKeys.EventSheetDurationMinutesLabel)</label>
+                            <input id="es-item-duration" type="number" min="5" max="1440" @bind="_newItemDurationMinutes" />
+                        </div>
+                    </div>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-item-title">@T(UiStringKeys.EventSheetItemTitleLabel)</label>
+                            <input id="es-item-title" type="text" maxlength="200" @bind="_newItemTitle" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-item-location">@T(UiStringKeys.EventSheetLocationLabel)</label>
+                            <input id="es-item-location" type="text" maxlength="150" @bind="_newItemLocation" />
+                        </div>
+                    </div>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-item-category">@T(UiStringKeys.EventSheetCategoryLabel)</label>
+                            <select id="es-item-category" @bind="_newItemCategory">
+                                @foreach (var cat in TimelineCategories.All)
+                                {
+                                    <option value="@cat">@LocalizeCategory(cat)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-item-owner">@T(UiStringKeys.EventSheetOwnerLabel)</label>
+                            <select id="es-item-owner" @bind="_newItemOwnerType">
+                                @foreach (var owner in TimelineOwnerTypes.All)
+                                {
+                                    <option value="@owner">@LocalizeOwner(owner)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-item-visibility">@T(UiStringKeys.EventSheetVisibilityLabel)</label>
+                            <select id="es-item-visibility" @bind="_newItemVisibility">
+                                <option value="@TimelineVisibilities.Shared">@T(UiStringKeys.EventSheetVisibilityShared)</option>
+                                <option value="@TimelineVisibilities.VenueOnly">@T(UiStringKeys.EventSheetVisibilityVenueOnly)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="es-checkbox" for="es-item-exclusive">
+                        <input id="es-item-exclusive" type="checkbox" @bind="_newItemExclusive" />
+                        <span>@T(UiStringKeys.EventSheetExclusiveLabel)</span>
+                    </label>
+                    <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-add-item-btn">
+                        @T(UiStringKeys.EventSheetAddTimelineItemBtn)
+                    </button>
+                </form>
+            }
+        </section>
+
+        <div class="es-grid">
+            <section class="es-panel" aria-labelledby="es-layout-heading">
+                <h2 id="es-layout-heading">@T(UiStringKeys.EventSheetLayoutHeading)</h2>
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form" data-testid="eventsheet-layout-form" @onsubmit="HandleSaveLayoutAsync" @onsubmit:preventDefault>
+                        <div class="es-field-row">
+                            <div class="es-field">
+                                <label for="es-tables-count">@T(UiStringKeys.EventSheetTablesCountLabel)</label>
+                                <input id="es-tables-count" type="number" min="0" max="10000" @bind="_tablesCount" />
+                            </div>
+                            <div class="es-field">
+                                <label for="es-tables-type">@T(UiStringKeys.EventSheetTablesTypeLabel)</label>
+                                <input id="es-tables-type" type="text" maxlength="120" @bind="_tablesType" />
+                            </div>
+                            <div class="es-field">
+                                <label for="es-chairs-count">@T(UiStringKeys.EventSheetChairsCountLabel)</label>
+                                <input id="es-chairs-count" type="number" min="0" max="50000" @bind="_chairsCount" />
+                            </div>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-layout-notes">@T(UiStringKeys.EventSheetLayoutHeading)</label>
+                            <textarea id="es-layout-notes" rows="3" @bind="_layoutNotes"></textarea>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-stage-notes">@T(UiStringKeys.EventSheetHeadTableNotesLabel)</label>
+                            <textarea id="es-stage-notes" rows="2" @bind="_headTableStageNotes"></textarea>
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-layout-save-btn">
+                            @T(UiStringKeys.EventSheetSaveBtn)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="es-meta">
+                        <strong>@T(UiStringKeys.EventSheetTablesCountLabel):</strong> @(_sheet.TablesCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                        @if (!string.IsNullOrWhiteSpace(_sheet.TablesType))
+                        {
+                            <span> (@_sheet.TablesType)</span>
+                        }
+                        &middot; <strong>@T(UiStringKeys.EventSheetChairsCountLabel):</strong> @(_sheet.ChairsCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(_sheet.LayoutNotes))
+                    {
+                        <p class="es-body-copy">@_sheet.LayoutNotes</p>
+                    }
+                }
+
+                <div class="es-diagrams" data-testid="eventsheet-diagrams-grid">
+                    <h3>@T(UiStringKeys.EventSheetDiagramsHeading)</h3>
+                    @if (_sheet.PrimaryDiagram is not null)
+                    {
+                        <figure class="es-diagram-card">
+                            <img src="@_sheet.PrimaryDiagram.PublicUrl" alt="@(_sheet.PrimaryDiagram.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                            @if (!string.IsNullOrWhiteSpace(_sheet.PrimaryDiagram.Caption))
+                            {
+                                <figcaption>@_sheet.PrimaryDiagram.Caption</figcaption>
+                            }
+                            @if (_sheet.CanEdit)
+                            {
+                                <button type="button" class="es-btn-sm es-btn-sm--danger" disabled="@_busy" @onclick="() => HandleRemoveDiagramAsync(_sheet.PrimaryDiagram.MediaId)">
+                                    @T(UiStringKeys.EventSheetDeleteBtn)
+                                </button>
+                            }
+                        </figure>
+                    }
+                    @foreach (var extra in _sheet.AdditionalDiagrams)
+                    {
+                        <figure class="es-diagram-card">
+                            <img src="@extra.PublicUrl" alt="@(extra.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                            @if (!string.IsNullOrWhiteSpace(extra.Caption))
+                            {
+                                <figcaption>@extra.Caption</figcaption>
+                            }
+                            @if (_sheet.CanEdit)
+                            {
+                                <button type="button" class="es-btn-sm es-btn-sm--danger" disabled="@_busy" @onclick="() => HandleRemoveDiagramAsync(extra.MediaId)">
+                                    @T(UiStringKeys.EventSheetDeleteBtn)
+                                </button>
+                            }
+                        </figure>
+                    }
+                    @if (_sheet.CanEdit)
+                    {
+                        <div class="es-upload-box">
+                            <label for="es-diagram-file">@T(UiStringKeys.EventSheetUploadDiagramBtn)</label>
+                            <InputFile id="es-diagram-file" OnChange="HandleUploadDiagramAsync" accept="image/jpeg,image/png,image/webp,image/avif" />
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="es-panel" aria-labelledby="es-contacts-heading">
+                <h2 id="es-contacts-heading">@T(UiStringKeys.EventSheetContactsHeading) (@_sheet.Contacts.Count)</h2>
+                <ul class="es-contacts" data-testid="eventsheet-contacts-list">
+                    @foreach (var contact in _sheet.Contacts)
+                    {
+                        <li class="es-contact-item">
+                            <div>
+                                <strong>@contact.Name</strong> <span class="es-hint">(@contact.RoleLabel)</span>
+                                <p class="es-meta">@contact.Phone @(!string.IsNullOrWhiteSpace(contact.Email) ? $"· {contact.Email}" : string.Empty)</p>
+                                <span class="es-pill">@LocalizeContactVisibility(contact.Visibility)</span>
+                            </div>
+                            @if (_sheet.CanEdit)
+                            {
+                                <button type="button" class="es-btn-sm es-btn-sm--danger" disabled="@_busy" @onclick="() => HandleDeleteContactAsync(contact.Id)">
+                                    @T(UiStringKeys.EventSheetDeleteBtn)
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form es-form--sub" data-testid="eventsheet-contact-form" @onsubmit="HandleAddContactAsync" @onsubmit:preventDefault>
+                        <h3>@T(UiStringKeys.EventSheetAddContactBtn)</h3>
+                        <div class="es-field-row">
+                            <div class="es-field">
+                                <label for="es-contact-name">@T(UiStringKeys.FormFullName)</label>
+                                <input id="es-contact-name" type="text" maxlength="150" @bind="_newContactName" />
+                            </div>
+                            <div class="es-field">
+                                <label for="es-contact-role">@T(UiStringKeys.EventSheetOwnerLabel)</label>
+                                <input id="es-contact-role" type="text" maxlength="100" @bind="_newContactRole" />
+                            </div>
+                        </div>
+                        <div class="es-field-row">
+                            <div class="es-field">
+                                <label for="es-contact-phone">@T(UiStringKeys.FormPhoneOptional)</label>
+                                <input id="es-contact-phone" type="tel" maxlength="40" @bind="_newContactPhone" />
+                            </div>
+                            <div class="es-field">
+                                <label for="es-contact-vis">@T(UiStringKeys.EventSheetVisibilityLabel)</label>
+                                <select id="es-contact-vis" @bind="_newContactVisibility">
+                                    @foreach (var vis in SheetContactVisibilities.All)
+                                    {
+                                        <option value="@vis">@LocalizeContactVisibility(vis)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-add-contact-btn">
+                            @T(UiStringKeys.EventSheetAddContactBtn)
+                        </button>
+                    </form>
+                }
+            </section>
+        </div>
+    }
+</section>
