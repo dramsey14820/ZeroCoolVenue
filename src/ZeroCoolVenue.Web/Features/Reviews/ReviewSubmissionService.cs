@@ -39,6 +39,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
     private readonly ILogger<ReviewSubmissionService> _logger;
     private readonly INotificationService? _notificationService;
     private readonly TenancyOptions _tenancyOptions;
+    private readonly IReviewPhotoSanitizer? _photoSanitizer;
+    private readonly IReviewPhotoStorageService? _photoStorageService;
 
     public ReviewSubmissionService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -48,7 +50,9 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         TimeProvider timeProvider,
         ILogger<ReviewSubmissionService> logger,
         INotificationService? notificationService = null,
-        IOptions<TenancyOptions>? tenancyOptions = null)
+        IOptions<TenancyOptions>? tenancyOptions = null,
+        IReviewPhotoSanitizer? photoSanitizer = null,
+        IReviewPhotoStorageService? photoStorageService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -65,6 +69,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         _logger = logger;
         _notificationService = notificationService;
         _tenancyOptions = tenancyOptions?.Value ?? new TenancyOptions();
+        _photoSanitizer = photoSanitizer;
+        _photoStorageService = photoStorageService;
     }
 
     public async Task<ReviewResult<ReviewFormContextResponse>> GetFormByTokenAsync(
@@ -129,7 +135,10 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
             FirstAndLastInitialPreview: initialPreview,
             MaxReviewTextLength: _policyOptions.MaxReviewTextLength,
             CaptchaEnabled: _policyOptions.CaptchaEnabled,
-            AutoPublish: stateEvaluation.Settings?.AutoPublish ?? false));
+            AutoPublish: stateEvaluation.Settings?.AutoPublish ?? false,
+            PhotosAllowed: stateEvaluation.Settings?.PhotosAllowed ?? false,
+            MaxPhotosPerReview: _policyOptions.MaxPhotosPerReview,
+            MaxPhotoSizeBytes: _policyOptions.MaxPhotoSizeBytes));
     }
 
     public async Task<ReviewResult<SubmitPublicReviewResponse>> SubmitByTokenAsync(
@@ -214,6 +223,65 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
 
         var reservation = reviewRequest.Reservation!;
         var settings = stateEvaluation.Settings!;
+        var incomingPhotos = request.Photos ?? [];
+
+        if (incomingPhotos.Count > 0)
+        {
+            if (!settings.PhotosAllowed)
+            {
+                return ReviewResult.Fail<SubmitPublicReviewResponse>(
+                    StatusCodes.Status400BadRequest,
+                    "Photo uploads are not enabled for this venue.");
+            }
+
+            if (incomingPhotos.Count > _policyOptions.MaxPhotosPerReview)
+            {
+                return ReviewResult.Fail<SubmitPublicReviewResponse>(
+                    StatusCodes.Status400BadRequest,
+                    $"You can attach up to {_policyOptions.MaxPhotosPerReview} photos per review.");
+            }
+
+            if (_photoSanitizer is null || _photoStorageService is null)
+            {
+                return ReviewResult.Fail<SubmitPublicReviewResponse>(
+                    StatusCodes.Status503ServiceUnavailable,
+                    "Photo processing is currently unavailable.");
+            }
+        }
+
+        var sanitizedPhotos = new List<SanitizedReviewPhotoResult>(incomingPhotos.Count);
+        foreach (var photoInput in incomingPhotos)
+        {
+            var sanitized = await _photoSanitizer!.SanitizeAsync(
+                photoInput,
+                _policyOptions.MaxPhotoSizeBytes,
+                cancellationToken);
+            if (!sanitized.Succeeded || sanitized.Value is null)
+            {
+                return ReviewResult.Fail<SubmitPublicReviewResponse>(
+                    sanitized.StatusCode,
+                    sanitized.ErrorMessage ?? "One or more photos failed validation.");
+            }
+
+            sanitizedPhotos.Add(sanitized.Value);
+        }
+
+        Tenant? tenantForPhotos = null;
+        if (sanitizedPhotos.Count > 0)
+        {
+            tenantForPhotos = await dbContext.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+            if (tenantForPhotos is null)
+            {
+                return ReviewResult.Fail<SubmitPublicReviewResponse>(
+                    StatusCodes.Status404NotFound,
+                    "Venue tenant was not found.");
+            }
+        }
+
         var trimmedReviewText = request.ReviewText.Trim();
         var normalizedMode = request.AuthorDisplayMode.Trim();
         var authorLocale = NormalizeLocale(
@@ -282,6 +350,36 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         reviewRequest.SubmittedAtUtc = nowUtc;
         reviewRequest.UpdatedAtUtc = nowUtc;
 
+        IReadOnlyList<StoredReviewPhotoArtifact> uploadedPhotos = [];
+        if (sanitizedPhotos.Count > 0 && tenantForPhotos is not null)
+        {
+            uploadedPhotos = await _photoStorageService!.UploadPhotosAsync(
+                tenantForPhotos,
+                review.Id,
+                sanitizedPhotos,
+                cancellationToken);
+
+            foreach (var artifact in uploadedPhotos)
+            {
+                dbContext.ReviewPhotos.Add(new ReviewPhoto
+                {
+                    Id = artifact.PhotoId,
+                    TenantId = tenantId,
+                    ReviewId = review.Id,
+                    StorageProvider = artifact.StorageProvider,
+                    StorageKey = artifact.StorageKey,
+                    ThumbnailStorageKey = artifact.ThumbnailStorageKey,
+                    PublicUrl = artifact.PublicUrl,
+                    ThumbnailUrl = artifact.ThumbnailUrl,
+                    ContentType = artifact.ContentType,
+                    FileSizeBytes = artifact.FileSizeBytes,
+                    SortOrder = artifact.SortOrder,
+                    ExifStripped = artifact.ExifStripped,
+                    CreatedAtUtc = nowUtc
+                });
+            }
+        }
+
         var auditMetadata = JsonSerializer.Serialize(new
         {
             rating = review.Rating,
@@ -289,7 +387,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
             authorLocale = review.AuthorLocale,
             isSpamFlagged = review.IsSpamFlagged,
             spamSignals = review.SpamSignalSummary,
-            autoPublished = string.Equals(initialReviewStatus, ReviewStatuses.Approved, StringComparison.Ordinal)
+            autoPublished = string.Equals(initialReviewStatus, ReviewStatuses.Approved, StringComparison.Ordinal),
+            photoCount = uploadedPhotos.Count
         });
 
         var auditEntry = new ReviewAuditEntry
@@ -319,10 +418,16 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
         {
+            await CleanupUploadedPhotosAsync(tenantForPhotos, uploadedPhotos, cancellationToken);
             LogConcurrentReviewSubmission(_logger, tenantId, reservation.Id);
             return ReviewResult.Fail<SubmitPublicReviewResponse>(
                 StatusCodes.Status409Conflict,
                 "A review has already been submitted for this booking.");
+        }
+        catch
+        {
+            await CleanupUploadedPhotosAsync(tenantForPhotos, uploadedPhotos, cancellationToken);
+            throw;
         }
 
         if (string.Equals(review.Status, ReviewStatuses.Pending, StringComparison.Ordinal))
@@ -335,7 +440,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
                 ReviewId: review.Id,
                 Status: review.Status,
                 IsPublishedImmediately: string.Equals(review.Status, ReviewStatuses.Approved, StringComparison.Ordinal),
-                SubmittedAtUtc: nowUtc),
+                SubmittedAtUtc: nowUtc,
+                PhotoCount: uploadedPhotos.Count),
             StatusCodes.Status201Created);
     }
 
@@ -515,7 +621,26 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
             FirstAndLastInitialPreview: null,
             MaxReviewTextLength: _policyOptions.MaxReviewTextLength,
             CaptchaEnabled: _policyOptions.CaptchaEnabled,
-            AutoPublish: false);
+            AutoPublish: false,
+            PhotosAllowed: false,
+            MaxPhotosPerReview: _policyOptions.MaxPhotosPerReview,
+            MaxPhotoSizeBytes: _policyOptions.MaxPhotoSizeBytes);
+
+    private async Task CleanupUploadedPhotosAsync(
+        Tenant? tenant,
+        IReadOnlyList<StoredReviewPhotoArtifact> uploadedPhotos,
+        CancellationToken cancellationToken)
+    {
+        if (_photoStorageService is null || tenant is null || uploadedPhotos.Count == 0)
+        {
+            return;
+        }
+
+        await _photoStorageService.DeletePhotoBlobsAsync(
+            tenant,
+            uploadedPhotos.Select(p => new ReviewPhotoBlobRef(p.StorageKey, p.ThumbnailStorageKey)),
+            cancellationToken);
+    }
 
     private static async Task<string?> ResolveSpaceLabelAsync(
         AppDbContext dbContext,

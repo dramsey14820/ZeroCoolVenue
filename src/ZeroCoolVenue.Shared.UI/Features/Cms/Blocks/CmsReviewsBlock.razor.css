@@ -208,6 +208,26 @@
   white-space: pre-wrap;
 }
 
+.cms-rev-card__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: var(--space-xs);
+}
+
+.cms-rev-card__photo-link {
+  display: block;
+  overflow: hidden;
+  border-radius: calc(var(--card-radius) * 0.35);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+  background: var(--section-about-bg);
+}
+
+.cms-rev-card__photo-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
 .cms-rev-card__footer {
   display: grid;
   gap: var(--space-xs);

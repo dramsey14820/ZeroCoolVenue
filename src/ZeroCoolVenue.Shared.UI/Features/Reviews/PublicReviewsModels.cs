@@ -22,7 +22,8 @@ public sealed record PublicReviewCardDto(
     string? PackageName,
     string? SpaceLabel,
     bool IsFeatured,
-    DateTimeOffset SubmittedAtUtc);
+    DateTimeOffset SubmittedAtUtc,
+    IReadOnlyList<ReviewPhotoDto>? Photos = null);
 
 public sealed record PublicReviewsPageResponse(
     bool IsEnabled,

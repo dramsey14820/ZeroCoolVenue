@@ -38,7 +38,8 @@ public sealed record ModerationReviewItemDto(
     string? InternalRejectionNote,
     DateTimeOffset? ConsentedAtUtc,
     DateTimeOffset SubmittedAtUtc,
-    DateTimeOffset? ModeratedAtUtc);
+    DateTimeOffset? ModeratedAtUtc,
+    IReadOnlyList<ReviewPhotoDto>? Photos = null);
 
 public sealed record ReviewAuditEntryDto(
     Guid Id,

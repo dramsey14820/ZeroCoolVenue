@@ -90,6 +90,25 @@
 
                             <blockquote class="cms-rev-card__quote" lang="@(item.AuthorLocale ?? "en-US")">@item.ReviewText</blockquote>
 
+                            @if (item.Photos is { Count: > 0 })
+                            {
+                                <div class="cms-rev-card__photos" data-testid="@($"cms-review-photos-{item.Id}")">
+                                    @for (var photoIdx = 0; photoIdx < item.Photos.Count; photoIdx++)
+                                    {
+                                        var photo = item.Photos[photoIdx];
+                                        <a class="cms-rev-card__photo-link"
+                                           href="@photo.PublicUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer">
+                                            <img class="cms-rev-card__photo-thumb"
+                                                 src="@(photo.ThumbnailUrl ?? photo.PublicUrl)"
+                                                 alt="@UiFormat(UiStringKeys.ReviewPublicPhotoAltFormat, photoIdx + 1, item.AuthorDisplayName)"
+                                                 loading="lazy" />
+                                        </a>
+                                    }
+                                </div>
+                            }
+
                             <footer class="cms-rev-card__footer">
                                 <strong class="cms-rev-card__author">@item.AuthorDisplayName</strong>
                                 <div class="cms-rev-card__meta">

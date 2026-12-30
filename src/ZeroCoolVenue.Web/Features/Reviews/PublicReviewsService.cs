@@ -52,6 +52,7 @@ public sealed class PublicReviewsService : IPublicReviewsService
         // and paginated cards are guaranteed 100% mathematically consistent.
         var approved = await dbContext.Reviews
             .AsNoTracking()
+            .Include(r => r.Photos)
             .Where(r => r.TenantId == tenantId && r.Status == ReviewStatuses.Approved)
             .ToListAsync(cancellationToken);
 
@@ -110,7 +111,20 @@ public sealed class PublicReviewsService : IPublicReviewsService
                 PackageName: r.PackageNameSnapshot,
                 SpaceLabel: r.SpaceLabelSnapshot,
                 IsFeatured: r.IsFeatured,
-                SubmittedAtUtc: r.SubmittedAtUtc))
+                SubmittedAtUtc: r.SubmittedAtUtc,
+                Photos: r.Photos
+                    .Where(p => p.ExifStripped)
+                    .OrderBy(p => p.SortOrder)
+                    .ThenBy(p => p.Id)
+                    .Select(p => new ReviewPhotoDto(
+                        Id: p.Id,
+                        PublicUrl: p.PublicUrl,
+                        ThumbnailUrl: p.ThumbnailUrl,
+                        ContentType: p.ContentType,
+                        FileSizeBytes: p.FileSizeBytes,
+                        SortOrder: p.SortOrder,
+                        ExifStripped: p.ExifStripped))
+                    .ToList()))
             .ToList();
 
         return ReviewResult.Ok(new PublicReviewsPageResponse(

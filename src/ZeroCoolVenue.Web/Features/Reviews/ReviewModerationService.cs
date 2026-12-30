@@ -23,13 +23,15 @@ public sealed class ReviewModerationService : IReviewModerationService
     private readonly ICurrentUserService _currentUser;
     private readonly IVenueMembershipService _membershipService;
     private readonly TimeProvider _timeProvider;
+    private readonly IReviewPhotoStorageService? _photoStorageService;
 
     public ReviewModerationService(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITenantContext tenantContext,
         ICurrentUserService currentUser,
         IVenueMembershipService membershipService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IReviewPhotoStorageService? photoStorageService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -42,6 +44,7 @@ public sealed class ReviewModerationService : IReviewModerationService
         _currentUser = currentUser;
         _membershipService = membershipService;
         _timeProvider = timeProvider;
+        _photoStorageService = photoStorageService;
     }
 
     public async Task<ReviewResult<ReviewModerationQueueResponse>> GetModerationQueueAsync(
@@ -61,6 +64,7 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         var allReviews = await dbContext.Reviews
             .AsNoTracking()
+            .Include(r => r.Photos)
             .Where(r => r.TenantId == tenantId)
             .ToListAsync(cancellationToken);
 
@@ -128,6 +132,7 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var review = await dbContext.Reviews
+            .Include(r => r.Photos)
             .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == reviewId, cancellationToken);
 
         if (review is null)
@@ -202,6 +207,7 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var review = await dbContext.Reviews
+            .Include(r => r.Photos)
             .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == reviewId, cancellationToken);
 
         if (review is null)
@@ -264,6 +270,7 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var review = await dbContext.Reviews
+            .Include(r => r.Photos)
             .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == reviewId, cancellationToken);
 
         if (review is null)
@@ -325,6 +332,7 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var review = await dbContext.Reviews
+            .Include(r => r.Photos)
             .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == reviewId, cancellationToken);
 
         if (review is null)
@@ -335,6 +343,21 @@ public sealed class ReviewModerationService : IReviewModerationService
         if (string.Equals(review.Status, ReviewStatuses.Withdrawn, StringComparison.Ordinal))
         {
             return ReviewResult.Ok(MapItem(review));
+        }
+
+        var blobsToDelete = review.Photos
+            .Select(p => new ReviewPhotoBlobRef(p.StorageKey, p.ThumbnailStorageKey))
+            .ToList();
+        Tenant? tenantForCleanup = null;
+        if (blobsToDelete.Count > 0)
+        {
+            tenantForCleanup = await dbContext.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+            dbContext.ReviewPhotos.RemoveRange(review.Photos);
+            review.Photos.Clear();
         }
 
         var previousStatus = review.Status;
@@ -358,11 +381,17 @@ public sealed class ReviewModerationService : IReviewModerationService
             Summary = reason is null
                 ? "Withdrew review from public display."
                 : $"Withdrew review from public display: {reason}",
-            MetadataJson = JsonSerializer.Serialize(new { reason }),
+            MetadataJson = JsonSerializer.Serialize(new { reason, deletedPhotoCount = blobsToDelete.Count }),
             CreatedAtUtc = nowUtc
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (_photoStorageService is not null && blobsToDelete.Count > 0)
+        {
+            await _photoStorageService.DeletePhotoBlobsAsync(tenantForCleanup, blobsToDelete, cancellationToken);
+        }
+
         return ReviewResult.Ok(MapItem(review));
     }
 
@@ -383,11 +412,24 @@ public sealed class ReviewModerationService : IReviewModerationService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var review = await dbContext.Reviews
+            .Include(r => r.Photos)
             .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == reviewId, cancellationToken);
 
         if (review is null)
         {
             return ReviewResult.Fail(StatusCodes.Status404NotFound, "Review not found.");
+        }
+
+        var blobsToDelete = review.Photos
+            .Select(p => new ReviewPhotoBlobRef(p.StorageKey, p.ThumbnailStorageKey))
+            .ToList();
+        Tenant? tenantForCleanup = null;
+        if (blobsToDelete.Count > 0)
+        {
+            tenantForCleanup = await dbContext.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
         }
 
         var previousStatus = review.Status;
@@ -409,12 +451,18 @@ public sealed class ReviewModerationService : IReviewModerationService
             Summary = reason is null
                 ? $"Deleted {source} review (prior status: {previousStatus})."
                 : $"Deleted {source} review (prior status: {previousStatus}): {reason}",
-            MetadataJson = JsonSerializer.Serialize(new { source, rating, reason }),
+            MetadataJson = JsonSerializer.Serialize(new { source, rating, reason, deletedPhotoCount = blobsToDelete.Count }),
             CreatedAtUtc = nowUtc
         });
 
         dbContext.Reviews.Remove(review);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (_photoStorageService is not null && blobsToDelete.Count > 0)
+        {
+            await _photoStorageService.DeletePhotoBlobsAsync(tenantForCleanup, blobsToDelete, cancellationToken);
+        }
+
         return ReviewResult.Ok();
     }
 
@@ -527,7 +575,19 @@ public sealed class ReviewModerationService : IReviewModerationService
             InternalRejectionNote: review.InternalRejectionNote,
             ConsentedAtUtc: review.ConsentedAtUtc,
             SubmittedAtUtc: review.SubmittedAtUtc,
-            ModeratedAtUtc: review.ModeratedAtUtc);
+            ModeratedAtUtc: review.ModeratedAtUtc,
+            Photos: review.Photos
+                .OrderBy(p => p.SortOrder)
+                .ThenBy(p => p.Id)
+                .Select(p => new ReviewPhotoDto(
+                    Id: p.Id,
+                    PublicUrl: p.PublicUrl,
+                    ThumbnailUrl: p.ThumbnailUrl,
+                    ContentType: p.ContentType,
+                    FileSizeBytes: p.FileSizeBytes,
+                    SortOrder: p.SortOrder,
+                    ExifStripped: p.ExifStripped))
+                .ToList());
 
     private static ReviewAuditEntryDto MapAudit(ReviewAuditEntry entry) =>
         new(

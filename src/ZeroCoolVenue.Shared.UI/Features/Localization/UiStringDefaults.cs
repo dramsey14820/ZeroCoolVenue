@@ -176,7 +176,17 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewPublicEmptyBody] = "Reviews from verified past event bookings will appear here once shared by our guests.",
         [UiStringKeys.ReviewPublicPrevPage] = "Previous",
         [UiStringKeys.ReviewPublicNextPage] = "Next",
-        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Page {0} of {1}"
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Page {0} of {1}",
+
+        // Customer Review Photos
+        [UiStringKeys.ReviewFormPhotosLegend] = "Event Photos (Optional)",
+        [UiStringKeys.ReviewFormPhotosHintFormat] = "Add up to {0} photos (JPEG, PNG, or WebP, max {1} MB each). Camera and GPS location metadata are automatically removed before saving.",
+        [UiStringKeys.ReviewFormPhotosAddLabel] = "Choose photos",
+        [UiStringKeys.ReviewFormPhotosRemoveBtn] = "Remove",
+        [UiStringKeys.ReviewFormPhotosLimitErrorFormat] = "You can attach up to {0} photos per review.",
+        [UiStringKeys.ReviewFormPhotosSizeErrorFormat] = "Each photo must be {0} MB or smaller.",
+        [UiStringKeys.ReviewFormPhotosTypeError] = "Only JPEG, PNG, and WebP photos are supported.",
+        [UiStringKeys.ReviewPublicPhotoAltFormat] = "Event photo {0} shared by {1}"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -353,7 +363,17 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewPublicEmptyBody] = "Las reseñas de reservas verificadas aparecerán aquí cuando nuestros clientes las compartan.",
         [UiStringKeys.ReviewPublicPrevPage] = "Anterior",
         [UiStringKeys.ReviewPublicNextPage] = "Siguiente",
-        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Página {0} de {1}"
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "Página {0} de {1}",
+
+        // Customer Review Photos
+        [UiStringKeys.ReviewFormPhotosLegend] = "Fotos del evento (opcional)",
+        [UiStringKeys.ReviewFormPhotosHintFormat] = "Agrega hasta {0} fotos (JPEG, PNG o WebP, máximo {1} MB cada una). Los metadatos de cámara y ubicación GPS se eliminan automáticamente antes de guardar.",
+        [UiStringKeys.ReviewFormPhotosAddLabel] = "Elegir fotos",
+        [UiStringKeys.ReviewFormPhotosRemoveBtn] = "Quitar",
+        [UiStringKeys.ReviewFormPhotosLimitErrorFormat] = "Puedes adjuntar hasta {0} fotos por reseña.",
+        [UiStringKeys.ReviewFormPhotosSizeErrorFormat] = "Cada foto debe pesar {0} MB o menos.",
+        [UiStringKeys.ReviewFormPhotosTypeError] = "Solo se admiten fotos JPEG, PNG y WebP.",
+        [UiStringKeys.ReviewPublicPhotoAltFormat] = "Foto del evento {0} compartida por {1}"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -530,7 +550,17 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewPublicEmptyBody] = "অতিথিরা মতামত শেয়ার করলে যাচাইকৃত বুকিংয়ের রিভিউ এখানে প্রদর্শিত হবে।",
         [UiStringKeys.ReviewPublicPrevPage] = "পূর্ববর্তী",
         [UiStringKeys.ReviewPublicNextPage] = "পরবর্তী",
-        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "পৃষ্ঠা {0} / {1}"
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "পৃষ্ঠা {0} / {1}",
+
+        // Customer Review Photos
+        [UiStringKeys.ReviewFormPhotosLegend] = "অনুষ্ঠানের ছবি (ঐচ্ছিক)",
+        [UiStringKeys.ReviewFormPhotosHintFormat] = "সর্বোচ্চ {0}টি ছবি যোগ করুন (JPEG, PNG বা WebP, প্রতিটি সর্বোচ্চ {1} MB)। সংরক্ষণের আগে ক্যামেরা ও GPS লোকেশন মেটাডেটা স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।",
+        [UiStringKeys.ReviewFormPhotosAddLabel] = "ছবি নির্বাচন করুন",
+        [UiStringKeys.ReviewFormPhotosRemoveBtn] = "সরান",
+        [UiStringKeys.ReviewFormPhotosLimitErrorFormat] = "প্রতি রিভিউতে সর্বোচ্চ {0}টি ছবি যুক্ত করা যাবে।",
+        [UiStringKeys.ReviewFormPhotosSizeErrorFormat] = "প্রতিটি ছবি {0} MB বা তার কম হতে হবে।",
+        [UiStringKeys.ReviewFormPhotosTypeError] = "শুধুমাত্র JPEG, PNG এবং WebP ছবি সমর্থিত।",
+        [UiStringKeys.ReviewPublicPhotoAltFormat] = "{1} শেয়ার করা অনুষ্ঠানের ছবি {0}"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -707,7 +737,17 @@ public static class UiStringDefaults
         [UiStringKeys.ReviewPublicEmptyBody] = "पाहुनाहरूले प्रतिक्रिया साझा गरेपछि प्रमाणित बुकिङका समीक्षाहरू यहाँ देखिनेछन्।",
         [UiStringKeys.ReviewPublicPrevPage] = "अघिल्लो",
         [UiStringKeys.ReviewPublicNextPage] = "अर्को",
-        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "पृष्ठ {0} / {1}"
+        [UiStringKeys.ReviewPublicPageIndicatorFormat] = "पृष्ठ {0} / {1}",
+
+        // Customer Review Photos
+        [UiStringKeys.ReviewFormPhotosLegend] = "कार्यक्रमका फोटोहरू (वैकल्पिक)",
+        [UiStringKeys.ReviewFormPhotosHintFormat] = "बढीमा {0} फोटोहरू थप्नुहोस् (JPEG, PNG वा WebP, प्रत्येक अधिकतम {1} MB)। सुरक्षित गर्नुअघि क्यामेरा र GPS स्थान मेटाडेटा स्वचालित रूपमा हटाइन्छ।",
+        [UiStringKeys.ReviewFormPhotosAddLabel] = "फोटो छान्नुहोस्",
+        [UiStringKeys.ReviewFormPhotosRemoveBtn] = "हटाउनुहोस्",
+        [UiStringKeys.ReviewFormPhotosLimitErrorFormat] = "तपाईं प्रति समीक्षा बढीमा {0} फोटोहरू संलग्न गर्न सक्नुहुन्छ।",
+        [UiStringKeys.ReviewFormPhotosSizeErrorFormat] = "प्रत्येक फोटो {0} MB वा कम हुनुपर्छ।",
+        [UiStringKeys.ReviewFormPhotosTypeError] = "JPEG, PNG र WebP फोटोहरू मात्र समर्थित छन्।",
+        [UiStringKeys.ReviewPublicPhotoAltFormat] = "{1} द्वारा साझा गरिएको कार्यक्रमको फोटो {0}"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

@@ -177,6 +177,16 @@ public static class UiStringKeys
     public const string ReviewPublicPrevPage = "review.public_prev_page";
     public const string ReviewPublicNextPage = "review.public_next_page";
     public const string ReviewPublicPageIndicatorFormat = "review.public_page_indicator";
+
+    // Customer Review Photos (Slice 125)
+    public const string ReviewFormPhotosLegend = "review.form_photos_legend";
+    public const string ReviewFormPhotosHintFormat = "review.form_photos_hint";
+    public const string ReviewFormPhotosAddLabel = "review.form_photos_add";
+    public const string ReviewFormPhotosRemoveBtn = "review.form_photos_remove";
+    public const string ReviewFormPhotosLimitErrorFormat = "review.form_photos_limit_error";
+    public const string ReviewFormPhotosSizeErrorFormat = "review.form_photos_size_error";
+    public const string ReviewFormPhotosTypeError = "review.form_photos_type_error";
+    public const string ReviewPublicPhotoAltFormat = "review.public_photo_alt";
 }
 
 public sealed record UiStringEntryDto(

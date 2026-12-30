@@ -170,6 +170,26 @@
 
                             <blockquote class="rmod-quote" lang="@(item.AuthorLocale ?? "en-US")">@item.ReviewText</blockquote>
 
+                            @if (item.Photos is { Count: > 0 })
+                            {
+                                <div class="rmod-photos" data-testid="@($"review-photos-{reviewId}")">
+                                    @for (var photoIdx = 0; photoIdx < item.Photos.Count; photoIdx++)
+                                    {
+                                        var photo = item.Photos[photoIdx];
+                                        <a class="rmod-photo-link"
+                                           href="@photo.PublicUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           data-testid="@($"review-photo-link-{photo.Id}")">
+                                            <img class="rmod-photo-thumb"
+                                                 src="@(photo.ThumbnailUrl ?? photo.PublicUrl)"
+                                                 alt="@($"Customer review photo {photoIdx + 1} by {item.AuthorDisplayName}")"
+                                                 loading="lazy" />
+                                        </a>
+                                    }
+                                </div>
+                            }
+
                             @if (item.NeedsLowRatingFollowUp)
                             {
                                 <p class="rmod-followup-note">

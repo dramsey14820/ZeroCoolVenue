@@ -27,7 +27,10 @@ public sealed record ReviewFormContextResponse(
     string? FirstAndLastInitialPreview,
     int MaxReviewTextLength,
     bool CaptchaEnabled,
-    bool AutoPublish);
+    bool AutoPublish,
+    bool PhotosAllowed = false,
+    int MaxPhotosPerReview = 4,
+    long MaxPhotoSizeBytes = 5 * 1024 * 1024);
 
 public sealed record SubmitPublicReviewRequest(
     int Rating,
@@ -36,13 +39,15 @@ public sealed record SubmitPublicReviewRequest(
     bool ConsentAccepted,
     string? AuthorLocale = null,
     string? WebsiteHoneypot = null,
-    string? CaptchaToken = null);
+    string? CaptchaToken = null,
+    IReadOnlyList<ReviewPhotoUploadInput>? Photos = null);
 
 public sealed record SubmitPublicReviewResponse(
     Guid ReviewId,
     string Status,
     bool IsPublishedImmediately,
-    DateTimeOffset SubmittedAtUtc);
+    DateTimeOffset SubmittedAtUtc,
+    int PhotoCount = 0);
 
 public sealed record ReviewCaptchaVerificationResult(
     bool Succeeded,

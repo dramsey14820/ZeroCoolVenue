@@ -277,6 +277,26 @@
   white-space: pre-wrap;
 }
 
+.rmod-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-sm);
+}
+
+.rmod-photo-link {
+  display: block;
+  overflow: hidden;
+  border-radius: calc(var(--card-radius) * 0.4);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
+  background: var(--section-about-bg);
+}
+
+.rmod-photo-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
 .rmod-followup-note {
   margin: 0;
   padding: var(--space-sm) var(--space-md);

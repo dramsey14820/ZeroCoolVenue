@@ -279,6 +279,79 @@
   gap: var(--space-sm);
 }
 
+.rev-photo-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--brand-text-soft);
+  line-height: 1.5;
+}
+
+.rev-photo-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.45);
+  border: 1px dashed color-mix(in srgb, var(--brand-primary) 36%, transparent);
+  background: var(--section-about-bg);
+  color: var(--brand-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rev-photo-picker__input {
+  max-width: 100%;
+  font-size: 0.88rem;
+  color: var(--brand-text-soft);
+}
+
+.rev-photo-list {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rev-photo-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: calc(var(--card-radius) * 0.4);
+  background: var(--section-about-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
+}
+
+.rev-photo-item__name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  overflow-wrap: anywhere;
+}
+
+.rev-photo-item__size {
+  font-size: 0.8rem;
+  color: var(--brand-text-soft);
+}
+
+.rev-photo-remove {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--btn-radius);
+  border: 1px solid color-mix(in srgb, var(--brand-error) 38%, transparent);
+  background: transparent;
+  color: var(--brand-error);
+  font-family: var(--font-body), var(--font-script-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (min-width: 768px) {
   .rev-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));

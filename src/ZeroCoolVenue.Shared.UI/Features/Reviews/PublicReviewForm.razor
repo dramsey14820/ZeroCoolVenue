@@ -2,6 +2,7 @@
 @page "/{LangPrefix}/reviews/submit/{Token}"
 @rendermode Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
 @inject IReviewSubmissionService SubmissionService
 @inject IServiceProvider ServiceProvider
 
@@ -164,6 +165,47 @@
                     </div>
                 </fieldset>
 
+                @if (_formContext.PhotosAllowed)
+                {
+                    <fieldset class="rev-fieldset" data-testid="review-photos-section">
+                        <legend class="rev-legend">@Ui(UiStringKeys.ReviewFormPhotosLegend)</legend>
+                        <p class="rev-photo-hint" data-testid="review-photos-hint">
+                            @UiFormat(UiStringKeys.ReviewFormPhotosHintFormat, _formContext.MaxPhotosPerReview, MaxPhotoSizeMb)
+                        </p>
+
+                        <label class="rev-photo-picker" for="rev-photos-input">
+                            <span>@Ui(UiStringKeys.ReviewFormPhotosAddLabel)</span>
+                            <InputFile id="rev-photos-input"
+                                       class="rev-photo-picker__input"
+                                       multiple
+                                       accept="image/jpeg,image/png,image/webp"
+                                       data-testid="review-photos-input"
+                                       OnChange="HandlePhotosSelectedAsync" />
+                        </label>
+
+                        @if (_selectedPhotos.Count > 0)
+                        {
+                            <ul class="rev-photo-list" data-testid="review-selected-photos">
+                                @for (var index = 0; index < _selectedPhotos.Count; index++)
+                                {
+                                    var photoIndex = index;
+                                    var photo = _selectedPhotos[index];
+                                    <li class="rev-photo-item">
+                                        <span class="rev-photo-item__name">@photo.FileName</span>
+                                        <span class="rev-photo-item__size">@FormatFileSize(photo.Content.Length)</span>
+                                        <button type="button"
+                                                class="rev-photo-remove"
+                                                data-testid="@($"review-photo-remove-{photoIndex}")"
+                                                @onclick="() => RemovePhoto(photoIndex)">
+                                            @Ui(UiStringKeys.ReviewFormPhotosRemoveBtn)
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </fieldset>
+                }
+
                 <div class="rev-hp" aria-hidden="true">
                     <label for="rev-website">Website</label>
                     <input id="rev-website"
@@ -215,6 +257,10 @@
     private string _authorDisplayMode = ReviewDisplayNameModes.FirstAndLastInitial;
     private bool _consentAccepted;
     private string _websiteHoneypot = string.Empty;
+    private readonly List<ReviewPhotoUploadInput> _selectedPhotos = [];
+
+    private int MaxPhotoSizeMb =>
+        Math.Max(1, (int)Math.Ceiling((_formContext?.MaxPhotoSizeBytes ?? 5L * 1024 * 1024) / (1024.0 * 1024.0)));
 
     private ILanguageContext? LanguageContext =>
         ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
@@ -293,6 +339,7 @@
         _authorDisplayMode = ReviewDisplayNameModes.FirstAndLastInitial;
         _consentAccepted = false;
         _websiteHoneypot = string.Empty;
+        _selectedPhotos.Clear();
 
         var result = await SubmissionService.GetFormByTokenAsync(Token, CancellationToken.None);
         if (result.Succeeded && result.Value is not null)
@@ -346,7 +393,8 @@
                     AuthorDisplayMode: _authorDisplayMode,
                     ConsentAccepted: _consentAccepted,
                     AuthorLocale: EffectiveLocale,
-                    WebsiteHoneypot: string.IsNullOrWhiteSpace(_websiteHoneypot) ? null : _websiteHoneypot),
+                    WebsiteHoneypot: string.IsNullOrWhiteSpace(_websiteHoneypot) ? null : _websiteHoneypot,
+                    Photos: _selectedPhotos.Count > 0 ? _selectedPhotos.ToList() : null),
                 remoteIp: null,
                 CancellationToken.None);
 
@@ -367,6 +415,71 @@
         {
             _isSubmitting = false;
         }
+    }
+
+    private async Task HandlePhotosSelectedAsync(InputFileChangeEventArgs args)
+    {
+        if (_formContext is null || !_formContext.PhotosAllowed)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        var maxPhotos = Math.Max(1, _formContext.MaxPhotosPerReview);
+        var maxBytes = _formContext.MaxPhotoSizeBytes > 0 ? _formContext.MaxPhotoSizeBytes : 5L * 1024 * 1024;
+        var incoming = args.GetMultipleFiles(maxPhotos + 1);
+
+        if (_selectedPhotos.Count + incoming.Count > maxPhotos)
+        {
+            _errorMessage = UiFormat(UiStringKeys.ReviewFormPhotosLimitErrorFormat, maxPhotos);
+            return;
+        }
+
+        foreach (var file in incoming)
+        {
+            if (!ReviewPhotoConstants.IsAllowedContentType(file.ContentType))
+            {
+                _errorMessage = Ui(UiStringKeys.ReviewFormPhotosTypeError);
+                continue;
+            }
+
+            if (file.Size <= 0 || file.Size > maxBytes)
+            {
+                _errorMessage = UiFormat(UiStringKeys.ReviewFormPhotosSizeErrorFormat, MaxPhotoSizeMb);
+                continue;
+            }
+
+            try
+            {
+                await using var stream = file.OpenReadStream(maxAllowedSize: maxBytes);
+                using var buffer = new MemoryStream();
+                await stream.CopyToAsync(buffer, CancellationToken.None);
+                _selectedPhotos.Add(new ReviewPhotoUploadInput(
+                    FileName: file.Name,
+                    ContentType: file.ContentType,
+                    Content: buffer.ToArray()));
+            }
+            catch (IOException)
+            {
+                _errorMessage = UiFormat(UiStringKeys.ReviewFormPhotosSizeErrorFormat, MaxPhotoSizeMb);
+            }
+        }
+    }
+
+    private void RemovePhoto(int index)
+    {
+        if (index >= 0 && index < _selectedPhotos.Count)
+        {
+            _selectedPhotos.RemoveAt(index);
+        }
+    }
+
+    private static string FormatFileSize(int byteCount)
+    {
+        var kb = Math.Max(1, (int)Math.Round(byteCount / 1024.0));
+        return kb >= 1024
+            ? $"{(byteCount / (1024.0 * 1024.0)).ToString("0.0", CultureInfo.InvariantCulture)} MB"
+            : $"{kb.ToString(CultureInfo.InvariantCulture)} KB";
     }
 
     private string Ui(string key) => ServiceProvider.LocalizeUi(key, EffectiveLocale);

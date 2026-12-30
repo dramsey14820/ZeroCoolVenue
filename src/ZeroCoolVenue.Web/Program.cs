@@ -377,6 +377,8 @@ public class Program
         builder.Services.AddScoped<IReviewSettingsService, ReviewSettingsService>();
         builder.Services.AddScoped<IReviewSchedulerService, ReviewSchedulerService>();
         builder.Services.AddSingleton<IReviewCaptchaVerifier, NoOpReviewCaptchaVerifier>();
+        builder.Services.AddSingleton<IReviewPhotoSanitizer, SkiaReviewPhotoSanitizer>();
+        builder.Services.AddScoped<IReviewPhotoStorageService, ReviewPhotoStorageService>();
         builder.Services.AddScoped<IReviewSubmissionService, ReviewSubmissionService>();
         builder.Services.AddScoped<IReviewDispatchService, ReviewDispatchService>();
         builder.Services.AddScoped<IReviewModerationService, ReviewModerationService>();
