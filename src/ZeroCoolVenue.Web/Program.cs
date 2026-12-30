@@ -383,6 +383,7 @@ public class Program
         builder.Services.AddScoped<IReviewDispatchService, ReviewDispatchService>();
         builder.Services.AddScoped<IReviewModerationService, ReviewModerationService>();
         builder.Services.AddScoped<IPublicReviewsService, PublicReviewsService>();
+        builder.Services.AddScoped<IReviewRetentionService, ReviewRetentionService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();

@@ -19,14 +19,14 @@
          aria-labelledby="public-review-heading">
     @if (_isLoading)
     {
-        <div class="rev-card rev-state" role="status" data-testid="review-state-loading">
+        <div class="rev-card rev-state" role="status" aria-live="polite" data-testid="review-state-loading">
             <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
             <h1 id="public-review-heading">@Ui(UiStringKeys.ReviewFormLoading)</h1>
         </div>
     }
     else if (_submittedResult is not null)
     {
-        <div class="rev-card rev-state rev-state--success" role="status" data-testid="review-state-submitted">
+        <div class="rev-card rev-state rev-state--success" role="status" aria-live="polite" data-testid="review-state-submitted">
             <p class="rev-eyebrow">@Ui(UiStringKeys.ReviewFormEyebrow)</p>
             <h1 id="public-review-heading">@Ui(UiStringKeys.ReviewSubmittedHeading)</h1>
             <p class="rev-body">
@@ -85,13 +85,18 @@
         <section class="rev-card">
             @if (!string.IsNullOrWhiteSpace(_errorMessage))
             {
-                <p class="rev-banner rev-banner--error" role="alert" data-testid="review-error-banner">@_errorMessage</p>
+                <p id="rev-error-banner" class="rev-banner rev-banner--error" role="alert" data-testid="review-error-banner">@_errorMessage</p>
             }
 
             <form class="rev-form" data-testid="review-submission-form" @onsubmit="HandleSubmitAsync" @onsubmit:preventDefault novalidate>
                 <fieldset class="rev-fieldset" data-testid="review-star-group">
                     <legend class="rev-legend">@Ui(UiStringKeys.ReviewFormRatingLegend)</legend>
-                    <div class="rev-stars" role="radiogroup" aria-label="@Ui(UiStringKeys.ReviewFormRatingLegend)">
+                    <div class="rev-stars"
+                         role="radiogroup"
+                         aria-label="@Ui(UiStringKeys.ReviewFormRatingLegend)"
+                         aria-required="true"
+                         aria-invalid="@(_ratingInvalid ? "true" : "false")"
+                         aria-describedby="@(_ratingInvalid ? "rev-error-banner" : null)">
                         @for (var star = 1; star <= 5; star++)
                         {
                             var starValue = star;
@@ -117,12 +122,16 @@
                     <textarea id="rev-text"
                               class="rev-textarea"
                               rows="5"
+                              required
+                              aria-required="true"
+                              aria-invalid="@(_textInvalid ? "true" : "false")"
+                              aria-describedby="@(_textInvalid ? "rev-error-banner rev-text-counter" : "rev-text-counter")"
                               maxlength="@_formContext.MaxReviewTextLength"
                               placeholder="@Ui(UiStringKeys.ReviewFormTextPlaceholder)"
                               data-testid="review-text-input"
                               @bind="_reviewText"
                               @bind:event="oninput"></textarea>
-                    <p class="rev-counter" data-testid="review-char-count">
+                    <p id="rev-text-counter" class="rev-counter" aria-live="polite" data-testid="review-char-count">
                         @UiFormat(UiStringKeys.ReviewFormCharactersFormat, _reviewText.Length, _formContext.MaxReviewTextLength)
                     </p>
                 </div>
@@ -220,6 +229,10 @@
                 <label class="rev-consent" for="rev-consent">
                     <input id="rev-consent"
                            type="checkbox"
+                           required
+                           aria-required="true"
+                           aria-invalid="@(_consentInvalid ? "true" : "false")"
+                           aria-describedby="@(_consentInvalid ? "rev-error-banner" : null)"
                            data-testid="review-consent-checkbox"
                            @bind="_consentAccepted" />
                     <span>@Ui(UiStringKeys.ReviewFormConsentLabel)</span>
@@ -251,6 +264,9 @@
     private bool _isLoading = true;
     private bool _isSubmitting;
     private string? _errorMessage;
+    private bool _ratingInvalid;
+    private bool _textInvalid;
+    private bool _consentInvalid;
 
     private int _rating;
     private string _reviewText = string.Empty;
@@ -333,6 +349,9 @@
         _loadedToken = Token;
         _isLoading = true;
         _errorMessage = null;
+        _ratingInvalid = false;
+        _textInvalid = false;
+        _consentInvalid = false;
         _submittedResult = null;
         _rating = 0;
         _reviewText = string.Empty;
@@ -363,21 +382,27 @@
         }
 
         _errorMessage = null;
+        _ratingInvalid = false;
+        _textInvalid = false;
+        _consentInvalid = false;
 
         if (_rating < 1 || _rating > 5)
         {
+            _ratingInvalid = true;
             _errorMessage = Ui(UiStringKeys.ReviewFormRatingRequiredError);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(_reviewText))
         {
+            _textInvalid = true;
             _errorMessage = Ui(UiStringKeys.ReviewFormTextRequiredError);
             return;
         }
 
         if (!_consentAccepted)
         {
+            _consentInvalid = true;
             _errorMessage = Ui(UiStringKeys.ReviewFormConsentRequiredError);
             return;
         }

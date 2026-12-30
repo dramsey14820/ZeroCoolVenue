@@ -222,6 +222,12 @@
   background: var(--section-about-bg);
 }
 
+.cms-rev-card__photo-link:focus-visible,
+.cms-reviews__pagination button:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
 .cms-rev-card__photo-thumb {
   width: 100%;
   aspect-ratio: 4 / 3;

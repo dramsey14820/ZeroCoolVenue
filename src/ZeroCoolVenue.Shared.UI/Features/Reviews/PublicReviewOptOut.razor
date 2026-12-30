@@ -17,14 +17,14 @@
          aria-labelledby="review-optout-heading">
     @if (_isLoading)
     {
-        <div class="ropt-card" role="status" data-testid="review-optout-state-loading">
+        <div class="ropt-card" role="status" aria-live="polite" data-testid="review-optout-state-loading">
             <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
             <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutLoading)</h1>
         </div>
     }
     else if (_response is not null && string.Equals(_response.State, ReviewOptOutStates.OptedOut, StringComparison.Ordinal))
     {
-        <div class="ropt-card ropt-card--confirmed" role="status" data-testid="review-optout-state-confirmed">
+        <div class="ropt-card ropt-card--confirmed" role="status" aria-live="polite" data-testid="review-optout-state-confirmed">
             <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
             <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutConfirmedHeading)</h1>
             <p class="ropt-body">@UiFormat(UiStringKeys.ReviewOptOutConfirmedBodyFormat, VenueDisplayName)</p>
@@ -35,7 +35,7 @@
     }
     else if (_response is not null && string.Equals(_response.State, ReviewOptOutStates.AlreadyOptedOut, StringComparison.Ordinal))
     {
-        <div class="ropt-card ropt-card--confirmed" role="status" data-testid="review-optout-state-already">
+        <div class="ropt-card ropt-card--confirmed" role="status" aria-live="polite" data-testid="review-optout-state-already">
             <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
             <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutAlreadyHeading)</h1>
             <p class="ropt-body">@UiFormat(UiStringKeys.ReviewOptOutAlreadyBodyFormat, VenueDisplayName)</p>
@@ -46,7 +46,7 @@
     }
     else
     {
-        <div class="ropt-card" data-testid="review-optout-state-invalid">
+        <div class="ropt-card" role="alert" data-testid="review-optout-state-invalid">
             <p class="ropt-eyebrow">@Ui(UiStringKeys.ReviewOptOutEyebrow)</p>
             <h1 id="review-optout-heading">@Ui(UiStringKeys.ReviewOptOutInvalidHeading)</h1>
             <p class="ropt-body">@Ui(UiStringKeys.ReviewOptOutInvalidBody)</p>

@@ -55,6 +55,15 @@ public sealed partial class ReviewSchedulerBackgroundService : BackgroundService
                     cancellationToken);
             }
 
+            var retention = scope.ServiceProvider.GetService<IReviewRetentionService>();
+            ReviewRetentionPurgeResult? retentionResult = null;
+            if (retention is not null)
+            {
+                retentionResult = await retention.PurgeExpiredRecordsAsync(
+                    new ReviewRetentionPurgeOptions(DryRun: false),
+                    cancellationToken);
+            }
+
             if (result.RequestsCreated > 0
                 || result.SkippedCount > 0
                 || (dispatchResult is not null && (dispatchResult.InitialEmailsSent > 0 || dispatchResult.ReminderEmailsSent > 0)))
@@ -68,6 +77,18 @@ public sealed partial class ReviewSchedulerBackgroundService : BackgroundService
                     result.VenuesEnabled,
                     result.ReservationsInspected);
             }
+
+            if (retentionResult is not null
+                && (retentionResult.PurgedRequestCount > 0 || retentionResult.PurgedRejectedReviewCount > 0))
+            {
+                LogRetentionPurgeSummary(
+                    _logger,
+                    retentionResult.PurgedRequestCount,
+                    retentionResult.PurgedRejectedReviewCount,
+                    retentionResult.DeletedPhotoBlobCount,
+                    retentionResult.TenantsAffected,
+                    retentionResult.RetentionMonths);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -77,6 +98,9 @@ public sealed partial class ReviewSchedulerBackgroundService : BackgroundService
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Post-event review sweep created {RequestsCreated} request(s), recorded {SkippedCount} skip(s), sent {InitialEmailsSent} initial email(s) and {ReminderEmailsSent} reminder(s) across {VenuesEnabled} enabled venue(s) ({ReservationsInspected} booking(s) inspected).")]
     private static partial void LogSweepSummary(ILogger logger, int requestsCreated, int skippedCount, int initialEmailsSent, int reminderEmailsSent, int venuesEnabled, int reservationsInspected);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Post-event review retention purge removed {PurgedRequestCount} expired/unsubmitted request(s) and {PurgedRejectedReviewCount} rejected review(s) ({DeletedPhotoBlobCount} photo(s)) across {TenantsAffected} venue(s) older than {RetentionMonths} month(s).")]
+    private static partial void LogRetentionPurgeSummary(ILogger logger, int purgedRequestCount, int purgedRejectedReviewCount, int deletedPhotoBlobCount, int tenantsAffected, int retentionMonths);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Post-event review eligibility background sweep failed.")]
     private static partial void LogSweepFailed(ILogger logger, Exception ex);

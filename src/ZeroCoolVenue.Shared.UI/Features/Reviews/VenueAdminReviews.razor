@@ -24,6 +24,7 @@
                         class="btn-luxury"
                         data-testid="toggle-manual-testimonial-btn"
                         aria-expanded="@_showManualForm"
+                        aria-controls="manual-testimonial-panel"
                         @onclick="ToggleManualForm">
                     @(_showManualForm ? "Close Manual Form" : "Add Manual Testimonial")
                 </button>
@@ -36,7 +37,7 @@
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
-        <p class="rmod-banner rmod-banner--success" role="status" data-testid="reviews-mod-status-banner">@_statusMessage</p>
+        <p class="rmod-banner rmod-banner--success" role="status" aria-live="polite" data-testid="reviews-mod-status-banner">@_statusMessage</p>
     }
 
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
@@ -48,7 +49,7 @@
     {
         @if (_queue.CanModerate && _showManualForm)
         {
-            <section class="rmod-panel" aria-labelledby="rmod-manual-heading" data-testid="manual-testimonial-panel">
+            <section id="manual-testimonial-panel" class="rmod-panel" aria-labelledby="rmod-manual-heading" data-testid="manual-testimonial-panel">
                 <div class="rmod-panel__header">
                     <div>
                         <h2 id="rmod-manual-heading">Add Manual Testimonial</h2>
@@ -60,7 +61,7 @@
 
                 @if (!string.IsNullOrWhiteSpace(_manualFormError))
                 {
-                    <p class="rmod-banner rmod-banner--error" role="alert" data-testid="manual-form-error">@_manualFormError</p>
+                    <p id="rmod-manual-error" class="rmod-banner rmod-banner--error" role="alert" data-testid="manual-form-error">@_manualFormError</p>
                 }
 
                 <form class="rmod-manual-form" @onsubmit="HandleAddManualTestimonialAsync">
@@ -72,6 +73,8 @@
                                    type="text"
                                    maxlength="150"
                                    required
+                                   aria-required="true"
+                                   aria-describedby="@(!string.IsNullOrWhiteSpace(_manualFormError) ? "rmod-manual-error" : null)"
                                    placeholder="e.g., Maria G."
                                    data-testid="manual-author-input"
                                    @bind="_manualAuthorName" />
@@ -122,6 +125,8 @@
                                   rows="4"
                                   maxlength="4000"
                                   required
+                                  aria-required="true"
+                                  aria-describedby="@(!string.IsNullOrWhiteSpace(_manualFormError) ? "rmod-manual-error" : null)"
                                   placeholder="Enter the customer's exact words verbatim..."
                                   data-testid="manual-text-input"
                                   @bind="_manualReviewText"></textarea>
@@ -131,6 +136,9 @@
                         <label class="rmod-check" for="manual-permission-checkbox">
                             <input id="manual-permission-checkbox"
                                    type="checkbox"
+                                   aria-required="true"
+                                   aria-invalid="@((!string.IsNullOrWhiteSpace(_manualFormError) && !_manualPermissionAttested) ? "true" : "false")"
+                                   aria-describedby="@(!string.IsNullOrWhiteSpace(_manualFormError) ? "rmod-manual-error" : null)"
                                    data-testid="manual-permission-checkbox"
                                    @bind="_manualPermissionAttested" />
                             <span>I confirm we have explicit permission from the customer to publish this testimonial verbatim on our venue website. *</span>
@@ -216,6 +224,7 @@
                         var option = statusOption;
                         <button type="button"
                                 class="@GetFilterClass(option)"
+                                aria-pressed="@(string.Equals(_selectedStatus, option, StringComparison.Ordinal) ? "true" : "false")"
                                 data-testid="@($"reviews-filter-{option.ToLowerInvariant()}")"
                                 @onclick="() => ApplyStatusFilterAsync(option)">
                             @option
@@ -237,6 +246,7 @@
                         var option = sourceOption;
                         <button type="button"
                                 class="@GetSourceFilterClass(option)"
+                                aria-pressed="@(string.Equals(_selectedSource, option, StringComparison.Ordinal) ? "true" : "false")"
                                 data-testid="@($"reviews-source-filter-{option.ToLowerInvariant()}")"
                                 @onclick="() => ApplySourceFilterAsync(option)">
                             @FormatSourceFilterLabel(option)

@@ -1,5 +1,7 @@
+@using System.Globalization
 @using System.Text.Encodings.Web
 @using System.Text.Json
+@using ZeroCoolVenue.Shared.UI.Features.Reviews
 @inject IServiceProvider ServiceProvider
 
 <PageTitle>@Title</PageTitle>
@@ -17,7 +19,7 @@
     <meta property="og:url" content="@CanonicalUrl" />
     @if (IncludeEventVenueJsonLd && VenueProfile is not null)
     {
-        <script type="application/ld+json">@((MarkupString)BuildEventVenueJsonLd(VenueProfile, CanonicalUrl, Description))</script>
+        <script type="application/ld+json">@((MarkupString)BuildEventVenueJsonLd(VenueProfile, CanonicalUrl, Description, ReviewsStructuredData))</script>
     }
 </HeadContent>
 
@@ -42,6 +44,16 @@
 
     [Parameter]
     public bool IncludeEventVenueJsonLd { get; set; }
+
+    /// <summary>
+    /// Optional public reviews snapshot for pages that render a <c>CmsBlockTypes.Reviews</c> block.
+    /// Genuine structured data only: <c>aggregateRating</c> and <c>review</c> are emitted strictly when
+    /// venue reviews are enabled with at least one approved verified-booking review (manual testimonials
+    /// are excluded). Search engines treat self-hosted business reviews as self-serving and do not
+    /// guarantee star rich results.
+    /// </summary>
+    [Parameter]
+    public PublicReviewsPageResponse? ReviewsStructuredData { get; set; }
 
     private ILanguageContext? LanguageContext =>
         ServiceProvider.GetService(typeof(ILanguageContext)) as ILanguageContext;
@@ -75,7 +87,8 @@
     private static string BuildEventVenueJsonLd(
         StorefrontVenueProfileResponse profile,
         string canonicalUrl,
-        string description)
+        string description,
+        PublicReviewsPageResponse? reviewsData)
     {
         var payload = new Dictionary<string, object?>
         {
@@ -93,6 +106,53 @@
                 ["addressLocality"] = profile.CityStateZip
             }
         };
+
+        // Note: Search engines treat self-hosted business reviews on a business's own website
+        // as self-serving and do not guarantee star rich results. Emit genuine markup strictly
+        // when the page displays the Reviews section with >= 1 approved verified-booking review,
+        // matching the visible verified aggregate and strictly excluding manual testimonials.
+        if (reviewsData is { IsEnabled: true, Aggregate: { VerifiedReviewCount: > 0 } aggregate })
+        {
+            if (reviewsData.ShowAggregateRating)
+            {
+                payload["aggregateRating"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "AggregateRating",
+                    ["ratingValue"] = aggregate.AverageRating,
+                    ["reviewCount"] = aggregate.VerifiedReviewCount,
+                    ["bestRating"] = 5,
+                    ["worstRating"] = 1
+                };
+            }
+
+            var verifiedReviews = reviewsData.Items
+                .Where(r => string.Equals(r.Source, ReviewSources.VerifiedBooking, StringComparison.Ordinal)
+                            && r.Rating is >= 1 and <= 5)
+                .Select(r => new Dictionary<string, object?>
+                {
+                    ["@type"] = "Review",
+                    ["author"] = new Dictionary<string, object?>
+                    {
+                        ["@type"] = "Person",
+                        ["name"] = r.AuthorDisplayName
+                    },
+                    ["reviewRating"] = new Dictionary<string, object?>
+                    {
+                        ["@type"] = "Rating",
+                        ["ratingValue"] = r.Rating!.Value,
+                        ["bestRating"] = 5,
+                        ["worstRating"] = 1
+                    },
+                    ["reviewBody"] = r.ReviewText,
+                    ["datePublished"] = r.SubmittedAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                })
+                .ToList();
+
+            if (verifiedReviews.Count > 0)
+            {
+                payload["review"] = verifiedReviews;
+            }
+        }
 
         return JsonSerializer.Serialize(payload, SafeJsonOptions);
     }

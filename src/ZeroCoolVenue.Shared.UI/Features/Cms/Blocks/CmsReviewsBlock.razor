@@ -45,7 +45,10 @@
                                 {
                                     <div class="cms-reviews__dist-row">
                                         <span class="cms-reviews__dist-label">@UiFormat(UiStringKeys.ReviewPublicStarRowLabelFormat, bucket.Stars)</span>
-                                        <progress class="cms-reviews__bar" max="100" value="@bucket.Percentage.ToString(CultureInfo.InvariantCulture)"></progress>
+                                        <progress class="cms-reviews__bar"
+                                                  max="100"
+                                                  value="@bucket.Percentage.ToString(CultureInfo.InvariantCulture)"
+                                                  aria-label="@($"{UiFormat(UiStringKeys.ReviewPublicStarRowLabelFormat, bucket.Stars)}: {bucket.Count} ({bucket.Percentage.ToString("0.#", CultureInfo.InvariantCulture)}%)")"></progress>
                                         <span class="cms-reviews__dist-count">@bucket.Count</span>
                                     </div>
                                 }
@@ -141,7 +144,7 @@
                             @Ui(UiStringKeys.ReviewPublicPrevPage)
                         </button>
 
-                        <span class="cms-reviews__page-info" data-testid="cms-reviews-page-info">
+                        <span class="cms-reviews__page-info" aria-live="polite" data-testid="cms-reviews-page-info">
                             @UiFormat(UiStringKeys.ReviewPublicPageIndicatorFormat, _data.Page, _data.TotalPages)
                         </span>
 

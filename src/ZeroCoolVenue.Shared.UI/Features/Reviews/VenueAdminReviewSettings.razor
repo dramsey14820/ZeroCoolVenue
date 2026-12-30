@@ -42,7 +42,7 @@
 
     @if (!string.IsNullOrWhiteSpace(_statusMessage))
     {
-        <p class="rset-banner rset-banner--success" data-testid="reviews-status-banner" role="status">@_statusMessage</p>
+        <p class="rset-banner rset-banner--success" data-testid="reviews-status-banner" role="status" aria-live="polite">@_statusMessage</p>
     }
 
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
@@ -88,8 +88,9 @@
                             <InputNumber id="rev-request-delay"
                                          @bind-Value="FormInput.RequestDelayDays"
                                          min="@_settings.MinRequestDelayDays"
-                                         max="@_settings.MaxRequestDelayDays" />
-                            <span class="rset-field__hint">
+                                         max="@_settings.MaxRequestDelayDays"
+                                         aria-describedby="rev-request-delay-hint" />
+                            <span id="rev-request-delay-hint" class="rset-field__hint">
                                 Policy range: @_settings.MinRequestDelayDays–@_settings.MaxRequestDelayDays days after the event date (default: 2 days).
                             </span>
                         </div>
@@ -99,8 +100,9 @@
                             <InputNumber id="rev-reminder-delay"
                                          @bind-Value="FormInput.ReminderDelayDays"
                                          min="@(_settings.MinRequestDelayDays + 1)"
-                                         max="@(_settings.MaxTokenExpiryDays - 1)" />
-                            <span class="rset-field__hint">
+                                         max="@(_settings.MaxTokenExpiryDays - 1)"
+                                         aria-describedby="rev-reminder-delay-hint" />
+                            <span id="rev-reminder-delay-hint" class="rset-field__hint">
                                 Must be greater than the first request delay and less than token expiry (default: 7 days). At most one reminder is sent.
                             </span>
                         </div>
@@ -110,8 +112,9 @@
                             <InputNumber id="rev-token-expiry"
                                          @bind-Value="FormInput.TokenExpiryDays"
                                          min="@_settings.MinTokenExpiryDays"
-                                         max="@_settings.MaxTokenExpiryDays" />
-                            <span class="rset-field__hint">
+                                         max="@_settings.MaxTokenExpiryDays"
+                                         aria-describedby="rev-token-expiry-hint" />
+                            <span id="rev-token-expiry-hint" class="rset-field__hint">
                                 Policy range: @_settings.MinTokenExpiryDays–@_settings.MaxTokenExpiryDays days after the event date (default: 30 days).
                             </span>
                         </div>
@@ -184,6 +187,10 @@
                             </span>
                         </span>
                     </label>
+
+                    <p class="rset-field__hint" data-testid="reviews-jsonld-caveat">
+                        <strong>Structured data note:</strong> EventVenue JSON-LD <code>AggregateRating</code> and <code>Review</code> markup is emitted only on pages rendering the Reviews section when at least one approved verified-booking review exists (manual testimonials are excluded). Search engines treat self-hosted business reviews as self-serving and do not guarantee star rich results.
+                    </p>
                 </fieldset>
 
                 <div class="rset-policy-meta" data-testid="reviews-policy-meta">

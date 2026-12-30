@@ -261,6 +261,13 @@
   outline-offset: 2px;
 }
 
+.rev-choice:has(:focus-visible),
+.rev-consent:has(:focus-visible),
+.rev-photo-picker:has(:focus-visible) {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
 .rev-hp {
   position: absolute;
   width: 1px;
@@ -350,6 +357,11 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.rev-photo-remove:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
 }
 
 @media (min-width: 768px) {

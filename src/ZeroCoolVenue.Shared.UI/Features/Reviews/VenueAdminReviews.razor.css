@@ -168,6 +168,17 @@
   border-color: var(--brand-primary);
 }
 
+.rmod-filter-btn:focus-visible,
+.rmod-input:focus-visible,
+.rmod-textarea:focus-visible,
+.rmod-select:focus-visible,
+.rmod-danger-btn:focus-visible,
+.rmod-photo-link:focus-visible,
+.rmod-check input:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
 .rmod-spam-toggle {
   display: inline-flex;
   align-items: center;

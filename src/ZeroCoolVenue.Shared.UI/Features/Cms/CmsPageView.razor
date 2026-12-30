@@ -1,8 +1,10 @@
+@using ZeroCoolVenue.Shared.UI.Features.Reviews
 @inject ICmsService CmsService
 @inject IStorefrontCatalogService StorefrontCatalogService
 @inject ITenantThemeService TenantThemeService
 @inject IAuthorizationService AuthorizationService
 @inject NavigationManager NavigationManager
+@inject IServiceProvider ServiceProvider
 
 @if (_notFound)
 {
@@ -17,7 +19,8 @@ else if (_page is not null)
             Description="@ResolveSeoDescription(_page, _profile)"
             CanonicalPath="@($"/{_page.Slug}")"
             VenueProfile="_profile"
-            IncludeEventVenueJsonLd="IncludeEventVenueJsonLd" />
+            IncludeEventVenueJsonLd="@(IncludeEventVenueJsonLd || HasVerifiedReviewsStructuredData)"
+            ReviewsStructuredData="@_publicReviewsForSeo" />
     }
     else
     {
@@ -74,12 +77,16 @@ else if (!string.IsNullOrWhiteSpace(_pageErrorMessage))
 
     private PublicCmsPageResponse? _page;
     private StorefrontVenueProfileResponse? _profile;
+    private PublicReviewsPageResponse? _publicReviewsForSeo;
     private string? _catalogErrorMessage;
     private string? _pageErrorMessage;
     private bool _notFound;
     private string? _loadedSlug;
     private bool _loadedPreviewRequest;
     private bool _hasLoaded;
+
+    private bool HasVerifiedReviewsStructuredData =>
+        _publicReviewsForSeo is { IsEnabled: true, Aggregate.VerifiedReviewCount: > 0 };
 
     protected override async Task OnParametersSetAsync()
     {
@@ -98,6 +105,7 @@ else if (!string.IsNullOrWhiteSpace(_pageErrorMessage))
         _hasLoaded = true;
         _page = null;
         _profile = null;
+        _publicReviewsForSeo = null;
         _catalogErrorMessage = null;
         _pageErrorMessage = null;
         _notFound = false;
@@ -139,6 +147,19 @@ else if (!string.IsNullOrWhiteSpace(_pageErrorMessage))
         else
         {
             _catalogErrorMessage = snapshotResult.ErrorMessage ?? "Unable to load venue details.";
+        }
+
+        // Only query public reviews for JSON-LD when this CMS page actually renders a Reviews block.
+        var hasReviewsBlock = _page.Blocks.Any(b =>
+            string.Equals(b.Type, CmsBlockTypes.Reviews, StringComparison.Ordinal));
+        if (hasReviewsBlock
+            && ServiceProvider.GetService(typeof(IPublicReviewsService)) is IPublicReviewsService publicReviewsService)
+        {
+            var reviewsResult = await publicReviewsService.GetPublicReviewsAsync(1, 6, CancellationToken.None);
+            if (reviewsResult.Succeeded && reviewsResult.Value is not null)
+            {
+                _publicReviewsForSeo = reviewsResult.Value;
+            }
         }
     }
 
