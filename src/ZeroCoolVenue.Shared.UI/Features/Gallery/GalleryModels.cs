@@ -26,12 +26,14 @@ public static class MediaUsageScopes
     public const string Gallery = "Gallery";
     public const string CmsAsset = "CmsAsset";
     public const string Both = "Both";
+    public const string EventSheet = "EventSheet";
 
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         Gallery,
         CmsAsset,
-        Both
+        Both,
+        EventSheet
     };
 }
 

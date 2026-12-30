@@ -81,6 +81,8 @@ public sealed record CreateReservationRequest(
 
 public sealed record UpdateReservationStatusRequest(string Status);
 
+public sealed record RescheduleReservationRequest(DateOnly NewEventDate, string? Reason = null);
+
 public sealed record AdminReservationResponse(
     Guid Id,
     Guid LeadId,
@@ -143,5 +145,10 @@ public interface IPipelineService
     Task<PipelineResult<AdminReservationResponse>> UpdateReservationStatusAsync(
         Guid reservationId,
         UpdateReservationStatusRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<PipelineResult<AdminReservationResponse>> RescheduleReservationAsync(
+        Guid reservationId,
+        RescheduleReservationRequest request,
         CancellationToken cancellationToken = default);
 }

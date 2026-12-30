@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Web.Infrastructure.Identity;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Storage;
@@ -922,6 +923,232 @@ public static partial class DatabaseInitializer
         "CREATE INDEX IF NOT EXISTS ix_review_audit_entries_tenant_created ON review_audit_entries (tenant_id, created_at_utc);"
     ];
 
+    public static readonly IReadOnlyList<string> NpgsqlEventSheetsSchemaStatements =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS event_sheets (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            reservation_id uuid NOT NULL REFERENCES event_reservations(id) ON DELETE CASCADE,
+            state character varying(24) NOT NULL DEFAULT 'Draft',
+            event_date date NOT NULL,
+            rental_start_local time without time zone NOT NULL DEFAULT TIME '10:00:00',
+            rental_end_local time without time zone NOT NULL DEFAULT TIME '22:00:00',
+            venue_time_zone_id character varying(100) NOT NULL DEFAULT 'America/Chicago',
+            package_name_snapshot character varying(200) NOT NULL DEFAULT '',
+            booked_guest_count integer NULL,
+            final_guest_count integer NULL,
+            final_guest_count_updated_by_user_id uuid NULL,
+            final_guest_count_updated_by_label character varying(150) NULL,
+            final_guest_count_updated_at_utc timestamp with time zone NULL,
+            all_day_notes character varying(4000) NULL,
+            layout_notes character varying(4000) NULL,
+            tables_count integer NULL,
+            tables_type character varying(120) NULL,
+            chairs_count integer NULL,
+            head_table_stage_notes character varying(2000) NULL,
+            diagram_media_id uuid NULL,
+            diagram_caption character varying(300) NULL,
+            additional_diagrams_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            applied_template_id uuid NULL,
+            applied_template_name_snapshot character varying(200) NULL,
+            finalized_at_utc timestamp with time zone NULL,
+            finalized_by_user_id uuid NULL,
+            archived_at_utc timestamp with time zone NULL,
+            archived_reason character varying(300) NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_event_sheets_tenant_reservation ON event_sheets (tenant_id, reservation_id);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_event_sheets_reservation ON event_sheets (reservation_id);",
+        "CREATE INDEX IF NOT EXISTS ix_event_sheets_tenant_date_state ON event_sheets (tenant_id, event_date, state);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_timeline_items (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            day_offset integer NOT NULL DEFAULT 0,
+            start_time_local time without time zone NOT NULL,
+            duration_minutes integer NOT NULL DEFAULT 30,
+            title character varying(200) NOT NULL,
+            title_localization_key character varying(120) NULL,
+            category character varying(32) NOT NULL DEFAULT 'Other',
+            owner_type character varying(24) NOT NULL DEFAULT 'Venue',
+            owner_vendor_entry_id uuid NULL,
+            owner_label character varying(150) NULL,
+            location character varying(150) NULL,
+            notes character varying(2000) NULL,
+            visibility character varying(24) NOT NULL DEFAULT 'Shared',
+            is_exclusive boolean NOT NULL DEFAULT FALSE,
+            sort_order integer NOT NULL DEFAULT 0,
+            source character varying(32) NOT NULL DEFAULT 'Manual',
+            linked_vendor_entry_id uuid NULL,
+            linked_vendor_time_role character varying(24) NULL,
+            is_deleted boolean NOT NULL DEFAULT FALSE,
+            deleted_at_utc timestamp with time zone NULL,
+            deleted_by_user_id uuid NULL,
+            created_by_user_id uuid NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_timeline_items_sheet_order ON event_sheet_timeline_items (tenant_id, event_sheet_id, is_deleted, day_offset, start_time_local, sort_order);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_vendor_entries (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            reservation_vendor_leg_id uuid NULL REFERENCES reservation_vendor_legs(id) ON DELETE SET NULL,
+            vendor_name_snapshot character varying(200) NOT NULL,
+            category_snapshot character varying(40) NOT NULL,
+            offering_name_snapshot character varying(200) NULL,
+            leg_status_snapshot character varying(32) NULL,
+            is_departed boolean NOT NULL DEFAULT FALSE,
+            day_of_contact_name character varying(150) NULL,
+            day_of_contact_phone character varying(40) NULL,
+            day_of_contact_email character varying(254) NULL,
+            contact_visibility character varying(24) NOT NULL DEFAULT 'AllParticipants',
+            arrival_day_offset integer NOT NULL DEFAULT 0,
+            arrival_local time without time zone NULL,
+            setup_ready_day_offset integer NOT NULL DEFAULT 0,
+            setup_ready_local time without time zone NULL,
+            teardown_start_day_offset integer NOT NULL DEFAULT 0,
+            teardown_start_local time without time zone NULL,
+            departure_day_offset integer NOT NULL DEFAULT 0,
+            departure_local time without time zone NULL,
+            load_in_notes character varying(2000) NULL,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_event_sheet_vendor_entries_tenant_leg ON event_sheet_vendor_entries (tenant_id, reservation_vendor_leg_id) WHERE reservation_vendor_leg_id IS NOT NULL;",
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_vendor_entries_sheet ON event_sheet_vendor_entries (tenant_id, event_sheet_id);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_contacts (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            owner_type character varying(24) NOT NULL DEFAULT 'Venue',
+            role_label character varying(100) NOT NULL,
+            name character varying(150) NOT NULL,
+            phone character varying(40) NULL,
+            email character varying(254) NULL,
+            visibility character varying(24) NOT NULL DEFAULT 'VenueAndCouple',
+            sort_order integer NOT NULL DEFAULT 0,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_contacts_sheet_sort ON event_sheet_contacts (tenant_id, event_sheet_id, sort_order);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_change_logs (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            actor_user_id uuid NULL,
+            actor_role character varying(32) NOT NULL,
+            actor_display_name character varying(150) NOT NULL,
+            change_type character varying(48) NOT NULL,
+            entity_type character varying(48) NULL,
+            entity_id uuid NULL,
+            summary character varying(500) NOT NULL,
+            old_value character varying(500) NULL,
+            new_value character varying(500) NULL,
+            target_visibility character varying(24) NOT NULL DEFAULT 'Shared',
+            affected_vendor_entry_id uuid NULL,
+            force_immediate_notification boolean NOT NULL DEFAULT FALSE,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_change_logs_sheet_created ON event_sheet_change_logs (tenant_id, event_sheet_id, created_at_utc);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_share_links (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            token_hash character varying(64) NOT NULL,
+            scope character varying(24) NOT NULL DEFAULT 'ReadOnly',
+            label character varying(120) NULL,
+            expires_at_utc timestamp with time zone NOT NULL,
+            revoked_at_utc timestamp with time zone NULL,
+            created_by_user_id uuid NULL,
+            created_by_role character varying(32) NOT NULL,
+            created_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_event_sheet_share_links_token_hash ON event_sheet_share_links (token_hash);",
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_share_links_sheet_scope ON event_sheet_share_links (tenant_id, event_sheet_id, scope);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_actor_preferences (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            actor_key character varying(120) NOT NULL,
+            actor_role character varying(32) NOT NULL,
+            recipient_email character varying(254) NULL,
+            locale character varying(20) NULL,
+            notification_mode character varying(24) NOT NULL DEFAULT 'Default',
+            quiet_hours_override_start_local time without time zone NULL,
+            quiet_hours_override_end_local time without time zone NULL,
+            last_seen_at_utc timestamp with time zone NULL,
+            last_digest_sent_at_utc timestamp with time zone NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_event_sheet_actor_prefs_sheet_actor ON event_sheet_actor_preferences (tenant_id, event_sheet_id, actor_key);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_warning_acks (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            event_sheet_id uuid NOT NULL REFERENCES event_sheets(id) ON DELETE CASCADE,
+            warning_code character varying(64) NOT NULL,
+            warning_fingerprint character varying(128) NOT NULL,
+            reason character varying(500) NOT NULL,
+            acknowledged_by_user_id uuid NULL,
+            acknowledged_by_label character varying(150) NOT NULL,
+            acknowledged_at_utc timestamp with time zone NOT NULL,
+            is_active boolean NOT NULL DEFAULT TRUE
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_warning_acks_sheet_code ON event_sheet_warning_acks (tenant_id, event_sheet_id, warning_code, is_active);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_templates (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            is_platform_seed boolean NOT NULL DEFAULT FALSE,
+            name character varying(150) NOT NULL,
+            name_localization_key character varying(120) NULL,
+            event_type character varying(32) NOT NULL DEFAULT 'Custom',
+            default_package_id uuid NULL REFERENCES event_packages(id) ON DELETE SET NULL,
+            default_layout_notes character varying(2000) NULL,
+            default_contact_prompts_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+            is_active boolean NOT NULL DEFAULT TRUE,
+            created_at_utc timestamp with time zone NOT NULL,
+            updated_at_utc timestamp with time zone NOT NULL
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_templates_tenant_type ON event_sheet_templates (tenant_id, event_type, is_active);",
+        """
+        CREATE TABLE IF NOT EXISTS event_sheet_template_items (
+            id uuid NOT NULL PRIMARY KEY,
+            tenant_id uuid NULL,
+            template_id uuid NOT NULL REFERENCES event_sheet_templates(id) ON DELETE CASCADE,
+            anchor_type character varying(24) NOT NULL DEFAULT 'EventStart',
+            offset_minutes integer NOT NULL DEFAULT 0,
+            duration_minutes integer NOT NULL DEFAULT 30,
+            title character varying(200) NOT NULL,
+            title_localization_key character varying(120) NULL,
+            category character varying(32) NOT NULL DEFAULT 'Other',
+            default_owner_type character varying(24) NOT NULL DEFAULT 'Venue',
+            is_exclusive boolean NOT NULL DEFAULT FALSE,
+            visibility character varying(24) NOT NULL DEFAULT 'Shared',
+            sort_order integer NOT NULL DEFAULT 0
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_event_sheet_template_items_template_sort ON event_sheet_template_items (template_id, sort_order);"
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -1039,6 +1266,11 @@ public static partial class DatabaseInitializer
             {
                 await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
             }
+
+            foreach (var statement in NpgsqlEventSheetsSchemaStatements)
+            {
+                await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            }
         }
 
         await LocalizationSeeder.SeedDefaultLanguagesAsync(dbContext, timeProvider, cancellationToken);
@@ -1130,6 +1362,9 @@ public static partial class DatabaseInitializer
 
         await VenueMembershipBackfiller.BackfillFromLegacyUsersAsync(dbContext, timeProvider, cancellationToken);
         await SelfServeSetupSeeder.BackfillExistingLiveVenuesAsync(dbContext, timeProvider, cancellationToken);
+
+        var eventSheetPolicy = scope.ServiceProvider.GetService<IOptions<EventSheetPolicyOptions>>()?.Value;
+        await EventSheetBackfiller.BackfillConfirmedReservationsAsync(dbContext, timeProvider, eventSheetPolicy, cancellationToken);
     }
 
     private static bool IsInMemorySqlite(AppDbContext dbContext)

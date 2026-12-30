@@ -259,6 +259,10 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         {
             query = query.Where(m => m.UsageScope == MediaUsageScopes.Both);
         }
+        else if (normalizedScope == MediaUsageScopes.EventSheet)
+        {
+            query = query.Where(m => m.UsageScope == MediaUsageScopes.EventSheet);
+        }
 
         if (normalizedMediaType is not null)
         {
@@ -1142,6 +1146,11 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
             return "cms";
         }
 
+        if (string.Equals(usageScope, MediaUsageScopes.EventSheet, StringComparison.Ordinal))
+        {
+            return "event-sheets";
+        }
+
         if (string.Equals(mediaType, MediaTypes.Video, StringComparison.Ordinal))
         {
             return "videos";
@@ -1174,6 +1183,12 @@ public sealed partial class GalleryMediaService : IGalleryMediaService
         if (string.Equals(trimmed, MediaUsageScopes.Both, StringComparison.OrdinalIgnoreCase))
         {
             normalized = MediaUsageScopes.Both;
+            return true;
+        }
+
+        if (string.Equals(trimmed, MediaUsageScopes.EventSheet, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MediaUsageScopes.EventSheet;
             return true;
         }
 

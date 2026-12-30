@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
 using ZeroCoolVenue.Shared.UI.Features.Cms;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Shared.UI.Features.Gallery;
 using ZeroCoolVenue.Shared.UI.Features.Homepage;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
@@ -33,6 +34,7 @@ using ZeroCoolVenue.Web.Components;
 using ZeroCoolVenue.Web.Features.Auth;
 using ZeroCoolVenue.Web.Features.Calendar;
 using ZeroCoolVenue.Web.Features.Cms;
+using ZeroCoolVenue.Web.Features.EventSheets;
 using ZeroCoolVenue.Web.Features.Gallery;
 using ZeroCoolVenue.Web.Features.Health.GetHealth;
 using ZeroCoolVenue.Web.Features.Homepage;
@@ -113,6 +115,8 @@ public class Program
             builder.Configuration.GetSection(SelfServeSetupPolicyOptions.SectionName));
         builder.Services.Configure<ReviewPolicyOptions>(
             builder.Configuration.GetSection(ReviewPolicyOptions.SectionName));
+        builder.Services.Configure<EventSheetPolicyOptions>(
+            builder.Configuration.GetSection(EventSheetPolicyOptions.SectionName));
 
         builder.Services.AddRateLimiter(options =>
         {
@@ -426,6 +430,7 @@ public class Program
         builder.Services.AddSingleton<ITourSlotEngine, TourSlotEngine>();
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();
+        builder.Services.AddScoped<IEventSheetLifecycleService, EventSheetLifecycleService>();
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
         builder.Services.AddScoped<IPaymentService, PaymentService>();
         builder.Services.AddScoped<IPackageModelerService, PackageModelerService>();

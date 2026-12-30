@@ -122,6 +122,16 @@ public static class PipelineEndpoints
             return ToHttpResult(result);
         });
 
+        adminGroup.MapPut("/reservations/{id:guid}/reschedule", async (
+            Guid id,
+            RescheduleReservationRequest request,
+            IPipelineService pipelineService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await pipelineService.RescheduleReservationAsync(id, request, cancellationToken);
+            return ToHttpResult(result);
+        });
+
         return endpoints;
     }
 

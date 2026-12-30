@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
@@ -60,6 +61,7 @@ public sealed partial class PaymentService : IPaymentService
     private readonly IVenueMembershipService? _membershipService;
     private readonly IVendorAvailabilityService? _vendorAvailabilityService;
     private readonly ILanguageContext? _languageContext;
+    private readonly IEventSheetLifecycleService? _eventSheetLifecycleService;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PaymentService> _logger;
@@ -79,7 +81,8 @@ public sealed partial class PaymentService : IPaymentService
         IVenueRequirementRuleService? requirementRuleService = null,
         IVenueMembershipService? membershipService = null,
         IVendorAvailabilityService? vendorAvailabilityService = null,
-        ILanguageContext? languageContext = null)
+        ILanguageContext? languageContext = null,
+        IEventSheetLifecycleService? eventSheetLifecycleService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -103,6 +106,7 @@ public sealed partial class PaymentService : IPaymentService
         _membershipService = membershipService;
         _vendorAvailabilityService = vendorAvailabilityService;
         _languageContext = languageContext;
+        _eventSheetLifecycleService = eventSheetLifecycleService;
         _protector = dataProtectionProvider.CreateProtector(PaymentProviderFactory.SecretProtectorPurpose);
         _timeProvider = timeProvider;
         _logger = logger;
@@ -906,6 +910,23 @@ public sealed partial class PaymentService : IPaymentService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 LogReceiptNotificationFailed(_logger, "VendorBookingRequest", tenant.Id, ex);
+            }
+        }
+
+        if (_eventSheetLifecycleService is not null
+            && payment.ReservationId.HasValue
+            && payment.Reservation is not null
+            && EventSheetBackfiller.ConfirmedReservationStatuses.Contains(payment.Reservation.Status))
+        {
+            try
+            {
+                await _eventSheetLifecycleService.EnsureSheetForReservationAsync(
+                    payment.ReservationId.Value,
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogReceiptNotificationFailed(_logger, "EventSheetAutoCreate", tenant.Id, ex);
             }
         }
 

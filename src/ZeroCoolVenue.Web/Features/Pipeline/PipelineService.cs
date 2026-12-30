@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Tours;
@@ -54,6 +55,7 @@ public sealed class PipelineService : IPipelineService
     private readonly ICalendarSyncService _calendarSyncService;
     private readonly TimeProvider _timeProvider;
     private readonly ILanguageContext? _languageContext;
+    private readonly IEventSheetLifecycleService? _eventSheetLifecycleService;
 
     public PipelineService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -61,7 +63,8 @@ public sealed class PipelineService : IPipelineService
         ICurrentUserService currentUserService,
         ICalendarSyncService calendarSyncService,
         TimeProvider timeProvider,
-        ILanguageContext? languageContext = null)
+        ILanguageContext? languageContext = null,
+        IEventSheetLifecycleService? eventSheetLifecycleService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -75,6 +78,7 @@ public sealed class PipelineService : IPipelineService
         _calendarSyncService = calendarSyncService;
         _timeProvider = timeProvider;
         _languageContext = languageContext;
+        _eventSheetLifecycleService = eventSheetLifecycleService;
     }
 
     public async Task<PipelineResult<DateAvailabilityResponse>> CheckDateAvailabilityAsync(
@@ -497,6 +501,12 @@ public sealed class PipelineService : IPipelineService
                 "This event date was just reserved by another booking.");
         }
 
+        if (_eventSheetLifecycleService is not null
+            && EventSheetBackfiller.ConfirmedReservationStatuses.Contains(status))
+        {
+            await _eventSheetLifecycleService.EnsureSheetForReservationAsync(reservation.Id, cancellationToken);
+        }
+
         return PipelineResult.Ok(MapReservation(reservation), StatusCodes.Status201Created);
     }
 
@@ -573,6 +583,125 @@ public sealed class PipelineService : IPipelineService
             return PipelineResult.Fail<AdminReservationResponse>(
                 StatusCodes.Status409Conflict,
                 "Another reservation already holds or contracts this event date.");
+        }
+
+        if (_eventSheetLifecycleService is not null)
+        {
+            if (EventSheetBackfiller.ConfirmedReservationStatuses.Contains(status))
+            {
+                await _eventSheetLifecycleService.EnsureSheetForReservationAsync(reservation.Id, cancellationToken);
+            }
+            else if (string.Equals(status, ReservationStatuses.Cancelled, StringComparison.Ordinal)
+                     || string.Equals(status, ReservationStatuses.NoShow, StringComparison.Ordinal))
+            {
+                await _eventSheetLifecycleService.ArchiveSheetForReservationAsync(
+                    reservation.Id,
+                    $"Booking status changed to {status}",
+                    cancellationToken);
+            }
+        }
+
+        return PipelineResult.Ok(MapReservation(reservation));
+    }
+
+    public async Task<PipelineResult<AdminReservationResponse>> RescheduleReservationAsync(
+        Guid reservationId,
+        RescheduleReservationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var tenant = await ResolveActiveTenantAsync(dbContext, cancellationToken);
+        if (tenant is null)
+        {
+            return PipelineResult.Fail<AdminReservationResponse>(
+                StatusCodes.Status404NotFound,
+                "Active venue tenant not resolved.");
+        }
+
+        var reservation = await dbContext.EventReservations
+            .Include(r => r.Lead)
+            .FirstOrDefaultAsync(r => r.Id == reservationId, cancellationToken);
+
+        if (reservation is null)
+        {
+            return PipelineResult.Fail<AdminReservationResponse>(
+                StatusCodes.Status404NotFound,
+                "Event reservation not found.");
+        }
+
+        if (string.Equals(reservation.Status, ReservationStatuses.Cancelled, StringComparison.Ordinal)
+            || string.Equals(reservation.Status, ReservationStatuses.NoShow, StringComparison.Ordinal)
+            || string.Equals(reservation.Status, ReservationStatuses.Completed, StringComparison.Ordinal))
+        {
+            return PipelineResult.Fail<AdminReservationResponse>(
+                StatusCodes.Status409Conflict,
+                $"Cannot reschedule a reservation in status '{reservation.Status}'.");
+        }
+
+        if (reservation.EventDate == request.NewEventDate)
+        {
+            return PipelineResult.Ok(MapReservation(reservation));
+        }
+
+        var tz = TourSlotEngine.ResolveTimeZone(tenant.TimeZoneId);
+        var todayLocal = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), tz).DateTime);
+        if (request.NewEventDate < todayLocal)
+        {
+            return PipelineResult.Fail<AdminReservationResponse>(
+                StatusCodes.Status400BadRequest,
+                "Cannot reschedule a reservation to a past event date.");
+        }
+
+        var isBlockingStatus = IsDateBlockingStatus(reservation.Status);
+        if (isBlockingStatus)
+        {
+            var conflict = await dbContext.EventReservations
+                .AsNoTracking()
+                .AnyAsync(
+                    r => r.Id != reservation.Id
+                         && r.EventDate == request.NewEventDate
+                         && (r.Status == ReservationStatuses.DateHeld || r.Status == ReservationStatuses.Contracted),
+                    cancellationToken);
+
+            if (conflict)
+            {
+                return PipelineResult.Fail<AdminReservationResponse>(
+                    StatusCodes.Status409Conflict,
+                    "Another reservation already holds or contracts the requested new event date.");
+            }
+        }
+
+        var previousDate = reservation.EventDate;
+        reservation.EventDate = request.NewEventDate;
+        if (isBlockingStatus)
+        {
+            var paymentRules = DeserializePaymentRules(tenant.PaymentRulesJson);
+            reservation.BalanceDueDate = request.NewEventDate.AddDays(-Math.Max(0, paymentRules.BalanceDueDaysBeforeEvent));
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            return PipelineResult.Fail<AdminReservationResponse>(
+                StatusCodes.Status409Conflict,
+                "Another reservation already holds or contracts the requested new event date.");
+        }
+
+        if (_eventSheetLifecycleService is not null)
+        {
+            var reasonText = string.IsNullOrWhiteSpace(request.Reason)
+                ? "Booking rescheduled"
+                : $"Booking rescheduled ({NormalizeOptional(request.Reason, 200)})";
+            await _eventSheetLifecycleService.SyncReservationDetailsToSheetAsync(
+                reservation.Id,
+                previousEventDate: previousDate,
+                changeSource: reasonText,
+                cancellationToken: cancellationToken);
         }
 
         return PipelineResult.Ok(MapReservation(reservation));

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
 using ZeroCoolVenue.Shared.UI.Features.Calendar;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Portal;
@@ -34,6 +35,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
     private readonly ICalendarSyncService _calendarSyncService;
     private readonly IPaymentService _paymentService;
     private readonly TimeProvider _timeProvider;
+    private readonly IEventSheetLifecycleService? _eventSheetLifecycleService;
 
     public CustomerPortalService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -42,7 +44,8 @@ public sealed class CustomerPortalService : ICustomerPortalService
         ITourSlotEngine slotEngine,
         ICalendarSyncService calendarSyncService,
         IPaymentService paymentService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IEventSheetLifecycleService? eventSheetLifecycleService = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -59,6 +62,7 @@ public sealed class CustomerPortalService : ICustomerPortalService
         _calendarSyncService = calendarSyncService;
         _paymentService = paymentService;
         _timeProvider = timeProvider;
+        _eventSheetLifecycleService = eventSheetLifecycleService;
     }
 
     public async Task<PortalResult<CustomerPortalOverviewResponse>> GetOverviewAsync(
@@ -265,6 +269,8 @@ public sealed class CustomerPortalService : ICustomerPortalService
             }
         }
 
+        var previousPackageName = reservation.PackageName;
+
         if (request.PackageId.HasValue)
         {
             var package = await dbContext.EventPackages
@@ -298,6 +304,17 @@ public sealed class CustomerPortalService : ICustomerPortalService
         reservation.SelectedOptionsJson = JsonSerializer.Serialize(cleanedOptions);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (_eventSheetLifecycleService is not null
+            && !string.Equals(previousPackageName, reservation.PackageName, StringComparison.Ordinal))
+        {
+            await _eventSheetLifecycleService.SyncReservationDetailsToSheetAsync(
+                reservation.Id,
+                previousPackageName: previousPackageName,
+                changeSource: "Customer portal package update",
+                cancellationToken: cancellationToken);
+        }
+
         return PortalResult.Ok(MapReservation(reservation));
     }
 

@@ -40,7 +40,8 @@ public sealed partial class SitePublishingService : ISitePublishingService
     {
         MediaUsageScopes.Gallery,
         MediaUsageScopes.CmsAsset,
-        MediaUsageScopes.Both
+        MediaUsageScopes.Both,
+        MediaUsageScopes.EventSheet
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
@@ -1370,6 +1371,11 @@ public sealed partial class SitePublishingService : ISitePublishingService
         if (string.Equals(trimmed, MediaUsageScopes.Both, StringComparison.OrdinalIgnoreCase))
         {
             return MediaUsageScopes.Both;
+        }
+
+        if (string.Equals(trimmed, MediaUsageScopes.EventSheet, StringComparison.OrdinalIgnoreCase))
+        {
+            return MediaUsageScopes.EventSheet;
         }
 
         return MediaUsageScopes.Gallery;
