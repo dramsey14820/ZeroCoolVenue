@@ -431,6 +431,7 @@ public class Program
         builder.Services.AddScoped<ITourBookingService, TourBookingService>();
         builder.Services.AddScoped<IPipelineService, PipelineService>();
         builder.Services.AddScoped<IEventSheetLifecycleService, EventSheetLifecycleService>();
+        builder.Services.AddScoped<IEventSheetService, EventSheetService>();
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
         builder.Services.AddScoped<IPaymentService, PaymentService>();
         builder.Services.AddScoped<IPackageModelerService, PackageModelerService>();
@@ -509,6 +510,7 @@ public class Program
         app.MapCmsEndpoints();
         app.MapTourEndpoints();
         app.MapPipelineEndpoints();
+        app.MapEventSheetEndpoints();
         app.MapPaymentEndpoints();
         app.MapPackageModelerEndpoints();
         app.MapCustomerPortalEndpoints();
