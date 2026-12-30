@@ -56,7 +56,8 @@ public sealed partial class NotificationService : INotificationService
         NotificationTemplates.SetupDoneForYouRequested,
         NotificationTemplates.SetupStallReminder,
         NotificationTemplates.ReviewRequest,
-        NotificationTemplates.ReviewReminder
+        NotificationTemplates.ReviewReminder,
+        NotificationTemplates.NewPendingReview
     };
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;

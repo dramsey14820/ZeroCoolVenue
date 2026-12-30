@@ -379,6 +379,7 @@ public class Program
         builder.Services.AddSingleton<IReviewCaptchaVerifier, NoOpReviewCaptchaVerifier>();
         builder.Services.AddScoped<IReviewSubmissionService, ReviewSubmissionService>();
         builder.Services.AddScoped<IReviewDispatchService, ReviewDispatchService>();
+        builder.Services.AddScoped<IReviewModerationService, ReviewModerationService>();
         builder.Services.AddScoped<ISetupChecklistService, SetupChecklistService>();
         builder.Services.AddScoped<ISetupGuidedMediaService, SetupGuidedMediaService>();
         builder.Services.AddScoped<ISetupPresetProvider, UnavailableSetupPresetProvider>();
@@ -473,6 +474,7 @@ public class Program
         app.MapReviewSettingsEndpoints();
         app.MapReviewSubmissionEndpoints();
         app.MapReviewDispatchEndpoints();
+        app.MapReviewModerationEndpoints();
         app.MapSetupChecklistEndpoints();
         app.MapSetupGuidedMediaEndpoints();
         app.MapSetupDesignEndpoints();

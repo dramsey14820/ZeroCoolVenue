@@ -42,6 +42,7 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             NotificationTemplates.SetupStallReminder => RenderSetupStallReminder(safeVenuePlain, safeVenueHtml, tokens),
             NotificationTemplates.ReviewRequest => RenderReviewEmail(safeVenuePlain, safeVenueHtml, tokens, isReminder: false),
             NotificationTemplates.ReviewReminder => RenderReviewEmail(safeVenuePlain, safeVenueHtml, tokens, isReminder: true),
+            NotificationTemplates.NewPendingReview => RenderNewPendingReview(safeVenuePlain, safeVenueHtml, tokens),
             _ => throw new ArgumentException($"Unsupported notification template '{templateType}'.", nameof(templateType))
         };
     }
@@ -688,6 +689,86 @@ public sealed class NotificationTemplateRenderer : INotificationTemplateRenderer
             $"</div></body></html>";
 
         var sms = TruncateSms($"{venuePlain}: {headingPlain}");
+        return new RenderedNotificationTemplate(subject, plain, html, sms);
+    }
+
+    private static RenderedNotificationTemplate RenderNewPendingReview(
+        string venuePlain,
+        string venueHtml,
+        IReadOnlyDictionary<string, string> tokens)
+    {
+        var ratingPlain = GetToken(tokens, "Rating", "—");
+        var authorPlain = GetToken(tokens, "AuthorDisplayName", "Verified Guest");
+        var eventDatePlain = GetToken(tokens, "EventDate", string.Empty);
+        var packagePlain = GetToken(tokens, "PackageName", string.Empty);
+        var spamSummaryPlain = GetToken(tokens, "SpamSignalSummary", string.Empty);
+        var isLowRating = string.Equals(GetToken(tokens, "NeedsLowRatingFollowUp", "false"), "true", StringComparison.OrdinalIgnoreCase);
+        var queueUrlPlain = SanitizeHttpUrl(GetToken(tokens, "QueueUrl", string.Empty));
+
+        var subject = isLowRating
+            ? SanitizeHeader($"New Pending {ratingPlain}-Star Review (Follow-Up Suggested) — {venuePlain}")
+            : SanitizeHeader($"New Pending {ratingPlain}-Star Review Ready for Moderation — {venuePlain}");
+
+        const string followUpGuidance =
+            "Service Follow-Up Suggested (2 stars or below): Consider reaching out kindly to understand the guest's experience and improve future events — without pressuring them to change or remove their review.";
+
+        var plainParts = new List<string>
+        {
+            $"A new verified post-event review is waiting in your moderation queue for {venuePlain}.",
+            string.Empty,
+            $"Rating: {ratingPlain} / 5",
+            $"Author: {authorPlain}"
+        };
+        if (!string.IsNullOrWhiteSpace(eventDatePlain))
+        {
+            plainParts.Add($"Event Date: {eventDatePlain}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(packagePlain))
+        {
+            plainParts.Add($"Package: {packagePlain}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(spamSummaryPlain))
+        {
+            plainParts.Add($"Spam Signals Flagged: {spamSummaryPlain}");
+        }
+
+        if (isLowRating)
+        {
+            plainParts.Add(string.Empty);
+            plainParts.Add(followUpGuidance);
+        }
+
+        if (!string.IsNullOrWhiteSpace(queueUrlPlain))
+        {
+            plainParts.Add(string.Empty);
+            plainParts.Add($"Review in Moderation Queue: {queueUrlPlain}");
+        }
+
+        plainParts.Add(string.Empty);
+        plainParts.Add("Reminder: Customer words and star ratings are never editable. Approve or reject with an internal reason code.");
+
+        var plain = string.Join("\n", plainParts);
+
+        var htmlBody = $"<p>A new verified post-event review is waiting in your moderation queue for <strong>{venueHtml}</strong>.</p>" +
+            $"<p><strong>Rating:</strong> {WebUtility.HtmlEncode(ratingPlain)} / 5 &middot; <strong>Author:</strong> {WebUtility.HtmlEncode(authorPlain)}" +
+            (string.IsNullOrWhiteSpace(eventDatePlain) ? string.Empty : $" &middot; <strong>Event Date:</strong> {WebUtility.HtmlEncode(eventDatePlain)}") +
+            (string.IsNullOrWhiteSpace(packagePlain) ? string.Empty : $" &middot; <strong>Package:</strong> {WebUtility.HtmlEncode(packagePlain)}") +
+            "</p>" +
+            (string.IsNullOrWhiteSpace(spamSummaryPlain)
+                ? string.Empty
+                : $"<p style=\"padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;\"><strong>Spam Signals Flagged:</strong> {WebUtility.HtmlEncode(spamSummaryPlain)}</p>") +
+            (isLowRating
+                ? $"<p style=\"padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;\">{WebUtility.HtmlEncode(followUpGuidance)}</p>"
+                : string.Empty) +
+            (string.IsNullOrWhiteSpace(queueUrlPlain)
+                ? string.Empty
+                : $"<p style=\"margin:18px 0;\"><a href=\"{WebUtility.HtmlEncode(queueUrlPlain)}\" style=\"display:inline-block;padding:10px 18px;background:#093d2f;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;\">Open Moderation Queue</a></p>") +
+            "<p style=\"font-size:12px;color:#6b7280;\">Customer words and star ratings are never editable. Approve or reject with an internal reason code.</p>";
+
+        var html = BuildHtmlShell(venueHtml, "New Pending Review", htmlBody);
+        var sms = TruncateSms($"{venuePlain}: New pending {ratingPlain}-star review ready in your moderation queue.");
         return new RenderedNotificationTemplate(subject, plain, html, sms);
     }
 

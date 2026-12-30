@@ -45,6 +45,7 @@ public static class NotificationTemplates
     public const string SetupStallReminder = "SetupStallReminder";
     public const string ReviewRequest = "ReviewRequest";
     public const string ReviewReminder = "ReviewReminder";
+    public const string NewPendingReview = "NewPendingReview";
 }
 
 public sealed record NotificationConfigResponse(

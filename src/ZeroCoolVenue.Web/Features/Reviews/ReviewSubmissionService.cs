@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -5,9 +6,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Pipeline;
 using ZeroCoolVenue.Shared.UI.Features.Reviews;
+using ZeroCoolVenue.Web.Features.Setup;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Tenancy;
@@ -34,6 +37,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
     private readonly ReviewPolicyOptions _policyOptions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ReviewSubmissionService> _logger;
+    private readonly INotificationService? _notificationService;
+    private readonly TenancyOptions _tenancyOptions;
 
     public ReviewSubmissionService(
         IDbContextFactory<AppDbContext> dbContextFactory,
@@ -41,7 +46,9 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         IReviewCaptchaVerifier captchaVerifier,
         IOptions<ReviewPolicyOptions> policyOptions,
         TimeProvider timeProvider,
-        ILogger<ReviewSubmissionService> logger)
+        ILogger<ReviewSubmissionService> logger,
+        INotificationService? notificationService = null,
+        IOptions<TenancyOptions>? tenancyOptions = null)
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(tenantContext);
@@ -56,6 +63,8 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
         _policyOptions = policyOptions.Value;
         _timeProvider = timeProvider;
         _logger = logger;
+        _notificationService = notificationService;
+        _tenancyOptions = tenancyOptions?.Value ?? new TenancyOptions();
     }
 
     public async Task<ReviewResult<ReviewFormContextResponse>> GetFormByTokenAsync(
@@ -314,6 +323,11 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
             return ReviewResult.Fail<SubmitPublicReviewResponse>(
                 StatusCodes.Status409Conflict,
                 "A review has already been submitted for this booking.");
+        }
+
+        if (string.Equals(review.Status, ReviewStatuses.Pending, StringComparison.Ordinal))
+        {
+            await TryNotifyVenueOfPendingReviewAsync(tenantId, review, cancellationToken);
         }
 
         return ReviewResult.Ok(
@@ -626,6 +640,73 @@ public sealed partial class ReviewSubmissionService : IReviewSubmissionService
                || message.Contains("duplicate key value violates unique constraint", StringComparison.OrdinalIgnoreCase);
     }
 
+    private async Task TryNotifyVenueOfPendingReviewAsync(
+        Guid tenantId,
+        Review review,
+        CancellationToken cancellationToken)
+    {
+        if (_notificationService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var readDb = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var tenant = await readDb.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Include(t => t.Domains)
+                .FirstOrDefaultAsync(t => t.Id == tenantId && t.IsActive, cancellationToken);
+
+            if (tenant is null)
+            {
+                return;
+            }
+
+            var ownerEmail = await SetupGoLivePublishingHelper.ResolveOwnerNotificationEmailAsync(
+                readDb,
+                tenant,
+                cancellationToken);
+
+            if (!ReviewTokenUtility.IsValidEmail(ownerEmail))
+            {
+                return;
+            }
+
+            var queueUrl = SetupGoLivePublishingHelper
+                .BuildVenueHostUrl(tenant, _tenancyOptions, preview: false)
+                .TrimEnd('/') + "/admin/reviews";
+
+            var needsFollowUp = review.Rating.HasValue && review.Rating.Value <= 2;
+            var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Rating"] = review.Rating?.ToString(CultureInfo.InvariantCulture) ?? "—",
+                ["AuthorDisplayName"] = review.AuthorDisplayName,
+                ["EventDate"] = review.EventDate?.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
+                ["PackageName"] = review.PackageNameSnapshot ?? string.Empty,
+                ["SpamSignalSummary"] = review.SpamSignalSummary ?? string.Empty,
+                ["NeedsLowRatingFollowUp"] = needsFollowUp ? "true" : "false",
+                ["QueueUrl"] = queueUrl
+            };
+
+            await _notificationService.SendTemplatedEmailForTenantAsync(
+                tenantId,
+                new SendTemplatedEmailRequest(
+                    ToEmail: ownerEmail!.Trim(),
+                    TemplateType: NotificationTemplates.NewPendingReview,
+                    Tokens: tokens),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogPendingNotificationFailed(_logger, tenantId, review.Id, ex);
+        }
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Rejected duplicate concurrent review submission for tenant {TenantId}, reservation {ReservationId}.")]
     private static partial void LogConcurrentReviewSubmission(ILogger logger, Guid tenantId, Guid reservationId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send new-pending review notification for tenant {TenantId}, review {ReviewId}.")]
+    private static partial void LogPendingNotificationFailed(ILogger logger, Guid tenantId, Guid reviewId, Exception ex);
 }
