@@ -153,11 +153,8 @@ Stages 1, 2, 6 Pass-2 and UI escalations run in chat, so no script catches a quo
 3. **Pass-2 Architectural & Security Audit *(Risk-Gated)***:
    - **`Risk: High`** *(or any Stage 5 escalation)*: **Required.** Logic → **Gemini High/Medium**; UI → **Claude Opus 5.5 High**. Review the filtered `git diff --staged` against `.ai/constitution.md`, `.agents/rules/csharp-standards.md`, `.agents/rules/blazor-maui-ui.md`, `.agents/rules/wix-maui-packaging.md` (when applicable), and `.ai/slices/slice-XX.md`. Report clear PASS / CHANGES REQUESTED findings.
    - **`Risk: Low`** *(copy, established CRUD, or UI work that passed the visual gate, zero Stage 5 escalations)*: Pass-1 local review + green deterministic gates are sufficient (defer the frontier audit to milestone/PR level).
-4. **Completion Checkpoint**:
+4. **Completion Checkpoint (Auto-Commit, Push & Repo Map)**:
    - Mark `slice-XX.md` as `Status: Done`.
-   - Optionally draft the commit message locally at zero frontier tokens (`.\.ai\run-stage.ps1 -Stage CommitMsg -SlicePath .ai\slices\slice-XX.md`), then provide the commit & repo-map/index refresh commands:
-     ```powershell
-     git commit -m "feat(slice-XX): <summary>"
-     .\.ai\update-repo-map.ps1
-     ```
+   - Run `.\.ai\update-repo-map.ps1` to refresh `.ai/repo-map.md` and `.ai/index.json`.
+   - Stage all slice files along with `.ai/repo-map.md` and `.ai/ledger.csv`, then automatically commit (`git commit -m "feat(slice-XX): <summary>"`, optionally drafted locally via `-Stage CommitMsg`) and push (`git push`) before pausing or handing off.
    - Recommend starting a **fresh frontier chat** (or `/compact`) before moving to the next slice to keep frontier token usage minimal.

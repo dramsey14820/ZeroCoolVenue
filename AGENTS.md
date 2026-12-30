@@ -58,7 +58,7 @@ A slice is a **UI slice** (`Type: UI`) if it touches `.razor`, `.razor.css`, `ap
    - **Deterministic Gate**: `verify-slice.ps1` (build, test, CSS checks, and visual gate for UI) must pass before model review.
    - **Pass-1 Local Diff Review (`qwen3:8b`, plus optional `Review2` `gemma4:e4b` and `Review3` `llama3.1:8b`)**: Review filtered `git diff --staged` via `.ai/run-stage.ps1 -Stage Review` (`num_ctx: 16384` automatically for UI slices).
    - **Pass-2 Architectural & Security Audit (Logic: Gemini High/Medium risk-gated · UI: Claude Opus 5.5 High)**: Required for `Risk: High` slices (auth, SQL/data, new `I*Service` contracts, MAUI/WiX host changes, external HTTP, or Stage 5 escalations) and UI audits.
-   - **Post-Commit**: Run `.ai/update-repo-map.ps1` to refresh `.ai/repo-map.md`, and start a fresh frontier chat for the next slice.
+   - **Auto-Finish & Pause Handoff**: Whenever finishing a slice (after Stage 5 gates and Stage 6 review pass) or pausing at a clean checkpoint, automatically run `.\.ai\update-repo-map.ps1` to refresh `.ai/repo-map.md` and `.ai/index.json`, stage the slice files plus `.ai/repo-map.md` and `.ai/ledger.csv`, `git commit`, and `git push` before replying. Then recommend starting a fresh frontier chat for the next slice.
    - **Frontier Quota Degraded Mode**: Follow the degraded-mode ladder in `.agents/skills/pipeline-guide/SKILL.md` (never silently downgrade; log switches to `.ai/ledger.csv`).
 
 ---

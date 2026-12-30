@@ -83,4 +83,6 @@ Follow this exact 5-step workflow to implement **one** vertical slice at a time.
    - If Pass-1 finds issues, fix them, re-run `.\.ai\verify-slice.ps1`, and re-stage.
 4. **Pass-2 Architectural & Security Audit**:
    - Present the clean `git diff --staged`, the deterministic gate pass summary, and any Pass-1 review notes to **Gemini (High/Medium)** *(Logic, risk-gated)* or **Claude Opus 5.5 (High)** *(UI)* for final architectural and security sign-off before committing.
+5. **Auto-Finish & Pause Handoff**:
+   - Once all gates and required reviews pass, mark `slice-XX.md` as `Status: Done`, run `.\.ai\update-repo-map.ps1`, stage the slice files plus `.ai/repo-map.md` and `.ai/ledger.csv`, and automatically run `git commit` and `git push` before pausing.
 
