@@ -873,3 +873,11 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-30T12:46:16,slice-132,Review2,gemma4:e4b,8506,2,74,slice:UI
 2026-12-30T12:48:00,slice-132,Review,qwen3:8b,10292,1024,77.9,slice:UI
 2026-12-30T12:49:22,slice-132,Review2,gemma4:e4b,11601,2,74.9,slice:UI
+2026-12-30T22:27:26,slice-133,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T22:28:08,slice-133,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T22:28:50,slice-133,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T22:31:27,slice-133,Tests,qwen2.5-coder:7b,4799,3072,107,slice:UI
+2026-12-30T22:45:25,slice-133,Review,qwen3:8b,13174,348,62.4,trimmed:lessons;slice:UI
+2026-12-30T22:46:49,slice-133,Review2,gemma4:e4b,15202,2,77.3,trimmed:lessons;slice:UI
+2026-12-30T22:48:08,slice-133,Review,qwen3:8b,9788,2,51.1,slice:UI
+2026-12-30T22:49:29,slice-133,Review2,gemma4:e4b,10367,2,74.4,slice:UI

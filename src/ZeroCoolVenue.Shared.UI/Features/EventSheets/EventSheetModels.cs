@@ -94,7 +94,8 @@ public sealed record EventSheetDetailDto(
     DateTimeOffset UpdatedAtUtc,
     IReadOnlyList<EventSheetTimelineItemDto> TimelineItems,
     IReadOnlyList<EventSheetContactDto> Contacts,
-    IReadOnlyList<EventSheetVendorEntrySummaryDto> VendorEntries);
+    IReadOnlyList<EventSheetVendorEntrySummaryDto> VendorEntries,
+    IReadOnlyList<EventSheetConflictWarningDto>? Warnings = null);
 
 public sealed record UpdateEventSheetHeaderRequest(
     TimeOnly RentalStartLocal,

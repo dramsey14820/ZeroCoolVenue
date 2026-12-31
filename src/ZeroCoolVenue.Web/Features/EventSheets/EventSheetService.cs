@@ -456,6 +456,7 @@ public sealed partial class EventSheetService : IEventSheetService
             .Include(s => s.TimelineItems)
             .Include(s => s.Contacts)
             .Include(s => s.VendorEntries)
+            .Include(s => s.WarningAcks)
             .FirstOrDefaultAsync(s => s.ReservationId == reservationId, cancellationToken);
 
         if (sheet is null)
@@ -544,6 +545,7 @@ public sealed partial class EventSheetService : IEventSheetService
             && sheet.ChairsCount.Value < sheet.FinalGuestCount.Value;
 
         var isArchived = string.Equals(sheet.State, EventSheetStates.Archived, StringComparison.Ordinal);
+        var warnings = EventSheetConflictEvaluator.Evaluate(sheet, _policyOptions);
 
         return EventSheetResult.Ok(new EventSheetDetailDto(
             Id: sheet.Id,
@@ -579,7 +581,8 @@ public sealed partial class EventSheetService : IEventSheetService
             UpdatedAtUtc: sheet.UpdatedAtUtc,
             TimelineItems: timelineItems,
             Contacts: contacts,
-            VendorEntries: vendorEntries));
+            VendorEntries: vendorEntries,
+            Warnings: warnings));
     }
 
     private async Task<VenueActorAuthorization> AuthorizeVenueAsync(

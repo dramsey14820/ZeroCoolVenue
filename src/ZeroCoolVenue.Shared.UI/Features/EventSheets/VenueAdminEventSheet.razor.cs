@@ -76,8 +76,22 @@ public partial class VenueAdminEventSheet
     private TimeOnly? _editVendorDeparture;
     private string? _editVendorLoadInNotes;
 
+    private readonly Dictionary<string, string> _ackReasonDrafts = new(StringComparer.Ordinal);
+
     private bool HasVendorService =>
         ServiceProvider.GetService(typeof(IEventSheetVendorService)) is IEventSheetVendorService;
+
+    private bool HasConflictService =>
+        ServiceProvider.GetService(typeof(IEventSheetConflictService)) is IEventSheetConflictService;
+
+    private IReadOnlyList<EventSheetConflictWarningDto> ActiveWarnings =>
+        _sheet?.Warnings ?? [];
+
+    private IReadOnlyList<EventSheetConflictWarningDto> UnacknowledgedWarnings =>
+        ActiveWarnings.Where(w => !w.IsAcknowledged).ToList();
+
+    private IReadOnlyList<EventSheetConflictWarningDto> AcknowledgedWarnings =>
+        ActiveWarnings.Where(w => w.IsAcknowledged).ToList();
 
     private bool RequiresReplaceConfirmation =>
         _sheet is not null
@@ -686,6 +700,63 @@ public partial class VenueAdminEventSheet
             else
             {
                 _errorMessage = result.ErrorMessage ?? "Unable to delete vendor entry.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string GetWarningKey(EventSheetConflictWarningDto warning) =>
+        $"{warning.Code}:{warning.Fingerprint}";
+
+    private string GetAckReasonDraft(string key) =>
+        _ackReasonDrafts.TryGetValue(key, out var value) ? value : string.Empty;
+
+    private void SetAckReasonDraft(string key, string? value)
+    {
+        _ackReasonDrafts[key] = value ?? string.Empty;
+    }
+
+    private async Task HandleAcknowledgeWarningAsync(EventSheetConflictWarningDto warning)
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetConflictService)) is not IEventSheetConflictService conflictService)
+        {
+            return;
+        }
+
+        var key = GetWarningKey(warning);
+        var reason = GetAckReasonDraft(key).Trim();
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            _errorMessage = "A reason is required to acknowledge a conflict warning.";
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await conflictService.AcknowledgeWarningAsync(
+                ReservationId,
+                new AcknowledgeWarningRequest(warning.Code, warning.Fingerprint, reason),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _ackReasonDrafts.Remove(key);
+                await LoadSheetAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to acknowledge warning.";
             }
         }
         finally

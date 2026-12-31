@@ -310,6 +310,15 @@ public static class UiStringKeys
     public const string EventSheetVendorsContactEmailLabel = "eventsheet.vendors_contact_email_label";
     public const string EventSheetVendorsEditBtn = "eventsheet.vendors_edit_btn";
     public const string EventSheetVendorsCancelBtn = "eventsheet.vendors_cancel_btn";
+    public const string EventSheetWarningsHeading = "eventsheet.warnings_heading";
+    public const string EventSheetWarningsDisclaimer = "eventsheet.warnings_disclaimer";
+    public const string EventSheetWarningsNone = "eventsheet.warnings_none";
+    public const string EventSheetWarningsUnackCountFormat = "eventsheet.warnings_unack_count_format";
+    public const string EventSheetWarningsAckSectionHeading = "eventsheet.warnings_ack_section_heading";
+    public const string EventSheetWarningsAckReasonLabel = "eventsheet.warnings_ack_reason_label";
+    public const string EventSheetWarningsAckReasonPlaceholder = "eventsheet.warnings_ack_reason_placeholder";
+    public const string EventSheetWarningsAckBtn = "eventsheet.warnings_ack_btn";
+    public const string EventSheetWarningsAckByFormat = "eventsheet.warnings_ack_by_format";
 }
 
 public sealed record UiStringEntryDto(

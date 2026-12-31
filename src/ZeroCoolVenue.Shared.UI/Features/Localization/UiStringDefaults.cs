@@ -307,7 +307,16 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "Day-of Contact Phone",
         [UiStringKeys.EventSheetVendorsContactEmailLabel] = "Day-of Contact Email",
         [UiStringKeys.EventSheetVendorsEditBtn] = "Edit Timing & Notes",
-        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancel"
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancel",
+        [UiStringKeys.EventSheetWarningsHeading] = "Conflict Warnings",
+        [UiStringKeys.EventSheetWarningsDisclaimer] = "Operational reminders only — warnings never block saving or finalizing.",
+        [UiStringKeys.EventSheetWarningsNone] = "No conflict warnings detected.",
+        [UiStringKeys.EventSheetWarningsUnackCountFormat] = "{0} unacknowledged",
+        [UiStringKeys.EventSheetWarningsAckSectionHeading] = "Acknowledged warnings",
+        [UiStringKeys.EventSheetWarningsAckReasonLabel] = "Acknowledgment reason",
+        [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "Explain why this is acceptable (e.g., extra chairs provided by couple)",
+        [UiStringKeys.EventSheetWarningsAckBtn] = "Acknowledge",
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "Acknowledged by {0}: {1}"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -615,7 +624,16 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "Teléfono del Día",
         [UiStringKeys.EventSheetVendorsContactEmailLabel] = "Correo del Día",
         [UiStringKeys.EventSheetVendorsEditBtn] = "Editar Horarios y Notas",
-        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancelar"
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancelar",
+        [UiStringKeys.EventSheetWarningsHeading] = "Alertas de Conflicto",
+        [UiStringKeys.EventSheetWarningsDisclaimer] = "Solo recordatorios operativos — las alertas nunca bloquean guardar ni finalizar.",
+        [UiStringKeys.EventSheetWarningsNone] = "No se detectaron alertas de conflicto.",
+        [UiStringKeys.EventSheetWarningsUnackCountFormat] = "{0} sin confirmar",
+        [UiStringKeys.EventSheetWarningsAckSectionHeading] = "Alertas confirmadas",
+        [UiStringKeys.EventSheetWarningsAckReasonLabel] = "Motivo de confirmación",
+        [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "Explique por qué es aceptable (ej., sillas extra provistas por la pareja)",
+        [UiStringKeys.EventSheetWarningsAckBtn] = "Confirmar",
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "Confirmado por {0}: {1}"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -923,7 +941,16 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "দিনের যোগাযোগের ফোন",
         [UiStringKeys.EventSheetVendorsContactEmailLabel] = "দিনের যোগাযোগের ইমেইল",
         [UiStringKeys.EventSheetVendorsEditBtn] = "সময় ও নোট সম্পাদনা",
-        [UiStringKeys.EventSheetVendorsCancelBtn] = "বাতিল"
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "বাতিল",
+        [UiStringKeys.EventSheetWarningsHeading] = "সম্ভাব্য দ্বন্দ্ব সতর্কতা",
+        [UiStringKeys.EventSheetWarningsDisclaimer] = "শুধুমাত্র কার্যকরী অনুস্মারক — সতর্কতা সংরক্ষণ বা চূড়ান্ত করা বন্ধ করে না।",
+        [UiStringKeys.EventSheetWarningsNone] = "কোনো দ্বন্দ্ব সতর্কতা পাওয়া যায়নি।",
+        [UiStringKeys.EventSheetWarningsUnackCountFormat] = "{0}টি অপর্যালোচিত",
+        [UiStringKeys.EventSheetWarningsAckSectionHeading] = "পর্যালোচিত সতর্কতা",
+        [UiStringKeys.EventSheetWarningsAckReasonLabel] = "পর্যালোচনার কারণ",
+        [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "কেন এটি গ্রহণযোগ্য তা লিখুন",
+        [UiStringKeys.EventSheetWarningsAckBtn] = "স্বীকার করুন",
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} দ্বারা পর্যালোচিত: {1}"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -1231,7 +1258,16 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "दिनको सम्पर्क फोन",
         [UiStringKeys.EventSheetVendorsContactEmailLabel] = "दिनको सम्पर्क इमेल",
         [UiStringKeys.EventSheetVendorsEditBtn] = "समय र नोट सम्पादन",
-        [UiStringKeys.EventSheetVendorsCancelBtn] = "रद्द गर्नुहोस्"
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "रद्द गर्नुहोस्",
+        [UiStringKeys.EventSheetWarningsHeading] = "द्वन्द्व चेतावनीहरू",
+        [UiStringKeys.EventSheetWarningsDisclaimer] = "सञ्चालन अनुस्मारक मात्र — चेतावनीहरूले बचत वा अन्तिम रूप दिन रोक्दैनन्।",
+        [UiStringKeys.EventSheetWarningsNone] = "कुनै द्वन्द्व चेतावनी भेटिएन।",
+        [UiStringKeys.EventSheetWarningsUnackCountFormat] = "{0} अस्वीकृत",
+        [UiStringKeys.EventSheetWarningsAckSectionHeading] = "स्वीकृत चेतावनीहरू",
+        [UiStringKeys.EventSheetWarningsAckReasonLabel] = "स्वीकृतिको कारण",
+        [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "यो किन स्वीकार्य छ उल्लेख गर्नुहोस्",
+        [UiStringKeys.EventSheetWarningsAckBtn] = "स्वीकार गर्नुहोस्",
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} द्वारा स्वीकृत: {1}"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

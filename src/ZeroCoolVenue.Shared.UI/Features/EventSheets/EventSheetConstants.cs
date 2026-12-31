@@ -260,6 +260,16 @@ public sealed class EventSheetPolicyOptions
     /// <summary>Policy default: up to 3 supplemental layout images in addition to the 1 primary diagram.</summary>
     public int MaxAdditionalDiagrams { get; set; } = 3;
 
+    /// <summary>Policy default: active vendor categories that trigger a non-blocking warning when arrival time is missing.</summary>
+    public IReadOnlyList<string> RequiredArrivalVendorCategories { get; set; } =
+    [
+        "Catering",
+        "Bartending",
+        "Security",
+        "Decorating",
+        "Rentals"
+    ];
+
     public TimeOnly ResolveDefaultRentalStart() =>
         ParseTimeOrFallback(DefaultRentalStartLocal, new TimeOnly(10, 0));
 

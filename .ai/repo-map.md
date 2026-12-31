@@ -20,6 +20,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPresetPageCatalog.cs`: public sealed record CmsPresetPageDefinition(; public static class CmsPresetPageCatalog
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsRenderHelpers.cs`: public sealed record CmsRichTextSegment(bool IsList, IReadOnlyList<string> Lines);; public static class CmsRenderHelpers
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/SiteNavigationEditorModels.cs`: public static class SiteNavigationDefaults; public sealed class SiteNavLinkEditorModel; public sealed class SiteFooterColumnEditorModel; public sealed class SiteNavigationEditorModel
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetConflictModels.cs`: public static class EventSheetWarningCodes; public static class EventSheetWarningSeverities; public sealed record EventSheetConflictWarningDto(; public sealed record AcknowledgeWarningRequest(; public interface IEventSheetConflictService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetConstants.cs`: public static class EventSheetStates; public static class TimelineCategories; public static class TimelineOwnerTypes; public static class TimelineVisibilities; public static class TimelineItemSources; public static class LinkedVendorTimeRoles; public static class SheetContactVisibilities; public static class SheetShareLinkScopes; public static class TemplateAnchorTypes; public static class EventTemplateTypes; public static class SheetNotificationModes; public static class EventSheetActorRoles; public static class EventSheetChangeTypes; public sealed class EventSheetPolicyOptions
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetLifecycleModels.cs`: public sealed record EventSheetResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record EventSheetResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public sealed record EventSheetSummaryDto(; public sealed record EventSheetBackfillResult(; public interface IEventSheetLifecycleService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetModels.cs`: public sealed record EventSheetDiagramDto(; public sealed record EventSheetTimelineItemDto(; public sealed record EventSheetContactDto(; public sealed record EventSheetVendorEntrySummaryDto(; public sealed record EventSheetDetailDto(; public sealed record UpdateEventSheetHeaderRequest(; public sealed record UpdateEventSheetLayoutRequest(; public sealed record UpdateEventSheetFinalGuestCountRequest(; public sealed record UpsertTimelineItemRequest(; public sealed record ReorderTimelineItemRequest(string Direction);; public sealed record UpsertSheetContactRequest(; public sealed record UploadSheetDiagramRequest(; public interface IEventSheetService
@@ -116,6 +117,9 @@
 - `src/ZeroCoolVenue.Web/Features/Cms/CmsDefaults.cs`: public sealed record SiteNavigationStorageEnvelope(; public static class CmsDefaults
 - `src/ZeroCoolVenue.Web/Features/Cms/CmsEndpoints.cs`: public static class CmsEndpoints
 - `src/ZeroCoolVenue.Web/Features/Cms/CmsService.cs`: public sealed partial class CmsService : ICmsService
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictEndpoints.cs`: public static class EventSheetConflictEndpoints
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictEvaluator.cs`: public static class EventSheetConflictEvaluator
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictService.cs`: public sealed class EventSheetConflictService : IEventSheetConflictService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetEndpoints.cs`: public static class EventSheetEndpoints
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetLifecycleService.cs`: public sealed class EventSheetLifecycleService : IEventSheetLifecycleService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetService.cs`: public sealed partial class EventSheetService : IEventSheetService
@@ -389,6 +393,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice130VenueEventSheetUiTests.cs`: public sealed class Slice130VenueEventSheetUiTests : TestContext
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice131EventSheetTemplatesTests.cs`: public sealed class Slice131EventSheetTemplatesTests
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice132VendorEntriesAndRosterSyncTests.cs`: public sealed class Slice132VendorEntriesAndRosterSyncTests
+- `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice133ConflictWarningsTests.cs`: public sealed class Slice133ConflictWarningsTests
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/MediaLibraryTests.cs`: public sealed class MediaLibraryTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/VenueAdminGalleryTests.cs`: public sealed class VenueAdminGalleryTests : TestContext

@@ -85,6 +85,90 @@
             </aside>
         }
 
+        @if (ActiveWarnings.Count > 0 || HasConflictService)
+        {
+            <section class="es-panel es-warnings-panel" data-testid="eventsheet-warnings-panel" aria-labelledby="es-warnings-heading">
+                <div class="es-warnings-header">
+                    <div class="es-warnings-title-group">
+                        <h2 id="es-warnings-heading">@T(UiStringKeys.EventSheetWarningsHeading)</h2>
+                        @if (UnacknowledgedWarnings.Count > 0)
+                        {
+                            <span class="es-warning-count-badge" data-testid="eventsheet-warnings-unack-count">
+                                @TFormat(UiStringKeys.EventSheetWarningsUnackCountFormat, UnacknowledgedWarnings.Count)
+                            </span>
+                        }
+                    </div>
+                    <p class="es-hint">@T(UiStringKeys.EventSheetWarningsDisclaimer)</p>
+                </div>
+
+                @if (ActiveWarnings.Count == 0)
+                {
+                    <p class="es-empty" data-testid="eventsheet-warnings-empty">@T(UiStringKeys.EventSheetWarningsNone)</p>
+                }
+                else
+                {
+                    @if (UnacknowledgedWarnings.Count > 0)
+                    {
+                        <ul class="es-warnings-list" data-testid="eventsheet-warnings-unack-list">
+                            @foreach (var warning in UnacknowledgedWarnings)
+                            {
+                                var ackKey = GetWarningKey(warning);
+                                <li class="es-warning-item" data-testid="eventsheet-warning-item-@warning.Code">
+                                    <div class="es-warning-item__body">
+                                        <span class="es-warning-code">@warning.Code</span>
+                                        <p class="es-warning-summary">@warning.Summary</p>
+                                    </div>
+                                    @if (_sheet.CanEdit && HasConflictService)
+                                    {
+                                        <form class="es-warning-ack-form"
+                                              data-testid="eventsheet-warning-ack-form-@warning.Code"
+                                              @onsubmit="() => HandleAcknowledgeWarningAsync(warning)"
+                                              @onsubmit:preventDefault>
+                                            <label class="es-sr-only" for="ack-reason-@ackKey">@T(UiStringKeys.EventSheetWarningsAckReasonLabel)</label>
+                                            <input id="ack-reason-@ackKey"
+                                                   type="text"
+                                                   maxlength="500"
+                                                   placeholder="@T(UiStringKeys.EventSheetWarningsAckReasonPlaceholder)"
+                                                   value="@GetAckReasonDraft(ackKey)"
+                                                   data-testid="eventsheet-warning-ack-input-@warning.Code"
+                                                   @onchange="(e) => SetAckReasonDraft(ackKey, e.Value?.ToString())" />
+                                            <button type="submit"
+                                                    class="btn-luxury btn-luxury--outline"
+                                                    disabled="@_busy"
+                                                    data-testid="eventsheet-warning-ack-btn-@warning.Code">
+                                                @T(UiStringKeys.EventSheetWarningsAckBtn)
+                                            </button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (AcknowledgedWarnings.Count > 0)
+                    {
+                        <div class="es-warnings-ack-group" data-testid="eventsheet-warnings-ack-list">
+                            <h3>@T(UiStringKeys.EventSheetWarningsAckSectionHeading)</h3>
+                            <ul class="es-warnings-list">
+                                @foreach (var warning in AcknowledgedWarnings)
+                                {
+                                    <li class="es-warning-item es-warning-item--ack" data-testid="eventsheet-warning-ack-item-@warning.Code">
+                                        <div class="es-warning-item__body">
+                                            <span class="es-warning-code">@warning.Code</span>
+                                            <p class="es-warning-summary">@warning.Summary</p>
+                                            <p class="es-hint">
+                                                @TFormat(UiStringKeys.EventSheetWarningsAckByFormat, warning.AcknowledgedByLabel ?? "Staff", warning.AcknowledgedReason ?? string.Empty)
+                                            </p>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+            </section>
+        }
+
         <div class="es-grid">
             <section class="es-panel" aria-labelledby="es-window-heading">
                 <h2 id="es-window-heading">@T(UiStringKeys.EventSheetRentalWindowHeading)</h2>
