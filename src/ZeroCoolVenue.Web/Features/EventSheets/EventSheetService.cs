@@ -528,7 +528,15 @@ public sealed partial class EventSheetService : IEventSheetService
                 SetupReadyLocal: v.SetupReadyLocal,
                 TeardownStartLocal: v.TeardownStartLocal,
                 DepartureLocal: v.DepartureLocal,
-                LoadInNotes: v.LoadInNotes))
+                LoadInNotes: v.LoadInNotes,
+                DayOfContactName: v.DayOfContactName,
+                DayOfContactPhone: v.DayOfContactPhone,
+                DayOfContactEmail: v.DayOfContactEmail,
+                ContactVisibility: v.ContactVisibility,
+                ArrivalDayOffset: v.ArrivalDayOffset,
+                SetupReadyDayOffset: v.SetupReadyDayOffset,
+                TeardownStartDayOffset: v.TeardownStartDayOffset,
+                DepartureDayOffset: v.DepartureDayOffset))
             .ToList();
 
         var chairsBelowGuests = sheet.ChairsCount.HasValue

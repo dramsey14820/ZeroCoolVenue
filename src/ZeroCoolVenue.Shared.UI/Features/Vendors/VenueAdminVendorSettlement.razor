@@ -148,6 +148,16 @@
                                     {
                                         <span> · Assigned: @vendor.AssignedRosterPersonName (@vendor.AssignedLicenseNumber)</span>
                                     }
+                                    @if (vendor.ArrivalLocal.HasValue || vendor.SetupReadyLocal.HasValue || vendor.TeardownStartLocal.HasValue || vendor.DepartureLocal.HasValue)
+                                    {
+                                        <span>
+                                            · Timing:
+                                            @(vendor.ArrivalLocal.HasValue ? $" Arrival {vendor.ArrivalLocal.Value:HH:mm}" : string.Empty)
+                                            @(vendor.SetupReadyLocal.HasValue ? $" / Setup {vendor.SetupReadyLocal.Value:HH:mm}" : string.Empty)
+                                            @(vendor.TeardownStartLocal.HasValue ? $" / Teardown {vendor.TeardownStartLocal.Value:HH:mm}" : string.Empty)
+                                            @(vendor.DepartureLocal.HasValue ? $" / Departure {vendor.DepartureLocal.Value:HH:mm}" : string.Empty)
+                                        </span>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(vendor.LoadInNotes))
                                     {
                                         <span> · Load-in: @vendor.LoadInNotes</span>

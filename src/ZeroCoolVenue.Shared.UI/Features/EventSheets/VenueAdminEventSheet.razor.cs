@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using ZeroCoolVenue.Shared.UI.Features.Localization;
+using ZeroCoolVenue.Shared.UI.Features.Vendors;
 
 namespace ZeroCoolVenue.Shared.UI.Features.EventSheets;
 
@@ -48,6 +49,35 @@ public partial class VenueAdminEventSheet
     private TimeOnly _templateEventStart = new(16, 0);
     private string _templateApplyMode = EventSheetTemplateApplyModes.Append;
     private bool _confirmReplaceExistingItems;
+
+    private string _newVendorName = string.Empty;
+    private string _newVendorCategory = VendorCategories.Other;
+    private string? _newVendorOffering;
+    private string? _newVendorContactName;
+    private string? _newVendorContactPhone;
+    private string? _newVendorContactEmail;
+    private TimeOnly? _newVendorArrival;
+    private TimeOnly? _newVendorSetupReady;
+    private TimeOnly? _newVendorTeardownStart;
+    private TimeOnly? _newVendorDeparture;
+    private string? _newVendorLoadInNotes;
+
+    private Guid? _editingVendorId;
+    private string? _editVendorName;
+    private string? _editVendorCategory;
+    private string? _editVendorOffering;
+    private string? _editVendorContactName;
+    private string? _editVendorContactPhone;
+    private string? _editVendorContactEmail;
+    private string _editVendorContactVisibility = SheetContactVisibilities.AllParticipants;
+    private TimeOnly? _editVendorArrival;
+    private TimeOnly? _editVendorSetupReady;
+    private TimeOnly? _editVendorTeardownStart;
+    private TimeOnly? _editVendorDeparture;
+    private string? _editVendorLoadInNotes;
+
+    private bool HasVendorService =>
+        ServiceProvider.GetService(typeof(IEventSheetVendorService)) is IEventSheetVendorService;
 
     private bool RequiresReplaceConfirmation =>
         _sheet is not null
@@ -502,6 +532,167 @@ public partial class VenueAdminEventSheet
 
     private string ResolveTimelineTitle(EventSheetTimelineItemDto item) =>
         !string.IsNullOrWhiteSpace(item.TitleLocalizationKey) ? T(item.TitleLocalizationKey) : item.Title;
+
+    private static string FormatOptionalTime(TimeOnly? value) =>
+        value.HasValue ? value.Value.ToString("HH:mm", CultureInfo.InvariantCulture) : "—";
+
+    private void BeginEditVendor(EventSheetVendorEntrySummaryDto vendor)
+    {
+        _editingVendorId = vendor.Id;
+        _editVendorName = vendor.VendorNameSnapshot;
+        _editVendorCategory = vendor.CategorySnapshot;
+        _editVendorOffering = vendor.OfferingNameSnapshot;
+        _editVendorContactName = vendor.DayOfContactName;
+        _editVendorContactPhone = vendor.DayOfContactPhone;
+        _editVendorContactEmail = vendor.DayOfContactEmail;
+        _editVendorContactVisibility = vendor.ContactVisibility;
+        _editVendorArrival = vendor.ArrivalLocal;
+        _editVendorSetupReady = vendor.SetupReadyLocal;
+        _editVendorTeardownStart = vendor.TeardownStartLocal;
+        _editVendorDeparture = vendor.DepartureLocal;
+        _editVendorLoadInNotes = vendor.LoadInNotes;
+    }
+
+    private void CancelEditVendor() => _editingVendorId = null;
+
+    private async Task HandleAddManualVendorAsync()
+    {
+        if (ServiceProvider.GetService(typeof(IEventSheetVendorService)) is not IEventSheetVendorService vendorService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await vendorService.CreateManualVendorEntryAsync(
+                ReservationId,
+                new CreateManualVendorEntryRequest(
+                    VendorName: _newVendorName,
+                    Category: _newVendorCategory,
+                    OfferingName: _newVendorOffering,
+                    DayOfContactName: _newVendorContactName,
+                    DayOfContactPhone: _newVendorContactPhone,
+                    DayOfContactEmail: _newVendorContactEmail,
+                    ContactVisibility: SheetContactVisibilities.AllParticipants,
+                    ArrivalLocal: _newVendorArrival,
+                    SetupReadyLocal: _newVendorSetupReady,
+                    TeardownStartLocal: _newVendorTeardownStart,
+                    DepartureLocal: _newVendorDeparture,
+                    LoadInNotes: _newVendorLoadInNotes),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _newVendorName = string.Empty;
+                _newVendorOffering = null;
+                _newVendorContactName = null;
+                _newVendorContactPhone = null;
+                _newVendorContactEmail = null;
+                _newVendorArrival = null;
+                _newVendorSetupReady = null;
+                _newVendorTeardownStart = null;
+                _newVendorDeparture = null;
+                _newVendorLoadInNotes = null;
+                await LoadSheetAsync();
+                _statusMessage = T(UiStringKeys.EventSheetVendorsAddBtn);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to add manual vendor.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleSaveVendorEditAsync()
+    {
+        if (!_editingVendorId.HasValue
+            || ServiceProvider.GetService(typeof(IEventSheetVendorService)) is not IEventSheetVendorService vendorService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _statusMessage = null;
+        _errorMessage = null;
+        try
+        {
+            var result = await vendorService.UpdateVendorEntryAsync(
+                ReservationId,
+                _editingVendorId.Value,
+                new UpdateVendorEntryRequest(
+                    VendorName: _editVendorName,
+                    Category: _editVendorCategory,
+                    OfferingName: _editVendorOffering,
+                    DayOfContactName: _editVendorContactName,
+                    DayOfContactPhone: _editVendorContactPhone,
+                    DayOfContactEmail: _editVendorContactEmail,
+                    ContactVisibility: _editVendorContactVisibility,
+                    ArrivalLocal: _editVendorArrival,
+                    SetupReadyLocal: _editVendorSetupReady,
+                    TeardownStartLocal: _editVendorTeardownStart,
+                    DepartureLocal: _editVendorDeparture,
+                    LoadInNotes: _editVendorLoadInNotes),
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                _editingVendorId = null;
+                await LoadSheetAsync();
+                _statusMessage = T(UiStringKeys.EventSheetSaveBtn);
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to update vendor entry.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleDeleteManualVendorAsync(Guid vendorEntryId)
+    {
+        if (ServiceProvider.GetService(typeof(IEventSheetVendorService)) is not IEventSheetVendorService vendorService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        try
+        {
+            var result = await vendorService.DeleteManualVendorEntryAsync(
+                ReservationId,
+                vendorEntryId,
+                CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                if (_editingVendorId == vendorEntryId)
+                {
+                    _editingVendorId = null;
+                }
+
+                await LoadSheetAsync();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to delete vendor entry.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private string TFormat(string key, params object[] args) => ServiceProvider.LocalizeUiFormat(key, args);
 

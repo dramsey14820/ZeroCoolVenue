@@ -864,3 +864,12 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-30T11:35:52,slice-131,Review2,gemma4:e4b,11702,2,74.5,slice:UI
 2026-12-30T11:37:39,slice-131,Review,qwen3:8b,13379,1024,81.4,trimmed:lessons+ui-rules;slice:UI
 2026-12-30T11:39:01,slice-131,Review2,gemma4:e4b,15495,2,75.4,trimmed:lessons+ui-rules;slice:UI
+2026-12-30T12:24:08,slice-132,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T12:24:50,slice-132,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-30T12:27:01,slice-132,Tests,qwen2.5-coder:7b,3925,3072,107.8,trimmed:lessons+ui-rules;slice:UI
+2026-12-30T12:42:10,slice-132,Review,qwen3:8b,13263,494,67.3,trimmed:lessons;slice:UI
+2026-12-30T12:43:34,slice-132,Review2,gemma4:e4b,15254,2,77.4,trimmed:lessons;slice:UI
+2026-12-30T12:44:56,slice-132,Review,qwen3:8b,7777,282,56.6,slice:UI
+2026-12-30T12:46:16,slice-132,Review2,gemma4:e4b,8506,2,74,slice:UI
+2026-12-30T12:48:00,slice-132,Review,qwen3:8b,10292,1024,77.9,slice:UI
+2026-12-30T12:49:22,slice-132,Review2,gemma4:e4b,11601,2,74.9,slice:UI

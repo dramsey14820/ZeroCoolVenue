@@ -292,6 +292,24 @@ public static class UiStringKeys
     public const string EventSheetTemplateItemNetworkingMeal = "eventsheet.tpl_item_networking_meal";
     public const string EventSheetTemplateItemClosingRemarks = "eventsheet.tpl_item_closing_remarks";
     public const string EventSheetTemplateItemWelcomeDrinks = "eventsheet.tpl_item_welcome_drinks";
+    public const string EventSheetVendorsHeading = "eventsheet.vendors_heading";
+    public const string EventSheetVendorsEmpty = "eventsheet.vendors_empty";
+    public const string EventSheetVendorsAddBtn = "eventsheet.vendors_add_btn";
+    public const string EventSheetVendorsManualBadge = "eventsheet.vendors_manual_badge";
+    public const string EventSheetVendorsMarketplaceBadge = "eventsheet.vendors_marketplace_badge";
+    public const string EventSheetVendorsDepartedBadge = "eventsheet.vendors_departed_badge";
+    public const string EventSheetVendorsNameLabel = "eventsheet.vendors_name_label";
+    public const string EventSheetVendorsOfferingLabel = "eventsheet.vendors_offering_label";
+    public const string EventSheetVendorsArrivalLabel = "eventsheet.vendors_arrival_label";
+    public const string EventSheetVendorsSetupReadyLabel = "eventsheet.vendors_setup_ready_label";
+    public const string EventSheetVendorsTeardownStartLabel = "eventsheet.vendors_teardown_start_label";
+    public const string EventSheetVendorsDepartureLabel = "eventsheet.vendors_departure_label";
+    public const string EventSheetVendorsLoadInNotesLabel = "eventsheet.vendors_load_in_notes_label";
+    public const string EventSheetVendorsContactNameLabel = "eventsheet.vendors_contact_name_label";
+    public const string EventSheetVendorsContactPhoneLabel = "eventsheet.vendors_contact_phone_label";
+    public const string EventSheetVendorsContactEmailLabel = "eventsheet.vendors_contact_email_label";
+    public const string EventSheetVendorsEditBtn = "eventsheet.vendors_edit_btn";
+    public const string EventSheetVendorsCancelBtn = "eventsheet.vendors_cancel_btn";
 }
 
 public sealed record UiStringEntryDto(

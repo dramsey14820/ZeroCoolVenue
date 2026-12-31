@@ -432,6 +432,7 @@ public class Program
         builder.Services.AddScoped<IPipelineService, PipelineService>();
         builder.Services.AddScoped<IEventSheetLifecycleService, EventSheetLifecycleService>();
         builder.Services.AddScoped<IEventSheetService, EventSheetService>();
+        builder.Services.AddScoped<IEventSheetVendorService, EventSheetVendorService>();
         builder.Services.AddSingleton<IEventSheetTemplateSeedProvider, DefaultEventSheetTemplateSeedProvider>();
         builder.Services.AddScoped<IEventSheetTemplateService, EventSheetTemplateService>();
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
@@ -513,6 +514,7 @@ public class Program
         app.MapTourEndpoints();
         app.MapPipelineEndpoints();
         app.MapEventSheetEndpoints();
+        app.MapEventSheetVendorEndpoints();
         app.MapEventSheetTemplateEndpoints();
         app.MapPaymentEndpoints();
         app.MapPackageModelerEndpoints();

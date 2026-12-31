@@ -289,7 +289,25 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetTemplateItemKeynoteSession] = "Welcome & Keynote Session",
         [UiStringKeys.EventSheetTemplateItemNetworkingMeal] = "Networking & Meal Service",
         [UiStringKeys.EventSheetTemplateItemClosingRemarks] = "Program Wrap-Up & Closing Remarks",
-        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "Guest Arrival & Welcome Drinks"
+        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "Guest Arrival & Welcome Drinks",
+        [UiStringKeys.EventSheetVendorsHeading] = "Vendors & Day-of Timing",
+        [UiStringKeys.EventSheetVendorsEmpty] = "No vendors linked to this event sheet yet.",
+        [UiStringKeys.EventSheetVendorsAddBtn] = "Add Manual Vendor",
+        [UiStringKeys.EventSheetVendorsManualBadge] = "Manual",
+        [UiStringKeys.EventSheetVendorsMarketplaceBadge] = "Marketplace",
+        [UiStringKeys.EventSheetVendorsDepartedBadge] = "Departed",
+        [UiStringKeys.EventSheetVendorsNameLabel] = "Vendor Name",
+        [UiStringKeys.EventSheetVendorsOfferingLabel] = "Service / Offering",
+        [UiStringKeys.EventSheetVendorsArrivalLabel] = "Arrival",
+        [UiStringKeys.EventSheetVendorsSetupReadyLabel] = "Setup Ready",
+        [UiStringKeys.EventSheetVendorsTeardownStartLabel] = "Teardown Start",
+        [UiStringKeys.EventSheetVendorsDepartureLabel] = "Departure",
+        [UiStringKeys.EventSheetVendorsLoadInNotesLabel] = "Load-in Notes",
+        [UiStringKeys.EventSheetVendorsContactNameLabel] = "Day-of Contact Name",
+        [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "Day-of Contact Phone",
+        [UiStringKeys.EventSheetVendorsContactEmailLabel] = "Day-of Contact Email",
+        [UiStringKeys.EventSheetVendorsEditBtn] = "Edit Timing & Notes",
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancel"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -579,7 +597,25 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetTemplateItemKeynoteSession] = "Bienvenida y Conferencia Principal",
         [UiStringKeys.EventSheetTemplateItemNetworkingMeal] = "Networking y Servicio de Comida",
         [UiStringKeys.EventSheetTemplateItemClosingRemarks] = "Cierre del Programa y Palabras Finales",
-        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "Llegada de Invitados y Bebidas de Bienvenida"
+        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "Llegada de Invitados y Bebidas de Bienvenida",
+        [UiStringKeys.EventSheetVendorsHeading] = "Proveedores y Horarios del Día",
+        [UiStringKeys.EventSheetVendorsEmpty] = "Aún no hay proveedores vinculados a esta hoja del evento.",
+        [UiStringKeys.EventSheetVendorsAddBtn] = "Agregar Proveedor Manual",
+        [UiStringKeys.EventSheetVendorsManualBadge] = "Manual",
+        [UiStringKeys.EventSheetVendorsMarketplaceBadge] = "Mercado",
+        [UiStringKeys.EventSheetVendorsDepartedBadge] = "Retirado",
+        [UiStringKeys.EventSheetVendorsNameLabel] = "Nombre del Proveedor",
+        [UiStringKeys.EventSheetVendorsOfferingLabel] = "Servicio / Paquete",
+        [UiStringKeys.EventSheetVendorsArrivalLabel] = "Llegada",
+        [UiStringKeys.EventSheetVendorsSetupReadyLabel] = "Montaje Listo",
+        [UiStringKeys.EventSheetVendorsTeardownStartLabel] = "Inicio de Desmontaje",
+        [UiStringKeys.EventSheetVendorsDepartureLabel] = "Salida",
+        [UiStringKeys.EventSheetVendorsLoadInNotesLabel] = "Notas de Carga",
+        [UiStringKeys.EventSheetVendorsContactNameLabel] = "Contacto del Día",
+        [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "Teléfono del Día",
+        [UiStringKeys.EventSheetVendorsContactEmailLabel] = "Correo del Día",
+        [UiStringKeys.EventSheetVendorsEditBtn] = "Editar Horarios y Notas",
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "Cancelar"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -869,7 +905,25 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetTemplateItemKeynoteSession] = "স্বাগতম ও মূল বক্তব্য",
         [UiStringKeys.EventSheetTemplateItemNetworkingMeal] = "নেটওয়ার্কিং ও খাবার সার্ভিস",
         [UiStringKeys.EventSheetTemplateItemClosingRemarks] = "প্রোগ্রাম সমাপ্তি ও সমাপনী বক্তব্য",
-        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "অতিথি আগমন ও স্বাগত পানীয়"
+        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "অতিথি আগমন ও স্বাগত পানীয়",
+        [UiStringKeys.EventSheetVendorsHeading] = "ভেন্ডর ও অনুষ্ঠানের দিনের সময়সূচী",
+        [UiStringKeys.EventSheetVendorsEmpty] = "এই ইভেন্ট শিটে এখনো কোনো ভেন্ডর যুক্ত হয়নি।",
+        [UiStringKeys.EventSheetVendorsAddBtn] = "ম্যানুয়াল ভেন্ডর যোগ করুন",
+        [UiStringKeys.EventSheetVendorsManualBadge] = "ম্যানুয়াল",
+        [UiStringKeys.EventSheetVendorsMarketplaceBadge] = "মার্কেটপ্লেস",
+        [UiStringKeys.EventSheetVendorsDepartedBadge] = "বাতিল/সরে গেছে",
+        [UiStringKeys.EventSheetVendorsNameLabel] = "ভেন্ডরের নাম",
+        [UiStringKeys.EventSheetVendorsOfferingLabel] = "সেবা / অফার",
+        [UiStringKeys.EventSheetVendorsArrivalLabel] = "আগমন",
+        [UiStringKeys.EventSheetVendorsSetupReadyLabel] = "সেটআপ প্রস্তুত",
+        [UiStringKeys.EventSheetVendorsTeardownStartLabel] = "খোলা শুরু",
+        [UiStringKeys.EventSheetVendorsDepartureLabel] = "প্রস্থান",
+        [UiStringKeys.EventSheetVendorsLoadInNotesLabel] = "লোড-ইন নোট",
+        [UiStringKeys.EventSheetVendorsContactNameLabel] = "দিনের যোগাযোগের নাম",
+        [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "দিনের যোগাযোগের ফোন",
+        [UiStringKeys.EventSheetVendorsContactEmailLabel] = "দিনের যোগাযোগের ইমেইল",
+        [UiStringKeys.EventSheetVendorsEditBtn] = "সময় ও নোট সম্পাদনা",
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "বাতিল"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -1159,7 +1213,25 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetTemplateItemKeynoteSession] = "स्वागत र मुख्य सत्र",
         [UiStringKeys.EventSheetTemplateItemNetworkingMeal] = "नेटवर्किङ र भोजन सेवा",
         [UiStringKeys.EventSheetTemplateItemClosingRemarks] = "कार्यक्रम समापन र अन्तिम मन्तव्य",
-        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "पाहुना आगमन र स्वागत पेय"
+        [UiStringKeys.EventSheetTemplateItemWelcomeDrinks] = "पाहुना आगमन र स्वागत पेय",
+        [UiStringKeys.EventSheetVendorsHeading] = "भेन्डर र कार्यक्रम दिनको समय",
+        [UiStringKeys.EventSheetVendorsEmpty] = "यो इभेन्ट शिटमा अहिलेसम्म कुनै भेन्डर जोडिएको छैन।",
+        [UiStringKeys.EventSheetVendorsAddBtn] = "म्यानुअल भेन्डर थप्नुहोस्",
+        [UiStringKeys.EventSheetVendorsManualBadge] = "म्यानुअल",
+        [UiStringKeys.EventSheetVendorsMarketplaceBadge] = "मार्केटप्लेस",
+        [UiStringKeys.EventSheetVendorsDepartedBadge] = "हटाइएको",
+        [UiStringKeys.EventSheetVendorsNameLabel] = "भेन्डरको नाम",
+        [UiStringKeys.EventSheetVendorsOfferingLabel] = "सेवा / प्याकेज",
+        [UiStringKeys.EventSheetVendorsArrivalLabel] = "आगमन",
+        [UiStringKeys.EventSheetVendorsSetupReadyLabel] = "सेटअप तयार",
+        [UiStringKeys.EventSheetVendorsTeardownStartLabel] = "खोल्ने सुरु",
+        [UiStringKeys.EventSheetVendorsDepartureLabel] = "प्रस्थान",
+        [UiStringKeys.EventSheetVendorsLoadInNotesLabel] = "लोड-इन नोट्स",
+        [UiStringKeys.EventSheetVendorsContactNameLabel] = "दिनको सम्पर्क नाम",
+        [UiStringKeys.EventSheetVendorsContactPhoneLabel] = "दिनको सम्पर्क फोन",
+        [UiStringKeys.EventSheetVendorsContactEmailLabel] = "दिनको सम्पर्क इमेल",
+        [UiStringKeys.EventSheetVendorsEditBtn] = "समय र नोट सम्पादन",
+        [UiStringKeys.EventSheetVendorsCancelBtn] = "रद्द गर्नुहोस्"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

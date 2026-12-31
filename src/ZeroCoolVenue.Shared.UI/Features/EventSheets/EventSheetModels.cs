@@ -50,7 +50,15 @@ public sealed record EventSheetVendorEntrySummaryDto(
     TimeOnly? SetupReadyLocal,
     TimeOnly? TeardownStartLocal,
     TimeOnly? DepartureLocal,
-    string? LoadInNotes);
+    string? LoadInNotes,
+    string? DayOfContactName = null,
+    string? DayOfContactPhone = null,
+    string? DayOfContactEmail = null,
+    string ContactVisibility = SheetContactVisibilities.AllParticipants,
+    int ArrivalDayOffset = 0,
+    int SetupReadyDayOffset = 0,
+    int TeardownStartDayOffset = 0,
+    int DepartureDayOffset = 0);
 
 public sealed record EventSheetDetailDto(
     Guid Id,

@@ -253,6 +253,14 @@ public sealed partial class VendorSettlementService : IVendorSettlementService
         var docsByVendor = docs.GroupBy(d => d.VenueVendorId).ToDictionary(g => g.Key, g => g.ToList());
         var legsByRes = legs.GroupBy(l => l.ReservationId).ToDictionary(g => g.Key, g => g.ToList());
 
+        var legIds = legs.Select(l => l.Id).ToList();
+        var sheetVendorEntriesByLeg = legIds.Count == 0
+            ? new Dictionary<Guid, EventSheetVendorEntry>()
+            : await dbContext.EventSheetVendorEntries
+                .AsNoTracking()
+                .Where(v => v.ReservationVendorLegId != null && legIds.Contains(v.ReservationVendorLegId.Value))
+                .ToDictionaryAsync(v => v.ReservationVendorLegId!.Value, v => v, cancellationToken);
+
         var rosters = new List<EventDayRosterDto>();
 
         foreach (var res in reservations.OrderBy(r => r.EventDate))
@@ -306,25 +314,31 @@ public sealed partial class VendorSettlementService : IVendorSettlementService
                         ? $"{validDocs} document type(s) verified through {res.EventDate:yyyy-MM-dd}"
                         : "No compliance documents uploaded";
 
+                sheetVendorEntriesByLeg.TryGetValue(leg.Id, out var sheetEntry);
+
                 vendorItems.Add(new EventDayVendorRosterItemDto(
                     LegId: leg.Id,
                     VenueVendorId: leg.VenueVendorId,
                     VendorName: leg.VendorNameSnapshot,
                     Category: leg.CategorySnapshot,
-                    ContactName: leg.VenueVendor?.VendorAccount?.ContactName,
-                    ContactEmail: leg.VenueVendor?.VendorAccount?.Email,
-                    ContactPhone: leg.VenueVendor?.VendorAccount?.Phone,
+                    ContactName: sheetEntry?.DayOfContactName ?? leg.VenueVendor?.VendorAccount?.ContactName,
+                    ContactEmail: sheetEntry?.DayOfContactEmail ?? leg.VenueVendor?.VendorAccount?.Email,
+                    ContactPhone: sheetEntry?.DayOfContactPhone ?? leg.VenueVendor?.VendorAccount?.Phone,
                     OfferingName: leg.OfferingNameSnapshot,
                     Quantity: leg.Quantity,
                     GuestCountSnapshot: leg.GuestCountSnapshot ?? res.GuestCount,
                     DurationHoursSnapshot: leg.DurationHoursSnapshot ?? res.EventDurationHours,
                     LegStatus: leg.LegStatus,
-                    LoadInNotes: leg.VenueVendor?.LoadInNotes,
+                    LoadInNotes: sheetEntry?.LoadInNotes ?? leg.VenueVendor?.LoadInNotes,
                     AssignedRosterPersonName: leg.AssignedRosterPerson?.FullName,
                     AssignedLicenseNumber: leg.AssignedRosterPerson?.LicenseNumber,
                     AssignedLicenseExpiresOn: leg.AssignedRosterPerson?.LicenseExpiresOn,
                     DocumentStatusSummary: docSummary,
-                    HasComplianceIssues: docIssues.Count > 0));
+                    HasComplianceIssues: docIssues.Count > 0,
+                    ArrivalLocal: sheetEntry?.ArrivalLocal,
+                    SetupReadyLocal: sheetEntry?.SetupReadyLocal,
+                    TeardownStartLocal: sheetEntry?.TeardownStartLocal,
+                    DepartureLocal: sheetEntry?.DepartureLocal));
             }
 
             rosters.Add(new EventDayRosterDto(

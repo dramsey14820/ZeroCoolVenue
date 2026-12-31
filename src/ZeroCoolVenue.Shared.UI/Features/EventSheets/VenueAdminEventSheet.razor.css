@@ -232,7 +232,8 @@
 }
 
 .es-timeline,
-.es-contacts {
+.es-contacts,
+.es-vendors {
   display: grid;
   gap: var(--space-sm);
   list-style: none;
@@ -241,13 +242,45 @@
 }
 
 .es-timeline-item,
-.es-contact-item {
+.es-contact-item,
+.es-vendor-item {
   display: grid;
   gap: var(--space-sm);
   padding: var(--space-md);
   border-radius: calc(var(--card-radius) * 0.55);
   background: var(--surface-warm);
   border: 1px solid color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+.es-vendor-item--departed {
+  opacity: 0.72;
+  border-color: color-mix(in srgb, var(--brand-error) 35%, transparent);
+}
+
+.es-vendor-item__body {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.es-vendor-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.es-vendor-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--brand-text);
+}
+
+.es-strikethrough {
+  text-decoration: line-through;
 }
 
 .es-timeline-item__time {

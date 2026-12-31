@@ -95,7 +95,11 @@ public sealed record EventDayVendorRosterItemDto(
     string? AssignedLicenseNumber,
     DateOnly? AssignedLicenseExpiresOn,
     string DocumentStatusSummary,
-    bool HasComplianceIssues);
+    bool HasComplianceIssues,
+    TimeOnly? ArrivalLocal = null,
+    TimeOnly? SetupReadyLocal = null,
+    TimeOnly? TeardownStartLocal = null,
+    TimeOnly? DepartureLocal = null);
 
 public sealed record EventDayRosterDto(
     Guid ReservationId,

@@ -6,10 +6,12 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ZeroCoolVenue.Shared.UI.Features.Auth;
+using ZeroCoolVenue.Shared.UI.Features.EventSheets;
 using ZeroCoolVenue.Shared.UI.Features.Notifications;
 using ZeroCoolVenue.Shared.UI.Features.Payments;
 using ZeroCoolVenue.Shared.UI.Features.Theming;
 using ZeroCoolVenue.Shared.UI.Features.Vendors;
+using ZeroCoolVenue.Web.Features.EventSheets;
 using ZeroCoolVenue.Web.Infrastructure.Persistence;
 using ZeroCoolVenue.Web.Infrastructure.Persistence.Entities;
 using ZeroCoolVenue.Web.Infrastructure.Providers.Payments;
@@ -538,6 +540,14 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
             cancellationToken);
 
         await ReevaluateReservationHardRequirementsAsync(dbContext, leg.Reservation, cancellationToken);
+        await EventSheetVendorSync.SyncMarketplaceLegStateAsync(
+            dbContext,
+            leg,
+            now,
+            _currentUserService.UserId,
+            EventSheetActorRoles.Couple,
+            _currentUserService.FullName ?? _currentUserService.Email ?? "Customer",
+            cancellationToken: cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var vendorEmail = leg.VenueVendor?.VendorAccount?.Email;
@@ -722,6 +732,23 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
 
             await dbContext.SaveChangesAsync(cancellationToken);
             await ReevaluateReservationHardRequirementsAsync(dbContext, reservation, cancellationToken);
+            await EventSheetVendorSync.SyncMarketplaceLegStateAsync(
+                dbContext,
+                failedLeg,
+                now,
+                _currentUserService.UserId,
+                EventSheetActorRoles.VenueManager,
+                _currentUserService.FullName ?? _currentUserService.Email ?? "Venue Staff",
+                statusOverride: "Replaced",
+                cancellationToken: cancellationToken);
+            await EventSheetVendorSync.SyncMarketplaceLegStateAsync(
+                dbContext,
+                newLeg,
+                now,
+                _currentUserService.UserId,
+                EventSheetActorRoles.VenueManager,
+                _currentUserService.FullName ?? _currentUserService.Email ?? "Venue Staff",
+                cancellationToken: cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             vendorEmail = offering.VenueVendor.VendorAccount?.Email;
@@ -925,6 +952,14 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         }
 
         await ReevaluateReservationHardRequirementsAsync(dbContext, reservation, cancellationToken);
+        await EventSheetVendorSync.SyncMarketplaceLegStateAsync(
+            dbContext,
+            leg,
+            now,
+            respondedByUserId,
+            EventSheetActorRoles.Vendor,
+            leg.VendorNameSnapshot,
+            cancellationToken: cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var template = accept ? NotificationTemplates.VendorLegAccepted : NotificationTemplates.VendorLegDeclined;
@@ -1010,6 +1045,15 @@ public sealed partial class VendorBookingRequestService : IVendorBookingRequestS
         {
             await ReevaluateReservationHardRequirementsAsync(dbContext, leg.Reservation, cancellationToken);
         }
+
+        await EventSheetVendorSync.SyncMarketplaceLegStateAsync(
+            dbContext,
+            leg,
+            now,
+            actorUserId: null,
+            actorRole: EventSheetActorRoles.System,
+            actorDisplayName: "System",
+            cancellationToken: cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

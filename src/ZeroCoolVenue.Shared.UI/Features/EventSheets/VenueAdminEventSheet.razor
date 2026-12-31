@@ -321,6 +321,235 @@
             }
         </section>
 
+        <section class="es-panel" aria-labelledby="es-vendors-heading" data-testid="eventsheet-vendors-section">
+            <h2 id="es-vendors-heading">@T(UiStringKeys.EventSheetVendorsHeading) (@_sheet.VendorEntries.Count)</h2>
+
+            @if (_sheet.VendorEntries.Count == 0)
+            {
+                <p class="es-empty">@T(UiStringKeys.EventSheetVendorsEmpty)</p>
+            }
+            else
+            {
+                <ul class="es-vendors" data-testid="eventsheet-vendors-list">
+                    @foreach (var vendor in _sheet.VendorEntries)
+                    {
+                        <li class="es-vendor-item @(vendor.IsDeparted ? "es-vendor-item--departed" : string.Empty)"
+                            data-testid="@($"eventsheet-vendor-item-{vendor.Id}")">
+                            <div class="es-vendor-item__body">
+                                <div class="es-vendor-item__top">
+                                    <h3 class="@(vendor.IsDeparted ? "es-strikethrough" : null)">@vendor.VendorNameSnapshot</h3>
+                                    <div class="es-pills">
+                                        <span class="es-pill">@vendor.CategorySnapshot</span>
+                                        <span class="es-pill">
+                                            @(vendor.ReservationVendorLegId.HasValue
+                                                ? T(UiStringKeys.EventSheetVendorsMarketplaceBadge)
+                                                : T(UiStringKeys.EventSheetVendorsManualBadge))
+                                        </span>
+                                        @if (!string.IsNullOrWhiteSpace(vendor.LegStatusSnapshot))
+                                        {
+                                            <span class="es-pill">@vendor.LegStatusSnapshot</span>
+                                        }
+                                        @if (vendor.IsDeparted)
+                                        {
+                                            <span class="es-pill es-pill--private" data-testid="@($"eventsheet-vendor-departed-{vendor.Id}")">@T(UiStringKeys.EventSheetVendorsDepartedBadge)</span>
+                                        }
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(vendor.OfferingNameSnapshot))
+                                {
+                                    <p class="es-meta">@vendor.OfferingNameSnapshot</p>
+                                }
+
+                                <p class="es-vendor-times">
+                                    <span><strong>@T(UiStringKeys.EventSheetVendorsArrivalLabel):</strong> @FormatOptionalTime(vendor.ArrivalLocal)</span>
+                                    <span><strong>@T(UiStringKeys.EventSheetVendorsSetupReadyLabel):</strong> @FormatOptionalTime(vendor.SetupReadyLocal)</span>
+                                    <span><strong>@T(UiStringKeys.EventSheetVendorsTeardownStartLabel):</strong> @FormatOptionalTime(vendor.TeardownStartLocal)</span>
+                                    <span><strong>@T(UiStringKeys.EventSheetVendorsDepartureLabel):</strong> @FormatOptionalTime(vendor.DepartureLocal)</span>
+                                </p>
+
+                                @if (!string.IsNullOrWhiteSpace(vendor.DayOfContactName)
+                                     || !string.IsNullOrWhiteSpace(vendor.DayOfContactPhone)
+                                     || !string.IsNullOrWhiteSpace(vendor.DayOfContactEmail))
+                                {
+                                    <p class="es-meta">
+                                        @vendor.DayOfContactName
+                                        @(!string.IsNullOrWhiteSpace(vendor.DayOfContactPhone) ? $" · {vendor.DayOfContactPhone}" : string.Empty)
+                                        @(!string.IsNullOrWhiteSpace(vendor.DayOfContactEmail) ? $" · {vendor.DayOfContactEmail}" : string.Empty)
+                                    </p>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(vendor.LoadInNotes))
+                                {
+                                    <p class="es-body-copy">@vendor.LoadInNotes</p>
+                                }
+                            </div>
+
+                            @if (_sheet.CanEdit && HasVendorService)
+                            {
+                                <div class="es-item-actions">
+                                    <button type="button"
+                                            class="es-btn-sm"
+                                            disabled="@_busy"
+                                            data-testid="@($"eventsheet-vendor-edit-btn-{vendor.Id}")"
+                                            @onclick="() => BeginEditVendor(vendor)">
+                                        @T(UiStringKeys.EventSheetVendorsEditBtn)
+                                    </button>
+                                    @if (!vendor.ReservationVendorLegId.HasValue)
+                                    {
+                                        <button type="button"
+                                                class="es-btn-sm es-btn-sm--danger"
+                                                disabled="@_busy"
+                                                data-testid="@($"eventsheet-vendor-delete-btn-{vendor.Id}")"
+                                                @onclick="() => HandleDeleteManualVendorAsync(vendor.Id)">
+                                            @T(UiStringKeys.EventSheetDeleteBtn)
+                                        </button>
+                                    }
+                                </div>
+                            }
+
+                            @if (_editingVendorId == vendor.Id && _sheet.CanEdit && HasVendorService)
+                            {
+                                <form class="es-form es-form--sub" data-testid="eventsheet-vendor-edit-form" @onsubmit="HandleSaveVendorEditAsync" @onsubmit:preventDefault>
+                                    @if (!vendor.ReservationVendorLegId.HasValue)
+                                    {
+                                        <div class="es-field-row">
+                                            <div class="es-field">
+                                                <label for="es-edit-vendor-name">@T(UiStringKeys.EventSheetVendorsNameLabel)</label>
+                                                <input id="es-edit-vendor-name" type="text" maxlength="160" @bind="_editVendorName" />
+                                            </div>
+                                            <div class="es-field">
+                                                <label for="es-edit-vendor-cat">@T(UiStringKeys.EventSheetCategoryLabel)</label>
+                                                <select id="es-edit-vendor-cat" @bind="_editVendorCategory">
+                                                    @foreach (var cat in ZeroCoolVenue.Shared.UI.Features.Vendors.VendorCategories.All)
+                                                    {
+                                                        <option value="@cat">@cat</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="es-field">
+                                                <label for="es-edit-vendor-offering">@T(UiStringKeys.EventSheetVendorsOfferingLabel)</label>
+                                                <input id="es-edit-vendor-offering" type="text" maxlength="200" @bind="_editVendorOffering" />
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="es-field-row">
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-arrival">@T(UiStringKeys.EventSheetVendorsArrivalLabel)</label>
+                                            <input id="es-edit-vendor-arrival" type="time" @bind="_editVendorArrival" />
+                                        </div>
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-setup">@T(UiStringKeys.EventSheetVendorsSetupReadyLabel)</label>
+                                            <input id="es-edit-vendor-setup" type="time" @bind="_editVendorSetupReady" />
+                                        </div>
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-teardown">@T(UiStringKeys.EventSheetVendorsTeardownStartLabel)</label>
+                                            <input id="es-edit-vendor-teardown" type="time" @bind="_editVendorTeardownStart" />
+                                        </div>
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-departure">@T(UiStringKeys.EventSheetVendorsDepartureLabel)</label>
+                                            <input id="es-edit-vendor-departure" type="time" @bind="_editVendorDeparture" />
+                                        </div>
+                                    </div>
+                                    <div class="es-field-row">
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-contact-name">@T(UiStringKeys.EventSheetVendorsContactNameLabel)</label>
+                                            <input id="es-edit-vendor-contact-name" type="text" maxlength="150" @bind="_editVendorContactName" />
+                                        </div>
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-contact-phone">@T(UiStringKeys.EventSheetVendorsContactPhoneLabel)</label>
+                                            <input id="es-edit-vendor-contact-phone" type="tel" maxlength="40" @bind="_editVendorContactPhone" />
+                                        </div>
+                                        <div class="es-field">
+                                            <label for="es-edit-vendor-contact-email">@T(UiStringKeys.EventSheetVendorsContactEmailLabel)</label>
+                                            <input id="es-edit-vendor-contact-email" type="email" maxlength="254" @bind="_editVendorContactEmail" />
+                                        </div>
+                                    </div>
+                                    <div class="es-field">
+                                        <label for="es-edit-vendor-notes">@T(UiStringKeys.EventSheetVendorsLoadInNotesLabel)</label>
+                                        <textarea id="es-edit-vendor-notes" rows="2" @bind="_editVendorLoadInNotes"></textarea>
+                                    </div>
+                                    <div class="es-item-actions">
+                                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-vendor-save-btn">
+                                            @T(UiStringKeys.EventSheetSaveBtn)
+                                        </button>
+                                        <button type="button" class="es-btn-sm" disabled="@_busy" @onclick="CancelEditVendor">
+                                            @T(UiStringKeys.EventSheetVendorsCancelBtn)
+                                        </button>
+                                    </div>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (_sheet.CanEdit && HasVendorService)
+            {
+                <form class="es-form es-form--sub" data-testid="eventsheet-manual-vendor-form" @onsubmit="HandleAddManualVendorAsync" @onsubmit:preventDefault>
+                    <h3>@T(UiStringKeys.EventSheetVendorsAddBtn)</h3>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-vendor-name">@T(UiStringKeys.EventSheetVendorsNameLabel)</label>
+                            <input id="es-vendor-name" type="text" maxlength="160" data-testid="eventsheet-vendor-name-input" @bind="_newVendorName" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-cat">@T(UiStringKeys.EventSheetCategoryLabel)</label>
+                            <select id="es-vendor-cat" data-testid="eventsheet-vendor-cat-select" @bind="_newVendorCategory">
+                                @foreach (var cat in ZeroCoolVenue.Shared.UI.Features.Vendors.VendorCategories.All)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-offering">@T(UiStringKeys.EventSheetVendorsOfferingLabel)</label>
+                            <input id="es-vendor-offering" type="text" maxlength="200" @bind="_newVendorOffering" />
+                        </div>
+                    </div>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-vendor-arrival">@T(UiStringKeys.EventSheetVendorsArrivalLabel)</label>
+                            <input id="es-vendor-arrival" type="time" @bind="_newVendorArrival" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-setup">@T(UiStringKeys.EventSheetVendorsSetupReadyLabel)</label>
+                            <input id="es-vendor-setup" type="time" @bind="_newVendorSetupReady" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-teardown">@T(UiStringKeys.EventSheetVendorsTeardownStartLabel)</label>
+                            <input id="es-vendor-teardown" type="time" @bind="_newVendorTeardownStart" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-departure">@T(UiStringKeys.EventSheetVendorsDepartureLabel)</label>
+                            <input id="es-vendor-departure" type="time" @bind="_newVendorDeparture" />
+                        </div>
+                    </div>
+                    <div class="es-field-row">
+                        <div class="es-field">
+                            <label for="es-vendor-contact-name">@T(UiStringKeys.EventSheetVendorsContactNameLabel)</label>
+                            <input id="es-vendor-contact-name" type="text" maxlength="150" @bind="_newVendorContactName" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-contact-phone">@T(UiStringKeys.EventSheetVendorsContactPhoneLabel)</label>
+                            <input id="es-vendor-contact-phone" type="tel" maxlength="40" @bind="_newVendorContactPhone" />
+                        </div>
+                        <div class="es-field">
+                            <label for="es-vendor-contact-email">@T(UiStringKeys.EventSheetVendorsContactEmailLabel)</label>
+                            <input id="es-vendor-contact-email" type="email" maxlength="254" @bind="_newVendorContactEmail" />
+                        </div>
+                    </div>
+                    <div class="es-field">
+                        <label for="es-vendor-notes">@T(UiStringKeys.EventSheetVendorsLoadInNotesLabel)</label>
+                        <textarea id="es-vendor-notes" rows="2" @bind="_newVendorLoadInNotes"></textarea>
+                    </div>
+                    <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-add-vendor-btn">
+                        @T(UiStringKeys.EventSheetVendorsAddBtn)
+                    </button>
+                </form>
+            }
+        </section>
+
         <div class="es-grid">
             <section class="es-panel" aria-labelledby="es-layout-heading">
                 <h2 id="es-layout-heading">@T(UiStringKeys.EventSheetLayoutHeading)</h2>

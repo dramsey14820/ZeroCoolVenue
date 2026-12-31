@@ -189,6 +189,9 @@ public sealed partial class EventSheetService
         item.UpdatedAtUtc = nowUtc;
         sheet!.UpdatedAtUtc = nowUtc;
 
+        await EventSheetVendorSync.SyncReverseFromTimelineItemUpdateAsync(
+            dbContext, item, nowUtc, cancellationToken);
+
         if (timingChanged)
         {
             await InvalidateWarningAcksAsync(dbContext, sheet.Id, cancellationToken);
@@ -429,6 +432,9 @@ public sealed partial class EventSheetService
         item.DeletedByUserId = auth.UserId;
         item.UpdatedAtUtc = nowUtc;
         sheet!.UpdatedAtUtc = nowUtc;
+
+        await EventSheetVendorSync.SyncReverseFromTimelineItemDeleteAsync(
+            dbContext, item, nowUtc, cancellationToken);
 
         await InvalidateWarningAcksAsync(dbContext, sheet.Id, cancellationToken);
 
