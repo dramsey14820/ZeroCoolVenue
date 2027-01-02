@@ -77,12 +77,18 @@ public partial class VenueAdminEventSheet
     private string? _editVendorLoadInNotes;
 
     private readonly Dictionary<string, string> _ackReasonDrafts = new(StringComparer.Ordinal);
+    private readonly List<CoupleEditLinkSummaryDto> _coupleLinks = [];
+    private string? _newCoupleLinkLabel;
+    private CreatedCoupleEditLinkDto? _lastCreatedCoupleLink;
 
     private bool HasVendorService =>
         ServiceProvider.GetService(typeof(IEventSheetVendorService)) is IEventSheetVendorService;
 
     private bool HasConflictService =>
         ServiceProvider.GetService(typeof(IEventSheetConflictService)) is IEventSheetConflictService;
+
+    private bool HasCoupleService =>
+        ServiceProvider.GetService(typeof(IEventSheetCoupleService)) is IEventSheetCoupleService;
 
     private IReadOnlyList<EventSheetConflictWarningDto> ActiveWarnings =>
         _sheet?.Warnings ?? [];
@@ -102,6 +108,7 @@ public partial class VenueAdminEventSheet
     {
         await LoadSheetAsync();
         await LoadTemplatesAsync();
+        await LoadCoupleLinksAsync();
     }
 
     private async Task LoadSheetAsync()
@@ -757,6 +764,95 @@ public partial class VenueAdminEventSheet
             else
             {
                 _errorMessage = result.ErrorMessage ?? "Unable to acknowledge warning.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task LoadCoupleLinksAsync()
+    {
+        if (ServiceProvider.GetService(typeof(IEventSheetCoupleService)) is not IEventSheetCoupleService coupleService)
+        {
+            return;
+        }
+
+        var result = await coupleService.GetCoupleEditLinksAsync(ReservationId, CancellationToken.None);
+        _coupleLinks.Clear();
+        if (result.Succeeded && result.Value is not null)
+        {
+            _coupleLinks.AddRange(result.Value);
+        }
+    }
+
+    private async Task HandleCreateCoupleEditLinkAsync()
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetCoupleService)) is not IEventSheetCoupleService coupleService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await coupleService.CreateCoupleEditLinkAsync(
+                ReservationId,
+                new CreateCoupleEditLinkRequest(_newCoupleLinkLabel),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _lastCreatedCoupleLink = result.Value;
+                _newCoupleLinkLabel = null;
+                await LoadCoupleLinksAsync();
+                _statusMessage = "Couple Edit Link created.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to create Couple Edit Link.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleRevokeCoupleEditLinkAsync(Guid linkId)
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetCoupleService)) is not IEventSheetCoupleService coupleService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await coupleService.RevokeCoupleEditLinkAsync(ReservationId, linkId, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                await LoadCoupleLinksAsync();
+                _statusMessage = "Couple Edit Link revoked.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to revoke Couple Edit Link.";
             }
         }
         finally

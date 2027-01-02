@@ -20,12 +20,15 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsPresetPageCatalog.cs`: public sealed record CmsPresetPageDefinition(; public static class CmsPresetPageCatalog
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/CmsRenderHelpers.cs`: public sealed record CmsRichTextSegment(bool IsList, IReadOnlyList<string> Lines);; public static class CmsRenderHelpers
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/SiteNavigationEditorModels.cs`: public static class SiteNavigationDefaults; public sealed class SiteNavLinkEditorModel; public sealed class SiteFooterColumnEditorModel; public sealed class SiteNavigationEditorModel
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/CoupleEventSheetView.razor.cs`: public partial class CoupleEventSheetView
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetConflictModels.cs`: public static class EventSheetWarningCodes; public static class EventSheetWarningSeverities; public sealed record EventSheetConflictWarningDto(; public sealed record AcknowledgeWarningRequest(; public interface IEventSheetConflictService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetConstants.cs`: public static class EventSheetStates; public static class TimelineCategories; public static class TimelineOwnerTypes; public static class TimelineVisibilities; public static class TimelineItemSources; public static class LinkedVendorTimeRoles; public static class SheetContactVisibilities; public static class SheetShareLinkScopes; public static class TemplateAnchorTypes; public static class EventTemplateTypes; public static class SheetNotificationModes; public static class EventSheetActorRoles; public static class EventSheetChangeTypes; public sealed class EventSheetPolicyOptions
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetLifecycleModels.cs`: public sealed record EventSheetResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record EventSheetResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public sealed record EventSheetSummaryDto(; public sealed record EventSheetBackfillResult(; public interface IEventSheetLifecycleService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetModels.cs`: public sealed record EventSheetDiagramDto(; public sealed record EventSheetTimelineItemDto(; public sealed record EventSheetContactDto(; public sealed record EventSheetVendorEntrySummaryDto(; public sealed record EventSheetDetailDto(; public sealed record UpdateEventSheetHeaderRequest(; public sealed record UpdateEventSheetLayoutRequest(; public sealed record UpdateEventSheetFinalGuestCountRequest(; public sealed record UpsertTimelineItemRequest(; public sealed record ReorderTimelineItemRequest(string Direction);; public sealed record UpsertSheetContactRequest(; public sealed record UploadSheetDiagramRequest(; public interface IEventSheetService
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetParticipantModels.cs`: public static class CoupleAccessModes; public sealed record CoupleTimelineItemDto(; public sealed record CoupleContactDto(; public sealed record CoupleVendorSummaryDto(; public sealed record CoupleEventSheetViewDto(; public sealed record CoupleUpsertTimelineItemRequest(; public sealed record CoupleUpdateLayoutNotesRequest(; public sealed record CoupleUpsertContactRequest(; public sealed record CoupleEditLinkSummaryDto(; public sealed record CreatedCoupleEditLinkDto(; public sealed record CreateCoupleEditLinkRequest(string? Label = null);; public sealed record VendorTimelineItemDto(; public sealed record VendorContactDto(; public sealed record VendorOwnEntryDto(; public sealed record VendorEventSheetViewDto(; public sealed record VendorUpdateOwnEntryRequest(; public interface IEventSheetCoupleService; public interface IEventSheetVendorViewService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetTemplateModels.cs`: public static class EventSheetTemplateApplyModes; public sealed record EventSheetTemplateItemDto(; public sealed record EventSheetTemplateSummaryDto(; public sealed record EventSheetTemplateDetailDto(; public sealed record UpsertEventSheetTemplateItemRequest(; public sealed record UpsertEventSheetTemplateRequest(; public sealed record CopyEventSheetTemplateRequest(string? NewName = null);; public sealed record ApplyEventSheetTemplateRequest(; public interface IEventSheetTemplateService
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/EventSheetVendorModels.cs`: public sealed record CreateManualVendorEntryRequest(; public sealed record UpdateVendorEntryRequest(; public interface IEventSheetVendorService
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VendorEventSheet.razor.cs`: public partial class VendorEventSheet
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VenueAdminEventSheet.razor.cs`: public partial class VenueAdminEventSheet
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VenueAdminEventTemplates.razor.cs`: public partial class VenueAdminEventTemplates
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/GalleryModels.cs`: public static class MediaStorageProviders; public static class MediaTypes; public static class MediaUsageScopes; public static class VideoProviders; public sealed record GalleryMediaItemResponse(; public sealed record UploadGalleryMediaRequest(; public sealed record UploadMediaPosterRequest(; public sealed record CreateVideoEmbedRequest(; public sealed record MediaLibraryFilter(; public sealed record UpdateGalleryMediaRequest(; public sealed record StorageProviderConfigResponse(; public sealed record UpdateStorageProviderConfigRequest(; public sealed record GalleryResult(bool Succeeded, int StatusCode, string? ErrorMessage); public sealed record GalleryResult<T>(bool Succeeded, int StatusCode, string? ErrorMessage, T? Value);; public interface IGalleryMediaService
@@ -120,15 +123,21 @@
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictEndpoints.cs`: public static class EventSheetConflictEndpoints
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictEvaluator.cs`: public static class EventSheetConflictEvaluator
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetConflictService.cs`: public sealed class EventSheetConflictService : IEventSheetConflictService
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetCoupleEndpoints.cs`: public static class EventSheetCoupleEndpoints
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetCoupleService.cs`: public sealed partial class EventSheetCoupleService : IEventSheetCoupleService
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetCoupleService.Operations.cs`: public sealed partial class EventSheetCoupleService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetEndpoints.cs`: public static class EventSheetEndpoints
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetLifecycleService.cs`: public sealed class EventSheetLifecycleService : IEventSheetLifecycleService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetService.cs`: public sealed partial class EventSheetService : IEventSheetService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetService.ItemsAndMedia.cs`: public sealed partial class EventSheetService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetTemplateEndpoints.cs`: public static class EventSheetTemplateEndpoints
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetTemplateService.cs`: public sealed class EventSheetTemplateService : IEventSheetTemplateService
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetTokenUtility.cs`: public static class EventSheetTokenUtility
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetVendorEndpoints.cs`: public static class EventSheetVendorEndpoints
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetVendorService.cs`: public sealed class EventSheetVendorService : IEventSheetVendorService
 - `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetVendorSync.cs`: internal static class EventSheetVendorSync
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetVendorViewEndpoints.cs`: public static class EventSheetVendorViewEndpoints
+- `src/ZeroCoolVenue.Web/Features/EventSheets/EventSheetVendorViewService.cs`: public sealed class EventSheetVendorViewService : IEventSheetVendorViewService
 - `src/ZeroCoolVenue.Web/Features/Gallery/GalleryEndpoints.cs`: public static class GalleryEndpoints
 - `src/ZeroCoolVenue.Web/Features/Gallery/GalleryMediaService.cs`: public sealed partial class GalleryMediaService : IGalleryMediaService
 - `src/ZeroCoolVenue.Web/Features/Gallery/MediaFileSignatureValidator.cs`: public sealed record ValidatedMediaStreamResult(; public static class MediaFileSignatureValidator
@@ -394,6 +403,7 @@
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice131EventSheetTemplatesTests.cs`: public sealed class Slice131EventSheetTemplatesTests
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice132VendorEntriesAndRosterSyncTests.cs`: public sealed class Slice132VendorEntriesAndRosterSyncTests
 - `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice133ConflictWarningsTests.cs`: public sealed class Slice133ConflictWarningsTests
+- `tests/ZeroCoolVenue.Tests/Features/EventSheets/Slice134CoupleAndVendorViewsTests.cs`: public sealed class Slice134CoupleAndVendorViewsTests
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/GalleryEndpointsTests.cs`: public sealed class GalleryEndpointsTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/MediaLibraryTests.cs`: public sealed class MediaLibraryTests : IAsyncLifetime, IAsyncDisposable
 - `tests/ZeroCoolVenue.Tests/Features/Gallery/VenueAdminGalleryTests.cs`: public sealed class VenueAdminGalleryTests : TestContext
@@ -527,6 +537,10 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminNavigation.razor`: @page "/admin/navigation" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPageEditor.razor`: @page "/admin/pages/{Id:guid}" | @inject ICmsService CmsService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Cms/VenueAdminPages.razor`: @page "/admin/pages" | @inject ICmsService CmsService | @inject NavigationManager NavigationManager
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/CoupleEventSheetView.razor`: @inject IEventSheetCoupleService CoupleService | @inject IServiceProvider ServiceProvider
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/PortalCoupleEventSheet.razor`: @page "/portal/bookings/{ReservationId:guid}/event-sheet"
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/TokenCoupleEventSheet.razor`: @page "/event-sheet/couple/{Token}"
+- `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VendorEventSheet.razor`: @page "/vendor/events/{ReservationId:guid}/event-sheet" | @inject IEventSheetVendorViewService VendorViewService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VenueAdminEventSheet.razor`: @page "/admin/bookings/{ReservationId:guid}/event-sheet" | @inject IEventSheetService EventSheetService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/EventSheets/VenueAdminEventTemplates.razor`: @page "/admin/event-templates" | @inject IEventSheetTemplateService TemplateService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Gallery/MediaPickerModal.razor`: @inject IGalleryMediaService GalleryMediaService
@@ -626,7 +640,7 @@
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorMarketplaceProfile.razor`: @page "/vendor/dashboard/profile" | @inject IVendorMarketplaceService MarketplaceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorOfferingsPortal.razor`: @page "/vendor/offerings" | @inject IVendorOfferingService VendorOfferingService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorPortal.razor`: @page "/vendor" | @inject IVendorManagementService VendorManagementService
-- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorRequestsPortal.razor`: @page "/vendor/requests" | @inject IVendorCatalogService VendorCatalogService | @inject IVendorBookingRequestService BookingRequestService
+- `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VendorRequestsPortal.razor`: @page "/vendor/requests" | @inject IVendorCatalogService VendorCatalogService | @inject IVendorBookingRequestService BookingRequestService | @inject IServiceProvider ServiceProvider
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorCompliance.razor`: @page "/admin/vendors/compliance" | @inject IVendorComplianceService ComplianceService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorMarketplace.razor`: @page "/admin/vendors/marketplace" | @inject IVendorMarketplaceService MarketplaceService | @inject IVendorConnectionService ConnectionService
 - `src/ZeroCoolVenue.Shared.UI/Features/Vendors/VenueAdminVendorOfferings.razor`: @page "/admin/vendors/offerings" | @inject IVendorManagementService VendorManagementService | @inject IVendorOfferingService VendorOfferingService

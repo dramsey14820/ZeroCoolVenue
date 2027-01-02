@@ -1,0 +1,400 @@
+@using System.Globalization
+@inject IEventSheetCoupleService CoupleService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@T(UiStringKeys.EventSheetCoupleHeading)</PageTitle>
+
+<section class="ces-page" aria-labelledby="ces-heading" data-testid="couple-eventsheet-page">
+    <header class="ces-hero" data-testid="couple-eventsheet-hero">
+        <div class="ces-hero__intro">
+            <p class="ces-eyebrow">@T(UiStringKeys.EventSheetEyebrow)</p>
+            <h1 id="ces-heading">@T(UiStringKeys.EventSheetCoupleHeading)</h1>
+            @if (_sheet is not null)
+            {
+                <p class="ces-meta">
+                    <strong>@_sheet.CustomerName</strong> &middot;
+                    @_sheet.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.CurrentCulture) &middot;
+                    @_sheet.PackageNameSnapshot
+                </p>
+                <div class="ces-badge-row">
+                    <span class="ces-tz-badge" data-testid="couple-eventsheet-timezone-badge">
+                        @TFormat(UiStringKeys.EventSheetVenueTimeLabelFormat, _sheet.VenueTimeZoneId)
+                    </span>
+                    <span class="ces-access-badge @(IsTokenAccess ? "ces-access-badge--link" : "ces-access-badge--portal")"
+                          data-testid="couple-eventsheet-access-badge">
+                        @(IsTokenAccess
+                            ? T(UiStringKeys.EventSheetCoupleEditLinkBadge)
+                            : T(UiStringKeys.EventSheetCouplePortalBadge))
+                    </span>
+                </div>
+            }
+        </div>
+
+        <div class="ces-hero__actions">
+            @if (_sheet is not null)
+            {
+                <span class="ces-state-badge ces-state-badge--@_sheet.State.ToLowerInvariant()" data-testid="couple-eventsheet-state-badge">
+                    @LocalizeState(_sheet.State)
+                </span>
+            }
+            @if (!IsTokenAccess)
+            {
+                <a class="btn-luxury btn-luxury--outline" href="/portal" data-testid="couple-eventsheet-back-portal">
+                    @T(UiStringKeys.EventSheetBackToPortal)
+                </a>
+            }
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="ces-banner ces-banner--success" data-testid="couple-eventsheet-status" role="status" aria-live="polite">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="ces-banner ces-banner--error" data-testid="couple-eventsheet-error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_sheet is not null)
+    {
+        @if (IsTokenAccess)
+        {
+            <aside class="ces-notice ces-notice--link" data-testid="couple-edit-link-banner" role="note">
+                @T(UiStringKeys.EventSheetCoupleEditLinkNotice)
+            </aside>
+        }
+
+        @if (!_sheet.CanEdit)
+        {
+            <aside class="ces-notice ces-notice--locked" data-testid="couple-eventsheet-locked-notice" role="note">
+                @(_sheet.EditLockedReason ?? T(UiStringKeys.EventSheetArchivedNotice))
+            </aside>
+        }
+        else
+        {
+            <p class="ces-hint" data-testid="couple-eventsheet-scope-hint">@T(UiStringKeys.EventSheetCoupleScopeHint)</p>
+        }
+
+        <div class="ces-grid">
+            <section class="ces-panel" aria-labelledby="ces-window-heading">
+                <h2 id="ces-window-heading">@T(UiStringKeys.EventSheetRentalWindowHeading)</h2>
+                <p class="ces-meta">
+                    @_sheet.RentalStartLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash;
+                    @_sheet.RentalEndLocal.ToString("HH:mm", CultureInfo.InvariantCulture)
+                    (@_sheet.VenueTimeZoneId)
+                </p>
+                @if (!string.IsNullOrWhiteSpace(_sheet.AllDayNotes))
+                {
+                    <p class="ces-body-copy">@_sheet.AllDayNotes</p>
+                }
+            </section>
+
+            <section class="ces-panel" aria-labelledby="ces-guests-heading">
+                <h2 id="ces-guests-heading">@T(UiStringKeys.EventSheetGuestCountHeading)</h2>
+                <p class="ces-meta">
+                    <strong>@T(UiStringKeys.EventSheetBookedGuestsLabel):</strong>
+                    @(_sheet.BookedGuestCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+                @if (_sheet.CanEdit)
+                {
+                    <form class="ces-form" data-testid="couple-guest-count-form" @onsubmit="HandleSaveFinalGuestCountAsync" @onsubmit:preventDefault>
+                        <div class="ces-field">
+                            <label for="ces-final-guests">@T(UiStringKeys.EventSheetFinalGuestsLabel)</label>
+                            <input id="ces-final-guests" type="number" min="1" max="10000" @bind="_finalGuestCount" />
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="couple-guest-count-save-btn">
+                            @T(UiStringKeys.EventSheetSaveBtn)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="ces-meta">
+                        <strong>@T(UiStringKeys.EventSheetFinalGuestsLabel):</strong>
+                        @(_sheet.FinalGuestCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    </p>
+                }
+            </section>
+        </div>
+
+        <section class="ces-panel" aria-labelledby="ces-timeline-heading">
+            <h2 id="ces-timeline-heading">@T(UiStringKeys.EventSheetTimelineHeading) (@_sheet.TimelineItems.Count)</h2>
+            @if (_sheet.TimelineItems.Count == 0)
+            {
+                <p class="ces-empty">@T(UiStringKeys.EventSheetTimelineEmpty)</p>
+            }
+            else
+            {
+                <ol class="ces-timeline" data-testid="couple-timeline-list">
+                    @foreach (var item in _sheet.TimelineItems)
+                    {
+                        <li class="ces-timeline-item" data-testid="couple-timeline-item-@item.Id">
+                            <div class="ces-timeline-item__time">
+                                @if (item.DayOffset != 0)
+                                {
+                                    <span class="ces-pill">@(item.DayOffset > 0 ? $"+{item.DayOffset}d" : $"{item.DayOffset}d")</span>
+                                }
+                                <strong>@item.StartTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash; @item.EndTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</strong>
+                            </div>
+                            <div class="ces-timeline-item__body">
+                                <div class="ces-timeline-item__title-row">
+                                    <strong>@ResolveItemTitle(item)</strong>
+                                    <span class="ces-pill">@LocalizeCategory(item.Category)</span>
+                                    <span class="ces-pill">@LocalizeOwner(item.OwnerType)</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <p class="ces-meta">@item.Location</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <p class="ces-body-copy">@item.Notes</p>
+                                }
+                            </div>
+                            @if (item.CanEdit)
+                            {
+                                <div class="ces-timeline-item__actions">
+                                    <button type="button"
+                                            class="ces-btn-sm"
+                                            disabled="@_busy"
+                                            data-testid="couple-timeline-edit-btn-@item.Id"
+                                            @onclick="() => BeginEditTimelineItem(item)">
+                                        @T(UiStringKeys.EventSheetVendorsEditBtn)
+                                    </button>
+                                    <button type="button"
+                                            class="ces-btn-sm ces-btn-sm--danger"
+                                            disabled="@_busy"
+                                            data-testid="couple-timeline-delete-btn-@item.Id"
+                                            @onclick="() => HandleDeleteTimelineItemAsync(item.Id)">
+                                        @T(UiStringKeys.EventSheetDeleteBtn)
+                                    </button>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+
+            @if (_sheet.CanEdit)
+            {
+                <form class="ces-form ces-form--sub" data-testid="couple-timeline-form" @onsubmit="HandleSaveTimelineItemAsync" @onsubmit:preventDefault>
+                    <h3>@(_editingItemId.HasValue ? T(UiStringKeys.EventSheetVendorsEditBtn) : T(UiStringKeys.EventSheetAddTimelineItemBtn))</h3>
+                    <div class="ces-field-row">
+                        <div class="ces-field">
+                            <label for="ces-item-day">@T(UiStringKeys.EventSheetDayOffsetLabel)</label>
+                            <input id="ces-item-day" type="number" min="-7" max="7" @bind="_itemDayOffset" />
+                        </div>
+                        <div class="ces-field">
+                            <label for="ces-item-start">@T(UiStringKeys.EventSheetStartTimeLabel)</label>
+                            <input id="ces-item-start" type="time" @bind="_itemStart" />
+                        </div>
+                        <div class="ces-field">
+                            <label for="ces-item-duration">@T(UiStringKeys.EventSheetDurationMinutesLabel)</label>
+                            <input id="ces-item-duration" type="number" min="5" max="1440" @bind="_itemDurationMinutes" />
+                        </div>
+                    </div>
+                    <div class="ces-field-row">
+                        <div class="ces-field">
+                            <label for="ces-item-title">@T(UiStringKeys.EventSheetItemTitleLabel)</label>
+                            <input id="ces-item-title" type="text" maxlength="200" @bind="_itemTitle" />
+                        </div>
+                        <div class="ces-field">
+                            <label for="ces-item-cat">@T(UiStringKeys.EventSheetCategoryLabel)</label>
+                            <select id="ces-item-cat" @bind="_itemCategory">
+                                @foreach (var cat in TimelineCategories.All)
+                                {
+                                    <option value="@cat">@LocalizeCategory(cat)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="ces-field">
+                            <label for="ces-item-location">@T(UiStringKeys.EventSheetLocationLabel)</label>
+                            <input id="ces-item-location" type="text" maxlength="150" @bind="_itemLocation" />
+                        </div>
+                    </div>
+                    <div class="ces-field">
+                        <label for="ces-item-notes">@T(UiStringKeys.FormNotesOptional)</label>
+                        <textarea id="ces-item-notes" rows="2" maxlength="2000" @bind="_itemNotes"></textarea>
+                    </div>
+                    <div class="ces-form-actions">
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="couple-timeline-submit-btn">
+                            @(_editingItemId.HasValue ? T(UiStringKeys.EventSheetSaveBtn) : T(UiStringKeys.EventSheetAddTimelineItemBtn))
+                        </button>
+                        @if (_editingItemId.HasValue)
+                        {
+                            <button type="button" class="ces-btn-sm" disabled="@_busy" @onclick="CancelEditTimelineItem">
+                                @T(UiStringKeys.EventSheetVendorsCancelBtn)
+                            </button>
+                        }
+                    </div>
+                </form>
+            }
+        </section>
+
+        <div class="ces-grid">
+            <section class="ces-panel" aria-labelledby="ces-layout-heading">
+                <h2 id="ces-layout-heading">@T(UiStringKeys.EventSheetCoupleLayoutWishesHeading)</h2>
+                <p class="ces-meta">
+                    <strong>@T(UiStringKeys.EventSheetTablesCountLabel):</strong> @(_sheet.TablesCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    @if (!string.IsNullOrWhiteSpace(_sheet.TablesType))
+                    {
+                        <span> (@_sheet.TablesType)</span>
+                    }
+                    &middot; <strong>@T(UiStringKeys.EventSheetChairsCountLabel):</strong> @(_sheet.ChairsCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+
+                @if (_sheet.CanEdit)
+                {
+                    <form class="ces-form" data-testid="couple-layout-form" @onsubmit="HandleSaveLayoutNotesAsync" @onsubmit:preventDefault>
+                        <div class="ces-field">
+                            <label for="ces-layout-notes">@T(UiStringKeys.EventSheetLayoutHeading)</label>
+                            <textarea id="ces-layout-notes" rows="3" maxlength="4000" @bind="_layoutNotes"></textarea>
+                        </div>
+                        <div class="ces-field">
+                            <label for="ces-stage-notes">@T(UiStringKeys.EventSheetHeadTableNotesLabel)</label>
+                            <textarea id="ces-stage-notes" rows="2" maxlength="2000" @bind="_headTableStageNotes"></textarea>
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="couple-layout-save-btn">
+                            @T(UiStringKeys.EventSheetSaveBtn)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    @if (!string.IsNullOrWhiteSpace(_sheet.LayoutNotes))
+                    {
+                        <p class="ces-body-copy">@_sheet.LayoutNotes</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_sheet.HeadTableStageNotes))
+                    {
+                        <p class="ces-body-copy">@_sheet.HeadTableStageNotes</p>
+                    }
+                }
+
+                @if (_sheet.PrimaryDiagram is not null || _sheet.AdditionalDiagrams.Count > 0)
+                {
+                    <div class="ces-diagrams" data-testid="couple-diagrams-grid">
+                        <h3>@T(UiStringKeys.EventSheetDiagramsHeading)</h3>
+                        @if (_sheet.PrimaryDiagram is not null)
+                        {
+                            <figure class="ces-diagram-card">
+                                <img src="@_sheet.PrimaryDiagram.PublicUrl" alt="@(_sheet.PrimaryDiagram.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(_sheet.PrimaryDiagram.Caption))
+                                {
+                                    <figcaption>@_sheet.PrimaryDiagram.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                        @foreach (var extra in _sheet.AdditionalDiagrams)
+                        {
+                            <figure class="ces-diagram-card">
+                                <img src="@extra.PublicUrl" alt="@(extra.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(extra.Caption))
+                                {
+                                    <figcaption>@extra.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="ces-panel" aria-labelledby="ces-contacts-heading">
+                <h2 id="ces-contacts-heading">@T(UiStringKeys.EventSheetContactsHeading) (@_sheet.Contacts.Count)</h2>
+                <ul class="ces-contacts" data-testid="couple-contacts-list">
+                    @foreach (var contact in _sheet.Contacts)
+                    {
+                        <li class="ces-contact-item" data-testid="couple-contact-item-@contact.Id">
+                            <div>
+                                <strong>@contact.Name</strong> <span class="ces-hint">(@contact.RoleLabel)</span>
+                                <p class="ces-meta">@contact.Phone @(!string.IsNullOrWhiteSpace(contact.Email) ? $"· {contact.Email}" : string.Empty)</p>
+                                <span class="ces-pill">@LocalizeContactVisibility(contact.Visibility)</span>
+                            </div>
+                            @if (contact.CanEdit)
+                            {
+                                <button type="button"
+                                        class="ces-btn-sm ces-btn-sm--danger"
+                                        disabled="@_busy"
+                                        data-testid="couple-contact-delete-btn-@contact.Id"
+                                        @onclick="() => HandleDeleteContactAsync(contact.Id)">
+                                    @T(UiStringKeys.EventSheetDeleteBtn)
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                @if (_sheet.CanEdit)
+                {
+                    <form class="ces-form ces-form--sub" data-testid="couple-contact-form" @onsubmit="HandleAddContactAsync" @onsubmit:preventDefault>
+                        <h3>@T(UiStringKeys.EventSheetAddContactBtn)</h3>
+                        <div class="ces-field-row">
+                            <div class="ces-field">
+                                <label for="ces-contact-name">@T(UiStringKeys.FormFullName)</label>
+                                <input id="ces-contact-name" type="text" maxlength="150" @bind="_newContactName" />
+                            </div>
+                            <div class="ces-field">
+                                <label for="ces-contact-role">@T(UiStringKeys.EventSheetOwnerLabel)</label>
+                                <input id="ces-contact-role" type="text" maxlength="100" @bind="_newContactRole" />
+                            </div>
+                        </div>
+                        <div class="ces-field-row">
+                            <div class="ces-field">
+                                <label for="ces-contact-phone">@T(UiStringKeys.FormPhoneOptional)</label>
+                                <input id="ces-contact-phone" type="tel" maxlength="40" @bind="_newContactPhone" />
+                            </div>
+                            <div class="ces-field">
+                                <label for="ces-contact-vis">@T(UiStringKeys.EventSheetVisibilityLabel)</label>
+                                <select id="ces-contact-vis" @bind="_newContactVisibility">
+                                    <option value="@SheetContactVisibilities.VenueAndCouple">@LocalizeContactVisibility(SheetContactVisibilities.VenueAndCouple)</option>
+                                    <option value="@SheetContactVisibilities.AllParticipants">@LocalizeContactVisibility(SheetContactVisibilities.AllParticipants)</option>
+                                    <option value="@SheetContactVisibilities.Shareable">@LocalizeContactVisibility(SheetContactVisibilities.Shareable)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="couple-contact-add-btn">
+                            @T(UiStringKeys.EventSheetAddContactBtn)
+                        </button>
+                    </form>
+                }
+            </section>
+        </div>
+
+        @if (_sheet.Vendors.Count > 0)
+        {
+            <section class="ces-panel" aria-labelledby="ces-vendors-heading" data-testid="couple-vendors-panel">
+                <h2 id="ces-vendors-heading">@T(UiStringKeys.EventSheetVendorsHeading) (@_sheet.Vendors.Count)</h2>
+                <ul class="ces-vendors-list">
+                    @foreach (var vendor in _sheet.Vendors)
+                    {
+                        <li class="ces-vendor-item" data-testid="couple-vendor-item-@vendor.Id">
+                            <div class="ces-vendor-item__head">
+                                <strong>@vendor.VendorName</strong>
+                                <span class="ces-pill">@vendor.Category</span>
+                                @if (!string.IsNullOrWhiteSpace(vendor.OfferingName))
+                                {
+                                    <span class="ces-hint">@vendor.OfferingName</span>
+                                }
+                            </div>
+                            <p class="ces-meta">
+                                @T(UiStringKeys.EventSheetVendorsArrivalLabel): @(vendor.ArrivalLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsSetupReadyLabel): @(vendor.SetupReadyLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsTeardownStartLabel): @(vendor.TeardownStartLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsDepartureLabel): @(vendor.DepartureLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(vendor.DayOfContactName) || !string.IsNullOrWhiteSpace(vendor.DayOfContactPhone))
+                            {
+                                <p class="ces-hint">@vendor.DayOfContactName @vendor.DayOfContactPhone @vendor.DayOfContactEmail</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(vendor.LoadInNotes))
+                            {
+                                <p class="ces-body-copy">@vendor.LoadInNotes</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</section>

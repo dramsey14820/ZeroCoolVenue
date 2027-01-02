@@ -205,6 +205,8 @@ public static class EventSheetChangeTypes
     public const string ContactUpdated = "ContactUpdated";
     public const string TemplateApplied = "TemplateApplied";
     public const string WarningAcknowledged = "WarningAcknowledged";
+    public const string CoupleEditLinkCreated = "CoupleEditLinkCreated";
+    public const string CoupleEditLinkRevoked = "CoupleEditLinkRevoked";
 }
 
 /// <summary>

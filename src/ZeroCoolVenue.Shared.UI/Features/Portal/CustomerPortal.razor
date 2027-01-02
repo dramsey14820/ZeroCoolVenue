@@ -138,6 +138,18 @@
                                     }
                                 </dl>
 
+                                @if (res.Status is ReservationStatuses.DateHeld
+                                    or ReservationStatuses.Contracted
+                                    or ReservationStatuses.Completed
+                                    or ReservationStatuses.Cancelled)
+                                {
+                                    <a class="btn-luxury btn-luxury--outline"
+                                       href="/portal/bookings/@res.Id/event-sheet"
+                                       data-testid="portal-event-sheet-link-@res.Id">
+                                        @ServiceProvider.LocalizeUi(UiStringKeys.EventSheetOpenBtn)
+                                    </a>
+                                }
+
                                 @if (res.RemainingBalanceCents > 0)
                                 {
                                     <form method="post" @formname="@($"portal-pay-{res.Id:N}")" @onsubmit="@(() => HandlePayBalanceAsync(res.Id))">

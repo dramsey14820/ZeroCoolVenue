@@ -316,7 +316,24 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetWarningsAckReasonLabel] = "Acknowledgment reason",
         [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "Explain why this is acceptable (e.g., extra chairs provided by couple)",
         [UiStringKeys.EventSheetWarningsAckBtn] = "Acknowledge",
-        [UiStringKeys.EventSheetWarningsAckByFormat] = "Acknowledged by {0}: {1}"
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "Acknowledged by {0}: {1}",
+        [UiStringKeys.EventSheetCoupleHeading] = "Your Day-of Event Sheet",
+        [UiStringKeys.EventSheetCouplePortalBadge] = "Customer Portal Access",
+        [UiStringKeys.EventSheetCoupleEditLinkBadge] = "Couple Edit Link (Editable)",
+        [UiStringKeys.EventSheetCoupleEditLinkNotice] = "You are viewing via a private Couple Edit Link. Keep this link private — anyone with it can edit your couple timeline items, layout notes, contacts, and final guest count.",
+        [UiStringKeys.EventSheetCoupleScopeHint] = "You can edit couple-owned timeline items, couple contacts, layout wishes, and final guest count. Venue and vendor items are managed by the venue.",
+        [UiStringKeys.EventSheetCoupleLayoutWishesHeading] = "Layout Wishes & Room Notes",
+        [UiStringKeys.EventSheetCoupleLinksHeading] = "Couple Edit Links (Editable)",
+        [UiStringKeys.EventSheetCoupleLinksDisclaimer] = "Signed Couple Edit Links let the couple edit their sections without signing in (distinct from read-only share links). Links expire 30 days after the event and can be revoked anytime.",
+        [UiStringKeys.EventSheetCoupleLinksCreateBtn] = "Create Couple Edit Link",
+        [UiStringKeys.EventSheetCoupleLinksRevokeBtn] = "Revoke",
+        [UiStringKeys.EventSheetCoupleLinksEmpty] = "No active Couple Edit Links have been generated for this sheet.",
+        [UiStringKeys.EventSheetCoupleLinksLabelField] = "Link Label (Optional)",
+        [UiStringKeys.EventSheetVendorHeading] = "Vendor Day-of Event Sheet",
+        [UiStringKeys.EventSheetVendorOwnEntryHeading] = "Your Arrival, Setup & Teardown Details",
+        [UiStringKeys.EventSheetVendorProfileNote] = "Day-of contact updates here apply to this event only and will not change your main vendor profile.",
+        [UiStringKeys.EventSheetBackToPortal] = "Back to Portal",
+        [UiStringKeys.EventSheetBackToVendorRequests] = "Back to Booking Requests"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -633,7 +650,24 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetWarningsAckReasonLabel] = "Motivo de confirmación",
         [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "Explique por qué es aceptable (ej., sillas extra provistas por la pareja)",
         [UiStringKeys.EventSheetWarningsAckBtn] = "Confirmar",
-        [UiStringKeys.EventSheetWarningsAckByFormat] = "Confirmado por {0}: {1}"
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "Confirmado por {0}: {1}",
+        [UiStringKeys.EventSheetCoupleHeading] = "Tu Hoja del Día del Evento",
+        [UiStringKeys.EventSheetCouplePortalBadge] = "Acceso del Portal del Cliente",
+        [UiStringKeys.EventSheetCoupleEditLinkBadge] = "Enlace de Edición para Pareja (Editable)",
+        [UiStringKeys.EventSheetCoupleEditLinkNotice] = "Estás usando un Enlace de Edición privado para la pareja. Mantén este enlace privado: quien lo tenga puede editar tus elementos del cronograma, notas de distribución, contactos y conteo final de invitados.",
+        [UiStringKeys.EventSheetCoupleScopeHint] = "Puedes editar tus elementos del cronograma, contactos propios, deseos de distribución y conteo final de invitados. Los elementos del salón y proveedores son administrados por el salón.",
+        [UiStringKeys.EventSheetCoupleLayoutWishesHeading] = "Deseos de Distribución y Notas del Salón",
+        [UiStringKeys.EventSheetCoupleLinksHeading] = "Enlaces de Edición para Pareja (Editables)",
+        [UiStringKeys.EventSheetCoupleLinksDisclaimer] = "Los enlaces firmados permiten a la pareja editar sus secciones sin iniciar sesión (distintos de los enlaces de solo lectura). Expiran 30 días después del evento y pueden revocarse en cualquier momento.",
+        [UiStringKeys.EventSheetCoupleLinksCreateBtn] = "Crear Enlace de Edición",
+        [UiStringKeys.EventSheetCoupleLinksRevokeBtn] = "Revocar",
+        [UiStringKeys.EventSheetCoupleLinksEmpty] = "No hay enlaces activos de edición para la pareja.",
+        [UiStringKeys.EventSheetCoupleLinksLabelField] = "Etiqueta del Enlace (Opcional)",
+        [UiStringKeys.EventSheetVendorHeading] = "Hoja del Día del Evento para Proveedores",
+        [UiStringKeys.EventSheetVendorOwnEntryHeading] = "Tus Horarios de Llegada, Montaje y Desmontaje",
+        [UiStringKeys.EventSheetVendorProfileNote] = "Los cambios de contacto del día solo aplican a este evento y no modifican tu perfil principal de proveedor.",
+        [UiStringKeys.EventSheetBackToPortal] = "Volver al Portal",
+        [UiStringKeys.EventSheetBackToVendorRequests] = "Volver a Solicitudes"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -950,7 +984,24 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetWarningsAckReasonLabel] = "পর্যালোচনার কারণ",
         [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "কেন এটি গ্রহণযোগ্য তা লিখুন",
         [UiStringKeys.EventSheetWarningsAckBtn] = "স্বীকার করুন",
-        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} দ্বারা পর্যালোচিত: {1}"
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} দ্বারা পর্যালোচিত: {1}",
+        [UiStringKeys.EventSheetCoupleHeading] = "আপনার ইভেন্ট দিনের শিট",
+        [UiStringKeys.EventSheetCouplePortalBadge] = "গ্রাহক পোর্টাল অ্যাক্সেস",
+        [UiStringKeys.EventSheetCoupleEditLinkBadge] = "দম্পতি সম্পাদনা লিঙ্ক (সম্পাদনাযোগ্য)",
+        [UiStringKeys.EventSheetCoupleEditLinkNotice] = "আপনি একটি ব্যক্তিগত দম্পতি সম্পাদনা লিঙ্ক দিয়ে দেখছেন। এটি গোপন রাখুন — এই লিঙ্ক থাকা যে কেউ আপনার সময়সূচি, লেআউট নোট, যোগাযোগ এবং চূড়ান্ত অতিথি সংখ্যা সম্পাদনা করতে পারবেন।",
+        [UiStringKeys.EventSheetCoupleScopeHint] = "আপনি আপনার নিজের সময়সূচি আইটেম, যোগাযোগ, লেআউট নোট এবং চূড়ান্ত অতিথি সংখ্যা সম্পাদনা করতে পারেন। ভেন্যু ও ভেন্ডর আইটেম ভেন্যু পরিচালনা করে।",
+        [UiStringKeys.EventSheetCoupleLayoutWishesHeading] = "লেআউট পছন্দ ও হল নোট",
+        [UiStringKeys.EventSheetCoupleLinksHeading] = "দম্পতি সম্পাদনা লিঙ্ক (সম্পাদনাযোগ্য)",
+        [UiStringKeys.EventSheetCoupleLinksDisclaimer] = "স্বাক্ষরিত দম্পতি সম্পাদনা লিঙ্ক দম্পতিকে লগইন ছাড়াই তাদের অংশ সম্পাদনা করতে দেয় (শুধু-পড়ার লিঙ্ক থেকে আলাদা)। ইভেন্টের ৩০ দিন পরে মেয়াদ শেষ হয় এবং যেকোনো সময় বাতিল করা যায়।",
+        [UiStringKeys.EventSheetCoupleLinksCreateBtn] = "দম্পতি সম্পাদনা লিঙ্ক তৈরি করুন",
+        [UiStringKeys.EventSheetCoupleLinksRevokeBtn] = "বাতিল করুন",
+        [UiStringKeys.EventSheetCoupleLinksEmpty] = "এই শিটের জন্য কোনো সক্রিয় দম্পতি সম্পাদনা লিঙ্ক নেই।",
+        [UiStringKeys.EventSheetCoupleLinksLabelField] = "লিঙ্ক লেবেল (ঐচ্ছিক)",
+        [UiStringKeys.EventSheetVendorHeading] = "ভেন্ডর ইভেন্ট দিনের শিট",
+        [UiStringKeys.EventSheetVendorOwnEntryHeading] = "আপনার আগমন, সেটআপ ও টিয়ারডাউন তথ্য",
+        [UiStringKeys.EventSheetVendorProfileNote] = "এখানে দিনের যোগাযোগের পরিবর্তন শুধুমাত্র এই ইভেন্টের জন্য প্রযোজ্য এবং আপনার মূল ভেন্ডর প্রোফাইল পরিবর্তন করবে না।",
+        [UiStringKeys.EventSheetBackToPortal] = "পোর্টালে ফিরে যান",
+        [UiStringKeys.EventSheetBackToVendorRequests] = "বুকিং অনুরোধে ফিরে যান"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -1267,7 +1318,24 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetWarningsAckReasonLabel] = "स्वीकृतिको कारण",
         [UiStringKeys.EventSheetWarningsAckReasonPlaceholder] = "यो किन स्वीकार्य छ उल्लेख गर्नुहोस्",
         [UiStringKeys.EventSheetWarningsAckBtn] = "स्वीकार गर्नुहोस्",
-        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} द्वारा स्वीकृत: {1}"
+        [UiStringKeys.EventSheetWarningsAckByFormat] = "{0} द्वारा स्वीकृत: {1}",
+        [UiStringKeys.EventSheetCoupleHeading] = "तपाईंको कार्यक्रम दिनको पाना",
+        [UiStringKeys.EventSheetCouplePortalBadge] = "ग्राहक पोर्टल पहुँच",
+        [UiStringKeys.EventSheetCoupleEditLinkBadge] = "जोडी सम्पादन लिङ्क (सम्पादनयोग्य)",
+        [UiStringKeys.EventSheetCoupleEditLinkNotice] = "तपाईं निजी जोडी सम्पादन लिङ्कमार्फत हेर्दै हुनुहुन्छ। यो लिङ्क गोप्य राख्नुहोस् — यो लिङ्क हुने जो कोहीले तपाईंको समयतालिका, लेआउट नोट, सम्पर्क र अन्तिम पाहुना संख्या सम्पादन गर्न सक्छन्।",
+        [UiStringKeys.EventSheetCoupleScopeHint] = "तपाईं जोडीका समयतालिका वस्तु, सम्पर्क, लेआउट नोट र अन्तिम पाहुना संख्या सम्पादन गर्न सक्नुहुन्छ। भेन्यू र भेन्डर वस्तुहरू भेन्यूले व्यवस्थापन गर्छ।",
+        [UiStringKeys.EventSheetCoupleLayoutWishesHeading] = "लेआउट चाहना र कोठाको नोट",
+        [UiStringKeys.EventSheetCoupleLinksHeading] = "जोडी सम्पादन लिङ्कहरू (सम्पादनयोग्य)",
+        [UiStringKeys.EventSheetCoupleLinksDisclaimer] = "हस्ताक्षरित जोडी सम्पादन लिङ्कले लगइन बिना नै जोडीलाई आफ्ना खण्ड सम्पादन गर्न दिन्छ (पढ्ने मात्र लिङ्कभन्दा फरक)। कार्यक्रमपछि ३० दिनमा म्याद सकिन्छ र जुनसुकै बेला रद्द गर्न सकिन्छ।",
+        [UiStringKeys.EventSheetCoupleLinksCreateBtn] = "जोडी सम्पादन लिङ्क बनाउनुहोस्",
+        [UiStringKeys.EventSheetCoupleLinksRevokeBtn] = "रद्द गर्नुहोस्",
+        [UiStringKeys.EventSheetCoupleLinksEmpty] = "यो पानाका लागि कुनै सक्रिय जोडी सम्पादन लिङ्क छैन।",
+        [UiStringKeys.EventSheetCoupleLinksLabelField] = "लिङ्क लेबल (ऐच्छिक)",
+        [UiStringKeys.EventSheetVendorHeading] = "भेन्डर कार्यक्रम दिनको पाना",
+        [UiStringKeys.EventSheetVendorOwnEntryHeading] = "तपाईंको आगमन, सेटअप र टियरडाउन विवरण",
+        [UiStringKeys.EventSheetVendorProfileNote] = "यहाँ गरिएका कार्यक्रम दिनका सम्पर्क परिवर्तनहरू यही कार्यक्रममा मात्र लागू हुन्छन् र तपाईंको मुख्य भेन्डर प्रोफाइल बदल्दैनन्।",
+        [UiStringKeys.EventSheetBackToPortal] = "पोर्टलमा फर्कनुहोस्",
+        [UiStringKeys.EventSheetBackToVendorRequests] = "बुकिङ अनुरोधमा फर्कनुहोस्"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

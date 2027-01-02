@@ -1,0 +1,270 @@
+@page "/vendor/events/{ReservationId:guid}/event-sheet"
+@using System.Globalization
+@attribute [Authorize(Policy = AppPolicies.RequireVendor)]
+@inject IEventSheetVendorViewService VendorViewService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@T(UiStringKeys.EventSheetVendorHeading)</PageTitle>
+
+<section class="ves-page" aria-labelledby="ves-heading" data-testid="vendor-eventsheet-page">
+    <header class="ves-hero" data-testid="vendor-eventsheet-hero">
+        <div class="ves-hero__intro">
+            <p class="ves-eyebrow">@T(UiStringKeys.EventSheetEyebrow)</p>
+            <h1 id="ves-heading">@T(UiStringKeys.EventSheetVendorHeading)</h1>
+            @if (_sheet is not null)
+            {
+                <p class="ves-meta">
+                    @_sheet.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.CurrentCulture) &middot;
+                    @_sheet.PackageNameSnapshot
+                    @if (_sheet.FinalGuestCount.HasValue)
+                    {
+                        <span> &middot; @T(UiStringKeys.EventSheetFinalGuestsLabel): <strong>@_sheet.FinalGuestCount</strong></span>
+                    }
+                </p>
+                <span class="ves-tz-badge" data-testid="vendor-eventsheet-timezone-badge">
+                    @TFormat(UiStringKeys.EventSheetVenueTimeLabelFormat, _sheet.VenueTimeZoneId)
+                </span>
+            }
+        </div>
+
+        <div class="ves-hero__actions">
+            @if (_sheet is not null)
+            {
+                <span class="ves-state-badge ves-state-badge--@_sheet.State.ToLowerInvariant()" data-testid="vendor-eventsheet-state-badge">
+                    @LocalizeState(_sheet.State)
+                </span>
+            }
+            <a class="btn-luxury btn-luxury--outline" href="/vendor/requests" data-testid="vendor-eventsheet-back-requests">
+                @T(UiStringKeys.EventSheetBackToVendorRequests)
+            </a>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="ves-banner ves-banner--success" data-testid="vendor-eventsheet-status" role="status" aria-live="polite">@_statusMessage</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="ves-banner ves-banner--error" data-testid="vendor-eventsheet-error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_sheet is not null)
+    {
+        @if (!_sheet.CanEditOwnEntries)
+        {
+            <aside class="ves-notice ves-notice--archived" data-testid="vendor-eventsheet-archived-notice" role="note">
+                @T(UiStringKeys.EventSheetArchivedNotice)
+            </aside>
+        }
+
+        <section class="ves-panel" aria-labelledby="ves-own-heading" data-testid="vendor-own-entries-panel">
+            <h2 id="ves-own-heading">@T(UiStringKeys.EventSheetVendorOwnEntryHeading)</h2>
+            <p class="ves-hint">@T(UiStringKeys.EventSheetVendorProfileNote)</p>
+
+            @foreach (var entry in _sheet.OwnVendorEntries)
+            {
+                var draft = GetOrCreateDraft(entry);
+                <article class="ves-entry-card" data-testid="vendor-own-entry-@entry.Id">
+                    <header class="ves-entry-card__head">
+                        <div>
+                            <h3>@entry.VendorName</h3>
+                            <p class="ves-meta">
+                                @entry.Category
+                                @if (!string.IsNullOrWhiteSpace(entry.OfferingName))
+                                {
+                                    <span> &middot; @entry.OfferingName</span>
+                                }
+                            </p>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(entry.LegStatus))
+                        {
+                            <span class="ves-pill">@entry.LegStatus</span>
+                        }
+                    </header>
+
+                    @if (_sheet.CanEditOwnEntries)
+                    {
+                        <form class="ves-form" data-testid="vendor-own-entry-form-@entry.Id" @onsubmit="() => HandleSaveOwnEntryAsync(entry.Id)" @onsubmit:preventDefault>
+                            <div class="ves-field-row">
+                                <div class="ves-field">
+                                    <label for="ves-arr-@entry.Id">@T(UiStringKeys.EventSheetVendorsArrivalLabel)</label>
+                                    <input id="ves-arr-@entry.Id" type="time" @bind="draft.ArrivalLocal" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-ready-@entry.Id">@T(UiStringKeys.EventSheetVendorsSetupReadyLabel)</label>
+                                    <input id="ves-ready-@entry.Id" type="time" @bind="draft.SetupReadyLocal" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-td-@entry.Id">@T(UiStringKeys.EventSheetVendorsTeardownStartLabel)</label>
+                                    <input id="ves-td-@entry.Id" type="time" @bind="draft.TeardownStartLocal" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-dep-@entry.Id">@T(UiStringKeys.EventSheetVendorsDepartureLabel)</label>
+                                    <input id="ves-dep-@entry.Id" type="time" @bind="draft.DepartureLocal" />
+                                </div>
+                            </div>
+
+                            <div class="ves-field-row">
+                                <div class="ves-field">
+                                    <label for="ves-cname-@entry.Id">@T(UiStringKeys.EventSheetVendorsContactNameLabel)</label>
+                                    <input id="ves-cname-@entry.Id" type="text" maxlength="150" @bind="draft.DayOfContactName" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-cphone-@entry.Id">@T(UiStringKeys.EventSheetVendorsContactPhoneLabel)</label>
+                                    <input id="ves-cphone-@entry.Id" type="tel" maxlength="40" @bind="draft.DayOfContactPhone" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-cemail-@entry.Id">@T(UiStringKeys.EventSheetVendorsContactEmailLabel)</label>
+                                    <input id="ves-cemail-@entry.Id" type="email" maxlength="254" @bind="draft.DayOfContactEmail" />
+                                </div>
+                                <div class="ves-field">
+                                    <label for="ves-cvis-@entry.Id">@T(UiStringKeys.EventSheetVisibilityLabel)</label>
+                                    <select id="ves-cvis-@entry.Id" @bind="draft.ContactVisibility">
+                                        <option value="@SheetContactVisibilities.AllParticipants">@LocalizeContactVisibility(SheetContactVisibilities.AllParticipants)</option>
+                                        <option value="@SheetContactVisibilities.Shareable">@LocalizeContactVisibility(SheetContactVisibilities.Shareable)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="ves-field">
+                                <label for="ves-notes-@entry.Id">@T(UiStringKeys.EventSheetVendorsLoadInNotesLabel)</label>
+                                <textarea id="ves-notes-@entry.Id" rows="2" maxlength="2000" @bind="draft.LoadInNotes"></textarea>
+                            </div>
+
+                            <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="vendor-own-entry-save-btn-@entry.Id">
+                                @T(UiStringKeys.EventSheetSaveBtn)
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="ves-meta">
+                            @T(UiStringKeys.EventSheetVendorsArrivalLabel): @(entry.ArrivalLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                            &middot; @T(UiStringKeys.EventSheetVendorsSetupReadyLabel): @(entry.SetupReadyLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                            &middot; @T(UiStringKeys.EventSheetVendorsTeardownStartLabel): @(entry.TeardownStartLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                            &middot; @T(UiStringKeys.EventSheetVendorsDepartureLabel): @(entry.DepartureLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(entry.LoadInNotes))
+                        {
+                            <p class="ves-body-copy">@entry.LoadInNotes</p>
+                        }
+                    }
+                </article>
+            }
+        </section>
+
+        <section class="ves-panel" aria-labelledby="ves-timeline-heading">
+            <h2 id="ves-timeline-heading">@T(UiStringKeys.EventSheetTimelineHeading) (@_sheet.TimelineItems.Count)</h2>
+            <p class="ves-meta">
+                @T(UiStringKeys.EventSheetRentalWindowHeading):
+                @_sheet.RentalStartLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash;
+                @_sheet.RentalEndLocal.ToString("HH:mm", CultureInfo.InvariantCulture)
+                (@_sheet.VenueTimeZoneId)
+            </p>
+            @if (!string.IsNullOrWhiteSpace(_sheet.AllDayNotes))
+            {
+                <p class="ves-body-copy">@_sheet.AllDayNotes</p>
+            }
+
+            @if (_sheet.TimelineItems.Count == 0)
+            {
+                <p class="ves-empty">@T(UiStringKeys.EventSheetTimelineEmpty)</p>
+            }
+            else
+            {
+                <ol class="ves-timeline" data-testid="vendor-timeline-list">
+                    @foreach (var item in _sheet.TimelineItems)
+                    {
+                        <li class="ves-timeline-item @(item.IsOwnLinkedItem ? "ves-timeline-item--own" : string.Empty)" data-testid="vendor-timeline-item-@item.Id">
+                            <div class="ves-timeline-item__time">
+                                @if (item.DayOffset != 0)
+                                {
+                                    <span class="ves-pill">@(item.DayOffset > 0 ? $"+{item.DayOffset}d" : $"{item.DayOffset}d")</span>
+                                }
+                                <strong>@item.StartTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash; @item.EndTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</strong>
+                            </div>
+                            <div class="ves-timeline-item__body">
+                                <div class="ves-timeline-item__title-row">
+                                    <strong>@ResolveItemTitle(item)</strong>
+                                    <span class="ves-pill">@LocalizeCategory(item.Category)</span>
+                                    <span class="ves-pill">@LocalizeOwner(item.OwnerType)</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <p class="ves-meta">@item.Location</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <p class="ves-body-copy">@item.Notes</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <div class="ves-grid">
+            <section class="ves-panel" aria-labelledby="ves-layout-heading">
+                <h2 id="ves-layout-heading">@T(UiStringKeys.EventSheetLayoutHeading)</h2>
+                <p class="ves-meta">
+                    <strong>@T(UiStringKeys.EventSheetTablesCountLabel):</strong> @(_sheet.TablesCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    @if (!string.IsNullOrWhiteSpace(_sheet.TablesType))
+                    {
+                        <span> (@_sheet.TablesType)</span>
+                    }
+                    &middot; <strong>@T(UiStringKeys.EventSheetChairsCountLabel):</strong> @(_sheet.ChairsCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+                @if (!string.IsNullOrWhiteSpace(_sheet.LayoutNotes))
+                {
+                    <p class="ves-body-copy">@_sheet.LayoutNotes</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(_sheet.HeadTableStageNotes))
+                {
+                    <p class="ves-body-copy">@_sheet.HeadTableStageNotes</p>
+                }
+                @if (_sheet.PrimaryDiagram is not null || _sheet.AdditionalDiagrams.Count > 0)
+                {
+                    <div class="ves-diagrams" data-testid="vendor-diagrams-grid">
+                        <h3>@T(UiStringKeys.EventSheetDiagramsHeading)</h3>
+                        @if (_sheet.PrimaryDiagram is not null)
+                        {
+                            <figure class="ves-diagram-card">
+                                <img src="@_sheet.PrimaryDiagram.PublicUrl" alt="@(_sheet.PrimaryDiagram.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(_sheet.PrimaryDiagram.Caption))
+                                {
+                                    <figcaption>@_sheet.PrimaryDiagram.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                        @foreach (var extra in _sheet.AdditionalDiagrams)
+                        {
+                            <figure class="ves-diagram-card">
+                                <img src="@extra.PublicUrl" alt="@(extra.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(extra.Caption))
+                                {
+                                    <figcaption>@extra.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="ves-panel" aria-labelledby="ves-contacts-heading">
+                <h2 id="ves-contacts-heading">@T(UiStringKeys.EventSheetContactsHeading) (@_sheet.Contacts.Count)</h2>
+                <ul class="ves-contacts" data-testid="vendor-contacts-list">
+                    @foreach (var contact in _sheet.Contacts)
+                    {
+                        <li class="ves-contact-item" data-testid="vendor-contact-item-@contact.Id">
+                            <strong>@contact.Name</strong> <span class="ves-hint">(@contact.RoleLabel)</span>
+                            <p class="ves-meta">@contact.Phone @(!string.IsNullOrWhiteSpace(contact.Email) ? $"· {contact.Email}" : string.Empty)</p>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+    }
+</section>

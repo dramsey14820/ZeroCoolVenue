@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = AppPolicies.RequireVendor)]
 @inject IVendorCatalogService VendorCatalogService
 @inject IVendorBookingRequestService BookingRequestService
+@inject IServiceProvider ServiceProvider
 
 <PageTitle>Vendor Portal | Booking Requests</PageTitle>
 
@@ -100,6 +101,16 @@
                                 {
                                     <span>@leg.CustomerPhone</span>
                                 }
+                            </div>
+                        }
+                        @if (leg.LegStatus is VendorLegStatuses.Confirmed or VendorLegStatuses.PendingVendorConfirmation)
+                        {
+                            <div class="vreq-actions">
+                                <a class="btn-luxury btn-luxury--outline"
+                                   href="/vendor/events/@leg.ReservationId/event-sheet"
+                                   data-testid="vendor-event-sheet-link-@leg.ReservationId">
+                                    @ServiceProvider.LocalizeUi(UiStringKeys.EventSheetOpenBtn)
+                                </a>
                             </div>
                         }
                     </article>

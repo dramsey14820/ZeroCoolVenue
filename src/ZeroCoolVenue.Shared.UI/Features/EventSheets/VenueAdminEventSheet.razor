@@ -784,5 +784,65 @@
                 }
             </section>
         </div>
+
+        @if (HasCoupleService)
+        {
+            <section class="es-panel" aria-labelledby="es-couple-links-heading" data-testid="eventsheet-couple-links-panel">
+                <h2 id="es-couple-links-heading">@T(UiStringKeys.EventSheetCoupleLinksHeading)</h2>
+                <p class="es-hint">@T(UiStringKeys.EventSheetCoupleLinksDisclaimer)</p>
+
+                @if (_lastCreatedCoupleLink is not null)
+                {
+                    <aside class="es-banner es-banner--success" data-testid="eventsheet-couple-link-created" role="status">
+                        <code>@_lastCreatedCoupleLink.RelativeUrl</code>
+                    </aside>
+                }
+
+                @if (_coupleLinks.Count == 0)
+                {
+                    <p class="es-empty">@T(UiStringKeys.EventSheetCoupleLinksEmpty)</p>
+                }
+                else
+                {
+                    <ul class="es-contacts" data-testid="eventsheet-couple-links-list">
+                        @foreach (var link in _coupleLinks)
+                        {
+                            <li class="es-contact-item" data-testid="eventsheet-couple-link-@link.Id">
+                                <div>
+                                    <strong>@(string.IsNullOrWhiteSpace(link.Label) ? T(UiStringKeys.EventSheetCoupleEditLinkBadge) : link.Label)</strong>
+                                    <p class="es-meta">
+                                        @(link.IsActive ? "Active" : (link.RevokedAtUtc.HasValue ? "Revoked" : "Expired"))
+                                        &middot; Expires @link.ExpiresAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                    </p>
+                                </div>
+                                @if (_sheet.CanEdit && link.IsActive)
+                                {
+                                    <button type="button"
+                                            class="es-btn-sm es-btn-sm--danger"
+                                            disabled="@_busy"
+                                            data-testid="eventsheet-couple-link-revoke-@link.Id"
+                                            @onclick="() => HandleRevokeCoupleEditLinkAsync(link.Id)">
+                                        @T(UiStringKeys.EventSheetCoupleLinksRevokeBtn)
+                                    </button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form es-form--sub" data-testid="eventsheet-couple-link-form" @onsubmit="HandleCreateCoupleEditLinkAsync" @onsubmit:preventDefault>
+                        <div class="es-field">
+                            <label for="es-couple-link-label">@T(UiStringKeys.EventSheetCoupleLinksLabelField)</label>
+                            <input id="es-couple-link-label" type="text" maxlength="120" @bind="_newCoupleLinkLabel" />
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-couple-link-create-btn">
+                            @T(UiStringKeys.EventSheetCoupleLinksCreateBtn)
+                        </button>
+                    </form>
+                }
+            </section>
+        }
     }
 </section>

@@ -319,6 +319,25 @@ public static class UiStringKeys
     public const string EventSheetWarningsAckReasonPlaceholder = "eventsheet.warnings_ack_reason_placeholder";
     public const string EventSheetWarningsAckBtn = "eventsheet.warnings_ack_btn";
     public const string EventSheetWarningsAckByFormat = "eventsheet.warnings_ack_by_format";
+
+    // Couple & Vendor Shared Views (Slice 134)
+    public const string EventSheetCoupleHeading = "eventsheet.couple_heading";
+    public const string EventSheetCouplePortalBadge = "eventsheet.couple_portal_badge";
+    public const string EventSheetCoupleEditLinkBadge = "eventsheet.couple_edit_link_badge";
+    public const string EventSheetCoupleEditLinkNotice = "eventsheet.couple_edit_link_notice";
+    public const string EventSheetCoupleScopeHint = "eventsheet.couple_scope_hint";
+    public const string EventSheetCoupleLayoutWishesHeading = "eventsheet.couple_layout_wishes_heading";
+    public const string EventSheetCoupleLinksHeading = "eventsheet.couple_links_heading";
+    public const string EventSheetCoupleLinksDisclaimer = "eventsheet.couple_links_disclaimer";
+    public const string EventSheetCoupleLinksCreateBtn = "eventsheet.couple_links_create_btn";
+    public const string EventSheetCoupleLinksRevokeBtn = "eventsheet.couple_links_revoke_btn";
+    public const string EventSheetCoupleLinksEmpty = "eventsheet.couple_links_empty";
+    public const string EventSheetCoupleLinksLabelField = "eventsheet.couple_links_label_field";
+    public const string EventSheetVendorHeading = "eventsheet.vendor_heading";
+    public const string EventSheetVendorOwnEntryHeading = "eventsheet.vendor_own_entry_heading";
+    public const string EventSheetVendorProfileNote = "eventsheet.vendor_profile_note";
+    public const string EventSheetBackToPortal = "eventsheet.back_to_portal";
+    public const string EventSheetBackToVendorRequests = "eventsheet.back_to_vendor_requests";
 }
 
 public sealed record UiStringEntryDto(

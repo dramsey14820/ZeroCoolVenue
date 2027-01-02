@@ -1,0 +1,9 @@
+@page "/portal/bookings/{ReservationId:guid}/event-sheet"
+@attribute [Authorize(Policy = AppPolicies.RequireVenueCustomer)]
+
+<CoupleEventSheetView ReservationId="ReservationId" />
+
+@code {
+    [Parameter]
+    public Guid ReservationId { get; set; }
+}

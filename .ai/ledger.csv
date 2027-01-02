@@ -881,3 +881,23 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-30T22:46:49,slice-133,Review2,gemma4:e4b,15202,2,77.3,trimmed:lessons;slice:UI
 2026-12-30T22:48:08,slice-133,Review,qwen3:8b,9788,2,51.1,slice:UI
 2026-12-30T22:49:29,slice-133,Review2,gemma4:e4b,10367,2,74.4,slice:UI
+2026-12-31T22:18:39,slice-134,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-31T22:19:21,slice-134,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-31T22:20:03,slice-134,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-31T22:20:45,slice-134,Tests,qwen2.5-coder:3b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2026-12-31T22:23:12,slice-134,Tests,qwen2.5-coder:7b,4741,3072,107.3,slice:UI
+2026-12-31T22:45:32,slice-134,Review,qwen3:8b,13008,417,64.9,trimmed:lessons;slice:UI
+2026-12-31T22:45:39,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-31T22:46:37,slice-134,Review2,qwen3.5:4b,14061,1024,57.8,trimmed:lessons;fallback-of:gemma4:e4b;slice:UI
+2026-12-31T22:48:00,slice-134,Review,qwen3:8b,12833,2,53.6,trimmed:lessons;slice:UI
+2026-12-31T22:48:06,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-31T22:49:02,slice-134,Review2,qwen3.5:4b,13719,1024,56,trimmed:lessons;fallback-of:gemma4:e4b;slice:UI
+2026-12-31T22:50:20,slice-134,Review,qwen3:8b,13503,2,54,slice:UI
+2026-12-31T22:50:26,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-31T22:51:21,slice-134,Review2,qwen3.5:4b,14486,974,55.4,fallback-of:gemma4:e4b;slice:UI
+2026-12-31T22:53:00,slice-134,Review,qwen3:8b,13285,2,54.2,slice:UI
+2026-12-31T22:53:07,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-31T22:53:52,slice-134,Review2,qwen3.5:4b,14139,288,45.3,fallback-of:gemma4:e4b;slice:UI
+2026-12-31T22:55:27,slice-134,Review,qwen3:8b,12551,2,53.7,slice:UI
+2026-12-31T22:55:33,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
+2026-12-31T22:56:24,slice-134,Review2,qwen3.5:4b,13264,681,50.9,fallback-of:gemma4:e4b;slice:UI
