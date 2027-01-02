@@ -844,5 +844,76 @@
                 }
             </section>
         }
+
+        @if (HasShareService)
+        {
+            <section class="es-panel" aria-labelledby="es-readonly-links-heading" data-testid="eventsheet-readonly-links-panel">
+                <h2 id="es-readonly-links-heading">@T(UiStringKeys.EventSheetReadOnlyLinksHeading)</h2>
+                <p class="es-hint">@T(UiStringKeys.EventSheetReadOnlyLinksDisclaimer)</p>
+
+                @if (_lastCreatedReadOnlyLink is not null)
+                {
+                    <aside class="es-banner es-banner--success" data-testid="eventsheet-readonly-link-created" role="status">
+                        <span>@T(UiStringKeys.EventSheetReadOnlyLinksCreatedHint)</span>
+                        <code>@_lastCreatedReadOnlyLink.RelativeUrl</code>
+                    </aside>
+                }
+
+                @if (_readOnlyLinks.Count == 0)
+                {
+                    <p class="es-empty">@T(UiStringKeys.EventSheetReadOnlyLinksEmpty)</p>
+                }
+                else
+                {
+                    <ul class="es-contacts" data-testid="eventsheet-readonly-links-list">
+                        @foreach (var link in _readOnlyLinks)
+                        {
+                            <li class="es-contact-item" data-testid="eventsheet-readonly-link-@link.Id">
+                                <div>
+                                    <strong>@(string.IsNullOrWhiteSpace(link.Label) ? T(UiStringKeys.EventSheetReadOnlyBadge) : link.Label)</strong>
+                                    <span class="es-pill">@link.CreatedByRole</span>
+                                    <p class="es-meta">
+                                        @(link.IsActive ? "Active" : (link.RevokedAtUtc.HasValue ? "Revoked" : "Expired"))
+                                        &middot; @TFormat(UiStringKeys.EventSheetReadOnlyExpiresFormat, link.ExpiresAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                                    </p>
+                                </div>
+                                @if (_sheet.CanEdit && link.IsActive)
+                                {
+                                    <div class="es-item-actions">
+                                        <button type="button"
+                                                class="es-btn-sm"
+                                                disabled="@_busy"
+                                                data-testid="eventsheet-readonly-link-regenerate-@link.Id"
+                                                @onclick="() => HandleRegenerateReadOnlyLinkAsync(link.Id)">
+                                            @T(UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn)
+                                        </button>
+                                        <button type="button"
+                                                class="es-btn-sm es-btn-sm--danger"
+                                                disabled="@_busy"
+                                                data-testid="eventsheet-readonly-link-revoke-@link.Id"
+                                                @onclick="() => HandleRevokeReadOnlyLinkAsync(link.Id)">
+                                            @T(UiStringKeys.EventSheetCoupleLinksRevokeBtn)
+                                        </button>
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (_sheet.CanEdit)
+                {
+                    <form class="es-form es-form--sub" data-testid="eventsheet-readonly-link-form" @onsubmit="HandleCreateReadOnlyLinkAsync" @onsubmit:preventDefault>
+                        <div class="es-field">
+                            <label for="es-readonly-link-label">@T(UiStringKeys.EventSheetCoupleLinksLabelField)</label>
+                            <input id="es-readonly-link-label" type="text" maxlength="120" @bind="_newReadOnlyLinkLabel" />
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="eventsheet-readonly-link-create-btn">
+                            @T(UiStringKeys.EventSheetReadOnlyLinksCreateBtn)
+                        </button>
+                    </form>
+                }
+            </section>
+        }
     }
 </section>

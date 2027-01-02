@@ -1,0 +1,232 @@
+@page "/event-sheet/share/{Token}"
+@using System.Globalization
+@inject IEventSheetShareService ShareService
+@inject IServiceProvider ServiceProvider
+
+<PageTitle>@T(UiStringKeys.EventSheetReadOnlyHeading)</PageTitle>
+
+<section class="ses-page" aria-labelledby="ses-heading" data-testid="shared-eventsheet-page">
+    <header class="ses-hero" data-testid="shared-eventsheet-hero">
+        <div class="ses-hero__intro">
+            <p class="ses-eyebrow">@T(UiStringKeys.EventSheetEyebrow)</p>
+            <h1 id="ses-heading">@T(UiStringKeys.EventSheetReadOnlyHeading)</h1>
+            @if (_sheet is not null)
+            {
+                <p class="ses-meta">
+                    <strong>@_sheet.CustomerName</strong> &middot;
+                    @_sheet.EventDate.ToString("dddd, MMM d, yyyy", CultureInfo.CurrentCulture) &middot;
+                    @_sheet.PackageNameSnapshot
+                </p>
+                <div class="ses-badge-row">
+                    <span class="ses-readonly-badge" data-testid="shared-eventsheet-readonly-badge">
+                        @T(UiStringKeys.EventSheetReadOnlyBadge)
+                    </span>
+                    <span class="ses-tz-badge" data-testid="shared-eventsheet-timezone-badge">
+                        @TFormat(UiStringKeys.EventSheetVenueTimeLabelFormat, _sheet.VenueTimeZoneId)
+                    </span>
+                    <span class="ses-expiry-badge" data-testid="shared-eventsheet-expiry-badge">
+                        @TFormat(UiStringKeys.EventSheetReadOnlyExpiresFormat, _sheet.LinkExpiresAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                    </span>
+                </div>
+            }
+        </div>
+
+        @if (_sheet is not null)
+        {
+            <div class="ses-hero__actions">
+                <span class="ses-state-badge ses-state-badge--@_sheet.State.ToLowerInvariant()" data-testid="shared-eventsheet-state-badge">
+                    @LocalizeState(_sheet.State)
+                </span>
+            </div>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <p class="ses-banner ses-banner--error" data-testid="shared-eventsheet-error" role="alert">@_errorMessage</p>
+    }
+
+    @if (_sheet is not null)
+    {
+        <aside class="ses-notice" data-testid="shared-eventsheet-readonly-notice" role="note">
+            @T(UiStringKeys.EventSheetShareLinkNotice)
+        </aside>
+
+        @if (string.Equals(_sheet.State, EventSheetStates.Archived, StringComparison.Ordinal))
+        {
+            <aside class="ses-banner ses-banner--error" data-testid="shared-eventsheet-archived-notice" role="note">
+                @T(UiStringKeys.EventSheetArchivedNotice)
+            </aside>
+        }
+
+        <div class="ses-grid">
+            <section class="ses-panel" aria-labelledby="ses-window-heading">
+                <h2 id="ses-window-heading">@T(UiStringKeys.EventSheetRentalWindowHeading)</h2>
+                <p class="ses-meta">
+                    @_sheet.RentalStartLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash;
+                    @_sheet.RentalEndLocal.ToString("HH:mm", CultureInfo.InvariantCulture)
+                    (@_sheet.VenueTimeZoneId)
+                </p>
+                @if (!string.IsNullOrWhiteSpace(_sheet.AllDayNotes))
+                {
+                    <p class="ses-body-copy">@_sheet.AllDayNotes</p>
+                }
+            </section>
+
+            <section class="ses-panel" aria-labelledby="ses-guests-heading">
+                <h2 id="ses-guests-heading">@T(UiStringKeys.EventSheetGuestCountHeading)</h2>
+                <p class="ses-meta" data-testid="shared-eventsheet-final-guests">
+                    <strong>@T(UiStringKeys.EventSheetFinalGuestsLabel):</strong>
+                    @(_sheet.FinalGuestCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+            </section>
+        </div>
+
+        <section class="ses-panel" aria-labelledby="ses-timeline-heading">
+            <h2 id="ses-timeline-heading">@T(UiStringKeys.EventSheetTimelineHeading) (@_sheet.TimelineItems.Count)</h2>
+            @if (_sheet.TimelineItems.Count == 0)
+            {
+                <p class="ses-empty">@T(UiStringKeys.EventSheetTimelineEmpty)</p>
+            }
+            else
+            {
+                <ol class="ses-timeline" data-testid="shared-timeline-list">
+                    @foreach (var item in _sheet.TimelineItems)
+                    {
+                        <li class="ses-timeline-item" data-testid="shared-timeline-item-@item.Id">
+                            <div class="ses-timeline-item__time">
+                                @if (item.DayOffset != 0)
+                                {
+                                    <span class="ses-pill">@(item.DayOffset > 0 ? $"+{item.DayOffset}d" : $"{item.DayOffset}d")</span>
+                                }
+                                <strong>@item.StartTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture) &ndash; @item.EndTimeLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</strong>
+                            </div>
+                            <div class="ses-timeline-item__body">
+                                <div class="ses-timeline-item__title-row">
+                                    <strong>@ResolveItemTitle(item)</strong>
+                                    <span class="ses-pill">@LocalizeCategory(item.Category)</span>
+                                    <span class="ses-pill">@LocalizeOwner(item.OwnerType)</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <p class="ses-meta">@item.Location</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <p class="ses-body-copy">@item.Notes</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <div class="ses-grid">
+            <section class="ses-panel" aria-labelledby="ses-layout-heading">
+                <h2 id="ses-layout-heading">@T(UiStringKeys.EventSheetLayoutHeading)</h2>
+                <p class="ses-meta">
+                    <strong>@T(UiStringKeys.EventSheetTablesCountLabel):</strong> @(_sheet.TablesCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                    @if (!string.IsNullOrWhiteSpace(_sheet.TablesType))
+                    {
+                        <span> (@_sheet.TablesType)</span>
+                    }
+                    &middot; <strong>@T(UiStringKeys.EventSheetChairsCountLabel):</strong> @(_sheet.ChairsCount?.ToString(CultureInfo.CurrentCulture) ?? "—")
+                </p>
+                @if (!string.IsNullOrWhiteSpace(_sheet.LayoutNotes))
+                {
+                    <p class="ses-body-copy">@_sheet.LayoutNotes</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(_sheet.HeadTableStageNotes))
+                {
+                    <p class="ses-body-copy">@_sheet.HeadTableStageNotes</p>
+                }
+
+                @if (_sheet.PrimaryDiagram is not null || _sheet.AdditionalDiagrams.Count > 0)
+                {
+                    <div class="ses-diagrams" data-testid="shared-diagrams-grid">
+                        <h3>@T(UiStringKeys.EventSheetDiagramsHeading)</h3>
+                        @if (_sheet.PrimaryDiagram is not null)
+                        {
+                            <figure class="ses-diagram-card">
+                                <img src="@_sheet.PrimaryDiagram.PublicUrl" alt="@(_sheet.PrimaryDiagram.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(_sheet.PrimaryDiagram.Caption))
+                                {
+                                    <figcaption>@_sheet.PrimaryDiagram.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                        @foreach (var extra in _sheet.AdditionalDiagrams)
+                        {
+                            <figure class="ses-diagram-card">
+                                <img src="@extra.PublicUrl" alt="@(extra.Caption ?? T(UiStringKeys.EventSheetDiagramsHeading))" />
+                                @if (!string.IsNullOrWhiteSpace(extra.Caption))
+                                {
+                                    <figcaption>@extra.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="ses-panel" aria-labelledby="ses-contacts-heading">
+                <h2 id="ses-contacts-heading">@T(UiStringKeys.EventSheetContactsHeading) (@_sheet.Contacts.Count)</h2>
+                @if (_sheet.Contacts.Count == 0)
+                {
+                    <p class="ses-empty" data-testid="shared-contacts-empty">@T(UiStringKeys.EventSheetReadOnlyContactsEmpty)</p>
+                }
+                else
+                {
+                    <ul class="ses-contacts" data-testid="shared-contacts-list">
+                        @foreach (var contact in _sheet.Contacts)
+                        {
+                            <li class="ses-contact-item" data-testid="shared-contact-item-@contact.Id">
+                                <strong>@contact.Name</strong> <span class="ses-hint">(@contact.RoleLabel)</span>
+                                <p class="ses-meta">@contact.Phone @(!string.IsNullOrWhiteSpace(contact.Email) ? $"· {contact.Email}" : string.Empty)</p>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        @if (_sheet.Vendors.Count > 0)
+        {
+            <section class="ses-panel" aria-labelledby="ses-vendors-heading" data-testid="shared-vendors-panel">
+                <h2 id="ses-vendors-heading">@T(UiStringKeys.EventSheetVendorsHeading) (@_sheet.Vendors.Count)</h2>
+                <ul class="ses-vendors-list">
+                    @foreach (var vendor in _sheet.Vendors)
+                    {
+                        <li class="ses-vendor-item" data-testid="shared-vendor-item-@vendor.Id">
+                            <div class="ses-vendor-item__head">
+                                <strong>@vendor.VendorName</strong>
+                                <span class="ses-pill">@vendor.Category</span>
+                                @if (!string.IsNullOrWhiteSpace(vendor.OfferingName))
+                                {
+                                    <span class="ses-hint">@vendor.OfferingName</span>
+                                }
+                            </div>
+                            <p class="ses-meta">
+                                @T(UiStringKeys.EventSheetVendorsArrivalLabel): @(vendor.ArrivalLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsSetupReadyLabel): @(vendor.SetupReadyLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsTeardownStartLabel): @(vendor.TeardownStartLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                                &middot; @T(UiStringKeys.EventSheetVendorsDepartureLabel): @(vendor.DepartureLocal?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—")
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(vendor.DayOfContactName)
+                                 || !string.IsNullOrWhiteSpace(vendor.DayOfContactPhone)
+                                 || !string.IsNullOrWhiteSpace(vendor.DayOfContactEmail))
+                            {
+                                <p class="ses-hint" data-testid="shared-vendor-contact-@vendor.Id">@vendor.DayOfContactName @vendor.DayOfContactPhone @vendor.DayOfContactEmail</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(vendor.LoadInNotes))
+                            {
+                                <p class="ses-body-copy">@vendor.LoadInNotes</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</section>

@@ -436,6 +436,7 @@ public class Program
         builder.Services.AddScoped<IEventSheetConflictService, EventSheetConflictService>();
         builder.Services.AddScoped<IEventSheetCoupleService, EventSheetCoupleService>();
         builder.Services.AddScoped<IEventSheetVendorViewService, EventSheetVendorViewService>();
+        builder.Services.AddScoped<IEventSheetShareService, EventSheetShareService>();
         builder.Services.AddSingleton<IEventSheetTemplateSeedProvider, DefaultEventSheetTemplateSeedProvider>();
         builder.Services.AddScoped<IEventSheetTemplateService, EventSheetTemplateService>();
         builder.Services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
@@ -521,6 +522,7 @@ public class Program
         app.MapEventSheetConflictEndpoints();
         app.MapEventSheetCoupleEndpoints();
         app.MapEventSheetVendorViewEndpoints();
+        app.MapEventSheetShareEndpoints();
         app.MapEventSheetTemplateEndpoints();
         app.MapPaymentEndpoints();
         app.MapPackageModelerEndpoints();

@@ -396,5 +396,78 @@
                 </ul>
             </section>
         }
+
+        @if (HasShareService)
+        {
+            <section class="ces-panel" aria-labelledby="ces-readonly-links-heading" data-testid="couple-readonly-links-panel">
+                <h2 id="ces-readonly-links-heading">@T(UiStringKeys.EventSheetReadOnlyLinksHeading)</h2>
+                <p class="ces-hint">@T(UiStringKeys.EventSheetReadOnlyLinksDisclaimer)</p>
+
+                @if (_lastCreatedReadOnlyLink is not null)
+                {
+                    <aside class="ces-banner ces-banner--success" data-testid="couple-readonly-link-created" role="status">
+                        <span>@T(UiStringKeys.EventSheetReadOnlyLinksCreatedHint)</span>
+                        <code>@_lastCreatedReadOnlyLink.RelativeUrl</code>
+                    </aside>
+                }
+
+                @if (_readOnlyLinks.Count == 0)
+                {
+                    <p class="ces-empty">@T(UiStringKeys.EventSheetReadOnlyLinksEmpty)</p>
+                }
+                else
+                {
+                    <ul class="ces-contacts" data-testid="couple-readonly-links-list">
+                        @foreach (var link in _readOnlyLinks)
+                        {
+                            <li class="ces-contact-item" data-testid="couple-readonly-link-@link.Id">
+                                <div>
+                                    <strong>@(string.IsNullOrWhiteSpace(link.Label) ? T(UiStringKeys.EventSheetReadOnlyBadge) : link.Label)</strong>
+                                    <p class="ces-meta">
+                                        @(link.IsActive ? "Active" : (link.RevokedAtUtc.HasValue ? "Revoked" : "Expired"))
+                                        &middot; @TFormat(UiStringKeys.EventSheetReadOnlyExpiresFormat, link.ExpiresAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                                    </p>
+                                </div>
+                                @if (link.IsActive)
+                                {
+                                    <div class="ces-timeline-item__actions">
+                                        @if (!IsSheetArchived)
+                                        {
+                                            <button type="button"
+                                                    class="ces-btn-sm"
+                                                    disabled="@_busy"
+                                                    data-testid="couple-readonly-link-regenerate-@link.Id"
+                                                    @onclick="() => HandleRegenerateReadOnlyLinkAsync(link.Id)">
+                                                @T(UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn)
+                                            </button>
+                                        }
+                                        <button type="button"
+                                                class="ces-btn-sm ces-btn-sm--danger"
+                                                disabled="@_busy"
+                                                data-testid="couple-readonly-link-revoke-@link.Id"
+                                                @onclick="() => HandleRevokeReadOnlyLinkAsync(link.Id)">
+                                            @T(UiStringKeys.EventSheetCoupleLinksRevokeBtn)
+                                        </button>
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (!IsSheetArchived)
+                {
+                    <form class="ces-form ces-form--sub" data-testid="couple-readonly-link-form" @onsubmit="HandleCreateReadOnlyLinkAsync" @onsubmit:preventDefault>
+                        <div class="ces-field">
+                            <label for="ces-readonly-link-label">@T(UiStringKeys.EventSheetCoupleLinksLabelField)</label>
+                            <input id="ces-readonly-link-label" type="text" maxlength="120" @bind="_newReadOnlyLinkLabel" />
+                        </div>
+                        <button type="submit" class="btn-luxury" disabled="@_busy" data-testid="couple-readonly-link-create-btn">
+                            @T(UiStringKeys.EventSheetReadOnlyLinksCreateBtn)
+                        </button>
+                    </form>
+                }
+            </section>
+        }
     }
 </section>

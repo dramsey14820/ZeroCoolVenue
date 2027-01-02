@@ -338,6 +338,19 @@ public static class UiStringKeys
     public const string EventSheetVendorProfileNote = "eventsheet.vendor_profile_note";
     public const string EventSheetBackToPortal = "eventsheet.back_to_portal";
     public const string EventSheetBackToVendorRequests = "eventsheet.back_to_vendor_requests";
+
+    // Read-Only Share Link (Slice 135)
+    public const string EventSheetReadOnlyHeading = "eventsheet.readonly_heading";
+    public const string EventSheetReadOnlyBadge = "eventsheet.readonly_badge";
+    public const string EventSheetShareLinkNotice = "eventsheet.sharelink_notice";
+    public const string EventSheetReadOnlyLinksHeading = "eventsheet.readonly_links_heading";
+    public const string EventSheetReadOnlyLinksDisclaimer = "eventsheet.readonly_links_disclaimer";
+    public const string EventSheetReadOnlyLinksCreateBtn = "eventsheet.readonly_links_create_btn";
+    public const string EventSheetReadOnlyLinksRegenerateBtn = "eventsheet.readonly_links_regenerate_btn";
+    public const string EventSheetReadOnlyLinksEmpty = "eventsheet.readonly_links_empty";
+    public const string EventSheetReadOnlyLinksCreatedHint = "eventsheet.readonly_links_created_hint";
+    public const string EventSheetReadOnlyContactsEmpty = "eventsheet.readonly_contacts_empty";
+    public const string EventSheetReadOnlyExpiresFormat = "eventsheet.readonly_expires_format";
 }
 
 public sealed record UiStringEntryDto(

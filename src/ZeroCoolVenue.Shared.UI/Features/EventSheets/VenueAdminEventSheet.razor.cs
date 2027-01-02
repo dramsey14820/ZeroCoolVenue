@@ -81,6 +81,10 @@ public partial class VenueAdminEventSheet
     private string? _newCoupleLinkLabel;
     private CreatedCoupleEditLinkDto? _lastCreatedCoupleLink;
 
+    private readonly List<ReadOnlyShareLinkSummaryDto> _readOnlyLinks = [];
+    private string? _newReadOnlyLinkLabel;
+    private CreatedReadOnlyShareLinkDto? _lastCreatedReadOnlyLink;
+
     private bool HasVendorService =>
         ServiceProvider.GetService(typeof(IEventSheetVendorService)) is IEventSheetVendorService;
 
@@ -89,6 +93,9 @@ public partial class VenueAdminEventSheet
 
     private bool HasCoupleService =>
         ServiceProvider.GetService(typeof(IEventSheetCoupleService)) is IEventSheetCoupleService;
+
+    private bool HasShareService =>
+        ServiceProvider.GetService(typeof(IEventSheetShareService)) is IEventSheetShareService;
 
     private IReadOnlyList<EventSheetConflictWarningDto> ActiveWarnings =>
         _sheet?.Warnings ?? [];
@@ -109,6 +116,7 @@ public partial class VenueAdminEventSheet
         await LoadSheetAsync();
         await LoadTemplatesAsync();
         await LoadCoupleLinksAsync();
+        await LoadReadOnlyLinksAsync();
     }
 
     private async Task LoadSheetAsync()
@@ -853,6 +861,130 @@ public partial class VenueAdminEventSheet
             else
             {
                 _errorMessage = result.ErrorMessage ?? "Unable to revoke Couple Edit Link.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task LoadReadOnlyLinksAsync()
+    {
+        if (ServiceProvider.GetService(typeof(IEventSheetShareService)) is not IEventSheetShareService shareService)
+        {
+            return;
+        }
+
+        var result = await shareService.GetVenueReadOnlyLinksAsync(ReservationId, CancellationToken.None);
+        _readOnlyLinks.Clear();
+        if (result.Succeeded && result.Value is not null)
+        {
+            _readOnlyLinks.AddRange(result.Value);
+        }
+    }
+
+    private async Task HandleCreateReadOnlyLinkAsync()
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetShareService)) is not IEventSheetShareService shareService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await shareService.CreateVenueReadOnlyLinkAsync(
+                ReservationId,
+                new CreateReadOnlyShareLinkRequest(_newReadOnlyLinkLabel),
+                CancellationToken.None);
+
+            if (result.Succeeded && result.Value is not null)
+            {
+                _lastCreatedReadOnlyLink = result.Value;
+                _newReadOnlyLinkLabel = null;
+                await LoadReadOnlyLinksAsync();
+                _statusMessage = "Read-Only Share Link created.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to create Read-Only Share Link.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleRegenerateReadOnlyLinkAsync(Guid linkId)
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetShareService)) is not IEventSheetShareService shareService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await shareService.RegenerateVenueReadOnlyLinkAsync(ReservationId, linkId, CancellationToken.None);
+            if (result.Succeeded && result.Value is not null)
+            {
+                _lastCreatedReadOnlyLink = result.Value;
+                await LoadReadOnlyLinksAsync();
+                _statusMessage = "Read-Only Share Link regenerated.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to regenerate Read-Only Share Link.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task HandleRevokeReadOnlyLinkAsync(Guid linkId)
+    {
+        if (_sheet is null || !_sheet.CanEdit)
+        {
+            return;
+        }
+
+        if (ServiceProvider.GetService(typeof(IEventSheetShareService)) is not IEventSheetShareService shareService)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        try
+        {
+            var result = await shareService.RevokeVenueReadOnlyLinkAsync(ReservationId, linkId, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                await LoadReadOnlyLinksAsync();
+                _statusMessage = "Read-Only Share Link revoked.";
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage ?? "Unable to revoke Read-Only Share Link.";
             }
         }
         finally

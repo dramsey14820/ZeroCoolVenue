@@ -333,7 +333,18 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorOwnEntryHeading] = "Your Arrival, Setup & Teardown Details",
         [UiStringKeys.EventSheetVendorProfileNote] = "Day-of contact updates here apply to this event only and will not change your main vendor profile.",
         [UiStringKeys.EventSheetBackToPortal] = "Back to Portal",
-        [UiStringKeys.EventSheetBackToVendorRequests] = "Back to Booking Requests"
+        [UiStringKeys.EventSheetBackToVendorRequests] = "Back to Booking Requests",
+        [UiStringKeys.EventSheetReadOnlyHeading] = "Shared Day-of Event Sheet (Read-Only)",
+        [UiStringKeys.EventSheetReadOnlyBadge] = "Read-Only Share Link",
+        [UiStringKeys.EventSheetShareLinkNotice] = "You are viewing a read-only copy of the shared day-of timeline. Private venue notes, internal contacts, and editing controls are hidden.",
+        [UiStringKeys.EventSheetReadOnlyLinksHeading] = "Read-Only Share Links (View Only)",
+        [UiStringKeys.EventSheetReadOnlyLinksDisclaimer] = "Read-only share links let family, wedding party, or day-of helpers view shared timeline items and Shareable contacts without editing (distinct from Couple Edit Links). Links expire 7 days after the event and can be revoked or regenerated anytime.",
+        [UiStringKeys.EventSheetReadOnlyLinksCreateBtn] = "Create Read-Only Share Link",
+        [UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn] = "Regenerate",
+        [UiStringKeys.EventSheetReadOnlyLinksEmpty] = "No read-only share links have been generated yet.",
+        [UiStringKeys.EventSheetReadOnlyLinksCreatedHint] = "Copy this read-only link now — the token will not be shown again:",
+        [UiStringKeys.EventSheetReadOnlyContactsEmpty] = "No shareable day-of contacts are listed on this sheet.",
+        [UiStringKeys.EventSheetReadOnlyExpiresFormat] = "Link expires {0}"
     };
 
     private static readonly Dictionary<string, string> SpanishUsStrings = new(StringComparer.Ordinal)
@@ -667,7 +678,18 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorOwnEntryHeading] = "Tus Horarios de Llegada, Montaje y Desmontaje",
         [UiStringKeys.EventSheetVendorProfileNote] = "Los cambios de contacto del día solo aplican a este evento y no modifican tu perfil principal de proveedor.",
         [UiStringKeys.EventSheetBackToPortal] = "Volver al Portal",
-        [UiStringKeys.EventSheetBackToVendorRequests] = "Volver a Solicitudes"
+        [UiStringKeys.EventSheetBackToVendorRequests] = "Volver a Solicitudes",
+        [UiStringKeys.EventSheetReadOnlyHeading] = "Hoja Compartida del Día del Evento (Solo Lectura)",
+        [UiStringKeys.EventSheetReadOnlyBadge] = "Enlace Compartido de Solo Lectura",
+        [UiStringKeys.EventSheetShareLinkNotice] = "Estás viendo una copia de solo lectura del cronograma compartido. Las notas privadas del salón, los contactos internos y las opciones de edición están ocultos.",
+        [UiStringKeys.EventSheetReadOnlyLinksHeading] = "Enlaces de Solo Lectura (Solo Vista)",
+        [UiStringKeys.EventSheetReadOnlyLinksDisclaimer] = "Los enlaces de solo lectura permiten a familiares o ayudantes ver el cronograma compartido y contactos compartibles sin editar (distintos de los enlaces de edición para pareja). Expiran 7 días después del evento y pueden revocarse o regenerarse en cualquier momento.",
+        [UiStringKeys.EventSheetReadOnlyLinksCreateBtn] = "Crear Enlace de Solo Lectura",
+        [UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn] = "Regenerar",
+        [UiStringKeys.EventSheetReadOnlyLinksEmpty] = "Aún no se han generado enlaces de solo lectura.",
+        [UiStringKeys.EventSheetReadOnlyLinksCreatedHint] = "Copia este enlace de solo lectura ahora; el token no se mostrará de nuevo:",
+        [UiStringKeys.EventSheetReadOnlyContactsEmpty] = "No hay contactos compartibles en esta hoja.",
+        [UiStringKeys.EventSheetReadOnlyExpiresFormat] = "El enlace expira el {0}"
     };
 
     private static readonly Dictionary<string, string> BengaliStrings = new(StringComparer.Ordinal)
@@ -1001,7 +1023,18 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorOwnEntryHeading] = "আপনার আগমন, সেটআপ ও টিয়ারডাউন তথ্য",
         [UiStringKeys.EventSheetVendorProfileNote] = "এখানে দিনের যোগাযোগের পরিবর্তন শুধুমাত্র এই ইভেন্টের জন্য প্রযোজ্য এবং আপনার মূল ভেন্ডর প্রোফাইল পরিবর্তন করবে না।",
         [UiStringKeys.EventSheetBackToPortal] = "পোর্টালে ফিরে যান",
-        [UiStringKeys.EventSheetBackToVendorRequests] = "বুকিং অনুরোধে ফিরে যান"
+        [UiStringKeys.EventSheetBackToVendorRequests] = "বুকিং অনুরোধে ফিরে যান",
+        [UiStringKeys.EventSheetReadOnlyHeading] = "শেয়ার করা ইভেন্ট দিনের শিট (শুধু-পড়ার জন্য)",
+        [UiStringKeys.EventSheetReadOnlyBadge] = "শুধু-পড়ার শেয়ার লিঙ্ক",
+        [UiStringKeys.EventSheetShareLinkNotice] = "আপনি শেয়ার করা সময়সূচির একটি শুধু-পড়ার কপি দেখছেন। ভেন্যুর ব্যক্তিগত নোট, অভ্যন্তরীণ যোগাযোগ এবং সম্পাদনা অপশন লুকানো আছে।",
+        [UiStringKeys.EventSheetReadOnlyLinksHeading] = "শুধু-পড়ার শেয়ার লিঙ্ক (শুধু দেখার জন্য)",
+        [UiStringKeys.EventSheetReadOnlyLinksDisclaimer] = "শুধু-পড়ার লিঙ্ক পরিবার বা সহায়কদের সম্পাদনা ছাড়াই শেয়ার করা সময়সূচি ও শেয়ারযোগ্য যোগাযোগ দেখতে দেয় (দম্পতি সম্পাদনা লিঙ্ক থেকে আলাদা)। ইভেন্টের ৭ দিন পরে মেয়াদ শেষ হয় এবং যেকোনো সময় বাতিল বা পুনরায় তৈরি করা যায়।",
+        [UiStringKeys.EventSheetReadOnlyLinksCreateBtn] = "শুধু-পড়ার শেয়ার লিঙ্ক তৈরি করুন",
+        [UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn] = "পুনরায় তৈরি করুন",
+        [UiStringKeys.EventSheetReadOnlyLinksEmpty] = "এখনও কোনো শুধু-পড়ার শেয়ার লিঙ্ক তৈরি হয়নি।",
+        [UiStringKeys.EventSheetReadOnlyLinksCreatedHint] = "এই শুধু-পড়ার লিঙ্কটি এখনই কপি করুন — টোকেনটি আর দেখানো হবে না:",
+        [UiStringKeys.EventSheetReadOnlyContactsEmpty] = "এই শিটে কোনো শেয়ারযোগ্য যোগাযোগ তালিকাভুক্ত নেই।",
+        [UiStringKeys.EventSheetReadOnlyExpiresFormat] = "লিঙ্কের মেয়াদ শেষ: {0}"
     };
 
     private static readonly Dictionary<string, string> NepaliStrings = new(StringComparer.Ordinal)
@@ -1335,7 +1368,18 @@ public static class UiStringDefaults
         [UiStringKeys.EventSheetVendorOwnEntryHeading] = "तपाईंको आगमन, सेटअप र टियरडाउन विवरण",
         [UiStringKeys.EventSheetVendorProfileNote] = "यहाँ गरिएका कार्यक्रम दिनका सम्पर्क परिवर्तनहरू यही कार्यक्रममा मात्र लागू हुन्छन् र तपाईंको मुख्य भेन्डर प्रोफाइल बदल्दैनन्।",
         [UiStringKeys.EventSheetBackToPortal] = "पोर्टलमा फर्कनुहोस्",
-        [UiStringKeys.EventSheetBackToVendorRequests] = "बुकिङ अनुरोधमा फर्कनुहोस्"
+        [UiStringKeys.EventSheetBackToVendorRequests] = "बुकिङ अनुरोधमा फर्कनुहोस्",
+        [UiStringKeys.EventSheetReadOnlyHeading] = "साझा कार्यक्रम दिनको पाना (पढ्न मात्र)",
+        [UiStringKeys.EventSheetReadOnlyBadge] = "पढ्न मात्र साझा लिङ्क",
+        [UiStringKeys.EventSheetShareLinkNotice] = "तपाईं साझा समयतालिकाको पढ्न मात्र मिल्ने प्रतिलिपि हेर्दै हुनुहुन्छ। भेन्यूका निजी नोट, आन्तरिक सम्पर्क र सम्पादन विकल्पहरू लुकाइएका छन्।",
+        [UiStringKeys.EventSheetReadOnlyLinksHeading] = "पढ्न मात्र साझा लिङ्कहरू (हेर्न मात्र)",
+        [UiStringKeys.EventSheetReadOnlyLinksDisclaimer] = "पढ्न मात्र लिङ्कले परिवार वा सहयोगीहरूलाई सम्पादन बिना साझा समयतालिका र साझा गर्न मिल्ने सम्पर्कहरू हेर्न दिन्छ (जोडी सम्पादन लिङ्कभन्दा फरक)। कार्यक्रमपछि ७ दिनमा म्याद सकिन्छ र जुनसुकै बेला रद्द वा पुनः सिर्जना गर्न सकिन्छ।",
+        [UiStringKeys.EventSheetReadOnlyLinksCreateBtn] = "पढ्न मात्र साझा लिङ्क बनाउनुहोस्",
+        [UiStringKeys.EventSheetReadOnlyLinksRegenerateBtn] = "पुनः सिर्जना गर्नुहोस्",
+        [UiStringKeys.EventSheetReadOnlyLinksEmpty] = "अहिलेसम्म कुनै पढ्न मात्र साझा लिङ्क बनाइएको छैन।",
+        [UiStringKeys.EventSheetReadOnlyLinksCreatedHint] = "यो पढ्न मात्र लिङ्क अहिले नै कपी गर्नुहोस् — टोकन फेरि देखाइने छैन:",
+        [UiStringKeys.EventSheetReadOnlyContactsEmpty] = "यो पानामा कुनै साझा गर्न मिल्ने सम्पर्क सूचीबद्ध छैन।",
+        [UiStringKeys.EventSheetReadOnlyExpiresFormat] = "लिङ्कको म्याद सकिने मिति: {0}"
     };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> BuiltInByCulture =

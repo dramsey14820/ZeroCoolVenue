@@ -901,3 +901,18 @@ timestamp,slice,stage,model,prompt_tokens,output_tokens,seconds,note
 2026-12-31T22:55:27,slice-134,Review,qwen3:8b,12551,2,53.7,slice:UI
 2026-12-31T22:55:33,slice-134,Review2,gemma4:e4b,0,0,0,SKIPPED:memory:insufficient-memory-auto
 2026-12-31T22:56:24,slice-134,Review2,qwen3.5:4b,13264,681,50.9,fallback-of:gemma4:e4b;slice:UI
+2027-01-01T23:50:09,slice-135,Tests,qwen2.5-coder:7b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2027-01-01T23:50:51,slice-135,Tests,qwen3:8b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2027-01-01T23:51:33,slice-135,Tests,qwen3.5:9b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2027-01-01T23:52:15,slice-135,Tests,qwen2.5-coder:3b,0,0,42.1,FAILED:unreachable;Unable to connect to the remote server
+2027-01-01T23:54:19,slice-135,Tests,qwen2.5-coder:7b,4209,3072,107.3,slice:UI
+2027-01-02T00:07:11,slice-135,Review,qwen3:8b,7224,312,62.4,slice:UI
+2027-01-02T00:08:34,slice-135,Review2,gemma4:e4b,7981,2,76.2,slice:UI
+2027-01-02T00:11:53,slice-135,Review,qwen3:8b,9389,67,57.8,slice:UI
+2027-01-02T00:13:14,slice-135,Review2,gemma4:e4b,10567,2,74.4,slice:UI
+2027-01-02T00:14:31,slice-135,Review,qwen3:8b,9806,746,70.3,slice:UI
+2027-01-02T00:15:52,slice-135,Review2,gemma4:e4b,11076,2,74.5,slice:UI
+2027-01-02T00:17:15,slice-135,Review,qwen3:8b,11394,2,52.6,slice:UI
+2027-01-02T00:18:37,slice-135,Review2,gemma4:e4b,12878,2,75.1,slice:UI
+2027-01-02T00:20:05,slice-135,Review,qwen3:8b,13828,1024,81.9,slice:UI
+2027-01-02T00:21:28,slice-135,Review2,gemma4:e4b,13836,2,76.1,slice:UI

@@ -207,6 +207,8 @@ public static class EventSheetChangeTypes
     public const string WarningAcknowledged = "WarningAcknowledged";
     public const string CoupleEditLinkCreated = "CoupleEditLinkCreated";
     public const string CoupleEditLinkRevoked = "CoupleEditLinkRevoked";
+    public const string ReadOnlyLinkCreated = "ReadOnlyLinkCreated";
+    public const string ReadOnlyLinkRevoked = "ReadOnlyLinkRevoked";
 }
 
 /// <summary>
